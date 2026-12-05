@@ -43,5 +43,5 @@ Consequences: per-unit `gate` does not apply to native code; the proof is the ap
 
 ## ADR-010: Java quirks found while porting (behavior kept or deferred)
 - `frun` fuses runs of single-target gates and then indexes the fused list with the circuit step counter: after `frun`, `state`/`backward` see the fused step count. Reproduced.
-- The `T` gate crashes Java's interactive terminal ("illegal expression on r.h.s.") and drops into a fallback scanner session. Not ported: circuits with `T` still run in Java. Needs your decision: fix in Rust (T works) or keep the Java behavior.
+- FIXED IN JAVA (2026-12-05): `T` and all parametric gates (`Rx/Ry/Rz/Ph/RPh`) crashed with "illegal expression on r.h.s.". Causes: (1) `Mathlib` had no `T` preset; (2) circuit gate names like `Rx(\u03c0/4)` were registered as variables but `ExpressionParser.parseExpression` tried to tokenize them. Fix: `parseExpression` resolves an exactly-registered name first; `T` preset added. Cases for rotations/T re-recorded.
 - The JLine "dumb terminal" warning on stderr is reproduced as a compatibility shim in `legacy_jline_warning()`; drop it when the recorded cases are updated.

@@ -95,6 +95,7 @@ public class Mathlib implements MathlibEventListener {
         putVar("U", Matrix.parseMatrix("[-1 0, 0 1]"));
         putVar("V", Matrix.parseMatrix("[-1 0, 0 -1]"));
         putVar("S", Matrix.parseMatrix("[1 0, 0 i]"));
+        putVar("T", Matrix.parseMatrix("[1 0, 0 0.70710678+0.70710678i]"));
         putVar("SWAP", Matrix.parseMatrix("[1 0 0 0, 0 0 1 0, 0 1 0 0, 0 0 0 1]"));
 
         // functions

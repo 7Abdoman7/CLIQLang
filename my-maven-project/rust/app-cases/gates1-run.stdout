@@ -12,5 +12,17 @@ cliq> [36mRunning from step [0m[94m1 to end...[0m
 [36mNew State Vector:[0m
   [37m|110⟩[0m : [94m-i[0m ([36mP = 1.000000[0m)
 [32m--> Applying Step 4/6: [0m[36mL4: T C[] T[0][0m
+[36mNew State Vector:[0m
+  [37m|110⟩[0m : [94m0.7071-0.7071i[0m ([36mP = 1.000000[0m)
+[32m--> Applying Step 5/6: [0m[36mL5: S C[] T[1][0m
+[36mNew State Vector:[0m
+  [37m|110⟩[0m : [94m0.7071+0.7071i[0m ([36mP = 1.000000[0m)
+[32m--> Applying Step 6/6: [0m[36mL6: H C[] T[2][0m
+[36mNew State Vector:[0m
+  [37m|110⟩[0m : [94m0.5000+0.5000i[0m ([36mP = 0.500000[0m)
+  [37m|111⟩[0m : [94m0.5000+0.5000i[0m ([36mP = 0.500000[0m)
+[32mFinal State Vector:[0m
+  [37m|110⟩[0m : [94m0.5000+0.5000i[0m ([36mP = 0.500000[0m)
+  [37m|111⟩[0m : [94m0.5000+0.5000i[0m ([36mP = 0.500000[0m)
 
 cliq> [36mExiting.[0m

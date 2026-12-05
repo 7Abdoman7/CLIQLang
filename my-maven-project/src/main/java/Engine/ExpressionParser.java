@@ -192,6 +192,18 @@ public class ExpressionParser {
 	public static MathObject parseExpression(String str)
 			throws IllegalArgumentException {
 
+		// A name registered in Mathlib (e.g. a circuit's "Rx(\u03c0/4)" gate matrix) is not
+		// an expression: resolve it directly instead of tokenizing it.
+		if (str != null) {
+			try {
+				MathObject registered = Mathlib.getVar(str.trim());
+				if (registered != null)
+					return registered;
+			} catch (java.util.MissingResourceException e) {
+				// Mathlib not initialized: parse as an expression below
+			}
+		}
+
 		str = preprocess(str);
 		if (str == null)
 			throw new IllegalArgumentException("illegal assignment or emty statement");

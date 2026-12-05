@@ -2,5 +2,34 @@ BLAS Optimization: ENABLED
 SIMD Optimization: ENABLED
 
 cliq> [32m--> Applying Step 1/4: [0m[36mL1: Rx(π/4) C[] T[0][0m
+[36mNew State Vector:[0m
+  [37m|00⟩[0m : [94m0.9239[0m ([36mP = 0.853553[0m)
+  [37m|10⟩[0m : [94m-0.3827i[0m ([36mP = 0.146447[0m)
 
-cliq> [32m--> Applying Step 1/4: [0m[36mL1: Rx(π/4) C[] T[0][0m
+cliq> [32m--> Applying Step 2/4: [0m[36mL2: Ry(0.500000) C[] T[1][0m
+[36mNew State Vector:[0m
+  [37m|00⟩[0m : [94m0.8952[0m ([36mP = 0.801308[0m)
+  [37m|01⟩[0m : [94m0.2286[0m ([36mP = 0.052245[0m)
+  [37m|10⟩[0m : [94m-0.3708i[0m ([36mP = 0.137483[0m)
+  [37m|11⟩[0m : [94m-0.09468i[0m ([36mP = 0.008964[0m)
+
+cliq> [33m<-- Reverting Step 2: [0m[36mL2: Ry(0.500000) C[] T[1][0m
+[36mRestored State Vector:[0m
+  [37m|00⟩[0m : [94m0.9239[0m ([36mP = 0.853553[0m)
+  [37m|10⟩[0m : [94m-0.3827i[0m ([36mP = 0.146447[0m)
+
+cliq> [36mCurrent step: [0m[94m2/4[0m
+[36mNext operation: [0m[36mL2: Ry(0.500000) C[] T[1][0m
+[36mState Vector:[0m
+  [37m|00⟩[0m : [94m0.9239[0m ([36mP = 0.853553[0m)
+  [37m|10⟩[0m : [94m-0.3827i[0m ([36mP = 0.146447[0m)
+
+cliq> [32mCircuit reset to initial state.[0m
+  [37m|00⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [36mCurrent step: [0m[94m1/4[0m
+[36mNext operation: [0m[36mL1: Rx(π/4) C[] T[0][0m
+[36mState Vector:[0m
+  [37m|00⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [36mExiting.[0m

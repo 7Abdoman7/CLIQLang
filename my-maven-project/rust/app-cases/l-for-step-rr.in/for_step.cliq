@@ -1,0 +1,3 @@
+for q [range(0,6,2)]:
+H [] [q]
+end

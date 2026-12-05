@@ -1,0 +1,5 @@
+bin.name = "cliq-1.0.0-cli"
+args = ["if_bad.cliq"]
+status.code = 0
+fs.sandbox = true
+fs.base = "l-if-bad-shots.in"

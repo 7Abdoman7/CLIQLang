@@ -77,4 +77,23 @@ for _ in range(40):
 results.append(agree == 40)
 print("ok  " if results[-1] else "FAIL", f"Bell measurements agree {agree}/40")
 
+# 7. Feed-forward: H; MEASURE [0]; if [0] == 1: X [] [1]  -> qubit 1 always copies qubit 0
+agree = 0
+ones = 0
+reps = 60
+for _ in range(reps):
+    o = run("H [] [0]\nMEASURE [0]\nif [0] == 1:\nX [] [1]\nend\nMEASURE [1]\n", "run\nexit\n")
+    v = dict(re.findall(r"Measured qubit \[(\d)\] = ([01])", o))
+    agree += v.get("0") == v.get("1") and "0" in v
+    ones += v.get("0") == "1"
+results.append(agree == reps)
+print("ok  " if results[-1] else "FAIL", f"if-feed-forward copies {agree}/{reps}")
+results.append(check("feed-forward first outcome=1 x60", ones, reps, 0.5))
+
+# 8. Same circuit through shots: only 00 and 11, about half each
+out = table(run("H [] [0]\nMEASURE [0]\nif [0] == 1:\nX [] [1]\nend\nMEASURE [1]\n", "run 2000\nexit\n"))
+results.append(out.get("01", 0) == 0 and out.get("10", 0) == 0)
+print("ok  " if results[-1] else "FAIL", "feed-forward shots only 00/11")
+results.append(check("feed-forward shots '11'", out.get("11", 0), 2000, 0.5))
+
 sys.exit(0 if all(results) else 1)

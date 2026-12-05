@@ -1,0 +1,8 @@
+X [] [0]
+MEASURE [0]
+if [0] == 1:  # check
+# note
+X [] [1]  # flip
+
+Z [] [1]
+end

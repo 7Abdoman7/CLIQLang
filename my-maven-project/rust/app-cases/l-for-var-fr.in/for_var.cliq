@@ -1,0 +1,5 @@
+DEFINE N = 3
+for q [range(N)]:
+H [] [q]
+X [q] [q+1]
+end

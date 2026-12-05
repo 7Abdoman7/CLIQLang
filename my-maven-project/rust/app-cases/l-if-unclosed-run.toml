@@ -1,0 +1,5 @@
+bin.name = "cliq-1.0.0-cli"
+args = ["if_unclosed.cliq"]
+status.code = 1
+fs.sandbox = true
+fs.base = "l-if-unclosed-run.in"

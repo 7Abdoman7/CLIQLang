@@ -1,0 +1,5 @@
+bin.name = "cliq-1.0.0-cli"
+args = ["if_false.cliq"]
+status.code = 0
+fs.sandbox = true
+fs.base = "l-if-false-rr.in"

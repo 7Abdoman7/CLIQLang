@@ -1,0 +1,5 @@
+bin.name = "cliq-1.0.0-cli"
+args = ["for_nested_count.cliq"]
+status.code = 0
+fs.sandbox = true
+fs.base = "l-for-nested-count-shots.in"

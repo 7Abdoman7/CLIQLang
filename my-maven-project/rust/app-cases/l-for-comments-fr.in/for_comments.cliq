@@ -1,0 +1,7 @@
+# top
+for q [range(2)]:  # loop
+# inside
+H [] [q]  # gate
+
+X [q] [2]
+end

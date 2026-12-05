@@ -1,0 +1,9 @@
+X [] [0]
+MEASURE [0]
+if [0] == 1:
+X [0] [1]
+end
+MEASURE [1]
+if [1] == 1:
+H [] [2]
+end

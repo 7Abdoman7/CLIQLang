@@ -1,0 +1,4 @@
+DEFINE T0 = 1
+for q [range(2)]:
+X [T0] [q+2]
+end

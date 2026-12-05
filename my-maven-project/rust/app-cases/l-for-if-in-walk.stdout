@@ -1,0 +1,56 @@
+BLAS Optimization: ENABLED
+SIMD Optimization: ENABLED
+
+cliq> [32m--> Applying Step 1/6: [0m[36mL1: [for] iteration 1/2[0m
+  [for] iteration 1/2
+[36mNew State Vector:[0m
+  [37m|00⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [32m--> Applying Step 2/6: [0m[36mL1: H C[] T[0][0m
+[36mNew State Vector:[0m
+  [37m|00⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+  [37m|10⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+
+cliq> [32m--> Applying Step 3/6: [0m[36mL2: IF [0] == 1 (1 operations)[0m
+Condition not met for L2: IF [0] == 1 (1 operations)
+[36mNew State Vector:[0m
+  [37m|00⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+  [37m|10⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+
+cliq> [32m--> Applying Step 4/6: [0m[36mL2: [for] iteration 2/2[0m
+  [for] iteration 2/2
+[36mNew State Vector:[0m
+  [37m|00⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+  [37m|10⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+
+cliq> [36mCurrent step: [0m[94m5/6[0m
+[36mNext operation: [0m[36mL5: H C[] T[0][0m
+[36mState Vector:[0m
+  [37m|00⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+  [37m|10⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+
+cliq> [33m<-- Reverting Step 4: [0m[36mL2: [for] iteration 2/2[0m
+[36mRestored State Vector:[0m
+  [37m|00⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+  [37m|10⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+
+cliq> [33m<-- Reverting Step 3: [0m[36mL2: IF [0] == 1 (1 operations)[0m
+[36mRestored State Vector:[0m
+  [37m|00⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+  [37m|10⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+
+cliq> [36mCurrent step: [0m[94m3/6[0m
+[36mNext operation: [0m[36mL2: IF [0] == 1 (1 operations)[0m
+[36mState Vector:[0m
+  [37m|00⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+  [37m|10⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+
+cliq> [32mCircuit reset to initial state.[0m
+  [37m|00⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [36mCurrent step: [0m[94m1/6[0m
+[36mNext operation: [0m[36mL1: [for] iteration 1/2[0m
+[36mState Vector:[0m
+  [37m|00⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [36mExiting.[0m

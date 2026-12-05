@@ -287,10 +287,155 @@ struct Op {
     controls: Vec<usize>,
     targets: Vec<usize>,
     line: usize,
+    /// Informational no-op the loop expansion inserts (`[for] ...`); never changes the state.
+    info: Option<String>,
+    /// `if <cond>:` block (simple bodies only).
+    cond: Option<Box<CondOp>>,
+}
+
+/// Measurement outcomes seen so far, by qubit.
+type Outcomes = std::collections::HashMap<usize, u8>;
+
+enum Cond {
+    Term(usize, bool, u32),
+    And(Box<Cond>, Box<Cond>),
+    Or(Box<Cond>, Box<Cond>),
+}
+
+impl Cond {
+    fn eval(&self, m: &Outcomes) -> bool {
+        match self {
+            Cond::Term(q, eq, v) => (u32::from(m.get(q).copied().unwrap_or(0)) == *v) == *eq,
+            Cond::And(a, b) => a.eval(m) && b.eval(m),
+            Cond::Or(a, b) => a.eval(m) || b.eval(m),
+        }
+    }
+}
+
+struct CondOp {
+    text: String,
+    cond: Cond,
+    body: Vec<Op>,
+    /// Lines in the block, as the original counts them for the label.
+    raw_lines: usize,
+}
+
+struct CondParser<'a> {
+    s: &'a [u8],
+    pos: usize,
+}
+
+impl CondParser<'_> {
+    fn ws(&mut self) {
+        while self.pos < self.s.len() && self.s[self.pos].is_ascii_whitespace() {
+            self.pos += 1;
+        }
+    }
+    fn lit(&mut self, l: &str) -> bool {
+        self.ws();
+        if self.s[self.pos..].starts_with(l.as_bytes()) {
+            self.pos += l.len();
+            return true;
+        }
+        false
+    }
+    fn word(&mut self, w: &str) -> bool {
+        self.ws();
+        let end = self.pos + w.len();
+        if end <= self.s.len() && self.s[self.pos..end].eq_ignore_ascii_case(w.as_bytes()) {
+            let before = self.pos == 0 || !self.s[self.pos - 1].is_ascii_alphanumeric();
+            let after = end == self.s.len() || !self.s[end].is_ascii_alphanumeric();
+            if before && after {
+                self.pos = end;
+                return true;
+            }
+        }
+        false
+    }
+    fn int(&mut self) -> Option<u32> {
+        self.ws();
+        let start = self.pos;
+        while self.pos < self.s.len() && self.s[self.pos].is_ascii_digit() {
+            self.pos += 1;
+        }
+        std::str::from_utf8(&self.s[start..self.pos])
+            .ok()?
+            .parse()
+            .ok()
+    }
+    fn or(&mut self) -> Option<Cond> {
+        let mut node = self.and()?;
+        while self.lit("||") || self.word("or") {
+            node = Cond::Or(Box::new(node), Box::new(self.and()?));
+        }
+        Some(node)
+    }
+    fn and(&mut self) -> Option<Cond> {
+        let mut node = self.primary()?;
+        while self.lit("&&") || self.word("and") {
+            node = Cond::And(Box::new(node), Box::new(self.primary()?));
+        }
+        Some(node)
+    }
+    fn primary(&mut self) -> Option<Cond> {
+        self.ws();
+        if self.s.get(self.pos) == Some(&b'(') {
+            self.pos += 1;
+            let inner = self.or()?;
+            self.ws();
+            if self.s.get(self.pos) != Some(&b')') {
+                return None;
+            }
+            self.pos += 1;
+            return Some(inner);
+        }
+        if !self.lit("[") {
+            return None;
+        }
+        let q = self.int()?;
+        if !self.lit("]") {
+            return None;
+        }
+        let eq = if self.lit("==") {
+            true
+        } else if self.lit("!=") {
+            false
+        } else {
+            return None;
+        };
+        let v = self.int()?;
+        Some(Cond::Term(usize::try_from(q).ok()?, eq, v))
+    }
+}
+
+fn parse_cond(text: &str) -> Option<Cond> {
+    let mut p = CondParser {
+        s: text.as_bytes(),
+        pos: 0,
+    };
+    let c = p.or()?;
+    p.ws();
+    (p.pos == text.len()).then_some(c)
+}
+
+/// `if <cond>:` header: the condition text.
+fn parse_if_header(line: &str) -> Option<&str> {
+    let rest = line.strip_prefix("if")?;
+    if !rest.starts_with(|c: char| c.is_ascii_whitespace()) {
+        return None;
+    }
+    let cond = rest.trim().strip_suffix(':')?.trim();
+    (!cond.is_empty()).then_some(cond)
 }
 
 impl Op {
     fn label(&self) -> String {
+        if let Some(msg) = &self.info {
+            return format!("L{}: {msg}", self.line);
+        }
+        if let Some(c) = &self.cond {
+            return format!("L{}: IF {} ({} operations)", self.line, c.text, c.raw_lines);
+        }
         if self.measure {
             return format!("L{}: MEASURE T{}", self.line, self.targets_raw);
         }
@@ -531,6 +676,8 @@ fn parse_gate_line(line: &str, line_no: usize) -> Option<Op> {
             controls: vec![],
             targets,
             line: line_no,
+            info: None,
+            cond: None,
         });
     }
     let [gate, ctl, tgt] = toks.as_slice() else {
@@ -564,6 +711,8 @@ fn parse_gate_line(line: &str, line_no: usize) -> Option<Op> {
         controls,
         targets,
         line: line_no,
+        info: None,
+        cond: None,
     })
 }
 
@@ -631,6 +780,301 @@ fn parse_macro_header(line: &str) -> Option<(String, Vec<String>)> {
     Some((name.to_string(), params))
 }
 
+/// Java's `evaluateArithmeticInBrackets`: `[a+b]` / `[a-b]` collapse to one integer. Other
+/// operators are left alone (the line then fails to parse and the original handles it).
+/// `None` when the operands are numbers Java would evaluate in ways not reproduced here.
+fn eval_brackets(line: &str) -> Option<String> {
+    let mut out = String::new();
+    let mut rest = line;
+    while let Some(open) = rest.find('[') {
+        let Some(close_rel) = rest[open + 1..].find(']') else {
+            break;
+        };
+        let inner = &rest[open + 1..open + 1 + close_rel];
+        out.push_str(&rest[..open]);
+        if inner.contains(['+', '-', '*', '/']) {
+            match simple_arith(inner.trim())? {
+                Some(v) => out.push_str(&format!("[{v}]")),
+                None => out.push_str(&format!("[{inner}]")),
+            }
+        } else {
+            out.push_str(&format!("[{inner}]"));
+        }
+        rest = &rest[open + 1 + close_rel + 1..];
+    }
+    out.push_str(rest);
+    Some(out)
+}
+
+/// `Some(Some(v))`: evaluated; `Some(None)`: Java keeps the text; `None`: unsure, fall back.
+fn simple_arith(expr: &str) -> Option<Option<i64>> {
+    let int = |t: &str| -> Option<Option<i64>> {
+        let t = t.trim();
+        let digits = t.strip_prefix('-').unwrap_or(t);
+        if !digits.is_empty() && digits.len() < 10 && digits.bytes().all(|b| b.is_ascii_digit()) {
+            return Some(t.parse::<i64>().ok());
+        }
+        // Java's parseDouble might still accept it (decimals, exponents): not reproduced.
+        if t.bytes()
+            .all(|b| b.is_ascii_digit() || b"+-.eE".contains(&b))
+            && !t.is_empty()
+        {
+            return None;
+        }
+        Some(None)
+    };
+    if let Some((l, r)) = expr.split_once('+') {
+        let (Some(a), Some(b)) = (int(l)?, int(r)?) else {
+            return Some(None);
+        };
+        return Some(Some(a + b));
+    }
+    if !expr.starts_with('-')
+        && let Some(pos) = expr.rfind('-')
+        && pos > 0
+    {
+        let (Some(a), Some(b)) = (int(&expr[..pos])?, int(&expr[pos + 1..])?) else {
+            return Some(None);
+        };
+        return Some(Some(a - b));
+    }
+    Some(None)
+}
+
+/// `for [n]:` (variable `None`) or `for v [spec]:`: variable and the text between the brackets.
+fn parse_for_header(line: &str) -> Option<(Option<String>, String)> {
+    let rest = line.strip_prefix("for")?;
+    let t = rest.trim_start();
+    let (var, bracketed) = if t.starts_with('[') {
+        (None, t)
+    } else {
+        if !rest.starts_with(|c: char| c.is_ascii_whitespace()) {
+            return None;
+        }
+        let end = t
+            .find(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
+            .unwrap_or(t.len());
+        let name = &t[..end];
+        if !is_ident(name) {
+            return None;
+        }
+        (Some(name.to_string()), t[end..].trim_start())
+    };
+    let inner_and_rest = bracketed.strip_prefix('[')?;
+    let close = inner_and_rest.find(']')?;
+    let spec = inner_and_rest[..close].trim();
+    if spec.is_empty() || inner_and_rest[close + 1..].trim() != ":" {
+        return None;
+    }
+    Some((var, spec.to_string()))
+}
+
+/// Java's `parseIterableValues` for plain integers: `range(..)`, a comma list, or one value.
+fn parse_iterable(spec: &str) -> Option<Vec<String>> {
+    let int = |t: &str| t.trim().parse::<i32>().ok();
+    let mut values = Vec::new();
+    if let Some(inner) = spec
+        .strip_prefix("range(")
+        .and_then(|s| s.strip_suffix(')'))
+    {
+        let parts: Vec<&str> = inner.split(',').collect();
+        let (start, end, step) = match parts.as_slice() {
+            [e] => (0, int(e)?, 1),
+            [a, b] => (int(a)?, int(b)?, 1),
+            [a, b, c] => (int(a)?, int(b)?, int(c)?),
+            _ => return None,
+        };
+        if step == 0 {
+            return None;
+        }
+        let mut v = i64::from(start);
+        while (step > 0 && v < i64::from(end)) || (step < 0 && v > i64::from(end)) {
+            values.push(v.to_string());
+            v += i64::from(step);
+            if values.len() > 10_000 {
+                return None;
+            }
+        }
+        return Some(values);
+    }
+    let items: Vec<&str> = if spec.contains(',') {
+        spec.split(',')
+            .map(str::trim)
+            .filter(|p| !p.is_empty())
+            .collect()
+    } else {
+        vec![spec]
+    };
+    for it in items {
+        if it.is_empty() || !it.bytes().all(|b| b.is_ascii_digit()) {
+            return None;
+        }
+        values.push(it.to_string());
+    }
+    Some(values)
+}
+
+fn is_end(line: &str) -> bool {
+    line.eq_ignore_ascii_case("end") || line.eq_ignore_ascii_case("endfor")
+}
+
+/// Blocks the loop port leaves to the original.
+fn unsupported_in_loop(line: &str) -> bool {
+    let first = line
+        .split(|c: char| !c.is_ascii_alphanumeric() && c != '_')
+        .next();
+    matches!(
+        first.map(str::to_ascii_lowercase).as_deref(),
+        Some(
+            "if" | "while"
+                | "with"
+                | "break"
+                | "continue"
+                | "macro"
+                | "define"
+                | "noise"
+                | "oracle"
+        )
+    )
+}
+
+struct Scope<'a> {
+    defines: &'a [(String, String)],
+    macros: &'a std::collections::HashMap<String, Macro>,
+}
+
+impl Scope<'_> {
+    fn apply(&self, text: &str) -> Option<String> {
+        let replaced = self
+            .defines
+            .iter()
+            .fold(text.to_string(), |acc, (k, v)| replace_word(&acc, k, v));
+        eval_brackets(&replaced)
+    }
+}
+
+/// Collect a block body up to its matching `end`/`endfor` (nested `for`s counted).
+fn collect_for_body(
+    scope: &Scope,
+    lines: &mut dyn Iterator<Item = String>,
+    locals: &[(String, String)],
+) -> Option<Vec<String>> {
+    let mut body = Vec::new();
+    let mut depth = 0;
+    loop {
+        let raw = lines.next()?;
+        let mut text = raw.clone();
+        for (k, v) in locals {
+            text = replace_word(&text, k, v);
+        }
+        let processed = scope.apply(&text)?;
+        if unsupported_in_loop(&processed) {
+            return None;
+        }
+        if parse_for_header(&processed).is_some() {
+            depth += 1;
+        }
+        if is_end(&processed) {
+            if depth == 0 {
+                return Some(body);
+            }
+            depth -= 1;
+        }
+        body.push(raw);
+    }
+}
+
+/// Expand one `for` into info lines and gate ops, as the original's `expandLoopBodyWithLocals`.
+fn expand_for(
+    scope: &Scope,
+    header_line: usize,
+    var: Option<&str>,
+    spec: &str,
+    body: &[String],
+    locals: &[(String, String)],
+    ops: &mut Vec<Op>,
+) -> Option<()> {
+    let values: Vec<String> = match var {
+        None => {
+            if !spec.bytes().all(|b| b.is_ascii_digit()) || spec.len() > 5 {
+                return None;
+            }
+            let n: usize = spec.parse().ok()?;
+            (0..n).map(|k| k.to_string()).collect()
+        }
+        Some(_) => parse_iterable(spec)?,
+    };
+    let total = values.len();
+    for (idx, value) in values.iter().enumerate() {
+        let message = match var {
+            None => format!("[for] iteration {}/{total}", idx + 1),
+            Some(v) => format!("[for] {v}={value} (iteration {}/{total})", idx + 1),
+        };
+        ops.push(Op {
+            gate: "INFO".into(),
+            mat: None,
+            measure: false,
+            controls_raw: "[]".into(),
+            targets_raw: "[]".into(),
+            controls: vec![],
+            targets: vec![],
+            line: header_line + idx,
+            info: Some(message),
+            cond: None,
+        });
+        let mut scoped = locals.to_vec();
+        if let Some(v) = var {
+            match scoped.iter_mut().find(|(k, _)| k == v) {
+                Some(slot) => slot.1.clone_from(value),
+                None => scoped.push((v.to_string(), value.clone())),
+            }
+        }
+        expand_body(scope, body, header_line + idx * body.len(), &scoped, ops)?;
+        if ops.len() > 200_000 {
+            return None;
+        }
+    }
+    Some(())
+}
+
+fn expand_body(
+    scope: &Scope,
+    body: &[String],
+    base: usize,
+    locals: &[(String, String)],
+    ops: &mut Vec<Op>,
+) -> Option<()> {
+    let mut i = 0;
+    while i < body.len() {
+        let line_no = base + i;
+        let mut text = body[i].clone();
+        for (k, v) in locals {
+            text = replace_word(&text, k, v);
+        }
+        let processed = scope.apply(&text)?;
+        let processed = processed.trim();
+        if let Some((var, spec)) = parse_for_header(processed) {
+            i += 1;
+            let mut iter = body[i..].iter().cloned();
+            let nested = collect_for_body(scope, &mut iter, locals)?;
+            i += nested.len() + 1;
+            expand_for(scope, line_no, var.as_deref(), &spec, &nested, locals, ops)?;
+            continue;
+        }
+        if unsupported_in_loop(processed) {
+            return None;
+        }
+        if let Some((name, _)) = split_invocation(processed)
+            && scope.macros.contains_key(name)
+        {
+            return None;
+        }
+        ops.push(parse_gate_line(processed, line_no)?);
+        i += 1;
+    }
+    Some(())
+}
+
 fn parse_circuit(src: &str) -> Option<Circuit> {
     if src.contains('\r') || !src.is_ascii() {
         return None;
@@ -640,10 +1084,6 @@ fn parse_circuit(src: &str) -> Option<Circuit> {
     let mut defines: Vec<(String, String)> = Vec::new();
     let mut macros: std::collections::HashMap<String, Macro> = std::collections::HashMap::new();
     let mut prelude = String::new();
-    let apply = |defs: &[(String, String)], text: &str| -> String {
-        defs.iter()
-            .fold(text.to_string(), |acc, (k, v)| replace_word(&acc, k, v))
-    };
     let mut i = 0;
     while i < lines.len() {
         let line = strip_comment(lines[i]);
@@ -703,7 +1143,11 @@ fn parse_circuit(src: &str) -> Option<Circuit> {
                 for (p, a) in m.params.iter().zip(&actuals) {
                     text = replace_word(&text, p, a);
                 }
-                let text = apply(&defines, &text);
+                let scope = Scope {
+                    defines: &defines,
+                    macros: &std::collections::HashMap::new(),
+                };
+                let text = scope.apply(&text)?;
                 let text = strip_comment(&text);
                 if text.is_empty() {
                     continue;
@@ -712,11 +1156,89 @@ fn parse_circuit(src: &str) -> Option<Circuit> {
             }
             continue;
         }
-        let text = apply(&defines, line);
+        let scope = Scope {
+            defines: &defines,
+            macros: &macros,
+        };
+        let text = scope.apply(line)?;
+        if let Some((var, spec)) = parse_for_header(&text) {
+            let mut rest = (i..lines.len()).map(|k| strip_comment(lines[k]).to_string());
+            let mut non_empty = (&mut rest).filter(|l| !l.is_empty());
+            let body = collect_for_body(&scope, &mut non_empty, &[])?;
+            // lines consumed: the body plus its `end`, and any blanks/comments between them
+            let consumed_non_empty = body.len() + 1;
+            let mut seen = 0;
+            while seen < consumed_non_empty {
+                if !strip_comment(lines[i]).is_empty() {
+                    seen += 1;
+                }
+                i += 1;
+            }
+            expand_for(&scope, line_no, var.as_deref(), &spec, &body, &[], &mut ops)?;
+            continue;
+        }
+        if let Some(cond_text) = parse_if_header(&text) {
+            let cond = parse_cond(cond_text)?;
+            let mut body_lines: Vec<String> = Vec::new();
+            loop {
+                let raw = lines.get(i)?;
+                i += 1;
+                let l = strip_comment(raw);
+                if l.is_empty() {
+                    continue;
+                }
+                let processed = scope.apply(l)?;
+                if processed.eq_ignore_ascii_case("end") || processed.eq_ignore_ascii_case("endif")
+                {
+                    break;
+                }
+                let first = processed
+                    .split(|c: char| !c.is_ascii_alphanumeric() && c != '_')
+                    .next()
+                    .map(str::to_ascii_lowercase);
+                if unsupported_in_loop(&processed) || first.as_deref() == Some("for") {
+                    return None;
+                }
+                body_lines.push(processed);
+            }
+            let mut body = Vec::new();
+            for (idx, l) in body_lines.iter().enumerate() {
+                let op = parse_gate_line(l, line_no + idx + 1)?;
+                if op.mat.is_some() {
+                    return None;
+                }
+                body.push(op);
+            }
+            ops.push(Op {
+                gate: "CONDITIONAL".into(),
+                mat: None,
+                measure: false,
+                controls_raw: "[]".into(),
+                targets_raw: "[]".into(),
+                controls: vec![],
+                targets: vec![],
+                line: line_no,
+                info: None,
+                cond: Some(Box::new(CondOp {
+                    text: cond_text.to_string(),
+                    cond,
+                    body,
+                    raw_lines: body_lines.len(),
+                })),
+            });
+            continue;
+        }
+        if unsupported_in_loop(&text) {
+            return None;
+        }
         ops.push(parse_gate_line(&text, line_no)?);
     }
     let qubits = ops
         .iter()
+        .flat_map(|o| {
+            let body = o.cond.iter().flat_map(|c| c.body.iter());
+            std::iter::once(o).chain(body)
+        })
         .flat_map(|o| o.controls.iter().chain(&o.targets))
         .max()
         .map_or(1, |m| m + 1);
@@ -918,9 +1440,39 @@ struct Session<'a> {
     out: String,
     rng: Rng,
     java_rng: JavaRandom,
+    /// Measurement outcomes so far (what `if` conditions read); cleared by `reset`.
+    meas: Outcomes,
+}
+
+/// Gate or measurement on a bare state, recording outcomes.
+fn exec_plain(st: &mut State, meas: &mut Outcomes, op: &Op, rng: &mut Rng) {
+    if op.measure {
+        for &t in &op.targets {
+            let v = st.measure(t, rng);
+            meas.insert(t, v);
+        }
+    } else {
+        st.apply(op);
+    }
 }
 
 impl Session<'_> {
+    /// Run one plain op (gate or measurement), recording outcomes; prints measurements only
+    /// when `verbose`.
+    fn exec(&mut self, op: &Op, verbose: bool) {
+        if op.measure {
+            for &t in &op.targets {
+                let v = self.state.measure(t, &mut self.rng);
+                if verbose {
+                    self.println(&format!("  Measured qubit [{t}] = {v}"));
+                }
+                self.meas.insert(t, v);
+            }
+        } else {
+            self.state.apply(op);
+        }
+    }
+
     fn println(&mut self, s: &str) {
         self.out.push_str(s);
         self.out.push('\n');
@@ -952,6 +1504,7 @@ impl Session<'_> {
         self.state = State::zero(self.circuit.qubits);
         self.step = 0;
         self.history.clear();
+        self.meas.clear();
     }
 
     fn total(&self) -> usize {
@@ -976,13 +1529,24 @@ impl Session<'_> {
             info(&op.label())
         );
         self.println(&head);
-        if op.measure {
-            for &t in &op.targets {
-                let v = self.state.measure(t, &mut self.rng);
-                self.println(&format!("  Measured qubit [{t}] = {v}"));
+        if let Some(msg) = &op.info {
+            self.println(&format!("  {msg}"));
+        } else if let Some(c) = &op.cond {
+            if c.cond.eval(&self.meas) {
+                self.println(&format!("Condition met for {}", op.label()));
+                self.println(&format!(
+                    "  [if] Executing {} operation(s) inside conditional...",
+                    c.body.len()
+                ));
+                for b in &c.body {
+                    self.println(&format!("    [if] -> {}", b.label()));
+                    self.exec(b, true);
+                }
+            } else {
+                self.println(&format!("Condition not met for {}", op.label()));
             }
         } else {
-            self.state.apply(op);
+            self.exec(op, true);
         }
         self.step += 1;
         self.println(&info("New State Vector:"));
@@ -1086,12 +1650,14 @@ impl Session<'_> {
             }
             for &k in &groups[self.step] {
                 let op = &circuit.ops[k];
-                if op.measure {
-                    for &t in &op.targets {
-                        self.state.measure(t, &mut self.rng);
+                if let Some(c) = &op.cond {
+                    if c.cond.eval(&self.meas) {
+                        for b in &c.body {
+                            self.exec(b, false);
+                        }
                     }
                 } else {
-                    self.state.apply(op);
+                    self.exec(op, false);
                 }
             }
             self.step += 1;
@@ -1109,16 +1675,29 @@ impl Session<'_> {
     fn run_shots(&mut self, shots: usize) {
         let circuit = self.circuit;
         let n = circuit.qubits;
-        let has_measure = circuit.ops.iter().any(|o| o.measure);
+        // The original's `hasMeasurements` looks at top-level ops only; its optimized executor
+        // (no top-level measurement, >10 shots, enough cores) ignores `if` blocks altogether.
+        let top_measure = circuit.ops.iter().any(|o| o.measure);
+        let body_measure = circuit.ops.iter().any(|o| {
+            o.cond
+                .as_ref()
+                .is_some_and(|c| c.body.iter().any(|b| b.measure))
+        });
+        let parallel = n > 5 || std::thread::available_parallelism().map_or(1, |p| p.get()) > 2;
+        let optimized = shots > 10 && !top_measure && parallel;
+        let has_measure = top_measure || (body_measure && !optimized);
         let run_once = |rng: &mut Rng| -> State {
             let mut st = State::zero(n);
+            let mut meas = Outcomes::new();
             for op in &circuit.ops {
-                if op.measure {
-                    for &t in &op.targets {
-                        st.measure(t, rng);
+                if let Some(c) = &op.cond {
+                    if !optimized && c.cond.eval(&meas) {
+                        for b in &c.body {
+                            exec_plain(&mut st, &mut meas, b, rng);
+                        }
                     }
                 } else {
-                    st.apply(op);
+                    exec_plain(&mut st, &mut meas, op, rng);
                 }
             }
             st
@@ -1154,8 +1733,6 @@ impl Session<'_> {
             }
         } else {
             let st = run_once(&mut self.rng);
-            let optimized = shots > 10
-                && (n > 5 || std::thread::available_parallelism().map_or(1, |p| p.get()) > 2);
             if optimized && shots < 1000 {
                 // OptimizedShotExecutor.sampleSequential on the shared seeded generator.
                 let probs: Vec<f64> = st.amps.iter().map(|a| f64::from(a.mag2())).collect();
@@ -1448,6 +2025,7 @@ pub fn try_run(args: &[OsString], leftover: &mut Option<Vec<u8>>) -> Option<Exit
         out: String::new(),
         rng: Rng::new(),
         java_rng: JavaRandom::new(42),
+        meas: Outcomes::new(),
     };
     s.println("BLAS Optimization: ENABLED");
     s.println("SIMD Optimization: ENABLED");
@@ -1617,7 +2195,10 @@ mod tests {
             "Defined: a = 0\nDefined: b = 1\nDefined Macro: BELL\n"
         );
         assert!(parse_circuit("DEFINE a = pi\n").is_none());
-        assert!(parse_circuit("DEFINE a = 0\nH [] [a+1]\n").is_none());
+        assert_eq!(
+            parse_circuit("DEFINE a = 0\nH [] [a+1]\n").map(|c| c.qubits),
+            Some(2)
+        );
         assert!(parse_circuit("MACRO M[A]:\n H [] [A]\nend\nM[]\n").is_none());
         assert_eq!(replace_word("ab a a1 _a a", "a", "9"), "ab 9 a1 _a 9");
     }
@@ -1650,10 +2231,47 @@ mod tests {
             controls: vec![],
             targets: vec![0],
             line: 1,
+            info: None,
+            cond: None,
         });
         let mut rng = Rng(12345);
         let v = st.measure(0, &mut rng);
         assert_eq!(st.amps[usize::from(v)].show(), "1.000");
         assert_eq!(st.amps[usize::from(1 - v)].show(), "0");
+    }
+
+    #[test]
+    fn for_loops_expand_like_the_original() {
+        let c = parse_circuit("for q [range(2)]:\nH [] [q]\nend\n").unwrap();
+        let labels: Vec<String> = c.ops.iter().map(Op::label).collect();
+        assert_eq!(
+            labels,
+            [
+                "L1: [for] q=0 (iteration 1/2)",
+                "L1: H C[] T[0]",
+                "L2: [for] q=1 (iteration 2/2)",
+                "L2: H C[] T[1]"
+            ]
+        );
+        let c = parse_circuit("for [2]:\nX [] [0]\nend\n").unwrap();
+        assert_eq!(c.ops[0].label(), "L1: [for] iteration 1/2");
+        assert!(parse_circuit("for [2]:\nX [] [0]\n").is_none());
+        assert!(parse_circuit("for q [range(2)]:\nX [] [q*2]\nend\n").is_none());
+    }
+
+    #[test]
+    fn conditions_parse_and_evaluate() {
+        let mut m = Outcomes::new();
+        let c = parse_cond("([0] == 1 || [1] == 1) && [2] != 1").unwrap();
+        assert!(!c.eval(&m));
+        m.insert(1, 1);
+        assert!(c.eval(&m));
+        m.insert(2, 1);
+        assert!(!c.eval(&m));
+        assert!(parse_cond("[0] = 1").is_none());
+        assert!(parse_cond("[0] == 1 and").is_none());
+        let c = parse_circuit("MEASURE [0]\nif [0] == 0:\nX [] [2]\nend\n").unwrap();
+        assert_eq!(c.qubits, 3);
+        assert_eq!(c.ops[1].label(), "L2: IF [0] == 0 (1 operations)");
     }
 }

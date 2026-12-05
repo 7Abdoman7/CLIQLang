@@ -201,3 +201,196 @@
 {"name": "s_shx-twice", "args": ["shx.cliq"], "stdin": "run 100\nrun 100\nrun 11\nexit\n", "files": {"shx.cliq": "X [] [0]\nH [] [1]\nT [1] [2]\n"}}
 {"name": "s_shx-edge", "args": ["shx.cliq"], "stdin": "run 11\nrun 999\nstate\nrun 12\nexit\n", "files": {"shx.cliq": "X [] [0]\nH [] [1]\nT [1] [2]\n"}}
 {"name": "s_shx-mixed", "args": ["shx.cliq"], "stdin": "f\nrun 50\nstate\nf\nrun 50\nrrun\nexit\n", "files": {"shx.cliq": "X [] [0]\nH [] [1]\nT [1] [2]\n"}}
+{"name": "l_for_count-walk", "args": ["for_count.cliq"], "stdin": "f\nf\nf\nf\nstate\nb\nb\nstate\nreset\nstate\nexit\n", "files": {"for_count.cliq": "for [3]:\nH [] [0]\nX [0] [1]\nend\n"}}
+{"name": "l_for_count-fr", "args": ["for_count.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"for_count.cliq": "for [3]:\nH [] [0]\nX [0] [1]\nend\n"}}
+{"name": "l_for_count-run", "args": ["for_count.cliq"], "stdin": "run\nexit\n", "files": {"for_count.cliq": "for [3]:\nH [] [0]\nX [0] [1]\nend\n"}}
+{"name": "l_for_count-rr", "args": ["for_count.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"for_count.cliq": "for [3]:\nH [] [0]\nX [0] [1]\nend\n"}}
+{"name": "l_for_count-shots", "args": ["for_count.cliq"], "stdin": "run 200\nexit\n", "files": {"for_count.cliq": "for [3]:\nH [] [0]\nX [0] [1]\nend\n"}}
+{"name": "l_for_endfor-walk", "args": ["for_endfor.cliq"], "stdin": "f\nf\nf\nf\nstate\nb\nb\nstate\nreset\nstate\nexit\n", "files": {"for_endfor.cliq": "H [] [0]\nfor [2]:\nX [0] [1]\nendfor\nZ [] [1]\n"}}
+{"name": "l_for_endfor-fr", "args": ["for_endfor.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"for_endfor.cliq": "H [] [0]\nfor [2]:\nX [0] [1]\nendfor\nZ [] [1]\n"}}
+{"name": "l_for_endfor-run", "args": ["for_endfor.cliq"], "stdin": "run\nexit\n", "files": {"for_endfor.cliq": "H [] [0]\nfor [2]:\nX [0] [1]\nendfor\nZ [] [1]\n"}}
+{"name": "l_for_endfor-rr", "args": ["for_endfor.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"for_endfor.cliq": "H [] [0]\nfor [2]:\nX [0] [1]\nendfor\nZ [] [1]\n"}}
+{"name": "l_for_endfor-shots", "args": ["for_endfor.cliq"], "stdin": "run 200\nexit\n", "files": {"for_endfor.cliq": "H [] [0]\nfor [2]:\nX [0] [1]\nendfor\nZ [] [1]\n"}}
+{"name": "l_for_var-walk", "args": ["for_var.cliq"], "stdin": "f\nf\nf\nf\nstate\nb\nb\nstate\nreset\nstate\nexit\n", "files": {"for_var.cliq": "DEFINE N = 3\nfor q [range(N)]:\nH [] [q]\nX [q] [q+1]\nend\n"}}
+{"name": "l_for_var-fr", "args": ["for_var.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"for_var.cliq": "DEFINE N = 3\nfor q [range(N)]:\nH [] [q]\nX [q] [q+1]\nend\n"}}
+{"name": "l_for_var-run", "args": ["for_var.cliq"], "stdin": "run\nexit\n", "files": {"for_var.cliq": "DEFINE N = 3\nfor q [range(N)]:\nH [] [q]\nX [q] [q+1]\nend\n"}}
+{"name": "l_for_var-rr", "args": ["for_var.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"for_var.cliq": "DEFINE N = 3\nfor q [range(N)]:\nH [] [q]\nX [q] [q+1]\nend\n"}}
+{"name": "l_for_var-shots", "args": ["for_var.cliq"], "stdin": "run 200\nexit\n", "files": {"for_var.cliq": "DEFINE N = 3\nfor q [range(N)]:\nH [] [q]\nX [q] [q+1]\nend\n"}}
+{"name": "l_for_list-walk", "args": ["for_list.cliq"], "stdin": "f\nf\nf\nf\nstate\nb\nb\nstate\nreset\nstate\nexit\n", "files": {"for_list.cliq": "for q [0,2,1]:\nH [] [q]\nend\nX [0] [1]\n"}}
+{"name": "l_for_list-fr", "args": ["for_list.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"for_list.cliq": "for q [0,2,1]:\nH [] [q]\nend\nX [0] [1]\n"}}
+{"name": "l_for_list-run", "args": ["for_list.cliq"], "stdin": "run\nexit\n", "files": {"for_list.cliq": "for q [0,2,1]:\nH [] [q]\nend\nX [0] [1]\n"}}
+{"name": "l_for_list-rr", "args": ["for_list.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"for_list.cliq": "for q [0,2,1]:\nH [] [q]\nend\nX [0] [1]\n"}}
+{"name": "l_for_list-shots", "args": ["for_list.cliq"], "stdin": "run 200\nexit\n", "files": {"for_list.cliq": "for q [0,2,1]:\nH [] [q]\nend\nX [0] [1]\n"}}
+{"name": "l_for_range2-walk", "args": ["for_range2.cliq"], "stdin": "f\nf\nf\nf\nstate\nb\nb\nstate\nreset\nstate\nexit\n", "files": {"for_range2.cliq": "for q [range(1,3)]:\nH [] [q]\nend\n"}}
+{"name": "l_for_range2-fr", "args": ["for_range2.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"for_range2.cliq": "for q [range(1,3)]:\nH [] [q]\nend\n"}}
+{"name": "l_for_range2-run", "args": ["for_range2.cliq"], "stdin": "run\nexit\n", "files": {"for_range2.cliq": "for q [range(1,3)]:\nH [] [q]\nend\n"}}
+{"name": "l_for_range2-rr", "args": ["for_range2.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"for_range2.cliq": "for q [range(1,3)]:\nH [] [q]\nend\n"}}
+{"name": "l_for_range2-shots", "args": ["for_range2.cliq"], "stdin": "run 200\nexit\n", "files": {"for_range2.cliq": "for q [range(1,3)]:\nH [] [q]\nend\n"}}
+{"name": "l_for_step-walk", "args": ["for_step.cliq"], "stdin": "f\nf\nf\nf\nstate\nb\nb\nstate\nreset\nstate\nexit\n", "files": {"for_step.cliq": "for q [range(0,6,2)]:\nH [] [q]\nend\n"}}
+{"name": "l_for_step-fr", "args": ["for_step.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"for_step.cliq": "for q [range(0,6,2)]:\nH [] [q]\nend\n"}}
+{"name": "l_for_step-run", "args": ["for_step.cliq"], "stdin": "run\nexit\n", "files": {"for_step.cliq": "for q [range(0,6,2)]:\nH [] [q]\nend\n"}}
+{"name": "l_for_step-rr", "args": ["for_step.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"for_step.cliq": "for q [range(0,6,2)]:\nH [] [q]\nend\n"}}
+{"name": "l_for_step-shots", "args": ["for_step.cliq"], "stdin": "run 200\nexit\n", "files": {"for_step.cliq": "for q [range(0,6,2)]:\nH [] [q]\nend\n"}}
+{"name": "l_for_neg-walk", "args": ["for_neg.cliq"], "stdin": "f\nf\nf\nf\nstate\nb\nb\nstate\nreset\nstate\nexit\n", "files": {"for_neg.cliq": "for q [range(3,0,-1)]:\nX [] [q]\nend\n"}}
+{"name": "l_for_neg-fr", "args": ["for_neg.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"for_neg.cliq": "for q [range(3,0,-1)]:\nX [] [q]\nend\n"}}
+{"name": "l_for_neg-run", "args": ["for_neg.cliq"], "stdin": "run\nexit\n", "files": {"for_neg.cliq": "for q [range(3,0,-1)]:\nX [] [q]\nend\n"}}
+{"name": "l_for_neg-rr", "args": ["for_neg.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"for_neg.cliq": "for q [range(3,0,-1)]:\nX [] [q]\nend\n"}}
+{"name": "l_for_neg-shots", "args": ["for_neg.cliq"], "stdin": "run 200\nexit\n", "files": {"for_neg.cliq": "for q [range(3,0,-1)]:\nX [] [q]\nend\n"}}
+{"name": "l_for_empty-walk", "args": ["for_empty.cliq"], "stdin": "f\nf\nf\nf\nstate\nb\nb\nstate\nreset\nstate\nexit\n", "files": {"for_empty.cliq": "H [] [0]\nfor q [range(0)]:\nX [] [q]\nend\nZ [] [0]\n"}}
+{"name": "l_for_empty-fr", "args": ["for_empty.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"for_empty.cliq": "H [] [0]\nfor q [range(0)]:\nX [] [q]\nend\nZ [] [0]\n"}}
+{"name": "l_for_empty-run", "args": ["for_empty.cliq"], "stdin": "run\nexit\n", "files": {"for_empty.cliq": "H [] [0]\nfor q [range(0)]:\nX [] [q]\nend\nZ [] [0]\n"}}
+{"name": "l_for_empty-rr", "args": ["for_empty.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"for_empty.cliq": "H [] [0]\nfor q [range(0)]:\nX [] [q]\nend\nZ [] [0]\n"}}
+{"name": "l_for_empty-shots", "args": ["for_empty.cliq"], "stdin": "run 200\nexit\n", "files": {"for_empty.cliq": "H [] [0]\nfor q [range(0)]:\nX [] [q]\nend\nZ [] [0]\n"}}
+{"name": "l_for_zero-walk", "args": ["for_zero.cliq"], "stdin": "f\nf\nf\nf\nstate\nb\nb\nstate\nreset\nstate\nexit\n", "files": {"for_zero.cliq": "for [0]:\nH [] [0]\nend\nX [] [0]\n"}}
+{"name": "l_for_zero-fr", "args": ["for_zero.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"for_zero.cliq": "for [0]:\nH [] [0]\nend\nX [] [0]\n"}}
+{"name": "l_for_zero-run", "args": ["for_zero.cliq"], "stdin": "run\nexit\n", "files": {"for_zero.cliq": "for [0]:\nH [] [0]\nend\nX [] [0]\n"}}
+{"name": "l_for_zero-rr", "args": ["for_zero.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"for_zero.cliq": "for [0]:\nH [] [0]\nend\nX [] [0]\n"}}
+{"name": "l_for_zero-shots", "args": ["for_zero.cliq"], "stdin": "run 200\nexit\n", "files": {"for_zero.cliq": "for [0]:\nH [] [0]\nend\nX [] [0]\n"}}
+{"name": "l_for_nested_count-walk", "args": ["for_nested_count.cliq"], "stdin": "f\nf\nf\nf\nstate\nb\nb\nstate\nreset\nstate\nexit\n", "files": {"for_nested_count.cliq": "for [2]:\nfor [2]:\nH [] [0]\nend\nX [0] [1]\nend\n"}}
+{"name": "l_for_nested_count-fr", "args": ["for_nested_count.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"for_nested_count.cliq": "for [2]:\nfor [2]:\nH [] [0]\nend\nX [0] [1]\nend\n"}}
+{"name": "l_for_nested_count-run", "args": ["for_nested_count.cliq"], "stdin": "run\nexit\n", "files": {"for_nested_count.cliq": "for [2]:\nfor [2]:\nH [] [0]\nend\nX [0] [1]\nend\n"}}
+{"name": "l_for_nested_count-rr", "args": ["for_nested_count.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"for_nested_count.cliq": "for [2]:\nfor [2]:\nH [] [0]\nend\nX [0] [1]\nend\n"}}
+{"name": "l_for_nested_count-shots", "args": ["for_nested_count.cliq"], "stdin": "run 200\nexit\n", "files": {"for_nested_count.cliq": "for [2]:\nfor [2]:\nH [] [0]\nend\nX [0] [1]\nend\n"}}
+{"name": "l_for_comments-walk", "args": ["for_comments.cliq"], "stdin": "f\nf\nf\nf\nstate\nb\nb\nstate\nreset\nstate\nexit\n", "files": {"for_comments.cliq": "# top\nfor q [range(2)]:  # loop\n# inside\nH [] [q]  # gate\n\nX [q] [2]\nend\n"}}
+{"name": "l_for_comments-fr", "args": ["for_comments.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"for_comments.cliq": "# top\nfor q [range(2)]:  # loop\n# inside\nH [] [q]  # gate\n\nX [q] [2]\nend\n"}}
+{"name": "l_for_comments-run", "args": ["for_comments.cliq"], "stdin": "run\nexit\n", "files": {"for_comments.cliq": "# top\nfor q [range(2)]:  # loop\n# inside\nH [] [q]  # gate\n\nX [q] [2]\nend\n"}}
+{"name": "l_for_comments-rr", "args": ["for_comments.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"for_comments.cliq": "# top\nfor q [range(2)]:  # loop\n# inside\nH [] [q]  # gate\n\nX [q] [2]\nend\n"}}
+{"name": "l_for_comments-shots", "args": ["for_comments.cliq"], "stdin": "run 200\nexit\n", "files": {"for_comments.cliq": "# top\nfor q [range(2)]:  # loop\n# inside\nH [] [q]  # gate\n\nX [q] [2]\nend\n"}}
+{"name": "l_for_measure-walk", "args": ["for_measure.cliq"], "stdin": "f\nf\nf\nf\nstate\nb\nb\nstate\nreset\nstate\nexit\n", "files": {"for_measure.cliq": "X [] [0]\nfor q [range(2)]:\nMEASURE [q]\nend\n"}}
+{"name": "l_for_measure-fr", "args": ["for_measure.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"for_measure.cliq": "X [] [0]\nfor q [range(2)]:\nMEASURE [q]\nend\n"}}
+{"name": "l_for_measure-run", "args": ["for_measure.cliq"], "stdin": "run\nexit\n", "files": {"for_measure.cliq": "X [] [0]\nfor q [range(2)]:\nMEASURE [q]\nend\n"}}
+{"name": "l_for_measure-rr", "args": ["for_measure.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"for_measure.cliq": "X [] [0]\nfor q [range(2)]:\nMEASURE [q]\nend\n"}}
+{"name": "l_for_measure-shots", "args": ["for_measure.cliq"], "stdin": "run 200\nexit\n", "files": {"for_measure.cliq": "X [] [0]\nfor q [range(2)]:\nMEASURE [q]\nend\n"}}
+{"name": "l_for_param-walk", "args": ["for_param.cliq"], "stdin": "f\nf\nf\nf\nstate\nb\nb\nstate\nreset\nstate\nexit\n", "files": {"for_param.cliq": "for q [range(2)]:\nRx(pi/2) [] [q]\nend\n"}}
+{"name": "l_for_param-fr", "args": ["for_param.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"for_param.cliq": "for q [range(2)]:\nRx(pi/2) [] [q]\nend\n"}}
+{"name": "l_for_param-run", "args": ["for_param.cliq"], "stdin": "run\nexit\n", "files": {"for_param.cliq": "for q [range(2)]:\nRx(pi/2) [] [q]\nend\n"}}
+{"name": "l_for_param-rr", "args": ["for_param.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"for_param.cliq": "for q [range(2)]:\nRx(pi/2) [] [q]\nend\n"}}
+{"name": "l_for_param-shots", "args": ["for_param.cliq"], "stdin": "run 200\nexit\n", "files": {"for_param.cliq": "for q [range(2)]:\nRx(pi/2) [] [q]\nend\n"}}
+{"name": "l_for_macro_in-walk", "args": ["for_macro_in.cliq"], "stdin": "f\nf\nf\nf\nstate\nb\nb\nstate\nreset\nstate\nexit\n", "files": {"for_macro_in.cliq": "MACRO bell[a,b]:\nH [] [a]\nX [a] [b]\nend\nfor q [range(1)]:\nbell [q, 1]\nend\n"}}
+{"name": "l_for_macro_in-fr", "args": ["for_macro_in.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"for_macro_in.cliq": "MACRO bell[a,b]:\nH [] [a]\nX [a] [b]\nend\nfor q [range(1)]:\nbell [q, 1]\nend\n"}}
+{"name": "l_for_macro_in-run", "args": ["for_macro_in.cliq"], "stdin": "run\nexit\n", "files": {"for_macro_in.cliq": "MACRO bell[a,b]:\nH [] [a]\nX [a] [b]\nend\nfor q [range(1)]:\nbell [q, 1]\nend\n"}}
+{"name": "l_for_macro_in-rr", "args": ["for_macro_in.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"for_macro_in.cliq": "MACRO bell[a,b]:\nH [] [a]\nX [a] [b]\nend\nfor q [range(1)]:\nbell [q, 1]\nend\n"}}
+{"name": "l_for_macro_in-shots", "args": ["for_macro_in.cliq"], "stdin": "run 200\nexit\n", "files": {"for_macro_in.cliq": "MACRO bell[a,b]:\nH [] [a]\nX [a] [b]\nend\nfor q [range(1)]:\nbell [q, 1]\nend\n"}}
+{"name": "l_for_if_in-walk", "args": ["for_if_in.cliq"], "stdin": "f\nf\nf\nf\nstate\nb\nb\nstate\nreset\nstate\nexit\n", "files": {"for_if_in.cliq": "for [2]:\nH [] [0]\nif [0] == 1:\nX [] [1]\nend\nend\n"}}
+{"name": "l_for_if_in-fr", "args": ["for_if_in.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"for_if_in.cliq": "for [2]:\nH [] [0]\nif [0] == 1:\nX [] [1]\nend\nend\n"}}
+{"name": "l_for_if_in-run", "args": ["for_if_in.cliq"], "stdin": "run\nexit\n", "files": {"for_if_in.cliq": "for [2]:\nH [] [0]\nif [0] == 1:\nX [] [1]\nend\nend\n"}}
+{"name": "l_for_if_in-rr", "args": ["for_if_in.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"for_if_in.cliq": "for [2]:\nH [] [0]\nif [0] == 1:\nX [] [1]\nend\nend\n"}}
+{"name": "l_for_if_in-shots", "args": ["for_if_in.cliq"], "stdin": "run 200\nexit\n", "files": {"for_if_in.cliq": "for [2]:\nH [] [0]\nif [0] == 1:\nX [] [1]\nend\nend\n"}}
+{"name": "l_for_expr-walk", "args": ["for_expr.cliq"], "stdin": "f\nf\nf\nf\nstate\nb\nb\nstate\nreset\nstate\nexit\n", "files": {"for_expr.cliq": "for q [range(1+1)]:\nH [] [q]\nend\n"}}
+{"name": "l_for_expr-fr", "args": ["for_expr.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"for_expr.cliq": "for q [range(1+1)]:\nH [] [q]\nend\n"}}
+{"name": "l_for_expr-run", "args": ["for_expr.cliq"], "stdin": "run\nexit\n", "files": {"for_expr.cliq": "for q [range(1+1)]:\nH [] [q]\nend\n"}}
+{"name": "l_for_expr-rr", "args": ["for_expr.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"for_expr.cliq": "for q [range(1+1)]:\nH [] [q]\nend\n"}}
+{"name": "l_for_expr-shots", "args": ["for_expr.cliq"], "stdin": "run 200\nexit\n", "files": {"for_expr.cliq": "for q [range(1+1)]:\nH [] [q]\nend\n"}}
+{"name": "l_for_arith_hi-walk", "args": ["for_arith_hi.cliq"], "stdin": "f\nf\nf\nf\nstate\nb\nb\nstate\nreset\nstate\nexit\n", "files": {"for_arith_hi.cliq": "for q [range(3)]:\nX [] [q*2]\nend\n"}}
+{"name": "l_for_arith_hi-fr", "args": ["for_arith_hi.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"for_arith_hi.cliq": "for q [range(3)]:\nX [] [q*2]\nend\n"}}
+{"name": "l_for_arith_hi-run", "args": ["for_arith_hi.cliq"], "stdin": "run\nexit\n", "files": {"for_arith_hi.cliq": "for q [range(3)]:\nX [] [q*2]\nend\n"}}
+{"name": "l_for_arith_hi-rr", "args": ["for_arith_hi.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"for_arith_hi.cliq": "for q [range(3)]:\nX [] [q*2]\nend\n"}}
+{"name": "l_for_arith_hi-shots", "args": ["for_arith_hi.cliq"], "stdin": "run 200\nexit\n", "files": {"for_arith_hi.cliq": "for q [range(3)]:\nX [] [q*2]\nend\n"}}
+{"name": "l_for_unclosed-walk", "args": ["for_unclosed.cliq"], "stdin": "f\nf\nf\nf\nstate\nb\nb\nstate\nreset\nstate\nexit\n", "files": {"for_unclosed.cliq": "for [2]:\nH [] [0]\n"}}
+{"name": "l_for_unclosed-fr", "args": ["for_unclosed.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"for_unclosed.cliq": "for [2]:\nH [] [0]\n"}}
+{"name": "l_for_unclosed-run", "args": ["for_unclosed.cliq"], "stdin": "run\nexit\n", "files": {"for_unclosed.cliq": "for [2]:\nH [] [0]\n"}}
+{"name": "l_for_unclosed-rr", "args": ["for_unclosed.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"for_unclosed.cliq": "for [2]:\nH [] [0]\n"}}
+{"name": "l_for_unclosed-shots", "args": ["for_unclosed.cliq"], "stdin": "run 200\nexit\n", "files": {"for_unclosed.cliq": "for [2]:\nH [] [0]\n"}}
+{"name": "l_for_body_line-walk", "args": ["for_body_line.cliq"], "stdin": "f\nf\nf\nf\nstate\nb\nb\nstate\nreset\nstate\nexit\n", "files": {"for_body_line.cliq": "H [] [0]\nfor q [range(2)]:\nH [] [q]\nZ [] [0]\nend\nX [0] [1]\n"}}
+{"name": "l_for_body_line-fr", "args": ["for_body_line.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"for_body_line.cliq": "H [] [0]\nfor q [range(2)]:\nH [] [q]\nZ [] [0]\nend\nX [0] [1]\n"}}
+{"name": "l_for_body_line-run", "args": ["for_body_line.cliq"], "stdin": "run\nexit\n", "files": {"for_body_line.cliq": "H [] [0]\nfor q [range(2)]:\nH [] [q]\nZ [] [0]\nend\nX [0] [1]\n"}}
+{"name": "l_for_body_line-rr", "args": ["for_body_line.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"for_body_line.cliq": "H [] [0]\nfor q [range(2)]:\nH [] [q]\nZ [] [0]\nend\nX [0] [1]\n"}}
+{"name": "l_for_body_line-shots", "args": ["for_body_line.cliq"], "stdin": "run 200\nexit\n", "files": {"for_body_line.cliq": "H [] [0]\nfor q [range(2)]:\nH [] [q]\nZ [] [0]\nend\nX [0] [1]\n"}}
+{"name": "l_for_var_reuse-walk", "args": ["for_var_reuse.cliq"], "stdin": "f\nf\nf\nf\nstate\nb\nb\nstate\nreset\nstate\nexit\n", "files": {"for_var_reuse.cliq": "for q [range(2)]:\nfor q [range(2)]:\nH [] [q]\nend\nend\n"}}
+{"name": "l_for_var_reuse-fr", "args": ["for_var_reuse.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"for_var_reuse.cliq": "for q [range(2)]:\nfor q [range(2)]:\nH [] [q]\nend\nend\n"}}
+{"name": "l_for_var_reuse-run", "args": ["for_var_reuse.cliq"], "stdin": "run\nexit\n", "files": {"for_var_reuse.cliq": "for q [range(2)]:\nfor q [range(2)]:\nH [] [q]\nend\nend\n"}}
+{"name": "l_for_var_reuse-rr", "args": ["for_var_reuse.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"for_var_reuse.cliq": "for q [range(2)]:\nfor q [range(2)]:\nH [] [q]\nend\nend\n"}}
+{"name": "l_for_var_reuse-shots", "args": ["for_var_reuse.cliq"], "stdin": "run 200\nexit\n", "files": {"for_var_reuse.cliq": "for q [range(2)]:\nfor q [range(2)]:\nH [] [q]\nend\nend\n"}}
+{"name": "l_for_define_in-walk", "args": ["for_define_in.cliq"], "stdin": "f\nf\nf\nf\nstate\nb\nb\nstate\nreset\nstate\nexit\n", "files": {"for_define_in.cliq": "DEFINE T0 = 1\nfor q [range(2)]:\nX [T0] [q+2]\nend\n"}}
+{"name": "l_for_define_in-fr", "args": ["for_define_in.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"for_define_in.cliq": "DEFINE T0 = 1\nfor q [range(2)]:\nX [T0] [q+2]\nend\n"}}
+{"name": "l_for_define_in-run", "args": ["for_define_in.cliq"], "stdin": "run\nexit\n", "files": {"for_define_in.cliq": "DEFINE T0 = 1\nfor q [range(2)]:\nX [T0] [q+2]\nend\n"}}
+{"name": "l_for_define_in-rr", "args": ["for_define_in.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"for_define_in.cliq": "DEFINE T0 = 1\nfor q [range(2)]:\nX [T0] [q+2]\nend\n"}}
+{"name": "l_for_define_in-shots", "args": ["for_define_in.cliq"], "stdin": "run 200\nexit\n", "files": {"for_define_in.cliq": "DEFINE T0 = 1\nfor q [range(2)]:\nX [T0] [q+2]\nend\n"}}
+{"name": "l_for_nested-walk", "args": ["for_nested.cliq"], "stdin": "f\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nf\nf\nstate\nexit\n", "files": {"for_nested.cliq": "for i [0,1]:\nfor j [range(2,4)]:\nH [] [i]\nX [i] [j]\nend\nend\n"}}
+{"name": "l_for_nested-fr", "args": ["for_nested.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"for_nested.cliq": "for i [0,1]:\nfor j [range(2,4)]:\nH [] [i]\nX [i] [j]\nend\nend\n"}}
+{"name": "l_for_nested-run", "args": ["for_nested.cliq"], "stdin": "run\nexit\n", "files": {"for_nested.cliq": "for i [0,1]:\nfor j [range(2,4)]:\nH [] [i]\nX [i] [j]\nend\nend\n"}}
+{"name": "l_for_nested-rr", "args": ["for_nested.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"for_nested.cliq": "for i [0,1]:\nfor j [range(2,4)]:\nH [] [i]\nX [i] [j]\nend\nend\n"}}
+{"name": "l_for_nested-shots", "args": ["for_nested.cliq"], "stdin": "run 200\nexit\n", "files": {"for_nested.cliq": "for i [0,1]:\nfor j [range(2,4)]:\nH [] [i]\nX [i] [j]\nend\nend\n"}}
+{"name": "l_if_true-walk", "args": ["if_true.cliq"], "stdin": "f\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nf\nf\nstate\nexit\n", "files": {"if_true.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nX [] [1]\nend\nH [] [2]\n"}}
+{"name": "l_if_true-fr", "args": ["if_true.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"if_true.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nX [] [1]\nend\nH [] [2]\n"}}
+{"name": "l_if_true-run", "args": ["if_true.cliq"], "stdin": "run\nexit\n", "files": {"if_true.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nX [] [1]\nend\nH [] [2]\n"}}
+{"name": "l_if_true-rr", "args": ["if_true.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"if_true.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nX [] [1]\nend\nH [] [2]\n"}}
+{"name": "l_if_false-walk", "args": ["if_false.cliq"], "stdin": "f\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nf\nf\nstate\nexit\n", "files": {"if_false.cliq": "MEASURE [0]\nif [0] == 1:\nX [] [1]\nend\nH [] [2]\n"}}
+{"name": "l_if_false-fr", "args": ["if_false.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"if_false.cliq": "MEASURE [0]\nif [0] == 1:\nX [] [1]\nend\nH [] [2]\n"}}
+{"name": "l_if_false-run", "args": ["if_false.cliq"], "stdin": "run\nexit\n", "files": {"if_false.cliq": "MEASURE [0]\nif [0] == 1:\nX [] [1]\nend\nH [] [2]\n"}}
+{"name": "l_if_false-rr", "args": ["if_false.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"if_false.cliq": "MEASURE [0]\nif [0] == 1:\nX [] [1]\nend\nH [] [2]\n"}}
+{"name": "l_if_ne-walk", "args": ["if_ne.cliq"], "stdin": "f\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nf\nf\nstate\nexit\n", "files": {"if_ne.cliq": "MEASURE [0]\nif [0] != 1:\nX [] [1]\nZ [1] [0]\nend\n"}}
+{"name": "l_if_ne-fr", "args": ["if_ne.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"if_ne.cliq": "MEASURE [0]\nif [0] != 1:\nX [] [1]\nZ [1] [0]\nend\n"}}
+{"name": "l_if_ne-run", "args": ["if_ne.cliq"], "stdin": "run\nexit\n", "files": {"if_ne.cliq": "MEASURE [0]\nif [0] != 1:\nX [] [1]\nZ [1] [0]\nend\n"}}
+{"name": "l_if_ne-rr", "args": ["if_ne.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"if_ne.cliq": "MEASURE [0]\nif [0] != 1:\nX [] [1]\nZ [1] [0]\nend\n"}}
+{"name": "l_if_ne-shots", "args": ["if_ne.cliq"], "stdin": "run 200\nexit\n", "files": {"if_ne.cliq": "MEASURE [0]\nif [0] != 1:\nX [] [1]\nZ [1] [0]\nend\n"}}
+{"name": "l_if_nomeas-walk", "args": ["if_nomeas.cliq"], "stdin": "f\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nf\nf\nstate\nexit\n", "files": {"if_nomeas.cliq": "H [] [0]\nif [0] == 0:\nX [] [1]\nend\n"}}
+{"name": "l_if_nomeas-fr", "args": ["if_nomeas.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"if_nomeas.cliq": "H [] [0]\nif [0] == 0:\nX [] [1]\nend\n"}}
+{"name": "l_if_nomeas-run", "args": ["if_nomeas.cliq"], "stdin": "run\nexit\n", "files": {"if_nomeas.cliq": "H [] [0]\nif [0] == 0:\nX [] [1]\nend\n"}}
+{"name": "l_if_nomeas-rr", "args": ["if_nomeas.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"if_nomeas.cliq": "H [] [0]\nif [0] == 0:\nX [] [1]\nend\n"}}
+{"name": "l_if_nomeas-shots", "args": ["if_nomeas.cliq"], "stdin": "run 200\nexit\n", "files": {"if_nomeas.cliq": "H [] [0]\nif [0] == 0:\nX [] [1]\nend\n"}}
+{"name": "l_if_and-walk", "args": ["if_and.cliq"], "stdin": "f\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nf\nf\nstate\nexit\n", "files": {"if_and.cliq": "X [] [0]\nMEASURE [0,1]\nif [0] == 1 && [1] == 0:\nH [] [2]\nend\n"}}
+{"name": "l_if_and-fr", "args": ["if_and.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"if_and.cliq": "X [] [0]\nMEASURE [0,1]\nif [0] == 1 && [1] == 0:\nH [] [2]\nend\n"}}
+{"name": "l_if_and-run", "args": ["if_and.cliq"], "stdin": "run\nexit\n", "files": {"if_and.cliq": "X [] [0]\nMEASURE [0,1]\nif [0] == 1 && [1] == 0:\nH [] [2]\nend\n"}}
+{"name": "l_if_and-rr", "args": ["if_and.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"if_and.cliq": "X [] [0]\nMEASURE [0,1]\nif [0] == 1 && [1] == 0:\nH [] [2]\nend\n"}}
+{"name": "l_if_or-walk", "args": ["if_or.cliq"], "stdin": "f\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nf\nf\nstate\nexit\n", "files": {"if_or.cliq": "X [] [0]\nMEASURE [0,1]\nif [0] == 0 or [1] == 1:\nH [] [2]\nelse_marker [] [0]\nend\n"}}
+{"name": "l_if_or-fr", "args": ["if_or.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"if_or.cliq": "X [] [0]\nMEASURE [0,1]\nif [0] == 0 or [1] == 1:\nH [] [2]\nelse_marker [] [0]\nend\n"}}
+{"name": "l_if_or-run", "args": ["if_or.cliq"], "stdin": "run\nexit\n", "files": {"if_or.cliq": "X [] [0]\nMEASURE [0,1]\nif [0] == 0 or [1] == 1:\nH [] [2]\nelse_marker [] [0]\nend\n"}}
+{"name": "l_if_or-rr", "args": ["if_or.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"if_or.cliq": "X [] [0]\nMEASURE [0,1]\nif [0] == 0 or [1] == 1:\nH [] [2]\nelse_marker [] [0]\nend\n"}}
+{"name": "l_if_or2-walk", "args": ["if_or2.cliq"], "stdin": "f\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nf\nf\nstate\nexit\n", "files": {"if_or2.cliq": "X [] [0]\nMEASURE [0,1]\nif [0] == 0 or [1] == 1:\nH [] [2]\nend\nif [1] == 0 and [0] == 1:\nX [] [2]\nend\n"}}
+{"name": "l_if_or2-fr", "args": ["if_or2.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"if_or2.cliq": "X [] [0]\nMEASURE [0,1]\nif [0] == 0 or [1] == 1:\nH [] [2]\nend\nif [1] == 0 and [0] == 1:\nX [] [2]\nend\n"}}
+{"name": "l_if_or2-run", "args": ["if_or2.cliq"], "stdin": "run\nexit\n", "files": {"if_or2.cliq": "X [] [0]\nMEASURE [0,1]\nif [0] == 0 or [1] == 1:\nH [] [2]\nend\nif [1] == 0 and [0] == 1:\nX [] [2]\nend\n"}}
+{"name": "l_if_or2-rr", "args": ["if_or2.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"if_or2.cliq": "X [] [0]\nMEASURE [0,1]\nif [0] == 0 or [1] == 1:\nH [] [2]\nend\nif [1] == 0 and [0] == 1:\nX [] [2]\nend\n"}}
+{"name": "l_if_paren-walk", "args": ["if_paren.cliq"], "stdin": "f\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nf\nf\nstate\nexit\n", "files": {"if_paren.cliq": "X [] [1]\nMEASURE [0,1]\nif ([0] == 1 || [1] == 1) && [1] == 1:\nH [] [2]\nend\n"}}
+{"name": "l_if_paren-fr", "args": ["if_paren.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"if_paren.cliq": "X [] [1]\nMEASURE [0,1]\nif ([0] == 1 || [1] == 1) && [1] == 1:\nH [] [2]\nend\n"}}
+{"name": "l_if_paren-run", "args": ["if_paren.cliq"], "stdin": "run\nexit\n", "files": {"if_paren.cliq": "X [] [1]\nMEASURE [0,1]\nif ([0] == 1 || [1] == 1) && [1] == 1:\nH [] [2]\nend\n"}}
+{"name": "l_if_paren-rr", "args": ["if_paren.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"if_paren.cliq": "X [] [1]\nMEASURE [0,1]\nif ([0] == 1 || [1] == 1) && [1] == 1:\nH [] [2]\nend\n"}}
+{"name": "l_if_endif-walk", "args": ["if_endif.cliq"], "stdin": "f\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nf\nf\nstate\nexit\n", "files": {"if_endif.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nX [] [1]\nendif\nZ [] [1]\n"}}
+{"name": "l_if_endif-fr", "args": ["if_endif.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"if_endif.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nX [] [1]\nendif\nZ [] [1]\n"}}
+{"name": "l_if_endif-run", "args": ["if_endif.cliq"], "stdin": "run\nexit\n", "files": {"if_endif.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nX [] [1]\nendif\nZ [] [1]\n"}}
+{"name": "l_if_endif-rr", "args": ["if_endif.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"if_endif.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nX [] [1]\nendif\nZ [] [1]\n"}}
+{"name": "l_if_endif-shots", "args": ["if_endif.cliq"], "stdin": "run 200\nexit\n", "files": {"if_endif.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nX [] [1]\nendif\nZ [] [1]\n"}}
+{"name": "l_if_measure_in-walk", "args": ["if_measure_in.cliq"], "stdin": "f\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nf\nf\nstate\nexit\n", "files": {"if_measure_in.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nMEASURE [1]\nX [] [1]\nend\nif [1] == 1:\nH [] [2]\nend\n"}}
+{"name": "l_if_measure_in-fr", "args": ["if_measure_in.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"if_measure_in.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nMEASURE [1]\nX [] [1]\nend\nif [1] == 1:\nH [] [2]\nend\n"}}
+{"name": "l_if_measure_in-run", "args": ["if_measure_in.cliq"], "stdin": "run\nexit\n", "files": {"if_measure_in.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nMEASURE [1]\nX [] [1]\nend\nif [1] == 1:\nH [] [2]\nend\n"}}
+{"name": "l_if_measure_in-rr", "args": ["if_measure_in.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"if_measure_in.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nMEASURE [1]\nX [] [1]\nend\nif [1] == 1:\nH [] [2]\nend\n"}}
+{"name": "l_if_empty-walk", "args": ["if_empty.cliq"], "stdin": "f\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nf\nf\nstate\nexit\n", "files": {"if_empty.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nend\nH [] [1]\n"}}
+{"name": "l_if_empty-fr", "args": ["if_empty.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"if_empty.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nend\nH [] [1]\n"}}
+{"name": "l_if_empty-run", "args": ["if_empty.cliq"], "stdin": "run\nexit\n", "files": {"if_empty.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nend\nH [] [1]\n"}}
+{"name": "l_if_empty-rr", "args": ["if_empty.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"if_empty.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nend\nH [] [1]\n"}}
+{"name": "l_if_comments-walk", "args": ["if_comments.cliq"], "stdin": "f\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nf\nf\nstate\nexit\n", "files": {"if_comments.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:  # check\n# note\nX [] [1]  # flip\n\nZ [] [1]\nend\n"}}
+{"name": "l_if_comments-fr", "args": ["if_comments.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"if_comments.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:  # check\n# note\nX [] [1]  # flip\n\nZ [] [1]\nend\n"}}
+{"name": "l_if_comments-run", "args": ["if_comments.cliq"], "stdin": "run\nexit\n", "files": {"if_comments.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:  # check\n# note\nX [] [1]  # flip\n\nZ [] [1]\nend\n"}}
+{"name": "l_if_comments-rr", "args": ["if_comments.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"if_comments.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:  # check\n# note\nX [] [1]  # flip\n\nZ [] [1]\nend\n"}}
+{"name": "l_if_comments-shots", "args": ["if_comments.cliq"], "stdin": "run 200\nexit\n", "files": {"if_comments.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:  # check\n# note\nX [] [1]  # flip\n\nZ [] [1]\nend\n"}}
+{"name": "l_if_define-walk", "args": ["if_define.cliq"], "stdin": "f\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nf\nf\nstate\nexit\n", "files": {"if_define.cliq": "DEFINE Q = 2\nX [] [0]\nMEASURE [0]\nif [0] == 1:\nH [] [Q]\nend\n"}}
+{"name": "l_if_define-fr", "args": ["if_define.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"if_define.cliq": "DEFINE Q = 2\nX [] [0]\nMEASURE [0]\nif [0] == 1:\nH [] [Q]\nend\n"}}
+{"name": "l_if_define-run", "args": ["if_define.cliq"], "stdin": "run\nexit\n", "files": {"if_define.cliq": "DEFINE Q = 2\nX [] [0]\nMEASURE [0]\nif [0] == 1:\nH [] [Q]\nend\n"}}
+{"name": "l_if_define-rr", "args": ["if_define.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"if_define.cliq": "DEFINE Q = 2\nX [] [0]\nMEASURE [0]\nif [0] == 1:\nH [] [Q]\nend\n"}}
+{"name": "l_if_nested-walk", "args": ["if_nested.cliq"], "stdin": "f\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nf\nf\nstate\nexit\n", "files": {"if_nested.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nif [0] == 1:\nX [] [1]\nend\nend\n"}}
+{"name": "l_if_nested-fr", "args": ["if_nested.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"if_nested.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nif [0] == 1:\nX [] [1]\nend\nend\n"}}
+{"name": "l_if_nested-run", "args": ["if_nested.cliq"], "stdin": "run\nexit\n", "files": {"if_nested.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nif [0] == 1:\nX [] [1]\nend\nend\n"}}
+{"name": "l_if_nested-rr", "args": ["if_nested.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"if_nested.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nif [0] == 1:\nX [] [1]\nend\nend\n"}}
+{"name": "l_if_nested-shots", "args": ["if_nested.cliq"], "stdin": "run 200\nexit\n", "files": {"if_nested.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nif [0] == 1:\nX [] [1]\nend\nend\n"}}
+{"name": "l_if_param-walk", "args": ["if_param.cliq"], "stdin": "f\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nf\nf\nstate\nexit\n", "files": {"if_param.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nRx(pi/2) [] [1]\nend\n"}}
+{"name": "l_if_param-fr", "args": ["if_param.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"if_param.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nRx(pi/2) [] [1]\nend\n"}}
+{"name": "l_if_param-run", "args": ["if_param.cliq"], "stdin": "run\nexit\n", "files": {"if_param.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nRx(pi/2) [] [1]\nend\n"}}
+{"name": "l_if_param-rr", "args": ["if_param.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"if_param.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nRx(pi/2) [] [1]\nend\n"}}
+{"name": "l_if_bad-walk", "args": ["if_bad.cliq"], "stdin": "f\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nf\nf\nstate\nexit\n", "files": {"if_bad.cliq": "MEASURE [0]\nif [0] = 1:\nX [] [1]\nend\n"}}
+{"name": "l_if_bad-fr", "args": ["if_bad.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"if_bad.cliq": "MEASURE [0]\nif [0] = 1:\nX [] [1]\nend\n"}}
+{"name": "l_if_bad-run", "args": ["if_bad.cliq"], "stdin": "run\nexit\n", "files": {"if_bad.cliq": "MEASURE [0]\nif [0] = 1:\nX [] [1]\nend\n"}}
+{"name": "l_if_bad-rr", "args": ["if_bad.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"if_bad.cliq": "MEASURE [0]\nif [0] = 1:\nX [] [1]\nend\n"}}
+{"name": "l_if_bad-shots", "args": ["if_bad.cliq"], "stdin": "run 200\nexit\n", "files": {"if_bad.cliq": "MEASURE [0]\nif [0] = 1:\nX [] [1]\nend\n"}}
+{"name": "l_if_unclosed-walk", "args": ["if_unclosed.cliq"], "stdin": "f\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nf\nf\nstate\nexit\n", "files": {"if_unclosed.cliq": "MEASURE [0]\nif [0] == 1:\nX [] [1]\n"}}
+{"name": "l_if_unclosed-fr", "args": ["if_unclosed.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"if_unclosed.cliq": "MEASURE [0]\nif [0] == 1:\nX [] [1]\n"}}
+{"name": "l_if_unclosed-run", "args": ["if_unclosed.cliq"], "stdin": "run\nexit\n", "files": {"if_unclosed.cliq": "MEASURE [0]\nif [0] == 1:\nX [] [1]\n"}}
+{"name": "l_if_unclosed-rr", "args": ["if_unclosed.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"if_unclosed.cliq": "MEASURE [0]\nif [0] == 1:\nX [] [1]\n"}}
+{"name": "l_if_unclosed-shots", "args": ["if_unclosed.cliq"], "stdin": "run 200\nexit\n", "files": {"if_unclosed.cliq": "MEASURE [0]\nif [0] == 1:\nX [] [1]\n"}}
+{"name": "l_if_q_hi-walk", "args": ["if_q_hi.cliq"], "stdin": "f\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nf\nf\nstate\nexit\n", "files": {"if_q_hi.cliq": "X [] [0]\nMEASURE [0]\nif [5] == 0:\nH [] [1]\nend\n"}}
+{"name": "l_if_q_hi-fr", "args": ["if_q_hi.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"if_q_hi.cliq": "X [] [0]\nMEASURE [0]\nif [5] == 0:\nH [] [1]\nend\n"}}
+{"name": "l_if_q_hi-run", "args": ["if_q_hi.cliq"], "stdin": "run\nexit\n", "files": {"if_q_hi.cliq": "X [] [0]\nMEASURE [0]\nif [5] == 0:\nH [] [1]\nend\n"}}
+{"name": "l_if_q_hi-rr", "args": ["if_q_hi.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"if_q_hi.cliq": "X [] [0]\nMEASURE [0]\nif [5] == 0:\nH [] [1]\nend\n"}}
+{"name": "l_if_twice-walk", "args": ["if_twice.cliq"], "stdin": "f\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nf\nf\nstate\nexit\n", "files": {"if_twice.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nX [0] [1]\nend\nMEASURE [1]\nif [1] == 1:\nH [] [2]\nend\n"}}
+{"name": "l_if_twice-fr", "args": ["if_twice.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"if_twice.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nX [0] [1]\nend\nMEASURE [1]\nif [1] == 1:\nH [] [2]\nend\n"}}
+{"name": "l_if_twice-run", "args": ["if_twice.cliq"], "stdin": "run\nexit\n", "files": {"if_twice.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nX [0] [1]\nend\nMEASURE [1]\nif [1] == 1:\nH [] [2]\nend\n"}}
+{"name": "l_if_twice-rr", "args": ["if_twice.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"if_twice.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nX [0] [1]\nend\nMEASURE [1]\nif [1] == 1:\nH [] [2]\nend\n"}}

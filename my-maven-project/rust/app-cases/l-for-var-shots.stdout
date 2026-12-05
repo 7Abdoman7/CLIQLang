@@ -1,0 +1,19 @@
+BLAS Optimization: ENABLED
+SIMD Optimization: ENABLED
+Defined: N = 3
+
+cliq> [36mShots: [0m[94m200[0m
+[36mQubits: [0m[94m4[0m
+[36mResults:[0m
+  [1mbitstring[0m  [1mcount[0m  [1mprobability[0m
+  ---------  ----------  ------------
+  [37m1100[0m          33      0.165000
+  [37m1000[0m          32      0.160000
+  [37m0100[0m          29      0.145000
+  [37m0111[0m          28      0.140000
+  [37m1011[0m          26      0.130000
+  [37m1111[0m          20      0.100000
+  [37m0011[0m          16      0.080000
+  [37m0000[0m          16      0.080000
+
+cliq> [36mExiting.[0m

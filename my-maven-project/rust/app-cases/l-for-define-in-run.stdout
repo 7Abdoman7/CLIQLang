@@ -1,0 +1,23 @@
+BLAS Optimization: ENABLED
+SIMD Optimization: ENABLED
+Defined: T0 = 1
+
+cliq> [36mRunning from step [0m[94m1 to end...[0m
+[32m--> Applying Step 1/4: [0m[36mL2: [for] q=0 (iteration 1/2)[0m
+  [for] q=0 (iteration 1/2)
+[36mNew State Vector:[0m
+  [37m|0000⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+[32m--> Applying Step 2/4: [0m[36mL2: X C[1] T[2][0m
+[36mNew State Vector:[0m
+  [37m|0000⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+[32m--> Applying Step 3/4: [0m[36mL3: [for] q=1 (iteration 2/2)[0m
+  [for] q=1 (iteration 2/2)
+[36mNew State Vector:[0m
+  [37m|0000⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+[32m--> Applying Step 4/4: [0m[36mL3: X C[1] T[3][0m
+[36mNew State Vector:[0m
+  [37m|0000⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+[32mFinal State Vector:[0m
+  [37m|0000⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [36mExiting.[0m

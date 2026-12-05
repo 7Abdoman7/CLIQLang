@@ -52,3 +52,11 @@ Context: recording showed two kinds of randomness in the original.
 - `run <shots>` on a noiseless circuit without MEASURE, with 11..999 shots, draws from `Mathlib`'s shared `Random(42)`: counts are reproducible, and consecutive `run N` calls continue the same stream. Rust emulates `java.util.Random` and matches these exactly (ties in the table follow `HashMap` order).
 - Everything else (MEASURE during stepping, `run` with <=10 shots or with MEASURE, 1000+ shots which Java samples on racing threads) uses an unseeded generator or racy seeds: not reproducible.
 Decision: exact replay for the first kind; statistical checks (`rust/stat/stat_check.py`, 5 sigma against the exact probabilities, run on both Java and Rust) for the second.
+
+## ADR-012: Control flow port (for, if)
+Status: accepted (2026-12-05)
+- `for` expands at parse time into `[for] ...` info ops plus gate ops, exactly as the original; its line numbers follow the original's quirk (`header line + iteration*body size + body index`). Info ops print `  <message>` when stepped and nothing under `frun`.
+- `if` is kept as one op. Stepping prints `Condition met/not met for L<n>: IF <cond> (<k> operations)`, then `[if]` lines; `frun`/`run` execute silently. Outcomes live in a map that `reset`/`rrun` clear and `backward` does not restore (as in the original).
+- Shots: the original's `hasMeasurements` looks at top-level ops only, and its optimized executor (no top-level MEASURE, >10 shots, enough cores) ignores `if` blocks entirely. Reproduced; verified by the replay.
+- Left to the original: `while`, `break`/`continue`, `if` inside `for`, nested `if`, parametric gates inside `if` (the original gives them runtime-generated names), macros/`WITH`/`NOISE`/`ORACLE` inside blocks.
+

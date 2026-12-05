@@ -1,0 +1,5 @@
+bin.name = "cliq-1.0.0-cli"
+args = ["for_body_line.cliq"]
+status.code = 0
+fs.sandbox = true
+fs.base = "l-for-body-line-shots.in"

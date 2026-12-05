@@ -1,0 +1,4 @@
+X [] [0]
+for q [range(2)]:
+MEASURE [q]
+end

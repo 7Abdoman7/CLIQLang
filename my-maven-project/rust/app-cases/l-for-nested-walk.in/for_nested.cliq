@@ -1,0 +1,6 @@
+for i [0,1]:
+for j [range(2,4)]:
+H [] [i]
+X [i] [j]
+end
+end

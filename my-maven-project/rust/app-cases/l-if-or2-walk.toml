@@ -1,0 +1,5 @@
+bin.name = "cliq-1.0.0-cli"
+args = ["if_or2.cliq"]
+status.code = 0
+fs.sandbox = true
+fs.base = "l-if-or2-walk.in"

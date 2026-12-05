@@ -1,0 +1,9 @@
+NOISE DEP = 0.5
+X [] [1]
+MEASURE [1]
+while [0] == 0:
+X [] [0]
+MEASURE [0]
+H [] [2]
+end
+H [] [0]

@@ -1,0 +1,4 @@
+NOISE DEP = 0
+NOISE FID = 1
+H [] [0]
+X [0] [1]

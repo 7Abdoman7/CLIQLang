@@ -1,0 +1,7 @@
+NOISE PHASEFLIP = 0.5
+NOISE DAMP = 0.4
+Ry(pi/3) [] [0]
+Rx(pi/2) [] [1]
+Ry(pi/3) [0] [1]
+Rz(pi/4) [] [0]
+Ph(pi/3) [] [1]

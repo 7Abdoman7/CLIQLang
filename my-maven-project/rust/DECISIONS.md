@@ -61,3 +61,10 @@ Status: accepted (2026-12-05)
 - Left to the original: `while`, `break`/`continue`, `if` inside `for`, nested `if`, parametric gates inside `if` (the original gives them runtime-generated names), macros/`WITH`/`NOISE`/`ORACLE` inside blocks.
 - `while` (ADR-012 addendum): same op type as `if`. Stepping runs one iteration per step and stays on the step (one counter per step, cleared by `reset`, not by `backward`), with the original's exit messages; max 10000 iterations. `frun`/`run N` loop silently; the optimized shot path ignores it like `if`. Nested `while` hangs the original (3 recorded cases timed out), `break`/`continue` stay in Java.
 
+## ADR-013: NOISE models
+Status: accepted (2026-12-05)
+Finding: stepping and `frun` noise is NOT random in the original. The executor draws from its own `Random(42)` (depolarizing, fidelity, phase/bit flip) and damping draws from `Mathlib`'s shared `Random(42)`, so runs are reproducible and replayed exactly. Only `MEASURE` collapse and noisy shots are unseeded.
+Reproduced: draw order per gate target (fidelity, depolarizing, phase, bit, damping), SWAP's grouped order, `Random.nextInt(3)`, settings printed as the widened-float `double` (`0.30000001192092896`), gate fusion only when depolarizing=0, fidelity>=0.999999 and damping=0 (one noise pass per fused group), and amplitude damping's null-vs-zero amplitudes (a `present` flag per amplitude mirrors which entries the original holds as objects).
+Quirks kept: `MEAS_ERROR` never fires (measurement is handled before the gate path); phase/bit-flip noise does not disable fusion.
+Left to the original: `run <shots>` on any noisy circuit (its optimized executor throws, its legacy path is unseeded), lowercase `noise`, non-literal values, `NOISE` inside blocks.
+Java bug found (kept, not fixed): `run <shots>` on a noisy circuit without a top-level MEASURE, with >10 shots on >2 cores, prints "Failed to initialize interactive terminal: Optimized shot execution failed" and ends the session.

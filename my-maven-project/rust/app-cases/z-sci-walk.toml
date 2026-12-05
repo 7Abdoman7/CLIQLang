@@ -1,0 +1,5 @@
+bin.name = "cliq-1.0.0-cli"
+args = ["z_sci.cliq"]
+status.code = 0
+fs.sandbox = true
+fs.base = "z-sci-walk.in"

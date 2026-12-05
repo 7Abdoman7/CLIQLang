@@ -1,0 +1,106 @@
+BLAS Optimization: ENABLED
+SIMD Optimization: ENABLED
+Noise depolarization set to: 0.6000000238418579
+Bit flip probability set to: 0.30000001192092896
+Gate fidelity set to: 0.8999999761581421
+Damping probability set to: 0.4000000059604645
+Phase flip probability set to: 0.30000001192092896
+
+cliq> [32m--> Applying Step 1/7: [0m[36mL6: H C[] T[0][0m
+  [bit-flip] Applied X on qubit [0] (p=0.30000001192092896)
+  [decoherence] Applied amplitude damping on qubit [0] (p=0.4000000059604645)
+[36mNew State Vector:[0m
+  [37m|000⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [32m--> Applying Step 2/7: [0m[36mL7: X C[0] T[1][0m
+  [bit-flip] Applied X on qubit [1] (p=0.30000001192092896)
+  [decoherence] Applied amplitude damping on qubit [1] (p=0.4000000059604645)
+[36mNew State Vector:[0m
+  [37m|000⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [32m--> Applying Step 3/7: [0m[36mL8: SWAP C[] T[0,1][0m
+  [noise] Applied depolarizing Z on qubit [1]
+  [bit-flip] Applied X on qubit [0] (p=0.30000001192092896)
+[36mNew State Vector:[0m
+  [37m|100⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [32m--> Applying Step 4/7: [0m[36mL9: H C[] T[2][0m
+  [noise] Applied depolarizing Y on qubit [2]
+  [decoherence] Applied amplitude damping on qubit [2] (p=0.4000000059604645)
+[36mNew State Vector:[0m
+  [37m|100⟩[0m : [94m-i[0m ([36mP = 1.000000[0m)
+
+cliq> [32m--> Applying Step 5/7: [0m[36mL10: SWAP C[2] T[0,1][0m
+  [noise] Applied depolarizing Y on qubit [1]
+  [phase-flip] Applied Z on qubit [0] (p=0.30000001192092896)
+  [phase-flip] Applied Z on qubit [1] (p=0.30000001192092896)
+  [bit-flip] Applied X on qubit [1] (p=0.30000001192092896)
+  [decoherence] Applied amplitude damping on qubit [0] (p=0.4000000059604645)
+[36mNew State Vector:[0m
+  [37m|000⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [32m--> Applying Step 6/7: [0m[36mL11: H C[] T[0][0m
+  [phase-flip] Applied Z on qubit [0] (p=0.30000001192092896)
+[36mNew State Vector:[0m
+  [37m|000⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+  [37m|100⟩[0m : [94m-0.7071[0m ([36mP = 0.500000[0m)
+
+cliq> [32m--> Applying Step 7/7: [0m[36mL12: SWAP C[] T[1,2][0m
+  [fidelity] Applied Pauli X on qubit [1] (F=0.8999999761581421)
+  [noise] Applied depolarizing Y on qubit [1]
+  [bit-flip] Applied X on qubit [2] (p=0.30000001192092896)
+  [decoherence] Applied amplitude damping on qubit [2] (p=0.4000000059604645)
+[36mNew State Vector:[0m
+  [37m|000⟩[0m : [94m-0.7071i[0m ([36mP = 0.500000[0m)
+  [37m|100⟩[0m : [94m0.7071i[0m ([36mP = 0.500000[0m)
+
+cliq> [33mEnd of circuit reached.[0m
+
+cliq> [36mCurrent step: [0m[94m8/7[0m
+[33mAt end of circuit.[0m
+[36mState Vector:[0m
+  [37m|000⟩[0m : [94m-0.7071i[0m ([36mP = 0.500000[0m)
+  [37m|100⟩[0m : [94m0.7071i[0m ([36mP = 0.500000[0m)
+
+cliq> [33m<-- Reverting Step 7: [0m[36mL12: SWAP C[] T[1,2][0m
+[36mRestored State Vector:[0m
+  [37m|000⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+  [37m|100⟩[0m : [94m-0.7071[0m ([36mP = 0.500000[0m)
+
+cliq> [33m<-- Reverting Step 6: [0m[36mL11: H C[] T[0][0m
+[36mRestored State Vector:[0m
+  [37m|000⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [36mCurrent step: [0m[94m6/7[0m
+[36mNext operation: [0m[36mL11: H C[] T[0][0m
+[36mState Vector:[0m
+  [37m|000⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [32mCircuit reset to initial state.[0m
+  [37m|000⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [32m--> Applying Step 1/7: [0m[36mL6: H C[] T[0][0m
+  [fidelity] Applied Pauli X on qubit [0] (F=0.8999999761581421)
+  [noise] Applied depolarizing X on qubit [0]
+  [decoherence] Applied amplitude damping on qubit [0] (p=0.4000000059604645)
+[36mNew State Vector:[0m
+  [37m|000⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [32m--> Applying Step 2/7: [0m[36mL7: X C[0] T[1][0m
+  [noise] Applied depolarizing Y on qubit [1]
+[36mNew State Vector:[0m
+  [37m|010⟩[0m : [94m1.000i[0m ([36mP = 1.000000[0m)
+
+cliq> [32m--> Applying Step 3/7: [0m[36mL8: SWAP C[] T[0,1][0m
+  [noise] Applied depolarizing Z on qubit [0]
+  [noise] Applied depolarizing Y on qubit [1]
+  [decoherence] Applied amplitude damping on qubit [0] (p=0.4000000059604645)
+[36mNew State Vector:[0m
+  [37m|010⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [36mCurrent step: [0m[94m4/7[0m
+[36mNext operation: [0m[36mL9: H C[] T[2][0m
+[36mState Vector:[0m
+  [37m|010⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [36mExiting.[0m

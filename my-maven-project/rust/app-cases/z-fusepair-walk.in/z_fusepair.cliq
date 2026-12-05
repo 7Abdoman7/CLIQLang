@@ -1,0 +1,8 @@
+NOISE PHASEFLIP = 0.5
+NOISE BITFLIP = 0.5
+H [] [0]
+H [] [0]
+X [] [0]
+Z [] [0]
+H [] [1]
+H [] [1]

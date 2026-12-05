@@ -1,0 +1,7 @@
+NOISE DEP = 0.4
+NOISE BITFLIP = 0.3
+for q [range(3)]:
+H [] [q]
+X [q] [3]
+end
+H [] [0]

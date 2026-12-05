@@ -459,7 +459,58 @@ impl Op {
     }
 }
 
+/// `NOISE` settings, as the original's doubles (parsed through f32).
+#[derive(Clone, Copy)]
+struct Noise {
+    dep: f64,
+    fid: f64,
+    damp: f64,
+    phase: f64,
+    bit: f64,
+    meas: f64,
+}
+
+impl Noise {
+    const NONE: Noise = Noise {
+        dep: 0.0,
+        fid: 1.0,
+        damp: 0.0,
+        phase: 0.0,
+        bit: 0.0,
+        meas: 0.0,
+    };
+
+    fn any(&self) -> bool {
+        self.dep != 0.0
+            || self.fid != 1.0
+            || self.damp != 0.0
+            || self.phase != 0.0
+            || self.bit != 0.0
+            || self.meas != 0.0
+    }
+}
+
+/// `Double.toString` for the values noise settings take (shortest round-trip digits).
+fn java_double(x: f64) -> String {
+    if x == 0.0 {
+        return "0.0".into();
+    }
+    if (1e-3..1e7).contains(&x.abs()) {
+        let t = format!("{x}");
+        return if t.contains('.') { t } else { format!("{t}.0") };
+    }
+    let t = format!("{x:e}");
+    let (mant, exp) = t.split_once('e').unwrap_or((&t, "0"));
+    let mant = if mant.contains('.') {
+        mant.to_string()
+    } else {
+        format!("{mant}.0")
+    };
+    format!("{mant}E{exp}")
+}
+
 struct Circuit {
+    noise: Noise,
     ops: Vec<Op>,
     qubits: usize,
     /// What the original's parser prints while reading the file (`Defined: ...`).
@@ -1097,12 +1148,37 @@ fn parse_circuit(src: &str) -> Option<Circuit> {
     let mut defines: Vec<(String, String)> = Vec::new();
     let mut macros: std::collections::HashMap<String, Macro> = std::collections::HashMap::new();
     let mut prelude = String::new();
+    let mut noise = Noise::NONE;
     let mut i = 0;
     while i < lines.len() {
         let line = strip_comment(lines[i]);
         let line_no = i + 1;
         i += 1;
         if line.is_empty() {
+            continue;
+        }
+        if line.starts_with("NOISE") {
+            let (key, value) = line.split_once('=')?;
+            let mut kw = key.split_whitespace();
+            let (Some("NOISE"), Some(kind), None) = (kw.next(), kw.next(), kw.next()) else {
+                return None;
+            };
+            let value = value.trim();
+            if !is_decimal(value) {
+                return None;
+            }
+            let v = f64::from(value.parse::<f32>().ok()?);
+            let (slot, label) = match kind {
+                "DEP" => (&mut noise.dep, "Noise depolarization"),
+                "FID" => (&mut noise.fid, "Gate fidelity"),
+                "DAMP" => (&mut noise.damp, "Damping probability"),
+                "PHASEFLIP" => (&mut noise.phase, "Phase flip probability"),
+                "BITFLIP" => (&mut noise.bit, "Bit flip probability"),
+                "MEAS_ERROR" => (&mut noise.meas, "Measurement error"),
+                _ => return None,
+            };
+            *slot = v;
+            prelude.push_str(&format!("{label} set to: {}\n", java_double(v)));
             continue;
         }
         if line.starts_with("DEFINE") {
@@ -1260,6 +1336,7 @@ fn parse_circuit(src: &str) -> Option<Circuit> {
         return None;
     }
     Some(Circuit {
+        noise,
         ops,
         qubits,
         prelude,
@@ -1272,6 +1349,9 @@ fn parse_circuit(src: &str) -> Option<Circuit> {
 struct State {
     n: usize,
     amps: Vec<C>,
+    /// Whether the original holds an object (possibly zero-valued) for the amplitude, or null.
+    /// Only amplitude damping can tell the two apart.
+    present: Vec<bool>,
 }
 
 impl State {
@@ -1290,6 +1370,7 @@ impl State {
         for (i, a) in self.amps.iter_mut().enumerate() {
             if (i & bit != 0) == to_zero {
                 *a = C::ZERO;
+                self.present[i] = true;
             }
         }
         self.normalize();
@@ -1323,7 +1404,9 @@ impl State {
     fn zero(n: usize) -> Self {
         let mut amps = vec![C::ZERO; 1 << n];
         amps[0] = C::ONE;
-        State { n, amps }
+        let mut present = vec![false; 1 << n];
+        present[0] = true;
+        State { n, amps, present }
     }
 
     fn bit(&self, q: usize) -> usize {
@@ -1334,29 +1417,100 @@ impl State {
         if op.measure {
             return;
         }
-        let cmask: usize = op.controls.iter().map(|&q| self.bit(q)).sum();
         if op.gate == "SWAP" {
+            let cmask: usize = op.controls.iter().map(|&q| self.bit(q)).sum();
             let (a, b) = (self.bit(op.targets[0]), self.bit(op.targets[1]));
             for i in 0..self.amps.len() {
                 if i & cmask == cmask && i & a != 0 && i & b == 0 {
                     self.amps.swap(i, (i ^ a) | b);
+                    self.present.swap(i, (i ^ a) | b);
                 }
             }
             return;
         }
+        for &t in &op.targets {
+            self.apply_target(op, t);
+        }
+    }
+
+    /// The op's single-qubit matrix on one target (with its controls).
+    fn apply_target(&mut self, op: &Op, t: usize) {
+        let cmask: usize = op.controls.iter().map(|&q| self.bit(q)).sum();
         let Some(m) = op.mat.or_else(|| gate_matrix(&op.gate)) else {
             return;
         };
-        for &t in &op.targets {
-            let tb = self.bit(t);
+        self.matrix(&m, t, cmask);
+    }
+
+    fn matrix(&mut self, m: &Mat2, t: usize, cmask: usize) {
+        let tb = self.bit(t);
+        let tiny = |c: C| c.re.abs() <= 1e-15 && c.im.abs() <= 1e-15;
+        if tiny(m[0][1]) && tiny(m[1][0]) {
+            // Diagonal fast path: only existing amplitudes are scaled.
             for i in 0..self.amps.len() {
-                if i & tb == 0 && i & cmask == cmask {
-                    let (a0, a1) = (self.amps[i], self.amps[i | tb]);
-                    self.amps[i] = m[0][0].mul(a0).add(m[0][1].mul(a1));
-                    self.amps[i | tb] = m[1][0].mul(a0).add(m[1][1].mul(a1));
+                if i & cmask == cmask && self.present[i] {
+                    let d = if i & tb == 0 { m[0][0] } else { m[1][1] };
+                    self.amps[i] = d.mul(self.amps[i]);
                 }
             }
+            return;
         }
+        for i in 0..self.amps.len() {
+            if i & tb == 0 && i & cmask == cmask {
+                let (a0, a1) = (self.amps[i], self.amps[i | tb]);
+                self.amps[i] = m[0][0].mul(a0).add(m[0][1].mul(a1));
+                self.amps[i | tb] = m[1][0].mul(a0).add(m[1][1].mul(a1));
+                self.present[i] = true;
+                self.present[i | tb] = true;
+            }
+        }
+    }
+
+    /// `QuantumDecoherence.decohere`: with `r > p_remain`, amplitude of |1> on `t` moves to |0>.
+    fn decohere(&mut self, r: f64, p_remain: f64, t: usize) -> bool {
+        if r <= p_remain {
+            return false;
+        }
+        let tb = self.bit(t);
+        let mut moved_any = false;
+        for base in 0..self.amps.len() {
+            if base & tb != 0 {
+                continue;
+            }
+            if !self.present[base | tb] {
+                continue;
+            }
+            let moved = self.amps[base | tb];
+            let prev = self.amps[base];
+            self.amps[base] = if !self.present[base] {
+                moved
+            } else {
+                let sum = prev.add(moved);
+                if f64::from(sum.mag2()).sqrt() < 1e-12 {
+                    let (pm, mm) = (
+                        f64::from(prev.mag2()).sqrt(),
+                        f64::from(moved.mag2()).sqrt(),
+                    );
+                    let comb = (pm * pm + mm * mm).sqrt();
+                    let src = if pm >= mm { prev } else { moved };
+                    let phase = f64::from(src.im).atan2(f64::from(src.re));
+                    C {
+                        re: (comb * phase.cos()) as f32,
+                        im: (comb * phase.sin()) as f32,
+                    }
+                } else {
+                    sum
+                }
+            };
+            self.amps[base | tb] = C::ZERO;
+            self.present[base | tb] = false;
+            self.present[base] = true;
+            moved_any = true;
+        }
+        if moved_any {
+            self.normalize();
+        }
+        moved_any
     }
 }
 
@@ -1409,6 +1563,17 @@ impl JavaRandom {
         (self.0 >> (48 - bits)) as i64
     }
 
+    /// `Random.nextInt(bound)` for a bound that is not a power of two.
+    fn next_int(&mut self, bound: i32) -> i32 {
+        loop {
+            let bits = self.next(31) as i32;
+            let val = bits % bound;
+            if bits.wrapping_sub(val).wrapping_add(bound - 1) >= 0 {
+                return val;
+            }
+        }
+    }
+
     fn next_double(&mut self) -> f64 {
         (((self.next(26)) << 27) + self.next(27)) as f64 / (1u64 << 53) as f64
     }
@@ -1454,6 +1619,8 @@ struct Session<'a> {
     out: String,
     rng: Rng,
     java_rng: JavaRandom,
+    /// The executor's own `Random(42)` that drives noise events.
+    noise_rng: JavaRandom,
     /// Measurement outcomes so far (what `if` conditions read); cleared by `reset`.
     meas: Outcomes,
     /// `while` iterations done so far, by step (the original keeps one counter per step).
@@ -1473,9 +1640,13 @@ fn exec_plain(st: &mut State, meas: &mut Outcomes, op: &Op, rng: &mut Rng) {
 }
 
 impl Session<'_> {
-    /// Run one plain op (gate or measurement), recording outcomes; prints measurements only
-    /// when `verbose`.
+    /// Run one plain op (gate or measurement), recording outcomes; prints measurements and
+    /// noise events only when `verbose`.
     fn exec(&mut self, op: &Op, verbose: bool) {
+        self.exec_with(op, verbose, true);
+    }
+
+    fn exec_with(&mut self, op: &Op, verbose: bool, noise: bool) {
         if op.measure {
             for &t in &op.targets {
                 let v = self.state.measure(t, &mut self.rng);
@@ -1484,8 +1655,118 @@ impl Session<'_> {
                 }
                 self.meas.insert(t, v);
             }
-        } else {
+            return;
+        }
+        if op.gate == "SWAP" {
             self.state.apply(op);
+            if noise {
+                let ts = op.targets.clone();
+                for kind in 0..5 {
+                    for &t in &ts {
+                        self.noise_event(kind, t, verbose);
+                    }
+                }
+            }
+            return;
+        }
+        for &t in &op.targets {
+            self.state.apply_target(op, t);
+            if noise {
+                self.noise_after(t, verbose);
+            }
+        }
+    }
+
+    fn noise_after(&mut self, t: usize, verbose: bool) {
+        for kind in 0..5 {
+            self.noise_event(kind, t, verbose);
+        }
+    }
+
+    /// 0 fidelity, 1 depolarizing, 2 phase flip, 3 bit flip, 4 amplitude damping.
+    fn noise_event(&mut self, kind: usize, t: usize, verbose: bool) {
+        let nz = self.circuit.noise;
+        let pauli = ["X", "Y", "Z"];
+        let (msg, name): (String, Option<&str>) = match kind {
+            0 => {
+                if nz.fid >= 0.999_999 {
+                    return;
+                }
+                let p = (2.0 * (1.0 - nz.fid)).min(1.0);
+                if p <= 0.0 || self.noise_rng.next_double() >= p {
+                    return;
+                }
+                let c = pauli[self.noise_rng.next_int(3) as usize];
+                (
+                    format!(
+                        "  [fidelity] Applied Pauli {c} on qubit [{t}] (F={})",
+                        java_double(nz.fid)
+                    ),
+                    Some(c),
+                )
+            }
+            1 => {
+                if nz.dep <= 0.0 || self.noise_rng.next_double() >= nz.dep {
+                    return;
+                }
+                let c = pauli[self.noise_rng.next_int(3) as usize];
+                (
+                    format!("  [noise] Applied depolarizing {c} on qubit [{t}]"),
+                    Some(c),
+                )
+            }
+            2 => {
+                if nz.phase <= 0.0 || self.noise_rng.next_double() >= nz.phase {
+                    return;
+                }
+                (
+                    format!(
+                        "  [phase-flip] Applied Z on qubit [{t}] (p={})",
+                        java_double(nz.phase)
+                    ),
+                    Some("Z"),
+                )
+            }
+            3 => {
+                if nz.bit <= 0.0 || self.noise_rng.next_double() >= nz.bit {
+                    return;
+                }
+                (
+                    format!(
+                        "  [bit-flip] Applied X on qubit [{t}] (p={})",
+                        java_double(nz.bit)
+                    ),
+                    Some("X"),
+                )
+            }
+            _ => {
+                if nz.damp <= 0.0 {
+                    return;
+                }
+                let r = self.java_rng.next_double();
+                if self.state.decohere(r, 1.0 - nz.damp, t) {
+                    self.println_if(
+                        verbose,
+                        &format!(
+                            "  [decoherence] Applied amplitude damping on qubit [{t}] (p={})",
+                            java_double(nz.damp)
+                        ),
+                    );
+                }
+                return;
+            }
+        };
+        if let Some(c) = name
+            && let Some(m) = gate_matrix(c)
+        {
+            self.state.matrix(&m, t, 0);
+        }
+        self.println_if(verbose, &msg);
+    }
+
+    fn println_if(&mut self, verbose: bool, s: &str) {
+        if verbose {
+            self.println(s);
         }
     }
 
@@ -1660,10 +1941,12 @@ impl Session<'_> {
     fn frun_all(&mut self, elapsed_ms: f64) {
         let circuit = self.circuit;
         let mut groups: Vec<Vec<usize>> = Vec::new();
+        let nz = circuit.noise;
+        let fusion = nz.dep <= 0.0 && nz.fid >= 0.999_999 && nz.damp <= 0.0;
         let mut i = 0;
         while i < circuit.ops.len() {
             let base = &circuit.ops[i];
-            if base.targets.len() != 1 || base.measure {
+            if !fusion || base.targets.len() != 1 || base.measure {
                 groups.push(vec![i]);
                 i += 1;
                 continue;
@@ -1700,9 +1983,15 @@ impl Session<'_> {
                             break;
                         }
                     }
+                } else if groups[self.step].len() > 1 {
+                    self.exec_with(op, false, false);
                 } else {
                     self.exec(op, false);
                 }
+            }
+            if groups[self.step].len() > 1 {
+                let t = circuit.ops[groups[self.step][0]].targets[0];
+                self.noise_after(t, false);
             }
             self.step += 1;
         }
@@ -2066,6 +2355,14 @@ pub fn try_run(args: &[OsString], leftover: &mut Option<Vec<u8>>) -> Option<Exit
         return None;
     }
 
+    if circuit.noise.any()
+        && normalized
+            .iter()
+            .any(|c| c.starts_with("run ") && !c.contains("rrun"))
+    {
+        *leftover = Some(input);
+        return None;
+    }
     let mut s = Session {
         circuit: &circuit,
         state: State::zero(circuit.qubits),
@@ -2074,6 +2371,7 @@ pub fn try_run(args: &[OsString], leftover: &mut Option<Vec<u8>>) -> Option<Exit
         out: String::new(),
         rng: Rng::new(),
         java_rng: JavaRandom::new(42),
+        noise_rng: JavaRandom::new(42),
         meas: Outcomes::new(),
         while_iters: std::collections::HashMap::new(),
     };
@@ -2331,5 +2629,31 @@ mod tests {
         assert_eq!(c.ops[0].label(), "L1: WHILE [0] == 0 (2 lines)");
         assert!(parse_circuit("while [0] == 0:\nX [] [0]\nendif\n").is_none());
         assert!(parse_circuit("while [0] == 0:\nbreak\nend\n").is_none());
+    }
+
+    #[test]
+    fn java_double_text() {
+        assert_eq!(java_double(f64::from(0.3f32)), "0.30000001192092896");
+        assert_eq!(java_double(0.5), "0.5");
+        assert_eq!(java_double(1.0), "1.0");
+        assert_eq!(java_double(0.0), "0.0");
+        assert_eq!(java_double(0.0001), "1.0E-4");
+        assert_eq!(java_double(f64::from(0.00001f32)), "9.999999747378752E-6");
+    }
+
+    #[test]
+    fn java_random_next_int_in_bounds() {
+        let mut r = JavaRandom::new(42);
+        let seq: Vec<i32> = (0..4).map(|_| r.next_int(3)).collect();
+        assert!(seq.iter().all(|v| (0..3).contains(v)));
+    }
+
+    #[test]
+    fn noise_lines_parse() {
+        let c = parse_circuit("NOISE DEP = 0.5\nNOISE FID = 0.9\nH [] [0]\n").unwrap();
+        assert!(c.noise.any());
+        assert!(c.prelude.starts_with("Noise depolarization set to: 0.5\n"));
+        assert!(parse_circuit("NOISE DEP = abc\nH [] [0]\n").is_none());
+        assert!(parse_circuit("noise DEP = 0.5\nH [] [0]\n").is_none());
     }
 }

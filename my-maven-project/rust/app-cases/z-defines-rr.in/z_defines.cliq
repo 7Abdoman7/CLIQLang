@@ -1,0 +1,8 @@
+DEFINE A = 2
+NOISE DAMP = 0.5
+H [] [0]
+NOISE BITFLIP = 0.5
+H [] [A]
+X [0] [A]
+H [] [0]
+H [] [1]

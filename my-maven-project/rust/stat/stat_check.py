@@ -105,4 +105,9 @@ for _ in range(reps):
 results.append(ok9 == reps)
 print("ok  " if results[-1] else "FAIL", f"while-until-one ends in 1: {ok9}/{reps}")
 
+# 10. Noisy shots (handled by the original; needs a MEASURE, else its optimized path throws):
+# BITFLIP 0.3 after X: P(read 0) = 0.3
+out = table(run("NOISE BITFLIP = 0.3\nX [] [0]\nMEASURE [0]\n", "run 2000\nexit\n"))
+results.append(check("bitflip shots '0'", out.get("0", 0), 2000, 0.3))
+
 sys.exit(0 if all(results) else 1)

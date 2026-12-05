@@ -1,0 +1,12 @@
+NOISE DEP = 0.6
+NOISE BITFLIP = 0.3
+NOISE FID = 0.9
+NOISE DAMP = 0.4
+NOISE PHASEFLIP = 0.3
+H [] [0]
+X [0] [1]
+SWAP [] [0,1]
+H [] [2]
+SWAP [2] [0,1]
+H [] [0]
+SWAP [] [1,2]

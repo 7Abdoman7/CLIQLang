@@ -1,0 +1,81 @@
+BLAS Optimization: ENABLED
+SIMD Optimization: ENABLED
+Phase flip probability set to: 0.5
+Damping probability set to: 0.4000000059604645
+
+cliq> [32m--> Applying Step 1/5: [0m[36mL3: Ry(π/3) C[] T[0][0m
+  [decoherence] Applied amplitude damping on qubit [0] (p=0.4000000059604645)
+[36mNew State Vector:[0m
+  [37m|00⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [32m--> Applying Step 2/5: [0m[36mL4: Rx(π/2) C[] T[1][0m
+  [decoherence] Applied amplitude damping on qubit [1] (p=0.4000000059604645)
+[36mNew State Vector:[0m
+  [37m|00⟩[0m : [94m0.7071-0.7071i[0m ([36mP = 1.000000[0m)
+
+cliq> [32m--> Applying Step 3/5: [0m[36mL5: Ry(π/3) C[0] T[1][0m
+  [phase-flip] Applied Z on qubit [1] (p=0.5)
+[36mNew State Vector:[0m
+  [37m|00⟩[0m : [94m0.7071-0.7071i[0m ([36mP = 1.000000[0m)
+
+cliq> [32m--> Applying Step 4/5: [0m[36mL6: Rz(π/4) C[] T[0][0m
+  [phase-flip] Applied Z on qubit [0] (p=0.5)
+[36mNew State Vector:[0m
+  [37m|00⟩[0m : [94m0.3827-0.9239i[0m ([36mP = 1.000000[0m)
+
+cliq> [32m--> Applying Step 5/5: [0m[36mL7: Ph(π/3) C[] T[1][0m
+  [decoherence] Applied amplitude damping on qubit [1] (p=0.4000000059604645)
+[36mNew State Vector:[0m
+  [37m|00⟩[0m : [94m0.9914-0.1305i[0m ([36mP = 1.000000[0m)
+
+cliq> [33mEnd of circuit reached.[0m
+
+cliq> [33mEnd of circuit reached.[0m
+
+cliq> [33mEnd of circuit reached.[0m
+
+cliq> [36mCurrent step: [0m[94m6/5[0m
+[33mAt end of circuit.[0m
+[36mState Vector:[0m
+  [37m|00⟩[0m : [94m0.9914-0.1305i[0m ([36mP = 1.000000[0m)
+
+cliq> [33m<-- Reverting Step 5: [0m[36mL7: Ph(π/3) C[] T[1][0m
+[36mRestored State Vector:[0m
+  [37m|00⟩[0m : [94m0.3827-0.9239i[0m ([36mP = 1.000000[0m)
+
+cliq> [33m<-- Reverting Step 4: [0m[36mL6: Rz(π/4) C[] T[0][0m
+[36mRestored State Vector:[0m
+  [37m|00⟩[0m : [94m0.7071-0.7071i[0m ([36mP = 1.000000[0m)
+
+cliq> [36mCurrent step: [0m[94m4/5[0m
+[36mNext operation: [0m[36mL6: Rz(π/4) C[] T[0][0m
+[36mState Vector:[0m
+  [37m|00⟩[0m : [94m0.7071-0.7071i[0m ([36mP = 1.000000[0m)
+
+cliq> [32mCircuit reset to initial state.[0m
+  [37m|00⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [32m--> Applying Step 1/5: [0m[36mL3: Ry(π/3) C[] T[0][0m
+  [decoherence] Applied amplitude damping on qubit [0] (p=0.4000000059604645)
+[36mNew State Vector:[0m
+  [37m|00⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [32m--> Applying Step 2/5: [0m[36mL4: Rx(π/2) C[] T[1][0m
+  [phase-flip] Applied Z on qubit [1] (p=0.5)
+[36mNew State Vector:[0m
+  [37m|00⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+  [37m|01⟩[0m : [94m0.7071i[0m ([36mP = 0.500000[0m)
+
+cliq> [32m--> Applying Step 3/5: [0m[36mL5: Ry(π/3) C[0] T[1][0m
+  [phase-flip] Applied Z on qubit [1] (p=0.5)
+[36mNew State Vector:[0m
+  [37m|00⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+  [37m|01⟩[0m : [94m-0.7071i[0m ([36mP = 0.500000[0m)
+
+cliq> [36mCurrent step: [0m[94m4/5[0m
+[36mNext operation: [0m[36mL6: Rz(π/4) C[] T[0][0m
+[36mState Vector:[0m
+  [37m|00⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+  [37m|01⟩[0m : [94m-0.7071i[0m ([36mP = 0.500000[0m)
+
+cliq> [36mExiting.[0m

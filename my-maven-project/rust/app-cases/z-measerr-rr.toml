@@ -1,0 +1,5 @@
+bin.name = "cliq-1.0.0-cli"
+args = ["z_measerr.cliq"]
+status.code = 0
+fs.sandbox = true
+fs.base = "z-measerr-rr.in"

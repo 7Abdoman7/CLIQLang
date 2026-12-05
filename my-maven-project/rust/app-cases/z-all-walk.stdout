@@ -1,0 +1,102 @@
+BLAS Optimization: ENABLED
+SIMD Optimization: ENABLED
+Noise depolarization set to: 0.20000000298023224
+Gate fidelity set to: 0.949999988079071
+Damping probability set to: 0.30000001192092896
+Phase flip probability set to: 0.20000000298023224
+Bit flip probability set to: 0.20000000298023224
+
+cliq> [32m--> Applying Step 1/14: [0m[36mL6: H C[] T[0][0m
+  [decoherence] Applied amplitude damping on qubit [0] (p=0.30000001192092896)
+[36mNew State Vector:[0m
+  [37m|000⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [32m--> Applying Step 2/14: [0m[36mL7: X C[0] T[1][0m
+[36mNew State Vector:[0m
+  [37m|000⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [32m--> Applying Step 3/14: [0m[36mL8: H C[] T[2][0m
+[36mNew State Vector:[0m
+  [37m|000⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+  [37m|001⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+
+cliq> [32m--> Applying Step 4/14: [0m[36mL9: X C[1] T[2][0m
+  [phase-flip] Applied Z on qubit [2] (p=0.20000000298023224)
+[36mNew State Vector:[0m
+  [37m|000⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+  [37m|001⟩[0m : [94m-0.7071[0m ([36mP = 0.500000[0m)
+
+cliq> [32m--> Applying Step 5/14: [0m[36mL10: Z C[] T[0][0m
+  [phase-flip] Applied Z on qubit [0] (p=0.20000000298023224)
+[36mNew State Vector:[0m
+  [37m|000⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+  [37m|001⟩[0m : [94m-0.7071[0m ([36mP = 0.500000[0m)
+
+cliq> [32m--> Applying Step 6/14: [0m[36mL11: H C[] T[1][0m
+  [decoherence] Applied amplitude damping on qubit [1] (p=0.30000001192092896)
+[36mNew State Vector:[0m
+  [37m|000⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+  [37m|001⟩[0m : [94m-0.7071[0m ([36mP = 0.500000[0m)
+
+cliq> [32m--> Applying Step 7/14: [0m[36mL12: S C[] T[2][0m
+  [fidelity] Applied Pauli Y on qubit [2] (F=0.949999988079071)
+  [noise] Applied depolarizing Y on qubit [2]
+[36mNew State Vector:[0m
+  [37m|000⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+  [37m|001⟩[0m : [94m-0.7071i[0m ([36mP = 0.500000[0m)
+
+cliq> [32m--> Applying Step 8/14: [0m[36mL13: X C[0] T[2][0m
+[36mNew State Vector:[0m
+  [37m|000⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+  [37m|001⟩[0m : [94m-0.7071i[0m ([36mP = 0.500000[0m)
+
+cliq> [36mCurrent step: [0m[94m9/14[0m
+[36mNext operation: [0m[36mL14: H C[] T[0][0m
+[36mState Vector:[0m
+  [37m|000⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+  [37m|001⟩[0m : [94m-0.7071i[0m ([36mP = 0.500000[0m)
+
+cliq> [33m<-- Reverting Step 8: [0m[36mL13: X C[0] T[2][0m
+[36mRestored State Vector:[0m
+  [37m|000⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+  [37m|001⟩[0m : [94m-0.7071i[0m ([36mP = 0.500000[0m)
+
+cliq> [33m<-- Reverting Step 7: [0m[36mL12: S C[] T[2][0m
+[36mRestored State Vector:[0m
+  [37m|000⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+  [37m|001⟩[0m : [94m-0.7071[0m ([36mP = 0.500000[0m)
+
+cliq> [36mCurrent step: [0m[94m7/14[0m
+[36mNext operation: [0m[36mL12: S C[] T[2][0m
+[36mState Vector:[0m
+  [37m|000⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+  [37m|001⟩[0m : [94m-0.7071[0m ([36mP = 0.500000[0m)
+
+cliq> [32mCircuit reset to initial state.[0m
+  [37m|000⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [32m--> Applying Step 1/14: [0m[36mL6: H C[] T[0][0m
+[36mNew State Vector:[0m
+  [37m|000⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+  [37m|100⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+
+cliq> [32m--> Applying Step 2/14: [0m[36mL7: X C[0] T[1][0m
+  [decoherence] Applied amplitude damping on qubit [1] (p=0.30000001192092896)
+[36mNew State Vector:[0m
+  [37m|000⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+  [37m|100⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+
+cliq> [32m--> Applying Step 3/14: [0m[36mL8: H C[] T[2][0m
+  [noise] Applied depolarizing X on qubit [2]
+  [decoherence] Applied amplitude damping on qubit [2] (p=0.30000001192092896)
+[36mNew State Vector:[0m
+  [37m|000⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+  [37m|100⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+
+cliq> [36mCurrent step: [0m[94m4/14[0m
+[36mNext operation: [0m[36mL9: X C[1] T[2][0m
+[36mState Vector:[0m
+  [37m|000⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+  [37m|100⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+
+cliq> [36mExiting.[0m

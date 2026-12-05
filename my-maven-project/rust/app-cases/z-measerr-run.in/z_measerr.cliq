@@ -1,0 +1,7 @@
+NOISE MEAS_ERROR = 0.5
+NOISE DEP = 0.3
+X [] [0]
+MEASURE [0]
+H [] [1]
+MEASURE [0]
+X [0] [1]

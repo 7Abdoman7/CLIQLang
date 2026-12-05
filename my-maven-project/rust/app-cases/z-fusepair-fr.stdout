@@ -1,0 +1,15 @@
+BLAS Optimization: ENABLED
+SIMD Optimization: ENABLED
+Phase flip probability set to: 0.5
+Bit flip probability set to: 0.5
+
+cliq> [..]
+
+cliq> [36mCurrent step: [0m[94m3/6[0m
+[36mNext operation: [0m[36mL5: X C[] T[0][0m
+[36mState Vector:[0m
+  [37m|11⟩[0m : [94m-1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [37m|1>[0m [94m1.000000[0m
+
+cliq> [36mExiting.[0m

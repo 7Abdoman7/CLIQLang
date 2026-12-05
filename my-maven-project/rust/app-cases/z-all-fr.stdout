@@ -1,0 +1,22 @@
+BLAS Optimization: ENABLED
+SIMD Optimization: ENABLED
+Noise depolarization set to: 0.20000000298023224
+Gate fidelity set to: 0.949999988079071
+Damping probability set to: 0.30000001192092896
+Phase flip probability set to: 0.20000000298023224
+Bit flip probability set to: 0.20000000298023224
+
+cliq> [..]
+
+cliq> [36mCurrent step: [0m[94m15/14[0m
+[33mAt end of circuit.[0m
+[36mState Vector:[0m
+  [37m|000⟩[0m : [94m0.5000i[0m ([36mP = 0.250000[0m)
+  [37m|001⟩[0m : [94m0.5000[0m ([36mP = 0.250000[0m)
+  [37m|100⟩[0m : [94m0.5000i[0m ([36mP = 0.250000[0m)
+  [37m|101⟩[0m : [94m0.5000[0m ([36mP = 0.250000[0m)
+
+cliq> [37m|0>[0m [94m0.500000[0m
+[37m|1>[0m [94m0.500000[0m
+
+cliq> [36mExiting.[0m

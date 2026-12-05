@@ -1,0 +1,7 @@
+MACRO M[C]:
+    H [] [C]
+end
+MACRO M[C]:
+    X [] [C]
+end
+M[1]

@@ -145,3 +145,27 @@
 {"name": "p_pi3-walk", "args": ["pi3.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"pi3.cliq": "Rx(pi*3/4) [] [0]\n"}}
 {"name": "p_pi3-fr", "args": ["pi3.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"pi3.cliq": "Rx(pi*3/4) [] [0]\n"}}
 {"name": "p_pi3-run", "args": ["pi3.cliq"], "stdin": "run\nexit\n", "files": {"pi3.cliq": "Rx(pi*3/4) [] [0]\n"}}
+{"name": "d_def1-walk", "args": ["def1.cliq"], "stdin": "state\nf\nf\nf\nf\nb\nstate\nexit\n", "files": {"def1.cliq": "DEFINE a = 0\nDEFINE b = 1\nH [] [a]\nX [a] [b]\nZ [] [b]  # c\n"}}
+{"name": "d_def1-fr", "args": ["def1.cliq"], "stdin": "frun\nstate\nshow 0\nrun\nexit\n", "files": {"def1.cliq": "DEFINE a = 0\nDEFINE b = 1\nH [] [a]\nX [a] [b]\nZ [] [b]  # c\n"}}
+{"name": "d_def2-walk", "args": ["def2.cliq"], "stdin": "state\nf\nf\nf\nf\nb\nstate\nexit\n", "files": {"def2.cliq": "DEFINE n = 3\nDEFINE n = 4\nH [] [range(0,n)]\nX [0] [range(1,n)]\n"}}
+{"name": "d_def2-fr", "args": ["def2.cliq"], "stdin": "frun\nstate\nshow 0\nrun\nexit\n", "files": {"def2.cliq": "DEFINE n = 3\nDEFINE n = 4\nH [] [range(0,n)]\nX [0] [range(1,n)]\n"}}
+{"name": "d_mac1-walk", "args": ["mac1.cliq"], "stdin": "state\nf\nf\nf\nf\nb\nstate\nexit\n", "files": {"mac1.cliq": "MACRO BELL[C, T]:\n    H [] [C]\n    X [C] [T]\nend\nBELL[0, 1]\nBELL[1, 2]\nZ [] [2]\n"}}
+{"name": "d_mac1-fr", "args": ["mac1.cliq"], "stdin": "frun\nstate\nshow 0\nrun\nexit\n", "files": {"mac1.cliq": "MACRO BELL[C, T]:\n    H [] [C]\n    X [C] [T]\nend\nBELL[0, 1]\nBELL[1, 2]\nZ [] [2]\n"}}
+{"name": "d_mac2-walk", "args": ["mac2.cliq"], "stdin": "state\nf\nf\nf\nf\nb\nstate\nexit\n", "files": {"mac2.cliq": "DEFINE q = 2\nMACRO FLIP[]:\n    # c\n\n    X [] [q]\nendmacro\nFLIP[]\nH [] [0]\nFLIP[]\n"}}
+{"name": "d_mac2-fr", "args": ["mac2.cliq"], "stdin": "frun\nstate\nshow 0\nrun\nexit\n", "files": {"mac2.cliq": "DEFINE q = 2\nMACRO FLIP[]:\n    # c\n\n    X [] [q]\nendmacro\nFLIP[]\nH [] [0]\nFLIP[]\n"}}
+{"name": "d_mac3-walk", "args": ["mac3.cliq"], "stdin": "state\nf\nf\nf\nf\nb\nstate\nexit\n", "files": {"mac3.cliq": "MACRO R[A, B]:\n    Rx(pi/4) [A] [B]\n    Ry(pi/2) [] [A]\nEND\nR[0, 1]\nR[2,0]\n"}}
+{"name": "d_mac3-fr", "args": ["mac3.cliq"], "stdin": "frun\nstate\nshow 0\nrun\nexit\n", "files": {"mac3.cliq": "MACRO R[A, B]:\n    Rx(pi/4) [A] [B]\n    Ry(pi/2) [] [A]\nEND\nR[0, 1]\nR[2,0]\n"}}
+{"name": "d_mac4-walk", "args": ["mac4.cliq"], "stdin": "state\nf\nf\nf\nf\nb\nstate\nexit\n", "files": {"mac4.cliq": "MACRO M[C]:\n    H [] [C]\nend\nMACRO M[C]:\n    X [] [C]\nend\nM[1]\n"}}
+{"name": "d_mac4-fr", "args": ["mac4.cliq"], "stdin": "frun\nstate\nshow 0\nrun\nexit\n", "files": {"mac4.cliq": "MACRO M[C]:\n    H [] [C]\nend\nMACRO M[C]:\n    X [] [C]\nend\nM[1]\n"}}
+{"name": "d_mac5-walk", "args": ["mac5.cliq"], "stdin": "state\nf\nf\nf\nf\nb\nstate\nexit\n", "files": {"mac5.cliq": "MACRO BELL[C, T]:\n    H [] [C]\nend\nBELL[0]\n"}}
+{"name": "d_mac5-fr", "args": ["mac5.cliq"], "stdin": "frun\nstate\nshow 0\nrun\nexit\n", "files": {"mac5.cliq": "MACRO BELL[C, T]:\n    H [] [C]\nend\nBELL[0]\n"}}
+{"name": "d_mac6-walk", "args": ["mac6.cliq"], "stdin": "state\nf\nf\nf\nf\nb\nstate\nexit\n", "files": {"mac6.cliq": "MACRO N[C]:\n    H [] [C]\nend\nMACRO O[C]:\n    N[C]\nend\nO[0]\n"}}
+{"name": "d_mac6-fr", "args": ["mac6.cliq"], "stdin": "frun\nstate\nshow 0\nrun\nexit\n", "files": {"mac6.cliq": "MACRO N[C]:\n    H [] [C]\nend\nMACRO O[C]:\n    N[C]\nend\nO[0]\n"}}
+{"name": "d_mac7-walk", "args": ["mac7.cliq"], "stdin": "state\nf\nf\nf\nf\nb\nstate\nexit\n", "files": {"mac7.cliq": "MACRO BELL[C, T]:\n    H [] [C]\n    X [C] [T]\nend\nBELL[C=0, T=1]\n"}}
+{"name": "d_mac7-fr", "args": ["mac7.cliq"], "stdin": "frun\nstate\nshow 0\nrun\nexit\n", "files": {"mac7.cliq": "MACRO BELL[C, T]:\n    H [] [C]\n    X [C] [T]\nend\nBELL[C=0, T=1]\n"}}
+{"name": "d_mac8-walk", "args": ["mac8.cliq"], "stdin": "state\nf\nf\nf\nf\nb\nstate\nexit\n", "files": {"mac8.cliq": "MACRO T1[x]:\n    H [] [x]\nend\nDEFINE x = 2\nT1[0]\nT1[x]\n"}}
+{"name": "d_mac8-fr", "args": ["mac8.cliq"], "stdin": "frun\nstate\nshow 0\nrun\nexit\n", "files": {"mac8.cliq": "MACRO T1[x]:\n    H [] [x]\nend\nDEFINE x = 2\nT1[0]\nT1[x]\n"}}
+{"name": "d_def3-walk", "args": ["def3.cliq"], "stdin": "state\nf\nf\nf\nf\nb\nstate\nexit\n", "files": {"def3.cliq": "DEFINE s = 0\nDEFINE s2 = 1\nH [] [s]\nX [s] [s2]\n"}}
+{"name": "d_def3-fr", "args": ["def3.cliq"], "stdin": "frun\nstate\nshow 0\nrun\nexit\n", "files": {"def3.cliq": "DEFINE s = 0\nDEFINE s2 = 1\nH [] [s]\nX [s] [s2]\n"}}
+{"name": "d_def4-walk", "args": ["def4.cliq"], "stdin": "state\nf\nf\nf\nf\nb\nstate\nexit\n", "files": {"def4.cliq": "DEFINE z = 1\nDEFINE z = 5\nH [] [z]\n"}}
+{"name": "d_def4-fr", "args": ["def4.cliq"], "stdin": "frun\nstate\nshow 0\nrun\nexit\n", "files": {"def4.cliq": "DEFINE z = 1\nDEFINE z = 5\nH [] [z]\n"}}

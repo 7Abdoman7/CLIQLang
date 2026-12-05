@@ -1,0 +1,6 @@
+MACRO R[A, B]:
+    Rx(pi/4) [A] [B]
+    Ry(pi/2) [] [A]
+END
+R[0, 1]
+R[2,0]

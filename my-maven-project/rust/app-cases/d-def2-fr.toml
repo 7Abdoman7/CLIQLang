@@ -1,0 +1,5 @@
+bin.name = "cliq-1.0.0-cli"
+args = ["def2.cliq"]
+status.code = 0
+fs.sandbox = true
+fs.base = "d-def2-fr.in"

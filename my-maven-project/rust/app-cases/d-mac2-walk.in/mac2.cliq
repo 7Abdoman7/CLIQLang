@@ -1,0 +1,9 @@
+DEFINE q = 2
+MACRO FLIP[]:
+    # c
+
+    X [] [q]
+endmacro
+FLIP[]
+H [] [0]
+FLIP[]

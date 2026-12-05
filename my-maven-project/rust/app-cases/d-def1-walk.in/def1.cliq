@@ -1,0 +1,5 @@
+DEFINE a = 0
+DEFINE b = 1
+H [] [a]
+X [a] [b]
+Z [] [b]  # c

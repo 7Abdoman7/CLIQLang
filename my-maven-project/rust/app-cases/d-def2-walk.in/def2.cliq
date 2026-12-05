@@ -1,0 +1,4 @@
+DEFINE n = 3
+DEFINE n = 4
+H [] [range(0,n)]
+X [0] [range(1,n)]

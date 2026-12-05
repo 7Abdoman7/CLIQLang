@@ -300,6 +300,8 @@ impl Op {
 struct Circuit {
     ops: Vec<Op>,
     qubits: usize,
+    /// What the original's parser prints while reading the file (`Defined: ...`).
+    prelude: String,
 }
 
 /// `[]`, `[0,1]` or `[range(a,b)]` / `[range(n)]`: the typed text and the indices.
@@ -468,48 +470,225 @@ fn parametric(token: &str) -> Option<(String, Mat2)> {
     Some((format!("{name}({})", format_angle(angle)), m))
 }
 
+fn is_ident(s: &str) -> bool {
+    let mut chars = s.chars();
+    chars
+        .next()
+        .is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
+        && chars.all(|c| c.is_ascii_alphanumeric() || c == '_')
+}
+
+fn is_word(b: u8) -> bool {
+    b.is_ascii_alphanumeric() || b == b'_'
+}
+
+/// Java `replaceAll("\\bKEY\\b", value)` for an identifier `key` in ASCII text.
+fn replace_word(text: &str, key: &str, value: &str) -> String {
+    let (t, k) = (text.as_bytes(), key.as_bytes());
+    let mut out = String::with_capacity(text.len());
+    let mut i = 0;
+    while i < t.len() {
+        let starts = t[i..].starts_with(k)
+            && (i == 0 || !is_word(t[i - 1]))
+            && t.get(i + k.len()).is_none_or(|&c| !is_word(c));
+        if starts {
+            out.push_str(value);
+            i += k.len();
+        } else {
+            out.push(char::from(t[i]));
+            i += 1;
+        }
+    }
+    out
+}
+
+fn strip_comment(raw: &str) -> &str {
+    raw.split('#').next().unwrap_or("").trim()
+}
+
+/// One gate line in the ported format (`GATE [controls] [targets]`) with its label and matrix.
+fn parse_gate_line(line: &str, line_no: usize) -> Option<Op> {
+    let toks: Vec<&str> = line.split_whitespace().collect();
+    let [gate, ctl, tgt] = toks.as_slice() else {
+        return None;
+    };
+    let (label, mat) = if matches!(*gate, "H" | "X" | "Y" | "Z" | "S" | "T" | "SWAP") {
+        ((*gate).to_string(), None)
+    } else {
+        let (label, m) = parametric(gate)?;
+        (label, Some(m))
+    };
+    let controls = parse_list(ctl)?;
+    let targets = parse_list(tgt)?;
+    if targets.is_empty() {
+        return None;
+    }
+    if label == "SWAP" && targets.len() != 2 {
+        return None;
+    }
+    let mut all: Vec<usize> = controls.iter().chain(&targets).copied().collect();
+    all.sort_unstable();
+    if all.windows(2).any(|w| w[0] == w[1]) {
+        return None;
+    }
+    Some(Op {
+        gate: label,
+        mat,
+        controls_raw: (*ctl).to_string(),
+        targets_raw: (*tgt).to_string(),
+        controls,
+        targets,
+        line: line_no,
+    })
+}
+
+/// `DEFINE KEY = <digits>`: the key and value, or `None` for any other DEFINE form.
+fn parse_define(line: &str) -> Option<(String, String)> {
+    let rest = line.strip_prefix("DEFINE")?;
+    if !rest.starts_with(|c: char| c.is_ascii_whitespace()) {
+        return None;
+    }
+    let (key, value) = rest.split_once('=')?;
+    let (key, value) = (key.trim(), value.trim());
+    if !is_ident(key)
+        || value.is_empty()
+        || value.len() > 3
+        || !value.bytes().all(|b| b.is_ascii_digit())
+    {
+        return None;
+    }
+    Some((key.to_string(), value.to_string()))
+}
+
+/// `NAME [ args ]` (the macro invocation shape): name and the text between the brackets.
+fn split_invocation(line: &str) -> Option<(&str, &str)> {
+    let open = line.find('[')?;
+    let name = line[..open].trim_end();
+    let inner_and_rest = &line[open + 1..];
+    let close = inner_and_rest.find(']')?;
+    if !inner_and_rest[close + 1..].trim().is_empty() || !is_ident(name) {
+        return None;
+    }
+    Some((name, inner_and_rest[..close].trim()))
+}
+
+struct Macro {
+    params: Vec<String>,
+    body: Vec<String>,
+}
+
+/// `MACRO NAME[P, Q]:` header: name and parameters.
+fn parse_macro_header(line: &str) -> Option<(String, Vec<String>)> {
+    let rest = line.strip_prefix("MACRO")?;
+    if !rest.starts_with(|c: char| c.is_ascii_whitespace()) {
+        return None;
+    }
+    let rest = rest.trim_start();
+    let open = rest.find('[')?;
+    let name = rest[..open].trim_end();
+    let after = &rest[open + 1..];
+    let close = after.find(']')?;
+    let tail = after[close + 1..].trim();
+    if !is_ident(name) || tail != ":" {
+        return None;
+    }
+    let args = after[..close].trim();
+    let mut params = Vec::new();
+    if !args.is_empty() {
+        for p in args.split(',') {
+            let p = p.trim();
+            if !is_ident(p) {
+                return None;
+            }
+            params.push(p.to_string());
+        }
+    }
+    Some((name.to_string(), params))
+}
+
 fn parse_circuit(src: &str) -> Option<Circuit> {
     if src.contains('\r') || !src.is_ascii() {
         return None;
     }
+    let lines: Vec<&str> = src.split('\n').collect();
     let mut ops = Vec::new();
-    for (i, raw) in src.split('\n').enumerate() {
-        let line = raw.split('#').next().unwrap_or("").trim();
+    let mut defines: Vec<(String, String)> = Vec::new();
+    let mut macros: std::collections::HashMap<String, Macro> = std::collections::HashMap::new();
+    let mut prelude = String::new();
+    let apply = |defs: &[(String, String)], text: &str| -> String {
+        defs.iter()
+            .fold(text.to_string(), |acc, (k, v)| replace_word(&acc, k, v))
+    };
+    let mut i = 0;
+    while i < lines.len() {
+        let line = strip_comment(lines[i]);
+        let line_no = i + 1;
+        i += 1;
         if line.is_empty() {
             continue;
         }
-        let toks: Vec<&str> = line.split_whitespace().collect();
-        let [gate, ctl, tgt] = toks.as_slice() else {
-            return None;
-        };
-        let (label, mat) = if matches!(*gate, "H" | "X" | "Y" | "Z" | "S" | "T" | "SWAP") {
-            ((*gate).to_string(), None)
-        } else {
-            let (label, m) = parametric(gate)?;
-            (label, Some(m))
-        };
-        let controls = parse_list(ctl)?;
-        let targets = parse_list(tgt)?;
-        if targets.is_empty() {
-            return None;
+        if line.starts_with("DEFINE") {
+            let (k, v) = parse_define(line)?;
+            prelude.push_str(&format!("Defined: {k} = {v}\n"));
+            match defines.iter_mut().find(|(dk, _)| *dk == k) {
+                Some(slot) => slot.1 = v,
+                None => defines.push((k, v)),
+            }
+            continue;
         }
-        if label == "SWAP" && targets.len() != 2 {
-            return None;
+        if line.starts_with("MACRO") {
+            let (name, params) = parse_macro_header(line)?;
+            let mut body = Vec::new();
+            loop {
+                let raw = lines.get(i)?;
+                i += 1;
+                let l = strip_comment(raw);
+                if l.is_empty() {
+                    continue;
+                }
+                if l.eq_ignore_ascii_case("end") || l.eq_ignore_ascii_case("endmacro") {
+                    break;
+                }
+                body.push(l.to_string());
+            }
+            prelude.push_str(&format!("Defined Macro: {name}\n"));
+            macros.insert(name, Macro { params, body });
+            continue;
         }
-        let mut all: Vec<usize> = controls.iter().chain(&targets).copied().collect();
-        all.sort_unstable();
-        if all.windows(2).any(|w| w[0] == w[1]) {
-            return None;
+        if let Some((name, args)) = split_invocation(line)
+            && let Some(m) = macros.get(name)
+        {
+            if args.contains('=') {
+                return None;
+            }
+            let actuals: Vec<&str> = args
+                .split(',')
+                .map(str::trim)
+                .filter(|a| !a.is_empty())
+                .collect();
+            if actuals.len() != m.params.len()
+                || !actuals
+                    .iter()
+                    .all(|a| is_ident(a) || a.bytes().all(|b| b.is_ascii_digit()))
+            {
+                return None;
+            }
+            for (idx, body_line) in m.body.iter().enumerate() {
+                let mut text = body_line.clone();
+                for (p, a) in m.params.iter().zip(&actuals) {
+                    text = replace_word(&text, p, a);
+                }
+                let text = apply(&defines, &text);
+                let text = strip_comment(&text);
+                if text.is_empty() {
+                    continue;
+                }
+                ops.push(parse_gate_line(text, line_no + idx)?);
+            }
+            continue;
         }
-        ops.push(Op {
-            gate: label,
-            mat,
-            controls_raw: (*ctl).to_string(),
-            targets_raw: (*tgt).to_string(),
-            controls,
-            targets,
-            line: i + 1,
-        });
+        let text = apply(&defines, line);
+        ops.push(parse_gate_line(&text, line_no)?);
     }
     let qubits = ops
         .iter()
@@ -519,7 +698,11 @@ fn parse_circuit(src: &str) -> Option<Circuit> {
     if qubits > MAX_QUBITS {
         return None;
     }
-    Some(Circuit { ops, qubits })
+    Some(Circuit {
+        ops,
+        qubits,
+        prelude,
+    })
 }
 
 // ---- State vector ------------------------------------------------------------------------------
@@ -983,6 +1166,7 @@ pub fn try_run(args: &[OsString], leftover: &mut Option<Vec<u8>>) -> Option<Exit
     };
     s.println("BLAS Optimization: ENABLED");
     s.println("SIMD Optimization: ENABLED");
+    s.out.push_str(&circuit.prelude);
     let mut exited = false;
     for command in &normalized {
         s.out.push_str("\ncliq> ");
@@ -1132,5 +1316,24 @@ mod tests {
         assert!(parametric("Foo(1)").is_none());
         assert!(parametric("Rx(@)").is_none());
         assert!(parametric("Rx(pi/4").is_none());
+    }
+
+    #[test]
+    fn defines_and_macros() {
+        let src = "DEFINE a = 0\nDEFINE b = 1\nMACRO BELL[C, T]:\n  H [] [C]\n  X [C] [T]\nend\nBELL[a, b]\nZ [] [a]\n";
+        let c = parse_circuit(src).expect("parses");
+        assert_eq!(c.qubits, 2);
+        assert_eq!(c.ops.len(), 3);
+        assert_eq!(c.ops[0].line, 7);
+        assert_eq!(c.ops[1].line, 8);
+        assert_eq!(c.ops[2].line, 8);
+        assert_eq!(
+            c.prelude,
+            "Defined: a = 0\nDefined: b = 1\nDefined Macro: BELL\n"
+        );
+        assert!(parse_circuit("DEFINE a = pi\n").is_none());
+        assert!(parse_circuit("DEFINE a = 0\nH [] [a+1]\n").is_none());
+        assert!(parse_circuit("MACRO M[A]:\n H [] [A]\nend\nM[]\n").is_none());
+        assert_eq!(replace_word("ab a a1 _a a", "a", "9"), "ab 9 a1 _a 9");
     }
 }

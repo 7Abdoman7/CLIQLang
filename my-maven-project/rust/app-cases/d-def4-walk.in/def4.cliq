@@ -1,0 +1,3 @@
+DEFINE z = 1
+DEFINE z = 5
+H [] [z]

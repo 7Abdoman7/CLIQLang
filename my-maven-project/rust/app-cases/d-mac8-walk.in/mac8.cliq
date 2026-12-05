@@ -1,0 +1,6 @@
+MACRO T1[x]:
+    H [] [x]
+end
+DEFINE x = 2
+T1[0]
+T1[x]

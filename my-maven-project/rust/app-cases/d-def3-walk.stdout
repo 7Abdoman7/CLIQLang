@@ -1,0 +1,36 @@
+BLAS Optimization: ENABLED
+SIMD Optimization: ENABLED
+Defined: s = 0
+Defined: s2 = 1
+
+cliq> [36mCurrent step: [0m[94m1/2[0m
+[36mNext operation: [0m[36mL3: H C[] T[0][0m
+[36mState Vector:[0m
+  [37m|00⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [32m--> Applying Step 1/2: [0m[36mL3: H C[] T[0][0m
+[36mNew State Vector:[0m
+  [37m|00⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+  [37m|10⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+
+cliq> [32m--> Applying Step 2/2: [0m[36mL4: X C[0] T[1][0m
+[36mNew State Vector:[0m
+  [37m|00⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+  [37m|11⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+
+cliq> [33mEnd of circuit reached.[0m
+
+cliq> [33mEnd of circuit reached.[0m
+
+cliq> [33m<-- Reverting Step 2: [0m[36mL4: X C[0] T[1][0m
+[36mRestored State Vector:[0m
+  [37m|00⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+  [37m|10⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+
+cliq> [36mCurrent step: [0m[94m2/2[0m
+[36mNext operation: [0m[36mL4: X C[0] T[1][0m
+[36mState Vector:[0m
+  [37m|00⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+  [37m|10⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+
+cliq> [36mExiting.[0m

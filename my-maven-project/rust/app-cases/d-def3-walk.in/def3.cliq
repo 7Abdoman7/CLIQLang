@@ -1,0 +1,4 @@
+DEFINE s = 0
+DEFINE s2 = 1
+H [] [s]
+X [s] [s2]

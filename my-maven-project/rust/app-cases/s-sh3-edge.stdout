@@ -1,0 +1,44 @@
+BLAS Optimization: ENABLED
+SIMD Optimization: ENABLED
+
+cliq> [36mShots: [0m[94m11[0m
+[36mQubits: [0m[94m3[0m
+[36mResults:[0m
+  [1mbitstring[0m  [1mcount[0m  [1mprobability[0m
+  ---------  ----------  ------------
+  [37m110[0m           3      0.272727
+  [37m111[0m           3      0.272727
+  [37m101[0m           3      0.272727
+  [37m100[0m           2      0.181818
+
+cliq> [36mShots: [0m[94m999[0m
+[36mQubits: [0m[94m3[0m
+[36mResults:[0m
+  [1mbitstring[0m  [1mcount[0m  [1mprobability[0m
+  ---------  ----------  ------------
+  [37m110[0m         270      0.270270
+  [37m101[0m         241      0.241241
+  [37m111[0m         230      0.230230
+  [37m100[0m         210      0.210210
+  [37m001[0m          15      0.015015
+  [37m000[0m          13      0.013013
+  [37m010[0m          12      0.012012
+  [37m011[0m           8      0.008008
+
+cliq> [36mCurrent step: [0m[94m1/2[0m
+[36mNext operation: [0m[36mL1: H C[] T[range(0,3)][0m
+[36mState Vector:[0m
+  [37m|000⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [36mShots: [0m[94m12[0m
+[36mQubits: [0m[94m3[0m
+[36mResults:[0m
+  [1mbitstring[0m  [1mcount[0m  [1mprobability[0m
+  ---------  ----------  ------------
+  [37m101[0m           4      0.333333
+  [37m110[0m           3      0.250000
+  [37m011[0m           2      0.166667
+  [37m111[0m           2      0.166667
+  [37m100[0m           1      0.083333
+
+cliq> [36mExiting.[0m

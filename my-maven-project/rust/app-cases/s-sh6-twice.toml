@@ -1,0 +1,5 @@
+bin.name = "cliq-1.0.0-cli"
+args = ["sh6.cliq"]
+status.code = 0
+fs.sandbox = true
+fs.base = "s-sh6-twice.in"

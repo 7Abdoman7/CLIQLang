@@ -169,3 +169,35 @@
 {"name": "d_def3-fr", "args": ["def3.cliq"], "stdin": "frun\nstate\nshow 0\nrun\nexit\n", "files": {"def3.cliq": "DEFINE s = 0\nDEFINE s2 = 1\nH [] [s]\nX [s] [s2]\n"}}
 {"name": "d_def4-walk", "args": ["def4.cliq"], "stdin": "state\nf\nf\nf\nf\nb\nstate\nexit\n", "files": {"def4.cliq": "DEFINE z = 1\nDEFINE z = 5\nH [] [z]\n"}}
 {"name": "d_def4-fr", "args": ["def4.cliq"], "stdin": "frun\nstate\nshow 0\nrun\nexit\n", "files": {"def4.cliq": "DEFINE z = 1\nDEFINE z = 5\nH [] [z]\n"}}
+{"name": "m_m1-walk", "args": ["m1.cliq"], "stdin": "f\nf\nf\nf\nf\nstate\nb\nstate\nexit\n", "files": {"m1.cliq": "X [] [0]\nMEASURE [0]\nH [] [1]\n"}}
+{"name": "m_m1-fr", "args": ["m1.cliq"], "stdin": "frun\nstate\nshow 0\nrun\nexit\n", "files": {"m1.cliq": "X [] [0]\nMEASURE [0]\nH [] [1]\n"}}
+{"name": "m_m2-walk", "args": ["m2.cliq"], "stdin": "f\nf\nf\nf\nf\nstate\nb\nstate\nexit\n", "files": {"m2.cliq": "X [] [0]\nX [] [2]\nMEASURE [0,2]\n"}}
+{"name": "m_m2-fr", "args": ["m2.cliq"], "stdin": "frun\nstate\nshow 0\nrun\nexit\n", "files": {"m2.cliq": "X [] [0]\nX [] [2]\nMEASURE [0,2]\n"}}
+{"name": "m_m2-shots", "args": ["m2.cliq"], "stdin": "run 5\nrun 50\nrun 1\nstate\nexit\n", "files": {"m2.cliq": "X [] [0]\nX [] [2]\nMEASURE [0,2]\n"}}
+{"name": "m_m3-walk", "args": ["m3.cliq"], "stdin": "f\nf\nf\nf\nf\nstate\nb\nstate\nexit\n", "files": {"m3.cliq": "MEASURE [3]\n"}}
+{"name": "m_m3-fr", "args": ["m3.cliq"], "stdin": "frun\nstate\nshow 0\nrun\nexit\n", "files": {"m3.cliq": "MEASURE [3]\n"}}
+{"name": "m_m3-shots", "args": ["m3.cliq"], "stdin": "run 5\nrun 50\nrun 1\nstate\nexit\n", "files": {"m3.cliq": "MEASURE [3]\n"}}
+{"name": "m_m4-walk", "args": ["m4.cliq"], "stdin": "f\nf\nf\nf\nf\nstate\nb\nstate\nexit\n", "files": {"m4.cliq": "X [] [1]\nMEASURE [1]\nMEASURE [1]\nX [1] [0]\nMEASURE [0]\n"}}
+{"name": "m_m4-fr", "args": ["m4.cliq"], "stdin": "frun\nstate\nshow 0\nrun\nexit\n", "files": {"m4.cliq": "X [] [1]\nMEASURE [1]\nMEASURE [1]\nX [1] [0]\nMEASURE [0]\n"}}
+{"name": "m_m4-shots", "args": ["m4.cliq"], "stdin": "run 5\nrun 50\nrun 1\nstate\nexit\n", "files": {"m4.cliq": "X [] [1]\nMEASURE [1]\nMEASURE [1]\nX [1] [0]\nMEASURE [0]\n"}}
+{"name": "m_m5-walk", "args": ["m5.cliq"], "stdin": "f\nf\nf\nf\nf\nstate\nb\nstate\nexit\n", "files": {"m5.cliq": "H [] [0]\nH [] [0]\nMEASURE [0]\n"}}
+{"name": "m_m5-fr", "args": ["m5.cliq"], "stdin": "frun\nstate\nshow 0\nrun\nexit\n", "files": {"m5.cliq": "H [] [0]\nH [] [0]\nMEASURE [0]\n"}}
+{"name": "m_m5-shots", "args": ["m5.cliq"], "stdin": "run 5\nrun 50\nrun 1\nstate\nexit\n", "files": {"m5.cliq": "H [] [0]\nH [] [0]\nMEASURE [0]\n"}}
+{"name": "m_det-walk", "args": ["det.cliq"], "stdin": "f\nf\nf\nf\nf\nstate\nb\nstate\nexit\n", "files": {"det.cliq": "X [] [0]\nX [0] [1]\n"}}
+{"name": "m_det-fr", "args": ["det.cliq"], "stdin": "frun\nstate\nshow 0\nrun\nexit\n", "files": {"det.cliq": "X [] [0]\nX [0] [1]\n"}}
+{"name": "m_det-shots", "args": ["det.cliq"], "stdin": "run 5\nrun 50\nrun 1\nstate\nexit\n", "files": {"det.cliq": "X [] [0]\nX [0] [1]\n"}}
+{"name": "m_mrange-walk", "args": ["mrange.cliq"], "stdin": "f\nf\nf\nf\nf\nstate\nb\nstate\nexit\n", "files": {"mrange.cliq": "X [] [range(0,3)]\nMEASURE [range(0,3)]\n"}}
+{"name": "m_mrange-fr", "args": ["mrange.cliq"], "stdin": "frun\nstate\nshow 0\nrun\nexit\n", "files": {"mrange.cliq": "X [] [range(0,3)]\nMEASURE [range(0,3)]\n"}}
+{"name": "m_mrange-shots", "args": ["mrange.cliq"], "stdin": "run 5\nrun 50\nrun 1\nstate\nexit\n", "files": {"mrange.cliq": "X [] [range(0,3)]\nMEASURE [range(0,3)]\n"}}
+{"name": "s_sh1-twice", "args": ["sh1.cliq"], "stdin": "run 100\nrun 100\nrun 11\nexit\n", "files": {"sh1.cliq": "H [] [0]\nX [0] [1]\n"}}
+{"name": "s_sh1-edge", "args": ["sh1.cliq"], "stdin": "run 11\nrun 999\nstate\nrun 12\nexit\n", "files": {"sh1.cliq": "H [] [0]\nX [0] [1]\n"}}
+{"name": "s_sh1-mixed", "args": ["sh1.cliq"], "stdin": "f\nrun 50\nstate\nf\nrun 50\nrrun\nexit\n", "files": {"sh1.cliq": "H [] [0]\nX [0] [1]\n"}}
+{"name": "s_sh6-twice", "args": ["sh6.cliq"], "stdin": "run 100\nrun 100\nrun 11\nexit\n", "files": {"sh6.cliq": "H [] [range(0,6)]\nZ [] [2]\nS [] [4]\n"}}
+{"name": "s_sh6-edge", "args": ["sh6.cliq"], "stdin": "run 11\nrun 999\nstate\nrun 12\nexit\n", "files": {"sh6.cliq": "H [] [range(0,6)]\nZ [] [2]\nS [] [4]\n"}}
+{"name": "s_sh6-mixed", "args": ["sh6.cliq"], "stdin": "f\nrun 50\nstate\nf\nrun 50\nrrun\nexit\n", "files": {"sh6.cliq": "H [] [range(0,6)]\nZ [] [2]\nS [] [4]\n"}}
+{"name": "s_sh3-twice", "args": ["sh3.cliq"], "stdin": "run 100\nrun 100\nrun 11\nexit\n", "files": {"sh3.cliq": "H [] [range(0,3)]\nRy(pi/3) [] [0]\n"}}
+{"name": "s_sh3-edge", "args": ["sh3.cliq"], "stdin": "run 11\nrun 999\nstate\nrun 12\nexit\n", "files": {"sh3.cliq": "H [] [range(0,3)]\nRy(pi/3) [] [0]\n"}}
+{"name": "s_sh3-mixed", "args": ["sh3.cliq"], "stdin": "f\nrun 50\nstate\nf\nrun 50\nrrun\nexit\n", "files": {"sh3.cliq": "H [] [range(0,3)]\nRy(pi/3) [] [0]\n"}}
+{"name": "s_shx-twice", "args": ["shx.cliq"], "stdin": "run 100\nrun 100\nrun 11\nexit\n", "files": {"shx.cliq": "X [] [0]\nH [] [1]\nT [1] [2]\n"}}
+{"name": "s_shx-edge", "args": ["shx.cliq"], "stdin": "run 11\nrun 999\nstate\nrun 12\nexit\n", "files": {"shx.cliq": "X [] [0]\nH [] [1]\nT [1] [2]\n"}}
+{"name": "s_shx-mixed", "args": ["shx.cliq"], "stdin": "f\nrun 50\nstate\nf\nrun 50\nrrun\nexit\n", "files": {"shx.cliq": "X [] [0]\nH [] [1]\nT [1] [2]\n"}}

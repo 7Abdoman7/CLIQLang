@@ -45,3 +45,10 @@ Consequences: per-unit `gate` does not apply to native code; the proof is the ap
 - `frun` fuses runs of single-target gates and then indexes the fused list with the circuit step counter: after `frun`, `state`/`backward` see the fused step count. Reproduced.
 - FIXED IN JAVA (2026-12-05): `T` and all parametric gates (`Rx/Ry/Rz/Ph/RPh`) crashed with "illegal expression on r.h.s.". Causes: (1) `Mathlib` had no `T` preset; (2) circuit gate names like `Rx(\u03c0/4)` were registered as variables but `ExpressionParser.parseExpression` tried to tokenize them. Fix: `parseExpression` resolves an exactly-registered name first; `T` preset added. Cases for rotations/T re-recorded.
 - The JLine "dumb terminal" warning on stderr is reproduced as a compatibility shim in `legacy_jline_warning()`; drop it when the recorded cases are updated.
+
+## ADR-011: Randomness, refined (supersedes the "distribution only" part of ADR-005)
+Status: accepted (2026-12-05)
+Context: recording showed two kinds of randomness in the original.
+- `run <shots>` on a noiseless circuit without MEASURE, with 11..999 shots, draws from `Mathlib`'s shared `Random(42)`: counts are reproducible, and consecutive `run N` calls continue the same stream. Rust emulates `java.util.Random` and matches these exactly (ties in the table follow `HashMap` order).
+- Everything else (MEASURE during stepping, `run` with <=10 shots or with MEASURE, 1000+ shots which Java samples on racing threads) uses an unseeded generator or racy seeds: not reproducible.
+Decision: exact replay for the first kind; statistical checks (`rust/stat/stat_check.py`, 5 sigma against the exact probabilities, run on both Java and Rust) for the second.

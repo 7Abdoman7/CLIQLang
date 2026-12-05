@@ -281,6 +281,7 @@ fn gate_matrix(name: &str) -> Option<Mat2> {
 struct Op {
     gate: String,
     mat: Option<Mat2>,
+    measure: bool,
     controls_raw: String,
     targets_raw: String,
     controls: Vec<usize>,
@@ -290,6 +291,9 @@ struct Op {
 
 impl Op {
     fn label(&self) -> String {
+        if self.measure {
+            return format!("L{}: MEASURE T{}", self.line, self.targets_raw);
+        }
         format!(
             "L{}: {} C{} T{}",
             self.line, self.gate, self.controls_raw, self.targets_raw
@@ -509,6 +513,26 @@ fn strip_comment(raw: &str) -> &str {
 /// One gate line in the ported format (`GATE [controls] [targets]`) with its label and matrix.
 fn parse_gate_line(line: &str, line_no: usize) -> Option<Op> {
     let toks: Vec<&str> = line.split_whitespace().collect();
+    if let [kw, list] = toks.as_slice()
+        && kw.eq_ignore_ascii_case("MEASURE")
+    {
+        let targets = parse_list(list)?;
+        let mut sorted = targets.clone();
+        sorted.sort_unstable();
+        if targets.is_empty() || sorted.windows(2).any(|w| w[0] == w[1]) {
+            return None;
+        }
+        return Some(Op {
+            gate: "MEASUREMENT".into(),
+            mat: None,
+            measure: true,
+            controls_raw: "[]".into(),
+            targets_raw: (*list).to_string(),
+            controls: vec![],
+            targets,
+            line: line_no,
+        });
+    }
     let [gate, ctl, tgt] = toks.as_slice() else {
         return None;
     };
@@ -534,6 +558,7 @@ fn parse_gate_line(line: &str, line_no: usize) -> Option<Op> {
     Some(Op {
         gate: label,
         mat,
+        measure: false,
         controls_raw: (*ctl).to_string(),
         targets_raw: (*tgt).to_string(),
         controls,
@@ -714,6 +739,51 @@ struct State {
 }
 
 impl State {
+    /// `QuantumMeasurement.partialMeasurement`: sample, collapse, renormalize; returns the
+    /// value `determineMeasuredValue` reports.
+    fn measure(&mut self, q: usize, rng: &mut Rng) -> u8 {
+        let bit = self.bit(q);
+        let zero_prob: f64 = self
+            .amps
+            .iter()
+            .enumerate()
+            .filter(|(i, _)| i & bit == 0)
+            .map(|(_, a)| f64::from(a.mag2()))
+            .sum();
+        let to_zero = rng.next_f64() < zero_prob;
+        for (i, a) in self.amps.iter_mut().enumerate() {
+            if (i & bit != 0) == to_zero {
+                *a = C::ZERO;
+            }
+        }
+        self.normalize();
+        let (mut p0, mut p1) = (0.0f64, 0.0f64);
+        for (i, a) in self.amps.iter().enumerate() {
+            if i & bit != 0 {
+                p1 += f64::from(a.mag2());
+            } else {
+                p0 += f64::from(a.mag2());
+            }
+        }
+        u8::from(p1 > p0)
+    }
+
+    /// `QuantumState.normalize` (f32 scale, skipped when already within epsilon of 1).
+    fn normalize(&mut self) {
+        const EPS: f64 = 0.5e-8;
+        let norm_sq: f64 = self.amps.iter().map(|a| f64::from(a.mag2())).sum();
+        if norm_sq > EPS * EPS && (norm_sq - 1.0).abs() > EPS {
+            let norm = norm_sq.sqrt();
+            if norm > 0.0 {
+                let inv = 1.0f32 / (norm as f32);
+                for a in &mut self.amps {
+                    a.re *= inv;
+                    a.im *= inv;
+                }
+            }
+        }
+    }
+
     fn zero(n: usize) -> Self {
         let mut amps = vec![C::ZERO; 1 << n];
         amps[0] = C::ONE;
@@ -725,6 +795,9 @@ impl State {
     }
 
     fn apply(&mut self, op: &Op) {
+        if op.measure {
+            return;
+        }
         let cmask: usize = op.controls.iter().map(|&q| self.bit(q)).sum();
         if op.gate == "SWAP" {
             let (a, b) = (self.bit(op.targets[0]), self.bit(op.targets[1]));
@@ -751,6 +824,90 @@ impl State {
     }
 }
 
+// ---- Randomness and shots ---------------------------------------------------------------------
+
+/// xorshift64*; seeded from the clock, or from `CLIQ_SEED` when set (tests).
+struct Rng(u64);
+
+impl Rng {
+    fn new() -> Self {
+        let seed = std::env::var("CLIQ_SEED")
+            .ok()
+            .and_then(|v| v.parse::<u64>().ok())
+            .unwrap_or_else(|| {
+                let t = std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map_or(1, |d| d.as_nanos() as u64);
+                t ^ (u64::from(std::process::id()) << 32)
+            });
+        Rng(seed | 1)
+    }
+
+    fn next_u64(&mut self) -> u64 {
+        let mut x = self.0;
+        x ^= x >> 12;
+        x ^= x << 25;
+        x ^= x >> 27;
+        self.0 = x;
+        x.wrapping_mul(0x2545_F491_4F6C_DD1D)
+    }
+
+    fn next_f64(&mut self) -> f64 {
+        (self.next_u64() >> 11) as f64 / (1u64 << 53) as f64
+    }
+}
+
+/// `java.util.Random` (48-bit LCG): the original seeds its shared generator with 42, and the
+/// noiseless `run <shots>` path draws from it, so counts are reproducible below 1000 shots.
+struct JavaRandom(u64);
+
+impl JavaRandom {
+    const MASK: u64 = (1 << 48) - 1;
+
+    fn new(seed: u64) -> Self {
+        JavaRandom((seed ^ 0x5_DEEC_E66D) & Self::MASK)
+    }
+
+    fn next(&mut self, bits: u32) -> i64 {
+        self.0 = (self.0.wrapping_mul(0x5_DEEC_E66D).wrapping_add(0xB)) & Self::MASK;
+        (self.0 >> (48 - bits)) as i64
+    }
+
+    fn next_double(&mut self) -> f64 {
+        (((self.next(26)) << 27) + self.next(27)) as f64 / (1u64 << 53) as f64
+    }
+}
+
+/// Java `String.hashCode`.
+fn java_hash(s: &str) -> i32 {
+    s.chars()
+        .fold(0i32, |h, c| h.wrapping_mul(31).wrapping_add(c as i32))
+}
+
+/// Keys in `HashMap<String, _>` iteration order for the given first-seen order.
+fn hashmap_order(keys: &[String]) -> Vec<usize> {
+    let mut cap = 16usize;
+    while keys.len() as f64 > cap as f64 * 0.75 {
+        cap *= 2;
+    }
+    let mut idx: Vec<usize> = (0..keys.len()).collect();
+    idx.sort_by_key(|&i| {
+        let h = java_hash(&keys[i]) as u32;
+        (((h ^ (h >> 16)) as usize) & (cap - 1), i)
+    });
+    idx
+}
+
+fn pad_right(s: &str, w: usize) -> String {
+    let n = s.chars().count();
+    format!("{s}{}", " ".repeat(w.saturating_sub(n)))
+}
+
+fn pad_left(s: &str, w: usize) -> String {
+    let n = s.chars().count();
+    format!("{}{s}", " ".repeat(w.saturating_sub(n)))
+}
+
 // ---- REPL --------------------------------------------------------------------------------------
 
 struct Session<'a> {
@@ -759,6 +916,8 @@ struct Session<'a> {
     step: usize,
     history: Vec<State>,
     out: String,
+    rng: Rng,
+    java_rng: JavaRandom,
 }
 
 impl Session<'_> {
@@ -817,7 +976,14 @@ impl Session<'_> {
             info(&op.label())
         );
         self.println(&head);
-        self.state.apply(op);
+        if op.measure {
+            for &t in &op.targets {
+                let v = self.state.measure(t, &mut self.rng);
+                self.println(&format!("  Measured qubit [{t}] = {v}"));
+            }
+        } else {
+            self.state.apply(op);
+        }
         self.step += 1;
         self.println(&info("New State Vector:"));
         self.print_state();
@@ -894,7 +1060,7 @@ impl Session<'_> {
         let mut i = 0;
         while i < circuit.ops.len() {
             let base = &circuit.ops[i];
-            if base.targets.len() != 1 {
+            if base.targets.len() != 1 || base.measure {
                 groups.push(vec![i]);
                 i += 1;
                 continue;
@@ -903,6 +1069,7 @@ impl Session<'_> {
             while j < circuit.ops.len() {
                 let g = &circuit.ops[j];
                 if g.targets.len() != 1
+                    || g.measure
                     || g.targets[0] != base.targets[0]
                     || g.controls != base.controls
                 {
@@ -918,7 +1085,14 @@ impl Session<'_> {
                 self.history.push(self.state.clone());
             }
             for &k in &groups[self.step] {
-                self.state.apply(&circuit.ops[k]);
+                let op = &circuit.ops[k];
+                if op.measure {
+                    for &t in &op.targets {
+                        self.state.measure(t, &mut self.rng);
+                    }
+                } else {
+                    self.state.apply(op);
+                }
             }
             self.step += 1;
         }
@@ -928,6 +1102,115 @@ impl Session<'_> {
             fmt_f(elapsed_ms / 1000.0, 3)
         );
         self.println(&l);
+    }
+
+    /// `run <shots>`: fresh runs of the whole circuit, then a full measurement; the table the
+    /// original prints. The interactive state is untouched.
+    fn run_shots(&mut self, shots: usize) {
+        let circuit = self.circuit;
+        let n = circuit.qubits;
+        let has_measure = circuit.ops.iter().any(|o| o.measure);
+        let run_once = |rng: &mut Rng| -> State {
+            let mut st = State::zero(n);
+            for op in &circuit.ops {
+                if op.measure {
+                    for &t in &op.targets {
+                        st.measure(t, rng);
+                    }
+                } else {
+                    st.apply(op);
+                }
+            }
+            st
+        };
+        let sample = |st: &State, rng: &mut Rng| -> usize {
+            let total: f64 = st.amps.iter().map(|a| f64::from(a.mag2())).sum();
+            let r = rng.next_f64() * total;
+            let mut acc = 0.0;
+            for (i, a) in st.amps.iter().enumerate() {
+                acc += f64::from(a.mag2());
+                if r < acc {
+                    return i;
+                }
+            }
+            st.amps.len() - 1
+        };
+        let mut keys: Vec<String> = Vec::new();
+        let mut counts: Vec<usize> = Vec::new();
+        let mut bump = |idx: usize| {
+            let key = format!("{idx:0n$b}");
+            match keys.iter().position(|k| *k == key) {
+                Some(p) => counts[p] += 1,
+                None => {
+                    keys.push(key);
+                    counts.push(1);
+                }
+            }
+        };
+        if has_measure {
+            for _ in 0..shots {
+                let st = run_once(&mut self.rng);
+                bump(sample(&st, &mut self.rng));
+            }
+        } else {
+            let st = run_once(&mut self.rng);
+            let optimized = shots > 10
+                && (n > 5 || std::thread::available_parallelism().map_or(1, |p| p.get()) > 2);
+            if optimized && shots < 1000 {
+                // OptimizedShotExecutor.sampleSequential on the shared seeded generator.
+                let probs: Vec<f64> = st.amps.iter().map(|a| f64::from(a.mag2())).collect();
+                for _ in 0..shots {
+                    let r = self.java_rng.next_double();
+                    let mut acc = 0.0;
+                    let mut out = probs.len() - 1;
+                    for (i, p) in probs.iter().enumerate() {
+                        acc += p;
+                        if r < acc {
+                            out = i;
+                            break;
+                        }
+                    }
+                    bump(out);
+                }
+            } else {
+                for _ in 0..shots {
+                    bump(sample(&st, &mut self.rng));
+                }
+            }
+        }
+        let l = format!("{}{}", info("Shots: "), highlight(&shots.to_string()));
+        self.println(&l);
+        let l = format!("{}{}", info("Qubits: "), highlight(&n.to_string()));
+        self.println(&l);
+        self.println(&info("Results:"));
+        let w = n.max(9);
+        let bold = |t: &str| format!("{BOLD}{t}{RESET}");
+        let l = format!(
+            "  {}  {}  {}",
+            pad_right(&bold("bitstring"), w),
+            pad_left(&bold("count"), 10),
+            pad_left(&bold("probability"), 12)
+        );
+        self.println(&l);
+        let l = format!(
+            "  {}  {}  {}",
+            pad_right(&"-".repeat(w), w),
+            pad_left(&"-".repeat(10), 10),
+            pad_left(&"-".repeat(12), 12)
+        );
+        self.println(&l);
+        let mut order = hashmap_order(&keys);
+        order.sort_by(|&a, &b| counts[b].cmp(&counts[a]));
+        for i in order {
+            let p = counts[i] as f64 / shots as f64;
+            let l = format!(
+                "  {}  {}  {}",
+                pad_right(&paint(WHITE, &keys[i]), w),
+                pad_left(&counts[i].to_string(), 10),
+                pad_left(&fmt_f(p, 6), 12)
+            );
+            self.println(&l);
+        }
     }
 
     fn show(&mut self, args: &str) {
@@ -1079,7 +1362,7 @@ fn unsupported(command: &str) -> bool {
     if command.starts_with("run ") {
         let parts: Vec<&str> = command.split_whitespace().collect();
         if parts.len() == 2 {
-            return matches!(parts[1].parse::<i32>(), Ok(n) if n > 0);
+            return matches!(parts[1].parse::<i32>(), Ok(n) if n > 5_000_000);
         }
     }
     false
@@ -1163,6 +1446,8 @@ pub fn try_run(args: &[OsString], leftover: &mut Option<Vec<u8>>) -> Option<Exit
         step: 0,
         history: Vec::new(),
         out: String::new(),
+        rng: Rng::new(),
+        java_rng: JavaRandom::new(42),
     };
     s.println("BLAS Optimization: ENABLED");
     s.println("SIMD Optimization: ENABLED");
@@ -1177,7 +1462,7 @@ pub fn try_run(args: &[OsString], leftover: &mut Option<Vec<u8>>) -> Option<Exit
             let parts: Vec<&str> = command.split_whitespace().collect();
             if parts.len() == 2 {
                 match parts[1].parse::<i32>() {
-                    Ok(n) if n > 0 => unreachable!("handled by unsupported()"),
+                    Ok(n) if n > 0 => s.run_shots(n as usize),
                     Ok(_) => s.println(&warning("Shots must be a positive integer.")),
                     Err(_) => s.println(&warning("Invalid shots number. Usage: run <shots>")),
                 }
@@ -1335,5 +1620,40 @@ mod tests {
         assert!(parse_circuit("DEFINE a = 0\nH [] [a+1]\n").is_none());
         assert!(parse_circuit("MACRO M[A]:\n H [] [A]\nend\nM[]\n").is_none());
         assert_eq!(replace_word("ab a a1 _a a", "a", "9"), "ab 9 a1 _a 9");
+    }
+
+    #[test]
+    fn java_random_matches_jdk() {
+        let mut r = JavaRandom::new(42);
+        assert_eq!(r.next_double(), 0.727_563_680_032_868_1);
+        assert_eq!(java_hash("00"), 1536);
+        assert_eq!(java_hash("11"), 1568);
+    }
+
+    #[test]
+    fn hashmap_order_by_bucket() {
+        let keys: Vec<String> = ["11", "00"].iter().map(|s| (*s).to_string()).collect();
+        // "00" -> 1536 -> bucket 0; "11" -> 1568 -> bucket 0xe0 & 15 = 0; same bucket keeps insertion order
+        assert_eq!(hashmap_order(&keys), vec![0, 1]);
+    }
+
+    #[test]
+    fn measure_collapses() {
+        let mut st = State::zero(1);
+        let h = gate_matrix("H").unwrap();
+        st.apply(&Op {
+            gate: "H".into(),
+            mat: Some(h),
+            measure: false,
+            controls_raw: "[]".into(),
+            targets_raw: "[0]".into(),
+            controls: vec![],
+            targets: vec![0],
+            line: 1,
+        });
+        let mut rng = Rng(12345);
+        let v = st.measure(0, &mut rng);
+        assert_eq!(st.amps[usize::from(v)].show(), "1.000");
+        assert_eq!(st.amps[usize::from(1 - v)].show(), "0");
     }
 }

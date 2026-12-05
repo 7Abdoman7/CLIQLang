@@ -256,6 +256,86 @@
       "digest": "aa961fb572a210459efa14cffddb14aeda6a157f5d695ae9e4cfdeafd6927f3d",
       "wild": []
     },
+    "m-det-fr": {
+      "digest": "fe12119bf5b55fa91d29742629d0135eae164e97dc1fc4ecf8f38ca79386f501",
+      "wild": []
+    },
+    "m-det-shots": {
+      "digest": "53f327d2a7ca6bed0880e7fe1ad24f66e7afcbe2fb00dda1c186fb1d7e0f05ff",
+      "wild": []
+    },
+    "m-det-walk": {
+      "digest": "75422c0181bc0b8fc2f99597985af98db24e88d074f793edd38d5734ad334cbc",
+      "wild": []
+    },
+    "m-m1-fr": {
+      "digest": "ca60f6d9db5a1df847280715d9de2b0e853f2be904730b6ed1c5195b51040a6e",
+      "wild": []
+    },
+    "m-m1-walk": {
+      "digest": "913339978006e7014b2ee9343d7cfd1d81720565019b1d17cfcc6c41ac94d538",
+      "wild": []
+    },
+    "m-m2-fr": {
+      "digest": "e28ea82cf3c26a539ed8db2d31a87112c4bff78a51e72e99214c1ac42a01b035",
+      "wild": []
+    },
+    "m-m2-shots": {
+      "digest": "52bdb926bb897dbb47a7ca285706f4d3eb98aa18e82d6200b4362cad118d04d6",
+      "wild": []
+    },
+    "m-m2-walk": {
+      "digest": "116049e801a69107beb16d2b395f04c059347d96ea32b8ea477dd7e6303f605c",
+      "wild": []
+    },
+    "m-m3-fr": {
+      "digest": "521ea3d05244adff4be96375e0c08281f035097cf0a1255498db860835bd9e77",
+      "wild": []
+    },
+    "m-m3-shots": {
+      "digest": "7cf124844d3bdaedbbe76b0bd383f283b9f5cefea186b68b858dfc46cf5c7567",
+      "wild": []
+    },
+    "m-m3-walk": {
+      "digest": "48ddd66505e670dd304ff335972e9e997fa26fa7d700e776551207ef4a3e39a7",
+      "wild": []
+    },
+    "m-m4-fr": {
+      "digest": "3b27846b00dd39168ba9203a490b3d56aa573a57c3b2d0f7fcbd9992bcb2d6c0",
+      "wild": []
+    },
+    "m-m4-shots": {
+      "digest": "ff4fbfe63b7f76176ee4dc1132393f217bf7c20f5d4125b04bfbc56a83262bcc",
+      "wild": []
+    },
+    "m-m4-walk": {
+      "digest": "d07d84d2fac8046014e1fe003cb98b778f2bcae3cdcf1cf31a21f8630a072619",
+      "wild": []
+    },
+    "m-m5-fr": {
+      "digest": "1cf7f50cd8c48e81a1bdfb4bfea37738ad4997bb0ea5d9c3bb05720294b10a9d",
+      "wild": []
+    },
+    "m-m5-shots": {
+      "digest": "92342d833dab8dc8b31c483def51f6273f84b2b3419ac37f0045db5193d459ef",
+      "wild": []
+    },
+    "m-m5-walk": {
+      "digest": "e21f33c4cb3063bbcb577b32d1ef485bd9982c1907c9ca02fad0d381fa1dd806",
+      "wild": []
+    },
+    "m-mrange-fr": {
+      "digest": "c2b3f840774da33d85cef3294e524ce6e08deced8a5aa11538132aa578c6a1ea",
+      "wild": []
+    },
+    "m-mrange-shots": {
+      "digest": "4963fc44798c3511001e3304cc8b8f8a7aff8efe67c4e133b5699ee70faddd74",
+      "wild": []
+    },
+    "m-mrange-walk": {
+      "digest": "22718b14dfea809f2ce5a4784b3c5489bf85a21fd3eacb66efe8d7ea2f74d5b2",
+      "wild": []
+    },
     "macro-draw": {
       "digest": "c83c04cd51edc09c4127dd596a22cf38a254ef5a1846f6276670d4e1271cf6f1",
       "wild": []
@@ -654,6 +734,54 @@
     },
     "rot-unknown": {
       "digest": "c60d8cb5768ea12832eaf82b4830b02dcb8986fca45d85f8d6f059f4563ca962",
+      "wild": []
+    },
+    "s-sh1-edge": {
+      "digest": "d891cfb7fc9dfefd05dab97eed95d208ac7f6d7f7abb5c99068d0b0f4d469168",
+      "wild": []
+    },
+    "s-sh1-mixed": {
+      "digest": "09261203ab26a6720e8c0e2f5a4ed4cff5b3234209020d137dae1e04de162245",
+      "wild": []
+    },
+    "s-sh1-twice": {
+      "digest": "1deb3f8e10a4f4df7e6f04068a07476e1941d856fa2abfcf66c406f816fc4e6e",
+      "wild": []
+    },
+    "s-sh3-edge": {
+      "digest": "e4765be54f429cca787e96d7ec3efab150ccbf6ee7c16fa982b6eb28dc67f524",
+      "wild": []
+    },
+    "s-sh3-mixed": {
+      "digest": "c3d813bb983cdd9bee656182f35bbdf0a60a4b189c5993d8e8e205ce3047f115",
+      "wild": []
+    },
+    "s-sh3-twice": {
+      "digest": "6fe5ec3c663c8552ef6d791e80d7baaf7504448c4ca4394ade4f4907b1998aec",
+      "wild": []
+    },
+    "s-sh6-edge": {
+      "digest": "961ef6bb793f54c99458b0e2a37897338f76ba38a2eaab97dfeb597a59b9700e",
+      "wild": []
+    },
+    "s-sh6-mixed": {
+      "digest": "ecd12872b954518c6f10279b71d2350beefba4e949bbd446f91287ee0a1081e6",
+      "wild": []
+    },
+    "s-sh6-twice": {
+      "digest": "d9dfc8034f5f9edc9adf02368617330fcad5fa8c376a3fb2fc53a2b6a4739afe",
+      "wild": []
+    },
+    "s-shx-edge": {
+      "digest": "a9da1cbd6429612329084daff5769d6e8b497c5c1f80707c5bc66f34c8ef5fbc",
+      "wild": []
+    },
+    "s-shx-mixed": {
+      "digest": "2998eb6d72b78182ce8886f523a2f51e2f35ef493d08a1c859fb80dc0a8a623a",
+      "wild": []
+    },
+    "s-shx-twice": {
+      "digest": "155654eb58b3480c84788d134b32d1209a5ad49a9b57192278aa2d4ffafacd59",
       "wild": []
     },
     "swap-frun": {

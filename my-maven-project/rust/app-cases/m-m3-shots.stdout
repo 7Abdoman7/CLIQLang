@@ -1,0 +1,30 @@
+BLAS Optimization: ENABLED
+SIMD Optimization: ENABLED
+
+cliq> [36mShots: [0m[94m5[0m
+[36mQubits: [0m[94m4[0m
+[36mResults:[0m
+  [1mbitstring[0m  [1mcount[0m  [1mprobability[0m
+  ---------  ----------  ------------
+  [37m0000[0m           5      1.000000
+
+cliq> [36mShots: [0m[94m50[0m
+[36mQubits: [0m[94m4[0m
+[36mResults:[0m
+  [1mbitstring[0m  [1mcount[0m  [1mprobability[0m
+  ---------  ----------  ------------
+  [37m0000[0m          50      1.000000
+
+cliq> [36mShots: [0m[94m1[0m
+[36mQubits: [0m[94m4[0m
+[36mResults:[0m
+  [1mbitstring[0m  [1mcount[0m  [1mprobability[0m
+  ---------  ----------  ------------
+  [37m0000[0m           1      1.000000
+
+cliq> [36mCurrent step: [0m[94m1/1[0m
+[36mNext operation: [0m[36mL1: MEASURE T[3][0m
+[36mState Vector:[0m
+  [37m|0000⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [36mExiting.[0m

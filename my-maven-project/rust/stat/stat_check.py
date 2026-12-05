@@ -1,0 +1,80 @@
+"""Statistical checks for the randomness the exact replay cannot pin down (ADR-005).
+
+Runs a build (default: the Rust binary) many times, parses measured values and shot tables,
+and checks them against the exact quantum probabilities within 5 standard deviations.
+Usage: python3 rust/stat/stat_check.py [command ...]   e.g. java -jar target/CLIQ-1.0.0-cli.jar
+"""
+import math, os, re, subprocess, sys, tempfile
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+CMD = sys.argv[1:] or [os.path.join(ROOT, "rust/app/target/release/cliq-1-0-0-cli")]
+ANSI = re.compile(r"\x1b\[[0-9;]*m")
+
+
+def run(prog, stdin):
+    with tempfile.TemporaryDirectory() as d:
+        open(os.path.join(d, "c.cliq"), "w").write(prog)
+        out = subprocess.run(CMD + ["c.cliq"], input=stdin, capture_output=True, text=True, cwd=d, timeout=120).stdout
+    return ANSI.sub("", out)
+
+
+def table(out):
+    rows = re.findall(r"^\s+([01]+)\s+(\d+)\s+([\d.]+)\s*$", out, re.M)
+    return {k: int(v) for k, v, _ in rows}
+
+
+def check(name, observed, n, p):
+    sd = math.sqrt(n * p * (1 - p)) or 1e-9
+    ok = abs(observed - n * p) <= 5 * sd + (0 if 0 < p < 1 else 0)
+    print(f"{'ok  ' if ok else 'FAIL'} {name}: {observed}/{n} expected {n*p:.1f} (±{5*sd:.1f})")
+    return ok
+
+
+results = []
+# 1. Bell + MEASURE, shots path with mid-circuit measurement (random in the original)
+out = table(run("H [] [0]\nX [0] [1]\nMEASURE [0,1]\n", "run 2000\nexit\n"))
+results.append(check("bell shots '00'", out.get("00", 0), 2000, 0.5))
+results.append(check("bell shots '11'", out.get("11", 0), 2000, 0.5))
+results.append(out.get("01", 0) == 0 and out.get("10", 0) == 0)
+print("ok  " if results[-1] else "FAIL", "bell never 01/10")
+
+# 2. Ry(pi/3): P(1) = sin^2(pi/6) = 0.25, large shots (parallel path in the original)
+out = table(run("Ry(pi/3) [] [0]\n", "run 4000\nexit\n"))
+results.append(check("Ry(pi/3) '1'", out.get("1", 0), 4000, 0.25))
+
+# 3. Small shot counts (legacy path), aggregated over repeats
+tot1 = 0
+reps = 60
+for _ in range(reps):
+    t = table(run("H [] [0]\n", "run 10\nexit\n"))
+    tot1 += t.get("1", 0)
+results.append(check("H run 10 x60 '1'", tot1, 10 * reps, 0.5))
+
+# 4. Stepping MEASURE after H: measured value uniform
+ones = 0
+reps = 150
+for _ in range(reps):
+    o = run("H [] [0]\nMEASURE [0]\n", "f\nf\nexit\n")
+    m = re.search(r"Measured qubit \[0\] = ([01])", o)
+    ones += int(m.group(1))
+results.append(check("H;MEASURE value=1 x150", ones, reps, 0.5))
+
+# 5. Collapse consistency: after MEASURE the state is a single basis state, and a repeat agrees
+agree = 0
+for _ in range(40):
+    o = run("H [] [0]\nMEASURE [0]\nMEASURE [0]\n", "run\nexit\n")
+    v = re.findall(r"Measured qubit \[0\] = ([01])", o)
+    agree += len(v) == 2 and v[0] == v[1]
+results.append(agree == 40)
+print("ok  " if results[-1] else "FAIL", f"repeat MEASURE agrees {agree}/40")
+
+# 6. Entanglement: Bell then MEASURE [0], then MEASURE [1] must agree
+agree = 0
+for _ in range(40):
+    o = run("H [] [0]\nX [0] [1]\nMEASURE [0]\nMEASURE [1]\n", "run\nexit\n")
+    v = re.findall(r"Measured qubit \[(\d)\] = ([01])", o)
+    agree += len(v) == 2 and v[0][1] == v[1][1]
+results.append(agree == 40)
+print("ok  " if results[-1] else "FAIL", f"Bell measurements agree {agree}/40")
+
+sys.exit(0 if all(results) else 1)

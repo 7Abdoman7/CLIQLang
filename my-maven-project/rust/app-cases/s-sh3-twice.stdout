@@ -1,0 +1,38 @@
+BLAS Optimization: ENABLED
+SIMD Optimization: ENABLED
+
+cliq> [36mShots: [0m[94m100[0m
+[36mQubits: [0m[94m3[0m
+[36mResults:[0m
+  [1mbitstring[0m  [1mcount[0m  [1mprobability[0m
+  ---------  ----------  ------------
+  [37m101[0m          31      0.310000
+  [37m110[0m          25      0.250000
+  [37m111[0m          22      0.220000
+  [37m100[0m          18      0.180000
+  [37m001[0m           3      0.030000
+  [37m010[0m           1      0.010000
+
+cliq> [36mShots: [0m[94m100[0m
+[36mQubits: [0m[94m3[0m
+[36mResults:[0m
+  [1mbitstring[0m  [1mcount[0m  [1mprobability[0m
+  ---------  ----------  ------------
+  [37m110[0m          31      0.310000
+  [37m111[0m          28      0.280000
+  [37m101[0m          21      0.210000
+  [37m100[0m          17      0.170000
+  [37m000[0m           2      0.020000
+  [37m011[0m           1      0.010000
+
+cliq> [36mShots: [0m[94m11[0m
+[36mQubits: [0m[94m3[0m
+[36mResults:[0m
+  [1mbitstring[0m  [1mcount[0m  [1mprobability[0m
+  ---------  ----------  ------------
+  [37m110[0m           4      0.363636
+  [37m101[0m           4      0.363636
+  [37m100[0m           2      0.181818
+  [37m111[0m           1      0.090909
+
+cliq> [36mExiting.[0m

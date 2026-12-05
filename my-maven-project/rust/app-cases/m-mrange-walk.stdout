@@ -1,0 +1,35 @@
+BLAS Optimization: ENABLED
+SIMD Optimization: ENABLED
+
+cliq> [32m--> Applying Step 1/2: [0m[36mL1: X C[] T[range(0,3)][0m
+[36mNew State Vector:[0m
+  [37m|111⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [32m--> Applying Step 2/2: [0m[36mL2: MEASURE T[range(0,3)][0m
+  Measured qubit [0] = 1
+  Measured qubit [1] = 1
+  Measured qubit [2] = 1
+[36mNew State Vector:[0m
+  [37m|111⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [33mEnd of circuit reached.[0m
+
+cliq> [33mEnd of circuit reached.[0m
+
+cliq> [33mEnd of circuit reached.[0m
+
+cliq> [36mCurrent step: [0m[94m3/2[0m
+[33mAt end of circuit.[0m
+[36mState Vector:[0m
+  [37m|111⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [33m<-- Reverting Step 2: [0m[36mL2: MEASURE T[range(0,3)][0m
+[36mRestored State Vector:[0m
+  [37m|111⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [36mCurrent step: [0m[94m2/2[0m
+[36mNext operation: [0m[36mL2: MEASURE T[range(0,3)][0m
+[36mState Vector:[0m
+  [37m|111⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [36mExiting.[0m

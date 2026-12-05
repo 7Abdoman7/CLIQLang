@@ -96,4 +96,13 @@ results.append(out.get("01", 0) == 0 and out.get("10", 0) == 0)
 print("ok  " if results[-1] else "FAIL", "feed-forward shots only 00/11")
 results.append(check("feed-forward shots '11'", out.get("11", 0), 2000, 0.5))
 
+# 9. while: repeat H;MEASURE until the outcome is 1 -> always ends with qubit 0 measured as 1
+ok9 = 0
+reps = 40
+for _ in range(reps):
+    o = run("X [] [1]\nMEASURE [1]\nwhile [0] == 0:\nH [] [0]\nMEASURE [0]\nend\n", "frun\nshow 0\nexit\n")
+    ok9 += bool(re.search(r"\|1>\s+1\.000000", o))
+results.append(ok9 == reps)
+print("ok  " if results[-1] else "FAIL", f"while-until-one ends in 1: {ok9}/{reps}")
+
 sys.exit(0 if all(results) else 1)

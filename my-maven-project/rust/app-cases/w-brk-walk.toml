@@ -1,0 +1,5 @@
+bin.name = "cliq-1.0.0-cli"
+args = ["w_brk.cliq"]
+status.code = 0
+fs.sandbox = true
+fs.base = "w-brk-walk.in"

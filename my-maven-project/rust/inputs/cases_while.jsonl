@@ -1,0 +1,79 @@
+{"name": "w_basic-walk", "args": ["w_basic.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nf\nstate\nexit\n", "files": {"w_basic.cliq": "while [0] == 0:\nX [] [0]\nMEASURE [0]\nend\nH [] [1]\n"}}
+{"name": "w_basic-fr", "args": ["w_basic.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"w_basic.cliq": "while [0] == 0:\nX [] [0]\nMEASURE [0]\nend\nH [] [1]\n"}}
+{"name": "w_basic-rr", "args": ["w_basic.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"w_basic.cliq": "while [0] == 0:\nX [] [0]\nMEASURE [0]\nend\nH [] [1]\n"}}
+{"name": "w_basic-shots", "args": ["w_basic.cliq"], "stdin": "run 200\nexit\n", "files": {"w_basic.cliq": "while [0] == 0:\nX [] [0]\nMEASURE [0]\nend\nH [] [1]\n"}}
+{"name": "w_basic-run", "args": ["w_basic.cliq"], "stdin": "run\nexit\n", "files": {"w_basic.cliq": "while [0] == 0:\nX [] [0]\nMEASURE [0]\nend\nH [] [1]\n"}}
+{"name": "w_never-walk", "args": ["w_never.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nf\nstate\nexit\n", "files": {"w_never.cliq": "X [] [0]\nMEASURE [0]\nwhile [0] == 0:\nH [] [1]\nend\nZ [] [1]\n"}}
+{"name": "w_never-fr", "args": ["w_never.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"w_never.cliq": "X [] [0]\nMEASURE [0]\nwhile [0] == 0:\nH [] [1]\nend\nZ [] [1]\n"}}
+{"name": "w_never-rr", "args": ["w_never.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"w_never.cliq": "X [] [0]\nMEASURE [0]\nwhile [0] == 0:\nH [] [1]\nend\nZ [] [1]\n"}}
+{"name": "w_never-run", "args": ["w_never.cliq"], "stdin": "run\nexit\n", "files": {"w_never.cliq": "X [] [0]\nMEASURE [0]\nwhile [0] == 0:\nH [] [1]\nend\nZ [] [1]\n"}}
+{"name": "w_false0-walk", "args": ["w_false0.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nf\nstate\nexit\n", "files": {"w_false0.cliq": "H [] [0]\nwhile [0] == 1:\nX [] [1]\nend\nX [] [1]\n"}}
+{"name": "w_false0-fr", "args": ["w_false0.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"w_false0.cliq": "H [] [0]\nwhile [0] == 1:\nX [] [1]\nend\nX [] [1]\n"}}
+{"name": "w_false0-rr", "args": ["w_false0.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"w_false0.cliq": "H [] [0]\nwhile [0] == 1:\nX [] [1]\nend\nX [] [1]\n"}}
+{"name": "w_false0-shots", "args": ["w_false0.cliq"], "stdin": "run 200\nexit\n", "files": {"w_false0.cliq": "H [] [0]\nwhile [0] == 1:\nX [] [1]\nend\nX [] [1]\n"}}
+{"name": "w_false0-run", "args": ["w_false0.cliq"], "stdin": "run\nexit\n", "files": {"w_false0.cliq": "H [] [0]\nwhile [0] == 1:\nX [] [1]\nend\nX [] [1]\n"}}
+{"name": "w_endwhile-walk", "args": ["w_endwhile.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nf\nstate\nexit\n", "files": {"w_endwhile.cliq": "while [0] == 0:\nX [] [0]\nMEASURE [0]\nendwhile\nH [] [1]\n"}}
+{"name": "w_endwhile-fr", "args": ["w_endwhile.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"w_endwhile.cliq": "while [0] == 0:\nX [] [0]\nMEASURE [0]\nendwhile\nH [] [1]\n"}}
+{"name": "w_endwhile-rr", "args": ["w_endwhile.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"w_endwhile.cliq": "while [0] == 0:\nX [] [0]\nMEASURE [0]\nendwhile\nH [] [1]\n"}}
+{"name": "w_endwhile-shots", "args": ["w_endwhile.cliq"], "stdin": "run 200\nexit\n", "files": {"w_endwhile.cliq": "while [0] == 0:\nX [] [0]\nMEASURE [0]\nendwhile\nH [] [1]\n"}}
+{"name": "w_endwhile-run", "args": ["w_endwhile.cliq"], "stdin": "run\nexit\n", "files": {"w_endwhile.cliq": "while [0] == 0:\nX [] [0]\nMEASURE [0]\nendwhile\nH [] [1]\n"}}
+{"name": "w_upper-walk", "args": ["w_upper.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nf\nstate\nexit\n", "files": {"w_upper.cliq": "WHILE [0] == 0:\nX [] [0]\nMEASURE [0]\nEND\nH [] [1]\n"}}
+{"name": "w_upper-fr", "args": ["w_upper.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"w_upper.cliq": "WHILE [0] == 0:\nX [] [0]\nMEASURE [0]\nEND\nH [] [1]\n"}}
+{"name": "w_upper-rr", "args": ["w_upper.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"w_upper.cliq": "WHILE [0] == 0:\nX [] [0]\nMEASURE [0]\nEND\nH [] [1]\n"}}
+{"name": "w_upper-run", "args": ["w_upper.cliq"], "stdin": "run\nexit\n", "files": {"w_upper.cliq": "WHILE [0] == 0:\nX [] [0]\nMEASURE [0]\nEND\nH [] [1]\n"}}
+{"name": "w_ne_and-walk", "args": ["w_ne_and.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nf\nstate\nexit\n", "files": {"w_ne_and.cliq": "while [0] != 1 and [1] == 0:\nX [] [0]\nMEASURE [0]\nX [] [1]\nend\n"}}
+{"name": "w_ne_and-fr", "args": ["w_ne_and.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"w_ne_and.cliq": "while [0] != 1 and [1] == 0:\nX [] [0]\nMEASURE [0]\nX [] [1]\nend\n"}}
+{"name": "w_ne_and-rr", "args": ["w_ne_and.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"w_ne_and.cliq": "while [0] != 1 and [1] == 0:\nX [] [0]\nMEASURE [0]\nX [] [1]\nend\n"}}
+{"name": "w_ne_and-shots", "args": ["w_ne_and.cliq"], "stdin": "run 200\nexit\n", "files": {"w_ne_and.cliq": "while [0] != 1 and [1] == 0:\nX [] [0]\nMEASURE [0]\nX [] [1]\nend\n"}}
+{"name": "w_ne_and-run", "args": ["w_ne_and.cliq"], "stdin": "run\nexit\n", "files": {"w_ne_and.cliq": "while [0] != 1 and [1] == 0:\nX [] [0]\nMEASURE [0]\nX [] [1]\nend\n"}}
+{"name": "w_inf-walk", "args": ["w_inf.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nf\nstate\nexit\n", "files": {"w_inf.cliq": "while [0] == 0:\nH [] [1]\nend\nX [] [0]\n"}}
+{"name": "w_inf-fr", "args": ["w_inf.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"w_inf.cliq": "while [0] == 0:\nH [] [1]\nend\nX [] [0]\n"}}
+{"name": "w_inf-rr", "args": ["w_inf.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"w_inf.cliq": "while [0] == 0:\nH [] [1]\nend\nX [] [0]\n"}}
+{"name": "w_inf-shots", "args": ["w_inf.cliq"], "stdin": "run 200\nexit\n", "files": {"w_inf.cliq": "while [0] == 0:\nH [] [1]\nend\nX [] [0]\n"}}
+{"name": "w_two_blocks-walk", "args": ["w_two_blocks.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nf\nstate\nexit\n", "files": {"w_two_blocks.cliq": "while [0] == 0:\nX [] [0]\nMEASURE [0]\nend\nwhile [0] == 1:\nX [] [0]\nMEASURE [0]\nend\nH [] [1]\n"}}
+{"name": "w_two_blocks-fr", "args": ["w_two_blocks.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"w_two_blocks.cliq": "while [0] == 0:\nX [] [0]\nMEASURE [0]\nend\nwhile [0] == 1:\nX [] [0]\nMEASURE [0]\nend\nH [] [1]\n"}}
+{"name": "w_two_blocks-rr", "args": ["w_two_blocks.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"w_two_blocks.cliq": "while [0] == 0:\nX [] [0]\nMEASURE [0]\nend\nwhile [0] == 1:\nX [] [0]\nMEASURE [0]\nend\nH [] [1]\n"}}
+{"name": "w_two_blocks-shots", "args": ["w_two_blocks.cliq"], "stdin": "run 200\nexit\n", "files": {"w_two_blocks.cliq": "while [0] == 0:\nX [] [0]\nMEASURE [0]\nend\nwhile [0] == 1:\nX [] [0]\nMEASURE [0]\nend\nH [] [1]\n"}}
+{"name": "w_two_blocks-run", "args": ["w_two_blocks.cliq"], "stdin": "run\nexit\n", "files": {"w_two_blocks.cliq": "while [0] == 0:\nX [] [0]\nMEASURE [0]\nend\nwhile [0] == 1:\nX [] [0]\nMEASURE [0]\nend\nH [] [1]\n"}}
+{"name": "w_with_if-walk", "args": ["w_with_if.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nf\nstate\nexit\n", "files": {"w_with_if.cliq": "while [0] == 0:\nX [] [0]\nMEASURE [0]\nend\nif [0] == 1:\nX [] [1]\nend\n"}}
+{"name": "w_with_if-fr", "args": ["w_with_if.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"w_with_if.cliq": "while [0] == 0:\nX [] [0]\nMEASURE [0]\nend\nif [0] == 1:\nX [] [1]\nend\n"}}
+{"name": "w_with_if-rr", "args": ["w_with_if.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"w_with_if.cliq": "while [0] == 0:\nX [] [0]\nMEASURE [0]\nend\nif [0] == 1:\nX [] [1]\nend\n"}}
+{"name": "w_with_if-shots", "args": ["w_with_if.cliq"], "stdin": "run 200\nexit\n", "files": {"w_with_if.cliq": "while [0] == 0:\nX [] [0]\nMEASURE [0]\nend\nif [0] == 1:\nX [] [1]\nend\n"}}
+{"name": "w_with_if-run", "args": ["w_with_if.cliq"], "stdin": "run\nexit\n", "files": {"w_with_if.cliq": "while [0] == 0:\nX [] [0]\nMEASURE [0]\nend\nif [0] == 1:\nX [] [1]\nend\n"}}
+{"name": "w_comments-walk", "args": ["w_comments.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nf\nstate\nexit\n", "files": {"w_comments.cliq": "while [0] == 0:  # loop\n# c\nX [] [0]  # flip\n\nMEASURE [0]\nend\n"}}
+{"name": "w_comments-fr", "args": ["w_comments.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"w_comments.cliq": "while [0] == 0:  # loop\n# c\nX [] [0]  # flip\n\nMEASURE [0]\nend\n"}}
+{"name": "w_comments-rr", "args": ["w_comments.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"w_comments.cliq": "while [0] == 0:  # loop\n# c\nX [] [0]  # flip\n\nMEASURE [0]\nend\n"}}
+{"name": "w_comments-shots", "args": ["w_comments.cliq"], "stdin": "run 200\nexit\n", "files": {"w_comments.cliq": "while [0] == 0:  # loop\n# c\nX [] [0]  # flip\n\nMEASURE [0]\nend\n"}}
+{"name": "w_comments-run", "args": ["w_comments.cliq"], "stdin": "run\nexit\n", "files": {"w_comments.cliq": "while [0] == 0:  # loop\n# c\nX [] [0]  # flip\n\nMEASURE [0]\nend\n"}}
+{"name": "w_define-walk", "args": ["w_define.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nf\nstate\nexit\n", "files": {"w_define.cliq": "DEFINE Q = 2\nwhile [0] == 0:\nX [] [0]\nMEASURE [0]\nH [] [Q]\nend\n"}}
+{"name": "w_define-fr", "args": ["w_define.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"w_define.cliq": "DEFINE Q = 2\nwhile [0] == 0:\nX [] [0]\nMEASURE [0]\nH [] [Q]\nend\n"}}
+{"name": "w_define-rr", "args": ["w_define.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"w_define.cliq": "DEFINE Q = 2\nwhile [0] == 0:\nX [] [0]\nMEASURE [0]\nH [] [Q]\nend\n"}}
+{"name": "w_define-shots", "args": ["w_define.cliq"], "stdin": "run 200\nexit\n", "files": {"w_define.cliq": "DEFINE Q = 2\nwhile [0] == 0:\nX [] [0]\nMEASURE [0]\nH [] [Q]\nend\n"}}
+{"name": "w_define-run", "args": ["w_define.cliq"], "stdin": "run\nexit\n", "files": {"w_define.cliq": "DEFINE Q = 2\nwhile [0] == 0:\nX [] [0]\nMEASURE [0]\nH [] [Q]\nend\n"}}
+{"name": "w_empty-walk", "args": ["w_empty.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nf\nstate\nexit\n", "files": {"w_empty.cliq": "while [0] == 0:\nend\nH [] [0]\n"}}
+{"name": "w_empty-fr", "args": ["w_empty.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"w_empty.cliq": "while [0] == 0:\nend\nH [] [0]\n"}}
+{"name": "w_empty-rr", "args": ["w_empty.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"w_empty.cliq": "while [0] == 0:\nend\nH [] [0]\n"}}
+{"name": "w_empty-shots", "args": ["w_empty.cliq"], "stdin": "run 200\nexit\n", "files": {"w_empty.cliq": "while [0] == 0:\nend\nH [] [0]\n"}}
+{"name": "w_empty-run", "args": ["w_empty.cliq"], "stdin": "run\nexit\n", "files": {"w_empty.cliq": "while [0] == 0:\nend\nH [] [0]\n"}}
+{"name": "w_unclosed-walk", "args": ["w_unclosed.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nf\nstate\nexit\n", "files": {"w_unclosed.cliq": "while [0] == 0:\nX [] [0]\n"}}
+{"name": "w_unclosed-fr", "args": ["w_unclosed.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"w_unclosed.cliq": "while [0] == 0:\nX [] [0]\n"}}
+{"name": "w_unclosed-rr", "args": ["w_unclosed.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"w_unclosed.cliq": "while [0] == 0:\nX [] [0]\n"}}
+{"name": "w_unclosed-shots", "args": ["w_unclosed.cliq"], "stdin": "run 200\nexit\n", "files": {"w_unclosed.cliq": "while [0] == 0:\nX [] [0]\n"}}
+{"name": "w_unclosed-run", "args": ["w_unclosed.cliq"], "stdin": "run\nexit\n", "files": {"w_unclosed.cliq": "while [0] == 0:\nX [] [0]\n"}}
+{"name": "w_nested-walk", "args": ["w_nested.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nf\nstate\nexit\n", "files": {"w_nested.cliq": "while [0] == 0:\nwhile [1] == 0:\nX [] [1]\nend\nend\n"}}
+{"name": "w_nested-shots", "args": ["w_nested.cliq"], "stdin": "run 200\nexit\n", "files": {"w_nested.cliq": "while [0] == 0:\nwhile [1] == 0:\nX [] [1]\nend\nend\n"}}
+{"name": "w_brk-walk", "args": ["w_brk.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nf\nstate\nexit\n", "files": {"w_brk.cliq": "while [0] == 0:\nX [] [0]\nbreak\nend\n"}}
+{"name": "w_brk-fr", "args": ["w_brk.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"w_brk.cliq": "while [0] == 0:\nX [] [0]\nbreak\nend\n"}}
+{"name": "w_brk-rr", "args": ["w_brk.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"w_brk.cliq": "while [0] == 0:\nX [] [0]\nbreak\nend\n"}}
+{"name": "w_brk-shots", "args": ["w_brk.cliq"], "stdin": "run 200\nexit\n", "files": {"w_brk.cliq": "while [0] == 0:\nX [] [0]\nbreak\nend\n"}}
+{"name": "w_brk-run", "args": ["w_brk.cliq"], "stdin": "run\nexit\n", "files": {"w_brk.cliq": "while [0] == 0:\nX [] [0]\nbreak\nend\n"}}
+{"name": "w_param-walk", "args": ["w_param.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nf\nstate\nexit\n", "files": {"w_param.cliq": "while [0] == 0:\nRx(pi) [] [0]\nMEASURE [0]\nend\n"}}
+{"name": "w_param-fr", "args": ["w_param.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"w_param.cliq": "while [0] == 0:\nRx(pi) [] [0]\nMEASURE [0]\nend\n"}}
+{"name": "w_param-rr", "args": ["w_param.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"w_param.cliq": "while [0] == 0:\nRx(pi) [] [0]\nMEASURE [0]\nend\n"}}
+{"name": "w_param-shots", "args": ["w_param.cliq"], "stdin": "run 200\nexit\n", "files": {"w_param.cliq": "while [0] == 0:\nRx(pi) [] [0]\nMEASURE [0]\nend\n"}}
+{"name": "w_param-run", "args": ["w_param.cliq"], "stdin": "run\nexit\n", "files": {"w_param.cliq": "while [0] == 0:\nRx(pi) [] [0]\nMEASURE [0]\nend\n"}}
+{"name": "w_bad-walk", "args": ["w_bad.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nf\nstate\nexit\n", "files": {"w_bad.cliq": "while [0] = 0:\nX [] [0]\nend\n"}}
+{"name": "w_bad-fr", "args": ["w_bad.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"w_bad.cliq": "while [0] = 0:\nX [] [0]\nend\n"}}
+{"name": "w_bad-rr", "args": ["w_bad.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"w_bad.cliq": "while [0] = 0:\nX [] [0]\nend\n"}}
+{"name": "w_bad-shots", "args": ["w_bad.cliq"], "stdin": "run 200\nexit\n", "files": {"w_bad.cliq": "while [0] = 0:\nX [] [0]\nend\n"}}
+{"name": "w_bad-run", "args": ["w_bad.cliq"], "stdin": "run\nexit\n", "files": {"w_bad.cliq": "while [0] = 0:\nX [] [0]\nend\n"}}

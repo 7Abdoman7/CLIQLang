@@ -1,0 +1,5 @@
+bin.name = "cliq-1.0.0-cli"
+args = ["w_with_if.cliq"]
+status.code = 0
+fs.sandbox = true
+fs.base = "w-with-if-walk.in"

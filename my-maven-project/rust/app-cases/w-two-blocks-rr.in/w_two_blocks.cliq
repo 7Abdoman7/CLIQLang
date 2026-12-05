@@ -1,0 +1,9 @@
+while [0] == 0:
+X [] [0]
+MEASURE [0]
+end
+while [0] == 1:
+X [] [0]
+MEASURE [0]
+end
+H [] [1]

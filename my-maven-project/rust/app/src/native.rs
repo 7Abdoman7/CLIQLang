@@ -35,6 +35,7 @@ fn highlight(t: &str) -> String {
 }
 
 /// Largest circuit handled natively; bigger ones use the original's optimized engines.
+const WHILE_MAX_ITER: usize = 10_000;
 const MAX_QUBITS: usize = 12;
 
 // ---- Java number formatting -----------------------------------------------------------------
@@ -313,6 +314,8 @@ impl Cond {
 }
 
 struct CondOp {
+    /// `while` instead of `if`.
+    is_while: bool,
     text: String,
     cond: Cond,
     body: Vec<Op>,
@@ -418,9 +421,15 @@ fn parse_cond(text: &str) -> Option<Cond> {
     (p.pos == text.len()).then_some(c)
 }
 
-/// `if <cond>:` header: the condition text.
-fn parse_if_header(line: &str) -> Option<&str> {
-    let rest = line.strip_prefix("if")?;
+/// `if <cond>:` or `while <cond>:` header: the condition text and whether it is a `while`.
+fn parse_block_header(line: &str) -> Option<(&str, bool)> {
+    if line.len() > 5 && line.is_char_boundary(5) && line[..5].eq_ignore_ascii_case("while") {
+        return parse_cond_header(&line[5..]).map(|c| (c, true));
+    }
+    parse_cond_header(line.strip_prefix("if")?).map(|c| (c, false))
+}
+
+fn parse_cond_header(rest: &str) -> Option<&str> {
     if !rest.starts_with(|c: char| c.is_ascii_whitespace()) {
         return None;
     }
@@ -434,7 +443,11 @@ impl Op {
             return format!("L{}: {msg}", self.line);
         }
         if let Some(c) = &self.cond {
-            return format!("L{}: IF {} ({} operations)", self.line, c.text, c.raw_lines);
+            return if c.is_while {
+                format!("L{}: WHILE {} ({} lines)", self.line, c.text, c.raw_lines)
+            } else {
+                format!("L{}: IF {} ({} operations)", self.line, c.text, c.raw_lines)
+            };
         }
         if self.measure {
             return format!("L{}: MEASURE T{}", self.line, self.targets_raw);
@@ -1177,7 +1190,7 @@ fn parse_circuit(src: &str) -> Option<Circuit> {
             expand_for(&scope, line_no, var.as_deref(), &spec, &body, &[], &mut ops)?;
             continue;
         }
-        if let Some(cond_text) = parse_if_header(&text) {
+        if let Some((cond_text, is_while)) = parse_block_header(&text) {
             let cond = parse_cond(cond_text)?;
             let mut body_lines: Vec<String> = Vec::new();
             loop {
@@ -1188,8 +1201,8 @@ fn parse_circuit(src: &str) -> Option<Circuit> {
                     continue;
                 }
                 let processed = scope.apply(l)?;
-                if processed.eq_ignore_ascii_case("end") || processed.eq_ignore_ascii_case("endif")
-                {
+                let closer = if is_while { "endwhile" } else { "endif" };
+                if processed.eq_ignore_ascii_case("end") || processed.eq_ignore_ascii_case(closer) {
                     break;
                 }
                 let first = processed
@@ -1220,6 +1233,7 @@ fn parse_circuit(src: &str) -> Option<Circuit> {
                 line: line_no,
                 info: None,
                 cond: Some(Box::new(CondOp {
+                    is_while,
                     text: cond_text.to_string(),
                     cond,
                     body,
@@ -1442,6 +1456,8 @@ struct Session<'a> {
     java_rng: JavaRandom,
     /// Measurement outcomes so far (what `if` conditions read); cleared by `reset`.
     meas: Outcomes,
+    /// `while` iterations done so far, by step (the original keeps one counter per step).
+    while_iters: std::collections::HashMap<usize, usize>,
 }
 
 /// Gate or measurement on a bare state, recording outcomes.
@@ -1505,6 +1521,7 @@ impl Session<'_> {
         self.step = 0;
         self.history.clear();
         self.meas.clear();
+        self.while_iters.clear();
     }
 
     fn total(&self) -> usize {
@@ -1529,8 +1546,28 @@ impl Session<'_> {
             info(&op.label())
         );
         self.println(&head);
+        let mut advance = true;
         if let Some(msg) = &op.info {
             self.println(&format!("  {msg}"));
+        } else if let Some(c) = op.cond.as_ref().filter(|c| c.is_while) {
+            let iter = self.while_iters.get(&self.step).copied().unwrap_or(0);
+            if !c.cond.eval(&self.meas) {
+                self.println("While condition false; exiting loop.");
+                self.while_iters.remove(&self.step);
+            } else if iter >= WHILE_MAX_ITER {
+                self.println(&format!(
+                    "While reached max iterations ({WHILE_MAX_ITER}); exiting loop to avoid infinite run."
+                ));
+                self.while_iters.remove(&self.step);
+            } else {
+                self.println(&format!("  [while] Iteration {} starting...", iter + 1));
+                for b in &c.body {
+                    self.println(&format!("    [while] -> {}", b.label()));
+                    self.exec(b, true);
+                }
+                self.while_iters.insert(self.step, iter + 1);
+                advance = false;
+            }
         } else if let Some(c) = &op.cond {
             if c.cond.eval(&self.meas) {
                 self.println(&format!("Condition met for {}", op.label()));
@@ -1548,7 +1585,9 @@ impl Session<'_> {
         } else {
             self.exec(op, true);
         }
-        self.step += 1;
+        if advance {
+            self.step += 1;
+        }
         self.println(&info("New State Vector:"));
         self.print_state();
     }
@@ -1651,9 +1690,14 @@ impl Session<'_> {
             for &k in &groups[self.step] {
                 let op = &circuit.ops[k];
                 if let Some(c) = &op.cond {
-                    if c.cond.eval(&self.meas) {
+                    let mut iter = 0;
+                    while c.cond.eval(&self.meas) && iter < WHILE_MAX_ITER {
                         for b in &c.body {
                             self.exec(b, false);
+                        }
+                        iter += 1;
+                        if !c.is_while {
+                            break;
                         }
                     }
                 } else {
@@ -1691,9 +1735,14 @@ impl Session<'_> {
             let mut meas = Outcomes::new();
             for op in &circuit.ops {
                 if let Some(c) = &op.cond {
-                    if !optimized && c.cond.eval(&meas) {
+                    let mut iter = 0;
+                    while !optimized && c.cond.eval(&meas) && iter < WHILE_MAX_ITER {
                         for b in &c.body {
                             exec_plain(&mut st, &mut meas, b, rng);
+                        }
+                        iter += 1;
+                        if !c.is_while {
+                            break;
                         }
                     }
                 } else {
@@ -2026,6 +2075,7 @@ pub fn try_run(args: &[OsString], leftover: &mut Option<Vec<u8>>) -> Option<Exit
         rng: Rng::new(),
         java_rng: JavaRandom::new(42),
         meas: Outcomes::new(),
+        while_iters: std::collections::HashMap::new(),
     };
     s.println("BLAS Optimization: ENABLED");
     s.println("SIMD Optimization: ENABLED");
@@ -2273,5 +2323,13 @@ mod tests {
         let c = parse_circuit("MEASURE [0]\nif [0] == 0:\nX [] [2]\nend\n").unwrap();
         assert_eq!(c.qubits, 3);
         assert_eq!(c.ops[1].label(), "L2: IF [0] == 0 (1 operations)");
+    }
+
+    #[test]
+    fn while_blocks_parse() {
+        let c = parse_circuit("WHILE [0] == 0:\nX [] [0]\nMEASURE [0]\nendwhile\n").unwrap();
+        assert_eq!(c.ops[0].label(), "L1: WHILE [0] == 0 (2 lines)");
+        assert!(parse_circuit("while [0] == 0:\nX [] [0]\nendif\n").is_none());
+        assert!(parse_circuit("while [0] == 0:\nbreak\nend\n").is_none());
     }
 }

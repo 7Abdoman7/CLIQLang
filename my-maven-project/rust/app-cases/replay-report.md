@@ -1,9 +1,9 @@
 # App replay
 
-Build: `java -XX:-UsePerfData -jar target/CLIQ-1.0.0-cli.jar`
+Build: `rust/app/target/release/cliq-1-0-0-cli`
 
-Passed: 396/396
+Passed: 475/475
 
-Fallback rate: not reported by this build
+Fallback rate: 22.9% (109/475 cases answered by the original)
 
 Every case matches.

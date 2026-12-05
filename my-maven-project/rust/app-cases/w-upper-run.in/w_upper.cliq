@@ -1,0 +1,5 @@
+WHILE [0] == 0:
+X [] [0]
+MEASURE [0]
+END
+H [] [1]

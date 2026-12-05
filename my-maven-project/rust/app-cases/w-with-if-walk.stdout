@@ -1,0 +1,69 @@
+BLAS Optimization: ENABLED
+SIMD Optimization: ENABLED
+
+cliq> [32m--> Applying Step 1/2: [0m[36mL1: WHILE [0] == 0 (2 lines)[0m
+  [while] Iteration 1 starting...
+    [while] -> L2: X C[] T[0]
+    [while] -> L3: MEASURE T[0]
+  Measured qubit [0] = 1
+[36mNew State Vector:[0m
+  [37m|10⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [32m--> Applying Step 1/2: [0m[36mL1: WHILE [0] == 0 (2 lines)[0m
+While condition false; exiting loop.
+[36mNew State Vector:[0m
+  [37m|10⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [32m--> Applying Step 2/2: [0m[36mL5: IF [0] == 1 (1 operations)[0m
+Condition met for L5: IF [0] == 1 (1 operations)
+  [if] Executing 1 operation(s) inside conditional...
+    [if] -> L6: X C[] T[1]
+[36mNew State Vector:[0m
+  [37m|11⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [33mEnd of circuit reached.[0m
+
+cliq> [33mEnd of circuit reached.[0m
+
+cliq> [33mEnd of circuit reached.[0m
+
+cliq> [36mCurrent step: [0m[94m3/2[0m
+[33mAt end of circuit.[0m
+[36mState Vector:[0m
+  [37m|11⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [33m<-- Reverting Step 2: [0m[36mL5: IF [0] == 1 (1 operations)[0m
+[36mRestored State Vector:[0m
+  [37m|10⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [33m<-- Reverting Step 1: [0m[36mL1: WHILE [0] == 0 (2 lines)[0m
+[36mRestored State Vector:[0m
+  [37m|10⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [36mCurrent step: [0m[94m1/2[0m
+[36mNext operation: [0m[36mL1: WHILE [0] == 0 (2 lines)[0m
+[36mState Vector:[0m
+  [37m|10⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [32mCircuit reset to initial state.[0m
+  [37m|00⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [32m--> Applying Step 1/2: [0m[36mL1: WHILE [0] == 0 (2 lines)[0m
+  [while] Iteration 1 starting...
+    [while] -> L2: X C[] T[0]
+    [while] -> L3: MEASURE T[0]
+  Measured qubit [0] = 1
+[36mNew State Vector:[0m
+  [37m|10⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [32m--> Applying Step 1/2: [0m[36mL1: WHILE [0] == 0 (2 lines)[0m
+While condition false; exiting loop.
+[36mNew State Vector:[0m
+  [37m|10⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [36mCurrent step: [0m[94m2/2[0m
+[36mNext operation: [0m[36mL5: IF [0] == 1 (1 operations)[0m
+[36mState Vector:[0m
+  [37m|10⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [36mExiting.[0m

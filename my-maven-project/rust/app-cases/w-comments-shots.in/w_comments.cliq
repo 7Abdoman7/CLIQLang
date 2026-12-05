@@ -1,0 +1,6 @@
+while [0] == 0:  # loop
+# c
+X [] [0]  # flip
+
+MEASURE [0]
+end

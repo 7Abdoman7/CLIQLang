@@ -59,4 +59,5 @@ Status: accepted (2026-12-05)
 - `if` is kept as one op. Stepping prints `Condition met/not met for L<n>: IF <cond> (<k> operations)`, then `[if]` lines; `frun`/`run` execute silently. Outcomes live in a map that `reset`/`rrun` clear and `backward` does not restore (as in the original).
 - Shots: the original's `hasMeasurements` looks at top-level ops only, and its optimized executor (no top-level MEASURE, >10 shots, enough cores) ignores `if` blocks entirely. Reproduced; verified by the replay.
 - Left to the original: `while`, `break`/`continue`, `if` inside `for`, nested `if`, parametric gates inside `if` (the original gives them runtime-generated names), macros/`WITH`/`NOISE`/`ORACLE` inside blocks.
+- `while` (ADR-012 addendum): same op type as `if`. Stepping runs one iteration per step and stays on the step (one counter per step, cleared by `reset`, not by `backward`), with the original's exit messages; max 10000 iterations. `frun`/`run N` loop silently; the optimized shot path ignores it like `if`. Nested `while` hangs the original (3 recorded cases timed out), `break`/`continue` stay in Java.
 

@@ -1,0 +1,5 @@
+bin.name = "cliq-1.0.0-cli"
+args = ["gates1.cliq"]
+status.code = 0
+fs.sandbox = true
+fs.base = "gates1-state.in"

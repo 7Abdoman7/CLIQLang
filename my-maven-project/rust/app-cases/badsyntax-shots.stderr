@@ -1,0 +1,4 @@
+Warning: Unrecognized syntax on line 1: H [] [0
+[..] org.jline.utils.Log logr
+WARNING: Unable to create a system terminal, creating a dumb terminal (enable debug logging for more information)
+Failed to initialize interactive terminal: Optimized shot execution failed

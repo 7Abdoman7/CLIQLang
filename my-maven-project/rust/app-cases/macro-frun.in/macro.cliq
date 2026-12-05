@@ -1,0 +1,7 @@
+DEFINE q0 = 0
+DEFINE q1 = 1
+MACRO BELL[C, T]:
+    H [] [C]
+    X [C] [T]
+end
+BELL[q0, q1]

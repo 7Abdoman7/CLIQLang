@@ -1,0 +1,15 @@
+BLAS Optimization: ENABLED
+SIMD Optimization: ENABLED
+Defined: q0 = 0
+Defined: q1 = 1
+Defined Macro: BELL
+
+cliq> [..]
+
+cliq> [37m|0>[0m [94m0.500000[0m
+[37m|1>[0m [94m0.500000[0m
+
+cliq> [37m|00>[0m [94m0.500000[0m
+[37m|11>[0m [94m0.500000[0m
+
+cliq> [36mExiting.[0m

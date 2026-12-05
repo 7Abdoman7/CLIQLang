@@ -1,0 +1,13 @@
+BLAS Optimization: ENABLED
+SIMD Optimization: ENABLED
+
+cliq> [33mUnknown command. Type 'help' for a list of commands.[0m
+
+cliq> [33mUnknown command. Type 'help' for a list of commands.[0m
+
+cliq> Invalid qubit index: 9. Valid range: 0..2
+[36mUsage: show <qubitIndices>. Examples: 'show 0' or 'show 0,2'. Qubit indices are 0-based (leftmost qubit is 0).[0m
+
+cliq> [33mShots must be a positive integer.[0m
+
+cliq> [36mExiting.[0m

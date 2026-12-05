@@ -1,0 +1,35 @@
+{"name": "noise_dep-state", "args": ["noise_dep.cliq"], "stdin": "state\nexit\n", "files": {"noise_dep.cliq": "NOISE DEP = 0.05\nH [] [0]\nX [0] [1]\nMEASURE [0,1]\n"}}
+{"name": "noise_dep-run", "args": ["noise_dep.cliq"], "stdin": "run\nexit\n", "files": {"noise_dep.cliq": "NOISE DEP = 0.05\nH [] [0]\nX [0] [1]\nMEASURE [0,1]\n"}}
+{"name": "noise_dep-frun", "args": ["noise_dep.cliq"], "stdin": "frun\nshow 0\nshow 0,1\nexit\n", "files": {"noise_dep.cliq": "NOISE DEP = 0.05\nH [] [0]\nX [0] [1]\nMEASURE [0,1]\n"}}
+{"name": "noise_dep-stepping", "args": ["noise_dep.cliq"], "stdin": "forward\nforward\nbackward\nstate\nreset\nstate\nexit\n", "files": {"noise_dep.cliq": "NOISE DEP = 0.05\nH [] [0]\nX [0] [1]\nMEASURE [0,1]\n"}}
+{"name": "noise_dep-shots", "args": ["noise_dep.cliq"], "stdin": "run 100\nexit\n", "files": {"noise_dep.cliq": "NOISE DEP = 0.05\nH [] [0]\nX [0] [1]\nMEASURE [0,1]\n"}}
+{"name": "noise_dep-rrun", "args": ["noise_dep.cliq"], "stdin": "rrun\nexit\n", "files": {"noise_dep.cliq": "NOISE DEP = 0.05\nH [] [0]\nX [0] [1]\nMEASURE [0,1]\n"}}
+{"name": "noise_dep-draw", "args": ["noise_dep.cliq"], "stdin": "draw\nexit\n", "files": {"noise_dep.cliq": "NOISE DEP = 0.05\nH [] [0]\nX [0] [1]\nMEASURE [0,1]\n"}}
+{"name": "noise_dep-help", "args": ["noise_dep.cliq"], "stdin": "help\nexit\n", "files": {"noise_dep.cliq": "NOISE DEP = 0.05\nH [] [0]\nX [0] [1]\nMEASURE [0,1]\n"}}
+{"name": "noise_dep-unknown", "args": ["noise_dep.cliq"], "stdin": "frobnicate\nshow\nshow 9\nrun -1\nexit\n", "files": {"noise_dep.cliq": "NOISE DEP = 0.05\nH [] [0]\nX [0] [1]\nMEASURE [0,1]\n"}}
+{"name": "noise_all-state", "args": ["noise_all.cliq"], "stdin": "state\nexit\n", "files": {"noise_all.cliq": "NOISE FID = 0.995\nNOISE DAMP = 0.02\nNOISE PHASEFLIP = 0.01\nNOISE BITFLIP = 0.01\nNOISE MEAS_ERROR = 0.005\nH [] [0]\nMEASURE [0]\n"}}
+{"name": "noise_all-run", "args": ["noise_all.cliq"], "stdin": "run\nexit\n", "files": {"noise_all.cliq": "NOISE FID = 0.995\nNOISE DAMP = 0.02\nNOISE PHASEFLIP = 0.01\nNOISE BITFLIP = 0.01\nNOISE MEAS_ERROR = 0.005\nH [] [0]\nMEASURE [0]\n"}}
+{"name": "noise_all-frun", "args": ["noise_all.cliq"], "stdin": "frun\nshow 0\nshow 0,1\nexit\n", "files": {"noise_all.cliq": "NOISE FID = 0.995\nNOISE DAMP = 0.02\nNOISE PHASEFLIP = 0.01\nNOISE BITFLIP = 0.01\nNOISE MEAS_ERROR = 0.005\nH [] [0]\nMEASURE [0]\n"}}
+{"name": "noise_all-shots", "args": ["noise_all.cliq"], "stdin": "run 100\nexit\n", "files": {"noise_all.cliq": "NOISE FID = 0.995\nNOISE DAMP = 0.02\nNOISE PHASEFLIP = 0.01\nNOISE BITFLIP = 0.01\nNOISE MEAS_ERROR = 0.005\nH [] [0]\nMEASURE [0]\n"}}
+{"name": "ifelse-state", "args": ["ifelse.cliq"], "stdin": "state\nexit\n", "files": {"ifelse.cliq": "H [] [0]\nMEASURE [0]\nif [0] == 1:\n    X [] [1]\nendif\nMEASURE [1]\n"}}
+{"name": "ifelse-run", "args": ["ifelse.cliq"], "stdin": "run\nexit\n", "files": {"ifelse.cliq": "H [] [0]\nMEASURE [0]\nif [0] == 1:\n    X [] [1]\nendif\nMEASURE [1]\n"}}
+{"name": "ifelse-frun", "args": ["ifelse.cliq"], "stdin": "frun\nshow 0\nshow 0,1\nexit\n", "files": {"ifelse.cliq": "H [] [0]\nMEASURE [0]\nif [0] == 1:\n    X [] [1]\nendif\nMEASURE [1]\n"}}
+{"name": "ifelse-stepping", "args": ["ifelse.cliq"], "stdin": "forward\nforward\nbackward\nstate\nreset\nstate\nexit\n", "files": {"ifelse.cliq": "H [] [0]\nMEASURE [0]\nif [0] == 1:\n    X [] [1]\nendif\nMEASURE [1]\n"}}
+{"name": "ifelse-shots", "args": ["ifelse.cliq"], "stdin": "run 100\nexit\n", "files": {"ifelse.cliq": "H [] [0]\nMEASURE [0]\nif [0] == 1:\n    X [] [1]\nendif\nMEASURE [1]\n"}}
+{"name": "ifelse-rrun", "args": ["ifelse.cliq"], "stdin": "rrun\nexit\n", "files": {"ifelse.cliq": "H [] [0]\nMEASURE [0]\nif [0] == 1:\n    X [] [1]\nendif\nMEASURE [1]\n"}}
+{"name": "ifelse-draw", "args": ["ifelse.cliq"], "stdin": "draw\nexit\n", "files": {"ifelse.cliq": "H [] [0]\nMEASURE [0]\nif [0] == 1:\n    X [] [1]\nendif\nMEASURE [1]\n"}}
+{"name": "ifelse-help", "args": ["ifelse.cliq"], "stdin": "help\nexit\n", "files": {"ifelse.cliq": "H [] [0]\nMEASURE [0]\nif [0] == 1:\n    X [] [1]\nendif\nMEASURE [1]\n"}}
+{"name": "ifelse-unknown", "args": ["ifelse.cliq"], "stdin": "frobnicate\nshow\nshow 9\nrun -1\nexit\n", "files": {"ifelse.cliq": "H [] [0]\nMEASURE [0]\nif [0] == 1:\n    X [] [1]\nendif\nMEASURE [1]\n"}}
+{"name": "forloop-state", "args": ["forloop.cliq"], "stdin": "state\nexit\n", "files": {"forloop.cliq": "for [3]:\n    H [] [0]\nendfor\nMEASURE [0]\n"}}
+{"name": "forloop-run", "args": ["forloop.cliq"], "stdin": "run\nexit\n", "files": {"forloop.cliq": "for [3]:\n    H [] [0]\nendfor\nMEASURE [0]\n"}}
+{"name": "forloop-frun", "args": ["forloop.cliq"], "stdin": "frun\nshow 0\nshow 0,1\nexit\n", "files": {"forloop.cliq": "for [3]:\n    H [] [0]\nendfor\nMEASURE [0]\n"}}
+{"name": "forloop-stepping", "args": ["forloop.cliq"], "stdin": "forward\nforward\nbackward\nstate\nreset\nstate\nexit\n", "files": {"forloop.cliq": "for [3]:\n    H [] [0]\nendfor\nMEASURE [0]\n"}}
+{"name": "forloop-shots", "args": ["forloop.cliq"], "stdin": "run 100\nexit\n", "files": {"forloop.cliq": "for [3]:\n    H [] [0]\nendfor\nMEASURE [0]\n"}}
+{"name": "forloop-rrun", "args": ["forloop.cliq"], "stdin": "rrun\nexit\n", "files": {"forloop.cliq": "for [3]:\n    H [] [0]\nendfor\nMEASURE [0]\n"}}
+{"name": "forloop-draw", "args": ["forloop.cliq"], "stdin": "draw\nexit\n", "files": {"forloop.cliq": "for [3]:\n    H [] [0]\nendfor\nMEASURE [0]\n"}}
+{"name": "forloop-help", "args": ["forloop.cliq"], "stdin": "help\nexit\n", "files": {"forloop.cliq": "for [3]:\n    H [] [0]\nendfor\nMEASURE [0]\n"}}
+{"name": "forloop-unknown", "args": ["forloop.cliq"], "stdin": "frobnicate\nshow\nshow 9\nrun -1\nexit\n", "files": {"forloop.cliq": "for [3]:\n    H [] [0]\nendfor\nMEASURE [0]\n"}}
+{"name": "whilebrk-state", "args": ["whilebrk.cliq"], "stdin": "state\nexit\n", "files": {"whilebrk.cliq": "H [] [0]\nMEASURE [0]\nwhile [0] == 1:\n    H [] [0]\n    MEASURE [0]\n    break\nendwhile\n"}}
+{"name": "whilebrk-run", "args": ["whilebrk.cliq"], "stdin": "run\nexit\n", "files": {"whilebrk.cliq": "H [] [0]\nMEASURE [0]\nwhile [0] == 1:\n    H [] [0]\n    MEASURE [0]\n    break\nendwhile\n"}}
+{"name": "whilebrk-frun", "args": ["whilebrk.cliq"], "stdin": "frun\nshow 0\nshow 0,1\nexit\n", "files": {"whilebrk.cliq": "H [] [0]\nMEASURE [0]\nwhile [0] == 1:\n    H [] [0]\n    MEASURE [0]\n    break\nendwhile\n"}}
+{"name": "whilebrk-shots", "args": ["whilebrk.cliq"], "stdin": "run 100\nexit\n", "files": {"whilebrk.cliq": "H [] [0]\nMEASURE [0]\nwhile [0] == 1:\n    H [] [0]\n    MEASURE [0]\n    break\nendwhile\n"}}

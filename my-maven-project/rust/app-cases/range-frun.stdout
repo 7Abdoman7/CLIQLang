@@ -1,0 +1,10 @@
+BLAS Optimization: ENABLED
+SIMD Optimization: ENABLED
+
+cliq> [..]
+
+cliq> [37m|1>[0m [94m1.000000[0m
+
+cliq> [37m|11>[0m [94m1.000000[0m
+
+cliq> [36mExiting.[0m

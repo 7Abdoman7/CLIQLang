@@ -1,0 +1,312 @@
+{
+  "schema": "rust-anything-cases/1",
+  "original": {
+    "runtime": "java openjdk version \"22.0.2\" 2024-07-16"
+  },
+  "cases": {
+    "badqubit-frun": {
+      "digest": "40fd28c02fad3e7429225b8b180f405b955e787ffb123a4e6f71c7e606822013",
+      "wild": []
+    },
+    "badqubit-run": {
+      "digest": "db962c4113d82fb17417e40390a88dc0242bfbcbbd78334f244e428a72ac4fec",
+      "wild": []
+    },
+    "badqubit-shots": {
+      "digest": "c4164bd192fefe5b8f43cd5ae5a9b59f5e2f0aaa7ff16f3f349e4f9f09bbec67",
+      "wild": []
+    },
+    "badqubit-state": {
+      "digest": "116bd9e2f40cf56224a95684a7c3b7667be669a61769844c6debc327fed81125",
+      "wild": []
+    },
+    "badsyntax-frun": {
+      "digest": "ca55e3e3b8535df1ba6ea3eb7ac5bb34da13de7027829d8e1bedeb51ec32a887",
+      "wild": []
+    },
+    "badsyntax-run": {
+      "digest": "816f0f80ce75b4a48f80f0663633e7ae5a4934199e60b56cd2d8e9754a7a64d5",
+      "wild": []
+    },
+    "badsyntax-shots": {
+      "digest": "0e13e321cd63e4b8704e8abefadfc47bb5c9774aaa779cb803c8ce71d681148b",
+      "wild": []
+    },
+    "badsyntax-state": {
+      "digest": "46beae897011ad08684dd07840ca3fdf1cd928b9504e3cd335ce1efc1a596fa9",
+      "wild": []
+    },
+    "bell-draw": {
+      "digest": "d3a5938e5e3ac1cdb14ff2296a5d7362bb7d695e9d4fd481a6186d916d2264c0",
+      "wild": []
+    },
+    "bell-frun": {
+      "digest": "4274611c55e0014bcc8da883e6c04c29471f570b2f624661131bbad082b55a11",
+      "wild": []
+    },
+    "bell-help": {
+      "digest": "76187129a1ad9f7b99d0df0e6795f1f3b446777e84de4cc93067d90bb61dc5b3",
+      "wild": []
+    },
+    "bell-rrun": {
+      "digest": "b5e099ac99a42ec6c50861d2df4f9f0f78b4c7e8a6012dc0a3a7434f058e0bb8",
+      "wild": []
+    },
+    "bell-run": {
+      "digest": "ae866c37fe9084f07842a8436b1b98e294a25fd1b762db480e9057f68a4fdd69",
+      "wild": []
+    },
+    "bell-shots": {
+      "digest": "0573c9185231c6382d21441f0384badf282d38f5c1233042dcb78a08716e788a",
+      "wild": []
+    },
+    "bell-state": {
+      "digest": "20b0c85653d264448c4d9f0c38be1bcebcfe088be472b680930084723dc73b5f",
+      "wild": []
+    },
+    "bell-stepping": {
+      "digest": "197eb4fe843aa6fffb33fe7ebf9016365744e68f94a671558a731481095a8783",
+      "wild": []
+    },
+    "bell-unknown": {
+      "digest": "e15bfdb1303e46d8bc6e2f5265cfc209fd2d859584a5a998f0f641ba0f87e736",
+      "wild": []
+    },
+    "comments-frun": {
+      "digest": "acfa690ca9d3ae6573dba790440fdc06536dcffd5948719c447e73c62bb05f8b",
+      "wild": []
+    },
+    "comments-run": {
+      "digest": "171bbef0e40aa815ed9d7efda3aa404461de7772e5c63412e5bbe4985b7bbc91",
+      "wild": []
+    },
+    "comments-shots": {
+      "digest": "d5d1e407dee5ea88f4063aa7b5a794ae8d7f9b1a98936dfad31da17d3e85d0af",
+      "wild": []
+    },
+    "comments-state": {
+      "digest": "494d3e0a6c9432a39669b522a79930d2b1f01a839d47c1cf87f8d3ea727b5fe8",
+      "wild": []
+    },
+    "empty-frun": {
+      "digest": "4bbe5a47ff446e7eb85dcdde2ccfce3c98c2885f3ba63535810dc834e70b1618",
+      "wild": []
+    },
+    "empty-run": {
+      "digest": "be4dbf9462c0b377b8f6b6ec35f160acc7f8c6f186ac21ac1da2abfbceb9d541",
+      "wild": []
+    },
+    "empty-shots": {
+      "digest": "99a925deb7a25209100d4a957dc4897f9602df864b88687ffdf6a662d516f759",
+      "wild": []
+    },
+    "empty-state": {
+      "digest": "a8170cae3c6ded099889c00c41a1cb5c3fe4a2af9ce866dbf2109b946d2428d9",
+      "wild": []
+    },
+    "eof-stdin": {
+      "digest": "e80642b12dc74d70d4f3e92336fb3aae82f210ed4949e907097b658b1a8c6217",
+      "wild": []
+    },
+    "gates1-frun": {
+      "digest": "a39a902d5066618135ae3cb5895461d5a1ce23eba1f5e12c82424ed89abf726f",
+      "wild": []
+    },
+    "gates1-run": {
+      "digest": "adc8796f0130777d4fb876844027f035e3ae465d427e64cbb058f8b2efec9950",
+      "wild": []
+    },
+    "gates1-shots": {
+      "digest": "3d0ca8c697667388f22fea9f185551c56f6998c698a6d3c7b01e30097799b56b",
+      "wild": []
+    },
+    "gates1-state": {
+      "digest": "c34d0b44c7207442cf04dcc54944712d2bb3da0a78e08842d4268ab928ce6085",
+      "wild": []
+    },
+    "ghz-draw": {
+      "digest": "820d293bfb26714a0c8743e2915e40ab403cb12dbcbaa22299b6b3d0d7eb03f4",
+      "wild": []
+    },
+    "ghz-frun": {
+      "digest": "90984545600ba0daf45be7d8626ec51a896a4fd3fce7bb63a3c2a027587ce0d4",
+      "wild": []
+    },
+    "ghz-help": {
+      "digest": "f195d53b3045a4308854ed946bc7da3557f2291bb8890133be7bb99d846a8ca9",
+      "wild": []
+    },
+    "ghz-rrun": {
+      "digest": "57bfb037350457fa605d1caa0eba9cb4ca639c3c7a9f9c23a439cf20054da5cf",
+      "wild": []
+    },
+    "ghz-run": {
+      "digest": "c41d70022cbb2aba6d0840c429899ec48fd735cf2d8d12a96e212b90ea514241",
+      "wild": []
+    },
+    "ghz-shots": {
+      "digest": "dac42e358482beb3419f45b2c3d69c7d9bf417a7eccc0400179f755123355e3a",
+      "wild": []
+    },
+    "ghz-state": {
+      "digest": "27433c2c0dfa3c3b33441746f114e559923a9564537bff27bcec4a667a358d22",
+      "wild": []
+    },
+    "ghz-stepping": {
+      "digest": "9c6de0c0d4fad5459387d2b582bb5eb4cad732c7310c963d53fa860a02357ed0",
+      "wild": []
+    },
+    "ghz-unknown": {
+      "digest": "aa961fb572a210459efa14cffddb14aeda6a157f5d695ae9e4cfdeafd6927f3d",
+      "wild": []
+    },
+    "macro-draw": {
+      "digest": "c83c04cd51edc09c4127dd596a22cf38a254ef5a1846f6276670d4e1271cf6f1",
+      "wild": []
+    },
+    "macro-frun": {
+      "digest": "3299ee22e652daa2ed9fde1f621fcdd3c8b639d6cb5221702bc076ebb06bfa3e",
+      "wild": []
+    },
+    "macro-help": {
+      "digest": "025da0d9bb0a11344a3c87073c3c7cc836d02d1b3552de978e73ac8b4bde36ad",
+      "wild": []
+    },
+    "macro-rrun": {
+      "digest": "40eb40fcf455d5fc799ecbd0605d7a36ae89c337a8e3ec6c7095ba9a6badaa0d",
+      "wild": []
+    },
+    "macro-run": {
+      "digest": "88c5794ae605beedc04d0db67833d4442356f48f092408f03476ff687ab5d7a9",
+      "wild": []
+    },
+    "macro-shots": {
+      "digest": "db48b4517af3b9811fa2c8433300ea65538841d8ab94616faef5bf2670737f45",
+      "wild": []
+    },
+    "macro-state": {
+      "digest": "d161ac90102afdb4ca7fef39df3a1c567cddad1248dc1f63fcfa93785d7c9b3c",
+      "wild": []
+    },
+    "macro-stepping": {
+      "digest": "c5d51e3bba19b4ae42a1876b1b7e31f85d751462a6229ae39af7f6fbd5e7255d",
+      "wild": []
+    },
+    "macro-unknown": {
+      "digest": "e3b65be516c21de14c72c0956a45547cb79f638121cc0cc39cc1b2d782d7d5b1",
+      "wild": []
+    },
+    "missing-file": {
+      "digest": "690d4822e37501c90b24e0d44aecf0717f0788b3eb32165baa7d2d316df21282",
+      "wild": []
+    },
+    "no-args": {
+      "digest": "c19ab5c2be29be726b00398b13b6169423088b14d774b40bc4ff414da9e17cf5",
+      "wild": []
+    },
+    "range-draw": {
+      "digest": "30f55c56b81ff9d02cf56489a656c495a66a4daaede2aa92e246a81f42a4622f",
+      "wild": []
+    },
+    "range-frun": {
+      "digest": "9d1f7b8b6ce293c3fa8edaf899c66655bb20747c34cec2b5cd1de688ffb036c8",
+      "wild": []
+    },
+    "range-help": {
+      "digest": "87da1822d8273ae3c37751393f3fd8df002c8fe2cd88ee6591333165ef9f5fbb",
+      "wild": []
+    },
+    "range-rrun": {
+      "digest": "11f0443d1651044e109cb0cefd248b52909dc31b8cf0d4f22ca9dad374bd9d42",
+      "wild": []
+    },
+    "range-run": {
+      "digest": "257dd168c33814355fe9c9475372983565ff98b15dce55cccece898b1a760557",
+      "wild": []
+    },
+    "range-shots": {
+      "digest": "2767fdc007642261f8f0a09fe7c1ffeb6735982475b3be509cdd113d2196c66b",
+      "wild": []
+    },
+    "range-state": {
+      "digest": "7f8dd820c05d11d21db3aa67448fba850aeb8b3c8d5f6c9f60aa68724d1e6cbe",
+      "wild": []
+    },
+    "range-stepping": {
+      "digest": "e4dacbe3f8e42b157eb05ca08b78ea0193a9bfef5d508f8a7f0dfdd6f20b4938",
+      "wild": []
+    },
+    "range-unknown": {
+      "digest": "06b6f610445eba6eedc370b8aa7e50e445c67a5dc068c7657041ffee0a0ac328",
+      "wild": []
+    },
+    "rot-draw": {
+      "digest": "6c67162943e45ebc06566d0a2a2c9b5f41105e7b002b942b0b35b67183ad6cdc",
+      "wild": []
+    },
+    "rot-frun": {
+      "digest": "78893d934c2308246ff1e1cf7d177be36a4d823e0349e339f97b8a349bf5599f",
+      "wild": []
+    },
+    "rot-help": {
+      "digest": "3522f83d43e7369c4b98488bbe02c5eb5dd814855eb9d51124d63145ee81c594",
+      "wild": []
+    },
+    "rot-rrun": {
+      "digest": "57bbc9c881211eadfecb81a530e1237dd84c3cd6656ca66d4d68ad8963317dfa",
+      "wild": []
+    },
+    "rot-run": {
+      "digest": "3d2e69037aa3cbcedac6512d93335eff0e8dfee5595abb85b86a0e0a6b1e4a8d",
+      "wild": []
+    },
+    "rot-shots": {
+      "digest": "817dcca01ef54609c2a91c226ebc343645f16fe3f0e1be16167f2b5f15d3c047",
+      "wild": []
+    },
+    "rot-state": {
+      "digest": "18984a118c8db0df6917a1578eeda0e8d57352c70765f78cc7b9db5a10ed4b51",
+      "wild": []
+    },
+    "rot-stepping": {
+      "digest": "fff18289a518407b8851e54ba216400e4abb732f3e5aa685375222c451543d15",
+      "wild": []
+    },
+    "rot-unknown": {
+      "digest": "c60d8cb5768ea12832eaf82b4830b02dcb8986fca45d85f8d6f059f4563ca962",
+      "wild": []
+    },
+    "swap-frun": {
+      "digest": "7eb04b21c0b0da244b61394396411e1eae38ee29a7201c26d4ec5e70832812a4",
+      "wild": []
+    },
+    "swap-run": {
+      "digest": "d039721ab3f6cc792cb0ac0823c7ca14978eb6d44e0a3ca27c152fa2feb79933",
+      "wild": []
+    },
+    "swap-shots": {
+      "digest": "cc761ad675903bc1142812165d1daed0f0b122207c4e21938404e6088dea0e12",
+      "wild": []
+    },
+    "swap-state": {
+      "digest": "654c91a0ae66eabcf920bada81bc8d0f51b5f09234a6dfe795160f3ce09051f0",
+      "wild": []
+    },
+    "unicode-frun": {
+      "digest": "6d5b7bd4f334fa9cc94109faec5dc300dbfcff8876d24778fa5880a0619ca802",
+      "wild": []
+    },
+    "unicode-run": {
+      "digest": "0dd7be836630e940bbaf9b15a79eef9d05af3d5d313f22a85524e205c7a58c86",
+      "wild": []
+    },
+    "unicode-shots": {
+      "digest": "5821c4e84c4f4bf8b2888c4104ceba16fa425041a2cb4c29b89c54191000557f",
+      "wild": []
+    },
+    "unicode-state": {
+      "digest": "af57c200ecb43968456d112fa9309f06b564e673c6e7cbe4b43305833fb36de0",
+      "wild": []
+    }
+  }
+}

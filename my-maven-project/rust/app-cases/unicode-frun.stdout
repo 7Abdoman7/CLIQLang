@@ -1,0 +1,12 @@
+BLAS Optimization: ENABLED
+SIMD Optimization: ENABLED
+
+cliq> [..]
+
+cliq> [37m|0>[0m [94m0.500000[0m
+[37m|1>[0m [94m0.500000[0m
+
+cliq> Invalid qubit index: 1. Valid range: 0..0
+[36mUsage: show <qubitIndices>. Examples: 'show 0' or 'show 0,2'. Qubit indices are 0-based (leftmost qubit is 0).[0m
+
+cliq> [36mExiting.[0m

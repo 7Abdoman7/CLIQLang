@@ -1,0 +1,76 @@
+{"name": "bell-state", "args": ["bell.cliq"], "stdin": "state\nexit\n", "files": {"bell.cliq": "H [] [0]\nX [0] [1]\n"}}
+{"name": "bell-run", "args": ["bell.cliq"], "stdin": "run\nexit\n", "files": {"bell.cliq": "H [] [0]\nX [0] [1]\n"}}
+{"name": "bell-frun", "args": ["bell.cliq"], "stdin": "frun\nshow 0\nshow 0,1\nexit\n", "files": {"bell.cliq": "H [] [0]\nX [0] [1]\n"}}
+{"name": "bell-stepping", "args": ["bell.cliq"], "stdin": "forward\nforward\nbackward\nstate\nreset\nstate\nexit\n", "files": {"bell.cliq": "H [] [0]\nX [0] [1]\n"}}
+{"name": "bell-shots", "args": ["bell.cliq"], "stdin": "run 100\nexit\n", "files": {"bell.cliq": "H [] [0]\nX [0] [1]\n"}}
+{"name": "bell-rrun", "args": ["bell.cliq"], "stdin": "rrun\nexit\n", "files": {"bell.cliq": "H [] [0]\nX [0] [1]\n"}}
+{"name": "bell-draw", "args": ["bell.cliq"], "stdin": "draw\nexit\n", "files": {"bell.cliq": "H [] [0]\nX [0] [1]\n"}}
+{"name": "bell-help", "args": ["bell.cliq"], "stdin": "help\nexit\n", "files": {"bell.cliq": "H [] [0]\nX [0] [1]\n"}}
+{"name": "bell-unknown", "args": ["bell.cliq"], "stdin": "frobnicate\nshow\nshow 9\nrun -1\nexit\n", "files": {"bell.cliq": "H [] [0]\nX [0] [1]\n"}}
+{"name": "ghz-state", "args": ["ghz.cliq"], "stdin": "state\nexit\n", "files": {"ghz.cliq": "H [] [0]\nX [0] [1]\nX [1] [2]\n"}}
+{"name": "ghz-run", "args": ["ghz.cliq"], "stdin": "run\nexit\n", "files": {"ghz.cliq": "H [] [0]\nX [0] [1]\nX [1] [2]\n"}}
+{"name": "ghz-frun", "args": ["ghz.cliq"], "stdin": "frun\nshow 0\nshow 0,1\nexit\n", "files": {"ghz.cliq": "H [] [0]\nX [0] [1]\nX [1] [2]\n"}}
+{"name": "ghz-stepping", "args": ["ghz.cliq"], "stdin": "forward\nforward\nbackward\nstate\nreset\nstate\nexit\n", "files": {"ghz.cliq": "H [] [0]\nX [0] [1]\nX [1] [2]\n"}}
+{"name": "ghz-shots", "args": ["ghz.cliq"], "stdin": "run 100\nexit\n", "files": {"ghz.cliq": "H [] [0]\nX [0] [1]\nX [1] [2]\n"}}
+{"name": "ghz-rrun", "args": ["ghz.cliq"], "stdin": "rrun\nexit\n", "files": {"ghz.cliq": "H [] [0]\nX [0] [1]\nX [1] [2]\n"}}
+{"name": "ghz-draw", "args": ["ghz.cliq"], "stdin": "draw\nexit\n", "files": {"ghz.cliq": "H [] [0]\nX [0] [1]\nX [1] [2]\n"}}
+{"name": "ghz-help", "args": ["ghz.cliq"], "stdin": "help\nexit\n", "files": {"ghz.cliq": "H [] [0]\nX [0] [1]\nX [1] [2]\n"}}
+{"name": "ghz-unknown", "args": ["ghz.cliq"], "stdin": "frobnicate\nshow\nshow 9\nrun -1\nexit\n", "files": {"ghz.cliq": "H [] [0]\nX [0] [1]\nX [1] [2]\n"}}
+{"name": "rot-state", "args": ["rot.cliq"], "stdin": "state\nexit\n", "files": {"rot.cliq": "Rx(pi/4) [] [0]\nRy(0.5) [] [1]\nRz(pi/2) [0] [1]\nPh(pi/8) [] [0]\n"}}
+{"name": "rot-run", "args": ["rot.cliq"], "stdin": "run\nexit\n", "files": {"rot.cliq": "Rx(pi/4) [] [0]\nRy(0.5) [] [1]\nRz(pi/2) [0] [1]\nPh(pi/8) [] [0]\n"}}
+{"name": "rot-frun", "args": ["rot.cliq"], "stdin": "frun\nshow 0\nshow 0,1\nexit\n", "files": {"rot.cliq": "Rx(pi/4) [] [0]\nRy(0.5) [] [1]\nRz(pi/2) [0] [1]\nPh(pi/8) [] [0]\n"}}
+{"name": "rot-stepping", "args": ["rot.cliq"], "stdin": "forward\nforward\nbackward\nstate\nreset\nstate\nexit\n", "files": {"rot.cliq": "Rx(pi/4) [] [0]\nRy(0.5) [] [1]\nRz(pi/2) [0] [1]\nPh(pi/8) [] [0]\n"}}
+{"name": "rot-shots", "args": ["rot.cliq"], "stdin": "run 100\nexit\n", "files": {"rot.cliq": "Rx(pi/4) [] [0]\nRy(0.5) [] [1]\nRz(pi/2) [0] [1]\nPh(pi/8) [] [0]\n"}}
+{"name": "rot-rrun", "args": ["rot.cliq"], "stdin": "rrun\nexit\n", "files": {"rot.cliq": "Rx(pi/4) [] [0]\nRy(0.5) [] [1]\nRz(pi/2) [0] [1]\nPh(pi/8) [] [0]\n"}}
+{"name": "rot-draw", "args": ["rot.cliq"], "stdin": "draw\nexit\n", "files": {"rot.cliq": "Rx(pi/4) [] [0]\nRy(0.5) [] [1]\nRz(pi/2) [0] [1]\nPh(pi/8) [] [0]\n"}}
+{"name": "rot-help", "args": ["rot.cliq"], "stdin": "help\nexit\n", "files": {"rot.cliq": "Rx(pi/4) [] [0]\nRy(0.5) [] [1]\nRz(pi/2) [0] [1]\nPh(pi/8) [] [0]\n"}}
+{"name": "rot-unknown", "args": ["rot.cliq"], "stdin": "frobnicate\nshow\nshow 9\nrun -1\nexit\n", "files": {"rot.cliq": "Rx(pi/4) [] [0]\nRy(0.5) [] [1]\nRz(pi/2) [0] [1]\nPh(pi/8) [] [0]\n"}}
+{"name": "swap-state", "args": ["swap.cliq"], "stdin": "state\nexit\n", "files": {"swap.cliq": "X [] [0]\nSWAP [] [0,1]\nH [] [2]\n"}}
+{"name": "swap-run", "args": ["swap.cliq"], "stdin": "run\nexit\n", "files": {"swap.cliq": "X [] [0]\nSWAP [] [0,1]\nH [] [2]\n"}}
+{"name": "swap-frun", "args": ["swap.cliq"], "stdin": "frun\nshow 0\nshow 0,1\nexit\n", "files": {"swap.cliq": "X [] [0]\nSWAP [] [0,1]\nH [] [2]\n"}}
+{"name": "swap-shots", "args": ["swap.cliq"], "stdin": "run 100\nexit\n", "files": {"swap.cliq": "X [] [0]\nSWAP [] [0,1]\nH [] [2]\n"}}
+{"name": "range-state", "args": ["range.cliq"], "stdin": "state\nexit\n", "files": {"range.cliq": "X [] [range(0,3)]\nH [] [3]\n"}}
+{"name": "range-run", "args": ["range.cliq"], "stdin": "run\nexit\n", "files": {"range.cliq": "X [] [range(0,3)]\nH [] [3]\n"}}
+{"name": "range-frun", "args": ["range.cliq"], "stdin": "frun\nshow 0\nshow 0,1\nexit\n", "files": {"range.cliq": "X [] [range(0,3)]\nH [] [3]\n"}}
+{"name": "range-stepping", "args": ["range.cliq"], "stdin": "forward\nforward\nbackward\nstate\nreset\nstate\nexit\n", "files": {"range.cliq": "X [] [range(0,3)]\nH [] [3]\n"}}
+{"name": "range-shots", "args": ["range.cliq"], "stdin": "run 100\nexit\n", "files": {"range.cliq": "X [] [range(0,3)]\nH [] [3]\n"}}
+{"name": "range-rrun", "args": ["range.cliq"], "stdin": "rrun\nexit\n", "files": {"range.cliq": "X [] [range(0,3)]\nH [] [3]\n"}}
+{"name": "range-draw", "args": ["range.cliq"], "stdin": "draw\nexit\n", "files": {"range.cliq": "X [] [range(0,3)]\nH [] [3]\n"}}
+{"name": "range-help", "args": ["range.cliq"], "stdin": "help\nexit\n", "files": {"range.cliq": "X [] [range(0,3)]\nH [] [3]\n"}}
+{"name": "range-unknown", "args": ["range.cliq"], "stdin": "frobnicate\nshow\nshow 9\nrun -1\nexit\n", "files": {"range.cliq": "X [] [range(0,3)]\nH [] [3]\n"}}
+{"name": "macro-state", "args": ["macro.cliq"], "stdin": "state\nexit\n", "files": {"macro.cliq": "DEFINE q0 = 0\nDEFINE q1 = 1\nMACRO BELL[C, T]:\n    H [] [C]\n    X [C] [T]\nend\nBELL[q0, q1]\n"}}
+{"name": "macro-run", "args": ["macro.cliq"], "stdin": "run\nexit\n", "files": {"macro.cliq": "DEFINE q0 = 0\nDEFINE q1 = 1\nMACRO BELL[C, T]:\n    H [] [C]\n    X [C] [T]\nend\nBELL[q0, q1]\n"}}
+{"name": "macro-frun", "args": ["macro.cliq"], "stdin": "frun\nshow 0\nshow 0,1\nexit\n", "files": {"macro.cliq": "DEFINE q0 = 0\nDEFINE q1 = 1\nMACRO BELL[C, T]:\n    H [] [C]\n    X [C] [T]\nend\nBELL[q0, q1]\n"}}
+{"name": "macro-stepping", "args": ["macro.cliq"], "stdin": "forward\nforward\nbackward\nstate\nreset\nstate\nexit\n", "files": {"macro.cliq": "DEFINE q0 = 0\nDEFINE q1 = 1\nMACRO BELL[C, T]:\n    H [] [C]\n    X [C] [T]\nend\nBELL[q0, q1]\n"}}
+{"name": "macro-shots", "args": ["macro.cliq"], "stdin": "run 100\nexit\n", "files": {"macro.cliq": "DEFINE q0 = 0\nDEFINE q1 = 1\nMACRO BELL[C, T]:\n    H [] [C]\n    X [C] [T]\nend\nBELL[q0, q1]\n"}}
+{"name": "macro-rrun", "args": ["macro.cliq"], "stdin": "rrun\nexit\n", "files": {"macro.cliq": "DEFINE q0 = 0\nDEFINE q1 = 1\nMACRO BELL[C, T]:\n    H [] [C]\n    X [C] [T]\nend\nBELL[q0, q1]\n"}}
+{"name": "macro-draw", "args": ["macro.cliq"], "stdin": "draw\nexit\n", "files": {"macro.cliq": "DEFINE q0 = 0\nDEFINE q1 = 1\nMACRO BELL[C, T]:\n    H [] [C]\n    X [C] [T]\nend\nBELL[q0, q1]\n"}}
+{"name": "macro-help", "args": ["macro.cliq"], "stdin": "help\nexit\n", "files": {"macro.cliq": "DEFINE q0 = 0\nDEFINE q1 = 1\nMACRO BELL[C, T]:\n    H [] [C]\n    X [C] [T]\nend\nBELL[q0, q1]\n"}}
+{"name": "macro-unknown", "args": ["macro.cliq"], "stdin": "frobnicate\nshow\nshow 9\nrun -1\nexit\n", "files": {"macro.cliq": "DEFINE q0 = 0\nDEFINE q1 = 1\nMACRO BELL[C, T]:\n    H [] [C]\n    X [C] [T]\nend\nBELL[q0, q1]\n"}}
+{"name": "gates1-state", "args": ["gates1.cliq"], "stdin": "state\nexit\n", "files": {"gates1.cliq": "X [] [0]\nY [] [1]\nZ [] [0]\nT [] [0]\nS [] [1]\nH [] [2]\n"}}
+{"name": "gates1-run", "args": ["gates1.cliq"], "stdin": "run\nexit\n", "files": {"gates1.cliq": "X [] [0]\nY [] [1]\nZ [] [0]\nT [] [0]\nS [] [1]\nH [] [2]\n"}}
+{"name": "gates1-frun", "args": ["gates1.cliq"], "stdin": "frun\nshow 0\nshow 0,1\nexit\n", "files": {"gates1.cliq": "X [] [0]\nY [] [1]\nZ [] [0]\nT [] [0]\nS [] [1]\nH [] [2]\n"}}
+{"name": "gates1-shots", "args": ["gates1.cliq"], "stdin": "run 100\nexit\n", "files": {"gates1.cliq": "X [] [0]\nY [] [1]\nZ [] [0]\nT [] [0]\nS [] [1]\nH [] [2]\n"}}
+{"name": "badsyntax-state", "args": ["badsyntax.cliq"], "stdin": "state\nexit\n", "files": {"badsyntax.cliq": "H [] [0\nFOO [] [1]\n"}}
+{"name": "badsyntax-run", "args": ["badsyntax.cliq"], "stdin": "run\nexit\n", "files": {"badsyntax.cliq": "H [] [0\nFOO [] [1]\n"}}
+{"name": "badsyntax-frun", "args": ["badsyntax.cliq"], "stdin": "frun\nshow 0\nshow 0,1\nexit\n", "files": {"badsyntax.cliq": "H [] [0\nFOO [] [1]\n"}}
+{"name": "badsyntax-shots", "args": ["badsyntax.cliq"], "stdin": "run 100\nexit\n", "files": {"badsyntax.cliq": "H [] [0\nFOO [] [1]\n"}}
+{"name": "badqubit-state", "args": ["badqubit.cliq"], "stdin": "state\nexit\n", "files": {"badqubit.cliq": "H [] [abc]\n"}}
+{"name": "badqubit-run", "args": ["badqubit.cliq"], "stdin": "run\nexit\n", "files": {"badqubit.cliq": "H [] [abc]\n"}}
+{"name": "badqubit-frun", "args": ["badqubit.cliq"], "stdin": "frun\nshow 0\nshow 0,1\nexit\n", "files": {"badqubit.cliq": "H [] [abc]\n"}}
+{"name": "badqubit-shots", "args": ["badqubit.cliq"], "stdin": "run 100\nexit\n", "files": {"badqubit.cliq": "H [] [abc]\n"}}
+{"name": "empty-state", "args": ["empty.cliq"], "stdin": "state\nexit\n", "files": {"empty.cliq": ""}}
+{"name": "empty-run", "args": ["empty.cliq"], "stdin": "run\nexit\n", "files": {"empty.cliq": ""}}
+{"name": "empty-frun", "args": ["empty.cliq"], "stdin": "frun\nshow 0\nshow 0,1\nexit\n", "files": {"empty.cliq": ""}}
+{"name": "empty-shots", "args": ["empty.cliq"], "stdin": "run 100\nexit\n", "files": {"empty.cliq": ""}}
+{"name": "comments-state", "args": ["comments.cliq"], "stdin": "state\nexit\n", "files": {"comments.cliq": "# comment\nH [] [0]  # trailing\n\nX [0] [1]\n"}}
+{"name": "comments-run", "args": ["comments.cliq"], "stdin": "run\nexit\n", "files": {"comments.cliq": "# comment\nH [] [0]  # trailing\n\nX [0] [1]\n"}}
+{"name": "comments-frun", "args": ["comments.cliq"], "stdin": "frun\nshow 0\nshow 0,1\nexit\n", "files": {"comments.cliq": "# comment\nH [] [0]  # trailing\n\nX [0] [1]\n"}}
+{"name": "comments-shots", "args": ["comments.cliq"], "stdin": "run 100\nexit\n", "files": {"comments.cliq": "# comment\nH [] [0]  # trailing\n\nX [0] [1]\n"}}
+{"name": "unicode-state", "args": ["unicode.cliq"], "stdin": "state\nexit\n", "files": {"unicode.cliq": "# h\u00e9llo \ud83d\ude00 \u65e5\u672c\u8a9e\nH [] [0]\n"}}
+{"name": "unicode-run", "args": ["unicode.cliq"], "stdin": "run\nexit\n", "files": {"unicode.cliq": "# h\u00e9llo \ud83d\ude00 \u65e5\u672c\u8a9e\nH [] [0]\n"}}
+{"name": "unicode-frun", "args": ["unicode.cliq"], "stdin": "frun\nshow 0\nshow 0,1\nexit\n", "files": {"unicode.cliq": "# h\u00e9llo \ud83d\ude00 \u65e5\u672c\u8a9e\nH [] [0]\n"}}
+{"name": "unicode-shots", "args": ["unicode.cliq"], "stdin": "run 100\nexit\n", "files": {"unicode.cliq": "# h\u00e9llo \ud83d\ude00 \u65e5\u672c\u8a9e\nH [] [0]\n"}}
+{"name": "no-args", "args": [], "stdin": "exit\n"}
+{"name": "missing-file", "args": ["nope.cliq"], "stdin": "exit\n"}
+{"name": "eof-stdin", "args": ["bell.cliq"], "stdin": "", "files": {"bell.cliq": "H [] [0]\nX [0] [1]\n"}}

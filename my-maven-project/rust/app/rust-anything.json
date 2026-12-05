@@ -1,0 +1,6 @@
+{
+  "schema": "rust-anything/front-door@1",
+  "name": "cliq-1.0.0-cli",
+  "commands": [],
+  "units": []
+}

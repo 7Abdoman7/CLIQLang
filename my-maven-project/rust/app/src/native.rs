@@ -1514,6 +1514,249 @@ impl State {
     }
 }
 
+// ---- draw --------------------------------------------------------------------------------------
+
+const RESET_ALL: &str = "\x1b[0m";
+const FG_CYAN: &str = "\x1b[36m";
+const FG_BLUE: &str = "\x1b[34m";
+const FG_MAGENTA: &str = "\x1b[35m";
+const FG_YELLOW: &str = "\x1b[33m";
+const FG_GREEN: &str = "\x1b[32m";
+const FG_WHITE: &str = "\x1b[37m";
+const FG_GRAY: &str = "\x1b[90m";
+const BOLD_ON: &str = "\x1b[1m";
+const COLUMN_WIDTH: usize = 7;
+
+/// A `StringBuilder` of the original's drawing code, as UTF-16 units (all BMP here).
+type Seg = Vec<char>;
+
+fn dashes(n: usize) -> Seg {
+    vec!['─'; n]
+}
+
+fn replace_at(seg: &mut Seg, pos: usize, token: &str) {
+    seg.remove(pos);
+    for (k, c) in token.chars().enumerate() {
+        seg.insert(pos + k, c);
+    }
+}
+
+/// `replaceSpan(seg, start, span, token, width)` with Java's index clamping.
+fn replace_span(seg: &mut Seg, start: isize, span: usize, token: &str, width: usize) {
+    let mut s = start.max(0) as usize;
+    let mut e = ((seg.len().max(width)) as isize)
+        .min(start + span as isize)
+        .max(0) as usize;
+    if e > seg.len() {
+        e = seg.len();
+    }
+    if s > e {
+        s = s.min(seg.len());
+    }
+    if s < e {
+        seg.drain(s..e);
+    }
+    for (k, c) in token.chars().enumerate() {
+        seg.insert(s + k, c);
+    }
+}
+
+struct Drawer {
+    qubits: usize,
+    rows: Vec<String>,
+    start_span: usize,
+    end_span: usize,
+    max_cols: usize,
+    cols_used: usize,
+    out: String,
+}
+
+impl Drawer {
+    fn init_rows(&mut self) {
+        self.rows = (0..self.qubits)
+            .map(|q| format!("{DIM}q{q:<2}{RESET_ALL} "))
+            .collect();
+    }
+
+    fn wire(&mut self, n: usize) {
+        for r in &mut self.rows {
+            r.push_str(&"─".repeat(n));
+        }
+    }
+
+    fn flush(&mut self) {
+        for r in &self.rows {
+            self.out.push_str(r);
+            self.out.push('\n');
+        }
+    }
+
+    /// Start a new wrapped segment when the current one is full.
+    fn room(&mut self) {
+        if self.cols_used >= self.max_cols {
+            self.wire(self.end_span);
+            self.flush();
+            self.out.push('\n');
+            self.init_rows();
+            self.wire(self.start_span);
+            self.cols_used = 0;
+        }
+    }
+
+    fn tag(&mut self, text: &str, color: &str) {
+        for r in 0..self.rows.len() {
+            let mut seg = dashes(COLUMN_WIDTH);
+            let mid = COLUMN_WIDTH / 2;
+            let n = text.chars().count();
+            let label = format!("{color}{}{RESET_ALL}", text);
+            replace_span(
+                &mut seg,
+                mid as isize - (2.min(n / 2)) as isize,
+                3.min(n),
+                &label,
+                COLUMN_WIDTH,
+            );
+            self.rows[r].extend(seg);
+        }
+    }
+
+    fn gate(&mut self, op: &Op, label: &str) {
+        let (controls, targets) = (&op.controls, &op.targets);
+        let is_swap = op.gate.eq_ignore_ascii_case("SWAP");
+        let is_cnot =
+            op.gate.eq_ignore_ascii_case("X") && !controls.is_empty() && targets.len() == 1;
+        let lo = controls.iter().chain(targets).min().copied();
+        let hi = controls.iter().chain(targets).max().copied();
+        let (Some(lo), Some(hi)) = (lo, hi) else {
+            self.wire(COLUMN_WIDTH);
+            return;
+        };
+        let text = if op.measure {
+            "[M]".to_string()
+        } else {
+            format!("[{label}]")
+        };
+        let width = COLUMN_WIDTH.max(text.chars().count() + 2);
+        for r in 0..self.rows.len() {
+            let mut seg = dashes(width);
+            if r >= lo && r <= hi {
+                seg[(width - 1).min(width / 2)] = '│';
+            }
+            let mid = width / 2;
+            if controls.contains(&r) {
+                seg[mid] = ' ';
+                replace_span(
+                    &mut seg,
+                    mid as isize,
+                    1,
+                    &format!("{FG_BLUE}●{RESET_ALL}"),
+                    width,
+                );
+            }
+            if targets.contains(&r) {
+                if is_swap && targets.len() == 2 {
+                    replace_at(&mut seg, mid, &format!("{FG_YELLOW}×{RESET_ALL}"));
+                } else if is_cnot {
+                    replace_at(&mut seg, mid, &format!("{FG_WHITE}⊕{RESET_ALL}"));
+                } else {
+                    let colored = format!("{FG_CYAN}{text}{RESET_ALL}");
+                    let clen = colored.chars().count();
+                    let start = mid.saturating_sub(mid.min(clen / 2));
+                    replace_span(
+                        &mut seg,
+                        start as isize,
+                        (width - start).min(clen),
+                        &colored,
+                        width,
+                    );
+                }
+            }
+            self.rows[r].extend(seg);
+        }
+    }
+}
+
+impl Session<'_> {
+    /// `draw`: the circuit up to the last applied step, wrapped to the terminal width.
+    fn draw(&mut self) {
+        let circuit = self.circuit;
+        if circuit.ops.is_empty() {
+            self.println("No operations in circuit.");
+            return;
+        }
+        let qubits = circuit.qubits;
+        let last: isize = (self.step as isize - 1).min(circuit.ops.len() as isize - 1);
+        let term = std::env::var("COLUMNS")
+            .ok()
+            .and_then(|c| c.trim().parse::<i32>().ok())
+            .filter(|w| *w > 0)
+            .map_or(100, |w| w as usize);
+        let digits = (qubits.saturating_sub(1)).to_string().len().max(2);
+        let content = term.saturating_sub(1 + digits + 1).max(20);
+        let start_span = 8.min(content / 6);
+        let end_span = 4.min(content / 10);
+        let max_cols = ((content - start_span - end_span) / COLUMN_WIDTH).max(1);
+        let mut d = Drawer {
+            qubits,
+            rows: Vec::new(),
+            start_span,
+            end_span,
+            max_cols,
+            cols_used: 0,
+            out: String::new(),
+        };
+        d.init_rows();
+        d.wire(start_span);
+        d.wire(end_span);
+        if last < 0 {
+            d.flush();
+        } else {
+            // the baseline above was provisional: rebuild before the loop
+            d.init_rows();
+            d.wire(start_span);
+            for op in circuit.ops.iter().take(last as usize + 1) {
+                if let Some(c) = &op.cond {
+                    let (open, close) = if c.is_while {
+                        ("WH", "END")
+                    } else {
+                        ("IF", "END")
+                    };
+                    d.room();
+                    d.tag(open, &format!("{FG_GREEN}{BOLD_ON}"));
+                    d.cols_used += 1;
+                    for inner in &c.body {
+                        d.room();
+                        let label = if inner.measure {
+                            "M"
+                        } else {
+                            inner.gate.as_str()
+                        };
+                        d.gate(inner, label);
+                        d.cols_used += 1;
+                    }
+                    d.room();
+                    d.tag(close, FG_GRAY);
+                    d.cols_used += 1;
+                    continue;
+                }
+                d.room();
+                let label = if op.measure { "M" } else { op.gate.as_str() };
+                d.gate(op, label);
+                d.cols_used += 1;
+            }
+            d.wire(end_span);
+            d.flush();
+        }
+        let _ = FG_MAGENTA;
+        d.out.push('\n');
+        d.out.push_str(&format!(
+            "{DIM}Legend:{RESET_ALL} {FG_BLUE}●{RESET_ALL} control  {FG_CYAN}[G]{RESET_ALL} gate  {FG_YELLOW}×{RESET_ALL} swap  {FG_MAGENTA}[M]{RESET_ALL} measure  {FG_GREEN}OR{RESET_ALL} oracle  {FG_WHITE}⊕{RESET_ALL} cnot target\n"
+        ));
+        let text = d.out;
+        self.out.push_str(&text);
+    }
+}
+
 // ---- Randomness and shots ---------------------------------------------------------------------
 
 /// xorshift64*; seeded from the clock, or from `CLIQ_SEED` when set (tests).
@@ -2271,7 +2514,7 @@ impl Session<'_> {
 
 /// Commands the native path cannot run yet (checked before anything is printed).
 fn unsupported(command: &str) -> bool {
-    if command == "draw" || command == "recompile" {
+    if command == "recompile" {
         return true;
     }
     if command.starts_with("run ") {
@@ -2434,6 +2677,7 @@ pub fn try_run(args: &[OsString], leftover: &mut Option<Vec<u8>>) -> Option<Exit
                 break;
             }
             "help" => s.help(),
+            "draw" => s.draw(),
             _ => s.println(&warning(
                 "Unknown command. Type 'help' for a list of commands.",
             )),
@@ -2655,5 +2899,15 @@ mod tests {
         assert!(c.prelude.starts_with("Noise depolarization set to: 0.5\n"));
         assert!(parse_circuit("NOISE DEP = abc\nH [] [0]\n").is_none());
         assert!(parse_circuit("noise DEP = 0.5\nH [] [0]\n").is_none());
+    }
+
+    #[test]
+    fn replace_span_clamps_like_java() {
+        let mut seg = dashes(7);
+        replace_span(&mut seg, 2, 3, "[X]", 7);
+        assert_eq!(seg.iter().collect::<String>(), "──[X]──");
+        let mut seg = dashes(7);
+        replace_at(&mut seg, 3, "x");
+        assert_eq!(seg.iter().collect::<String>(), "───x───");
     }
 }

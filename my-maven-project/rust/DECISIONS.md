@@ -68,3 +68,8 @@ Reproduced: draw order per gate target (fidelity, depolarizing, phase, bit, damp
 Quirks kept: `MEAS_ERROR` never fires (measurement is handled before the gate path); phase/bit-flip noise does not disable fusion.
 Left to the original: `run <shots>` on any noisy circuit (its optimized executor throws, its legacy path is unseeded), lowercase `noise`, non-literal values, `NOISE` inside blocks.
 Java bug found (kept, not fixed): `run <shots>` on a noisy circuit without a top-level MEASURE, with >10 shots on >2 cores, prints "Failed to initialize interactive terminal: Optimized shot execution failed" and ends the session.
+
+## ADR-014: draw
+Status: accepted (2026-12-05)
+`draw` is a direct port of `drawCircuit`: columns of 7 cells (wider when the label is), wrapping by the terminal width (`COLUMNS`, default 100), `IF`/`WH` ... `END` blocks around conditional and while bodies, and the original's index clamping in `replaceSpan` (its lengths count ANSI escape codes, so labels are positioned by that quirk). Draws operations up to the current step; after `frun` that is the fused step count (ADR-010). Gate labels are the full gate names (`[Rx(π/4)]`). `ORACLE` blocks are not ported (the parser falls back before drawing).
+

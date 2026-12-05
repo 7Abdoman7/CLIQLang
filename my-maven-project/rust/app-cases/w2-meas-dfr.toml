@@ -1,0 +1,5 @@
+bin.name = "cliq-1.0.0-cli"
+args = ["w2_meas.cliq"]
+status.code = 0
+fs.sandbox = true
+fs.base = "w2-meas-dfr.in"

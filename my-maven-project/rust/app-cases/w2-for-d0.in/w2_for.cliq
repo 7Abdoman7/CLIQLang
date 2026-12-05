@@ -1,0 +1,4 @@
+for q [range(3)]:
+H [] [q]
+X [q] [3]
+end

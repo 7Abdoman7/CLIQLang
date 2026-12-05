@@ -1,0 +1,95 @@
+{"name": "w2_basic-d0", "args": ["w2_basic.cliq"], "stdin": "draw\nexit\n", "files": {"w2_basic.cliq": "H [] [0]\nX [0] [1]\nZ [] [2]\n"}}
+{"name": "w2_basic-d1", "args": ["w2_basic.cliq"], "stdin": "f\ndraw\nexit\n", "files": {"w2_basic.cliq": "H [] [0]\nX [0] [1]\nZ [] [2]\n"}}
+{"name": "w2_basic-dall", "args": ["w2_basic.cliq"], "stdin": "run\ndraw\nexit\n", "files": {"w2_basic.cliq": "H [] [0]\nX [0] [1]\nZ [] [2]\n"}}
+{"name": "w2_basic-dfr", "args": ["w2_basic.cliq"], "stdin": "frun\ndraw\nstate\nexit\n", "files": {"w2_basic.cliq": "H [] [0]\nX [0] [1]\nZ [] [2]\n"}}
+{"name": "w2_basic-dmid", "args": ["w2_basic.cliq"], "stdin": "f\nf\ndraw\nf\nf\nf\nf\ndraw\nb\ndraw\nreset\ndraw\nexit\n", "files": {"w2_basic.cliq": "H [] [0]\nX [0] [1]\nZ [] [2]\n"}}
+{"name": "w2_swap-d0", "args": ["w2_swap.cliq"], "stdin": "draw\nexit\n", "files": {"w2_swap.cliq": "H [] [0]\nSWAP [] [0,2]\nSWAP [1] [0,2]\n"}}
+{"name": "w2_swap-d1", "args": ["w2_swap.cliq"], "stdin": "f\ndraw\nexit\n", "files": {"w2_swap.cliq": "H [] [0]\nSWAP [] [0,2]\nSWAP [1] [0,2]\n"}}
+{"name": "w2_swap-dall", "args": ["w2_swap.cliq"], "stdin": "run\ndraw\nexit\n", "files": {"w2_swap.cliq": "H [] [0]\nSWAP [] [0,2]\nSWAP [1] [0,2]\n"}}
+{"name": "w2_swap-dfr", "args": ["w2_swap.cliq"], "stdin": "frun\ndraw\nstate\nexit\n", "files": {"w2_swap.cliq": "H [] [0]\nSWAP [] [0,2]\nSWAP [1] [0,2]\n"}}
+{"name": "w2_swap-dmid", "args": ["w2_swap.cliq"], "stdin": "f\nf\ndraw\nf\nf\nf\nf\ndraw\nb\ndraw\nreset\ndraw\nexit\n", "files": {"w2_swap.cliq": "H [] [0]\nSWAP [] [0,2]\nSWAP [1] [0,2]\n"}}
+{"name": "w2_param-d0", "args": ["w2_param.cliq"], "stdin": "draw\nexit\n", "files": {"w2_param.cliq": "Rx(pi/4) [] [0]\nRy(pi/3) [0] [1]\nRz(2*pi) [] [2]\nPh(pi) [] [0]\nRPh(pi/2) [] [1]\n"}}
+{"name": "w2_param-d1", "args": ["w2_param.cliq"], "stdin": "f\ndraw\nexit\n", "files": {"w2_param.cliq": "Rx(pi/4) [] [0]\nRy(pi/3) [0] [1]\nRz(2*pi) [] [2]\nPh(pi) [] [0]\nRPh(pi/2) [] [1]\n"}}
+{"name": "w2_param-dall", "args": ["w2_param.cliq"], "stdin": "run\ndraw\nexit\n", "files": {"w2_param.cliq": "Rx(pi/4) [] [0]\nRy(pi/3) [0] [1]\nRz(2*pi) [] [2]\nPh(pi) [] [0]\nRPh(pi/2) [] [1]\n"}}
+{"name": "w2_param-dfr", "args": ["w2_param.cliq"], "stdin": "frun\ndraw\nstate\nexit\n", "files": {"w2_param.cliq": "Rx(pi/4) [] [0]\nRy(pi/3) [0] [1]\nRz(2*pi) [] [2]\nPh(pi) [] [0]\nRPh(pi/2) [] [1]\n"}}
+{"name": "w2_param-dmid", "args": ["w2_param.cliq"], "stdin": "f\nf\ndraw\nf\nf\nf\nf\ndraw\nb\ndraw\nreset\ndraw\nexit\n", "files": {"w2_param.cliq": "Rx(pi/4) [] [0]\nRy(pi/3) [0] [1]\nRz(2*pi) [] [2]\nPh(pi) [] [0]\nRPh(pi/2) [] [1]\n"}}
+{"name": "w2_tgate-d0", "args": ["w2_tgate.cliq"], "stdin": "draw\nexit\n", "files": {"w2_tgate.cliq": "T [] [0]\nS [] [1]\nY [0,1] [2]\nX [0,1,2] [3]\n"}}
+{"name": "w2_tgate-d1", "args": ["w2_tgate.cliq"], "stdin": "f\ndraw\nexit\n", "files": {"w2_tgate.cliq": "T [] [0]\nS [] [1]\nY [0,1] [2]\nX [0,1,2] [3]\n"}}
+{"name": "w2_tgate-dall", "args": ["w2_tgate.cliq"], "stdin": "run\ndraw\nexit\n", "files": {"w2_tgate.cliq": "T [] [0]\nS [] [1]\nY [0,1] [2]\nX [0,1,2] [3]\n"}}
+{"name": "w2_tgate-dfr", "args": ["w2_tgate.cliq"], "stdin": "frun\ndraw\nstate\nexit\n", "files": {"w2_tgate.cliq": "T [] [0]\nS [] [1]\nY [0,1] [2]\nX [0,1,2] [3]\n"}}
+{"name": "w2_tgate-dmid", "args": ["w2_tgate.cliq"], "stdin": "f\nf\ndraw\nf\nf\nf\nf\ndraw\nb\ndraw\nreset\ndraw\nexit\n", "files": {"w2_tgate.cliq": "T [] [0]\nS [] [1]\nY [0,1] [2]\nX [0,1,2] [3]\n"}}
+{"name": "w2_multi-d0", "args": ["w2_multi.cliq"], "stdin": "draw\nexit\n", "files": {"w2_multi.cliq": "H [] [0,1,2]\nX [0] [1,2]\n"}}
+{"name": "w2_multi-d1", "args": ["w2_multi.cliq"], "stdin": "f\ndraw\nexit\n", "files": {"w2_multi.cliq": "H [] [0,1,2]\nX [0] [1,2]\n"}}
+{"name": "w2_multi-dall", "args": ["w2_multi.cliq"], "stdin": "run\ndraw\nexit\n", "files": {"w2_multi.cliq": "H [] [0,1,2]\nX [0] [1,2]\n"}}
+{"name": "w2_multi-dfr", "args": ["w2_multi.cliq"], "stdin": "frun\ndraw\nstate\nexit\n", "files": {"w2_multi.cliq": "H [] [0,1,2]\nX [0] [1,2]\n"}}
+{"name": "w2_multi-dmid", "args": ["w2_multi.cliq"], "stdin": "f\nf\ndraw\nf\nf\nf\nf\ndraw\nb\ndraw\nreset\ndraw\nexit\n", "files": {"w2_multi.cliq": "H [] [0,1,2]\nX [0] [1,2]\n"}}
+{"name": "w2_wrap-d0", "args": ["w2_wrap.cliq"], "stdin": "draw\nexit\n", "files": {"w2_wrap.cliq": "H [] [0]\nX [0] [1]\nH [] [1]\nX [1] [2]\nH [] [2]\nX [2] [3]\nH [] [3]\nX [3] [0]\nH [] [0]\nX [0] [1]\nH [] [1]\nX [1] [2]\nH [] [2]\nX [2] [3]\nH [] [3]\nX [3] [0]\nH [] [0]\nX [0] [1]\nH [] [1]\nX [1] [2]\nH [] [2]\nX [2] [3]\nH [] [3]\nX [3] [0]\nH [] [0]\nX [0] [1]\nH [] [1]\nX [1] [2]\n"}}
+{"name": "w2_wrap-d1", "args": ["w2_wrap.cliq"], "stdin": "f\ndraw\nexit\n", "files": {"w2_wrap.cliq": "H [] [0]\nX [0] [1]\nH [] [1]\nX [1] [2]\nH [] [2]\nX [2] [3]\nH [] [3]\nX [3] [0]\nH [] [0]\nX [0] [1]\nH [] [1]\nX [1] [2]\nH [] [2]\nX [2] [3]\nH [] [3]\nX [3] [0]\nH [] [0]\nX [0] [1]\nH [] [1]\nX [1] [2]\nH [] [2]\nX [2] [3]\nH [] [3]\nX [3] [0]\nH [] [0]\nX [0] [1]\nH [] [1]\nX [1] [2]\n"}}
+{"name": "w2_wrap-dall", "args": ["w2_wrap.cliq"], "stdin": "run\ndraw\nexit\n", "files": {"w2_wrap.cliq": "H [] [0]\nX [0] [1]\nH [] [1]\nX [1] [2]\nH [] [2]\nX [2] [3]\nH [] [3]\nX [3] [0]\nH [] [0]\nX [0] [1]\nH [] [1]\nX [1] [2]\nH [] [2]\nX [2] [3]\nH [] [3]\nX [3] [0]\nH [] [0]\nX [0] [1]\nH [] [1]\nX [1] [2]\nH [] [2]\nX [2] [3]\nH [] [3]\nX [3] [0]\nH [] [0]\nX [0] [1]\nH [] [1]\nX [1] [2]\n"}}
+{"name": "w2_wrap-dfr", "args": ["w2_wrap.cliq"], "stdin": "frun\ndraw\nstate\nexit\n", "files": {"w2_wrap.cliq": "H [] [0]\nX [0] [1]\nH [] [1]\nX [1] [2]\nH [] [2]\nX [2] [3]\nH [] [3]\nX [3] [0]\nH [] [0]\nX [0] [1]\nH [] [1]\nX [1] [2]\nH [] [2]\nX [2] [3]\nH [] [3]\nX [3] [0]\nH [] [0]\nX [0] [1]\nH [] [1]\nX [1] [2]\nH [] [2]\nX [2] [3]\nH [] [3]\nX [3] [0]\nH [] [0]\nX [0] [1]\nH [] [1]\nX [1] [2]\n"}}
+{"name": "w2_wrap-dmid", "args": ["w2_wrap.cliq"], "stdin": "f\nf\ndraw\nf\nf\nf\nf\ndraw\nb\ndraw\nreset\ndraw\nexit\n", "files": {"w2_wrap.cliq": "H [] [0]\nX [0] [1]\nH [] [1]\nX [1] [2]\nH [] [2]\nX [2] [3]\nH [] [3]\nX [3] [0]\nH [] [0]\nX [0] [1]\nH [] [1]\nX [1] [2]\nH [] [2]\nX [2] [3]\nH [] [3]\nX [3] [0]\nH [] [0]\nX [0] [1]\nH [] [1]\nX [1] [2]\nH [] [2]\nX [2] [3]\nH [] [3]\nX [3] [0]\nH [] [0]\nX [0] [1]\nH [] [1]\nX [1] [2]\n"}}
+{"name": "w2_wide-d0", "args": ["w2_wide.cliq"], "stdin": "draw\nexit\n", "files": {"w2_wide.cliq": "H [] [0]\nX [0] [11]\nH [] [10]\nX [5,6] [9]\n"}}
+{"name": "w2_wide-d1", "args": ["w2_wide.cliq"], "stdin": "f\ndraw\nexit\n", "files": {"w2_wide.cliq": "H [] [0]\nX [0] [11]\nH [] [10]\nX [5,6] [9]\n"}}
+{"name": "w2_wide-dall", "args": ["w2_wide.cliq"], "stdin": "run\ndraw\nexit\n", "files": {"w2_wide.cliq": "H [] [0]\nX [0] [11]\nH [] [10]\nX [5,6] [9]\n"}}
+{"name": "w2_wide-dfr", "args": ["w2_wide.cliq"], "stdin": "frun\ndraw\nstate\nexit\n", "files": {"w2_wide.cliq": "H [] [0]\nX [0] [11]\nH [] [10]\nX [5,6] [9]\n"}}
+{"name": "w2_wide-dmid", "args": ["w2_wide.cliq"], "stdin": "f\nf\ndraw\nf\nf\nf\nf\ndraw\nb\ndraw\nreset\ndraw\nexit\n", "files": {"w2_wide.cliq": "H [] [0]\nX [0] [11]\nH [] [10]\nX [5,6] [9]\n"}}
+{"name": "w2_q10-d0", "args": ["w2_q10.cliq"], "stdin": "draw\nexit\n", "files": {"w2_q10.cliq": "H [] [0]\nX [0] [9]\n"}}
+{"name": "w2_q10-d1", "args": ["w2_q10.cliq"], "stdin": "f\ndraw\nexit\n", "files": {"w2_q10.cliq": "H [] [0]\nX [0] [9]\n"}}
+{"name": "w2_q10-dall", "args": ["w2_q10.cliq"], "stdin": "run\ndraw\nexit\n", "files": {"w2_q10.cliq": "H [] [0]\nX [0] [9]\n"}}
+{"name": "w2_q10-dfr", "args": ["w2_q10.cliq"], "stdin": "frun\ndraw\nstate\nexit\n", "files": {"w2_q10.cliq": "H [] [0]\nX [0] [9]\n"}}
+{"name": "w2_q10-dmid", "args": ["w2_q10.cliq"], "stdin": "f\nf\ndraw\nf\nf\nf\nf\ndraw\nb\ndraw\nreset\ndraw\nexit\n", "files": {"w2_q10.cliq": "H [] [0]\nX [0] [9]\n"}}
+{"name": "w2_meas-d0", "args": ["w2_meas.cliq"], "stdin": "draw\nexit\n", "files": {"w2_meas.cliq": "X [] [0]\nMEASURE [0]\nMEASURE [1,2]\nH [] [3]\n"}}
+{"name": "w2_meas-d1", "args": ["w2_meas.cliq"], "stdin": "f\ndraw\nexit\n", "files": {"w2_meas.cliq": "X [] [0]\nMEASURE [0]\nMEASURE [1,2]\nH [] [3]\n"}}
+{"name": "w2_meas-dall", "args": ["w2_meas.cliq"], "stdin": "run\ndraw\nexit\n", "files": {"w2_meas.cliq": "X [] [0]\nMEASURE [0]\nMEASURE [1,2]\nH [] [3]\n"}}
+{"name": "w2_meas-dfr", "args": ["w2_meas.cliq"], "stdin": "frun\ndraw\nstate\nexit\n", "files": {"w2_meas.cliq": "X [] [0]\nMEASURE [0]\nMEASURE [1,2]\nH [] [3]\n"}}
+{"name": "w2_meas-dmid", "args": ["w2_meas.cliq"], "stdin": "f\nf\ndraw\nf\nf\nf\nf\ndraw\nb\ndraw\nreset\ndraw\nexit\n", "files": {"w2_meas.cliq": "X [] [0]\nMEASURE [0]\nMEASURE [1,2]\nH [] [3]\n"}}
+{"name": "w2_if-d0", "args": ["w2_if.cliq"], "stdin": "draw\nexit\n", "files": {"w2_if.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nX [] [1]\nH [] [2]\nMEASURE [1]\nend\nH [] [0]\n"}}
+{"name": "w2_if-d1", "args": ["w2_if.cliq"], "stdin": "f\ndraw\nexit\n", "files": {"w2_if.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nX [] [1]\nH [] [2]\nMEASURE [1]\nend\nH [] [0]\n"}}
+{"name": "w2_if-dall", "args": ["w2_if.cliq"], "stdin": "run\ndraw\nexit\n", "files": {"w2_if.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nX [] [1]\nH [] [2]\nMEASURE [1]\nend\nH [] [0]\n"}}
+{"name": "w2_if-dfr", "args": ["w2_if.cliq"], "stdin": "frun\ndraw\nstate\nexit\n", "files": {"w2_if.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nX [] [1]\nH [] [2]\nMEASURE [1]\nend\nH [] [0]\n"}}
+{"name": "w2_if-dmid", "args": ["w2_if.cliq"], "stdin": "f\nf\ndraw\nf\nf\nf\nf\ndraw\nb\ndraw\nreset\ndraw\nexit\n", "files": {"w2_if.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nX [] [1]\nH [] [2]\nMEASURE [1]\nend\nH [] [0]\n"}}
+{"name": "w2_while-d0", "args": ["w2_while.cliq"], "stdin": "draw\nexit\n", "files": {"w2_while.cliq": "while [0] == 0:\nX [] [0]\nMEASURE [0]\nend\nH [] [1]\n"}}
+{"name": "w2_while-d1", "args": ["w2_while.cliq"], "stdin": "f\ndraw\nexit\n", "files": {"w2_while.cliq": "while [0] == 0:\nX [] [0]\nMEASURE [0]\nend\nH [] [1]\n"}}
+{"name": "w2_while-dall", "args": ["w2_while.cliq"], "stdin": "run\ndraw\nexit\n", "files": {"w2_while.cliq": "while [0] == 0:\nX [] [0]\nMEASURE [0]\nend\nH [] [1]\n"}}
+{"name": "w2_while-dfr", "args": ["w2_while.cliq"], "stdin": "frun\ndraw\nstate\nexit\n", "files": {"w2_while.cliq": "while [0] == 0:\nX [] [0]\nMEASURE [0]\nend\nH [] [1]\n"}}
+{"name": "w2_while-dmid", "args": ["w2_while.cliq"], "stdin": "f\nf\ndraw\nf\nf\nf\nf\ndraw\nb\ndraw\nreset\ndraw\nexit\n", "files": {"w2_while.cliq": "while [0] == 0:\nX [] [0]\nMEASURE [0]\nend\nH [] [1]\n"}}
+{"name": "w2_for-d0", "args": ["w2_for.cliq"], "stdin": "draw\nexit\n", "files": {"w2_for.cliq": "for q [range(3)]:\nH [] [q]\nX [q] [3]\nend\n"}}
+{"name": "w2_for-d1", "args": ["w2_for.cliq"], "stdin": "f\ndraw\nexit\n", "files": {"w2_for.cliq": "for q [range(3)]:\nH [] [q]\nX [q] [3]\nend\n"}}
+{"name": "w2_for-dall", "args": ["w2_for.cliq"], "stdin": "run\ndraw\nexit\n", "files": {"w2_for.cliq": "for q [range(3)]:\nH [] [q]\nX [q] [3]\nend\n"}}
+{"name": "w2_for-dfr", "args": ["w2_for.cliq"], "stdin": "frun\ndraw\nstate\nexit\n", "files": {"w2_for.cliq": "for q [range(3)]:\nH [] [q]\nX [q] [3]\nend\n"}}
+{"name": "w2_for-dmid", "args": ["w2_for.cliq"], "stdin": "f\nf\ndraw\nf\nf\nf\nf\ndraw\nb\ndraw\nreset\ndraw\nexit\n", "files": {"w2_for.cliq": "for q [range(3)]:\nH [] [q]\nX [q] [3]\nend\n"}}
+{"name": "w2_forcount-d0", "args": ["w2_forcount.cliq"], "stdin": "draw\nexit\n", "files": {"w2_forcount.cliq": "for [2]:\nH [] [0]\nend\n"}}
+{"name": "w2_forcount-d1", "args": ["w2_forcount.cliq"], "stdin": "f\ndraw\nexit\n", "files": {"w2_forcount.cliq": "for [2]:\nH [] [0]\nend\n"}}
+{"name": "w2_forcount-dall", "args": ["w2_forcount.cliq"], "stdin": "run\ndraw\nexit\n", "files": {"w2_forcount.cliq": "for [2]:\nH [] [0]\nend\n"}}
+{"name": "w2_forcount-dfr", "args": ["w2_forcount.cliq"], "stdin": "frun\ndraw\nstate\nexit\n", "files": {"w2_forcount.cliq": "for [2]:\nH [] [0]\nend\n"}}
+{"name": "w2_forcount-dmid", "args": ["w2_forcount.cliq"], "stdin": "f\nf\ndraw\nf\nf\nf\nf\ndraw\nb\ndraw\nreset\ndraw\nexit\n", "files": {"w2_forcount.cliq": "for [2]:\nH [] [0]\nend\n"}}
+{"name": "w2_single-d0", "args": ["w2_single.cliq"], "stdin": "draw\nexit\n", "files": {"w2_single.cliq": "H [] [0]\n"}}
+{"name": "w2_single-d1", "args": ["w2_single.cliq"], "stdin": "f\ndraw\nexit\n", "files": {"w2_single.cliq": "H [] [0]\n"}}
+{"name": "w2_single-dall", "args": ["w2_single.cliq"], "stdin": "run\ndraw\nexit\n", "files": {"w2_single.cliq": "H [] [0]\n"}}
+{"name": "w2_single-dfr", "args": ["w2_single.cliq"], "stdin": "frun\ndraw\nstate\nexit\n", "files": {"w2_single.cliq": "H [] [0]\n"}}
+{"name": "w2_single-dmid", "args": ["w2_single.cliq"], "stdin": "f\nf\ndraw\nf\nf\nf\nf\ndraw\nb\ndraw\nreset\ndraw\nexit\n", "files": {"w2_single.cliq": "H [] [0]\n"}}
+{"name": "w2_empty-d0", "args": ["w2_empty.cliq"], "stdin": "draw\nexit\n", "files": {"w2_empty.cliq": "# nothing\n"}}
+{"name": "w2_empty-d1", "args": ["w2_empty.cliq"], "stdin": "f\ndraw\nexit\n", "files": {"w2_empty.cliq": "# nothing\n"}}
+{"name": "w2_empty-dall", "args": ["w2_empty.cliq"], "stdin": "run\ndraw\nexit\n", "files": {"w2_empty.cliq": "# nothing\n"}}
+{"name": "w2_empty-dfr", "args": ["w2_empty.cliq"], "stdin": "frun\ndraw\nstate\nexit\n", "files": {"w2_empty.cliq": "# nothing\n"}}
+{"name": "w2_empty-dmid", "args": ["w2_empty.cliq"], "stdin": "f\nf\ndraw\nf\nf\nf\nf\ndraw\nb\ndraw\nreset\ndraw\nexit\n", "files": {"w2_empty.cliq": "# nothing\n"}}
+{"name": "w2_ifwrap-d0", "args": ["w2_ifwrap.cliq"], "stdin": "draw\nexit\n", "files": {"w2_ifwrap.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nH [] [1]\nH [] [1]\nH [] [1]\nH [] [1]\nH [] [1]\nH [] [1]\nH [] [1]\nH [] [1]\nH [] [1]\nH [] [1]\nH [] [1]\nH [] [1]\nend\n"}}
+{"name": "w2_ifwrap-d1", "args": ["w2_ifwrap.cliq"], "stdin": "f\ndraw\nexit\n", "files": {"w2_ifwrap.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nH [] [1]\nH [] [1]\nH [] [1]\nH [] [1]\nH [] [1]\nH [] [1]\nH [] [1]\nH [] [1]\nH [] [1]\nH [] [1]\nH [] [1]\nH [] [1]\nend\n"}}
+{"name": "w2_ifwrap-dall", "args": ["w2_ifwrap.cliq"], "stdin": "run\ndraw\nexit\n", "files": {"w2_ifwrap.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nH [] [1]\nH [] [1]\nH [] [1]\nH [] [1]\nH [] [1]\nH [] [1]\nH [] [1]\nH [] [1]\nH [] [1]\nH [] [1]\nH [] [1]\nH [] [1]\nend\n"}}
+{"name": "w2_ifwrap-dfr", "args": ["w2_ifwrap.cliq"], "stdin": "frun\ndraw\nstate\nexit\n", "files": {"w2_ifwrap.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nH [] [1]\nH [] [1]\nH [] [1]\nH [] [1]\nH [] [1]\nH [] [1]\nH [] [1]\nH [] [1]\nH [] [1]\nH [] [1]\nH [] [1]\nH [] [1]\nend\n"}}
+{"name": "w2_ifwrap-dmid", "args": ["w2_ifwrap.cliq"], "stdin": "f\nf\ndraw\nf\nf\nf\nf\ndraw\nb\ndraw\nreset\ndraw\nexit\n", "files": {"w2_ifwrap.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nH [] [1]\nH [] [1]\nH [] [1]\nH [] [1]\nH [] [1]\nH [] [1]\nH [] [1]\nH [] [1]\nH [] [1]\nH [] [1]\nH [] [1]\nH [] [1]\nend\n"}}
+{"name": "w2_noise-d0", "args": ["w2_noise.cliq"], "stdin": "draw\nexit\n", "files": {"w2_noise.cliq": "NOISE DEP = 0.5\nH [] [0]\nX [0] [1]\nH [] [1]\n"}}
+{"name": "w2_noise-d1", "args": ["w2_noise.cliq"], "stdin": "f\ndraw\nexit\n", "files": {"w2_noise.cliq": "NOISE DEP = 0.5\nH [] [0]\nX [0] [1]\nH [] [1]\n"}}
+{"name": "w2_noise-dall", "args": ["w2_noise.cliq"], "stdin": "run\ndraw\nexit\n", "files": {"w2_noise.cliq": "NOISE DEP = 0.5\nH [] [0]\nX [0] [1]\nH [] [1]\n"}}
+{"name": "w2_noise-dfr", "args": ["w2_noise.cliq"], "stdin": "frun\ndraw\nstate\nexit\n", "files": {"w2_noise.cliq": "NOISE DEP = 0.5\nH [] [0]\nX [0] [1]\nH [] [1]\n"}}
+{"name": "w2_noise-dmid", "args": ["w2_noise.cliq"], "stdin": "f\nf\ndraw\nf\nf\nf\nf\ndraw\nb\ndraw\nreset\ndraw\nexit\n", "files": {"w2_noise.cliq": "NOISE DEP = 0.5\nH [] [0]\nX [0] [1]\nH [] [1]\n"}}
+{"name": "w2_define-d0", "args": ["w2_define.cliq"], "stdin": "draw\nexit\n", "files": {"w2_define.cliq": "DEFINE A = 2\nH [] [A]\nX [A] [0]\n"}}
+{"name": "w2_define-d1", "args": ["w2_define.cliq"], "stdin": "f\ndraw\nexit\n", "files": {"w2_define.cliq": "DEFINE A = 2\nH [] [A]\nX [A] [0]\n"}}
+{"name": "w2_define-dall", "args": ["w2_define.cliq"], "stdin": "run\ndraw\nexit\n", "files": {"w2_define.cliq": "DEFINE A = 2\nH [] [A]\nX [A] [0]\n"}}
+{"name": "w2_define-dfr", "args": ["w2_define.cliq"], "stdin": "frun\ndraw\nstate\nexit\n", "files": {"w2_define.cliq": "DEFINE A = 2\nH [] [A]\nX [A] [0]\n"}}
+{"name": "w2_define-dmid", "args": ["w2_define.cliq"], "stdin": "f\nf\ndraw\nf\nf\nf\nf\ndraw\nb\ndraw\nreset\ndraw\nexit\n", "files": {"w2_define.cliq": "DEFINE A = 2\nH [] [A]\nX [A] [0]\n"}}
+{"name": "w2_bigname-d0", "args": ["w2_bigname.cliq"], "stdin": "draw\nexit\n", "files": {"w2_bigname.cliq": "Rx(pi/4) [] [0]\nRx(3*pi/4) [0,1] [2]\n"}}
+{"name": "w2_bigname-d1", "args": ["w2_bigname.cliq"], "stdin": "f\ndraw\nexit\n", "files": {"w2_bigname.cliq": "Rx(pi/4) [] [0]\nRx(3*pi/4) [0,1] [2]\n"}}
+{"name": "w2_bigname-dall", "args": ["w2_bigname.cliq"], "stdin": "run\ndraw\nexit\n", "files": {"w2_bigname.cliq": "Rx(pi/4) [] [0]\nRx(3*pi/4) [0,1] [2]\n"}}
+{"name": "w2_bigname-dfr", "args": ["w2_bigname.cliq"], "stdin": "frun\ndraw\nstate\nexit\n", "files": {"w2_bigname.cliq": "Rx(pi/4) [] [0]\nRx(3*pi/4) [0,1] [2]\n"}}
+{"name": "w2_bigname-dmid", "args": ["w2_bigname.cliq"], "stdin": "f\nf\ndraw\nf\nf\nf\nf\ndraw\nb\ndraw\nreset\ndraw\nexit\n", "files": {"w2_bigname.cliq": "Rx(pi/4) [] [0]\nRx(3*pi/4) [0,1] [2]\n"}}

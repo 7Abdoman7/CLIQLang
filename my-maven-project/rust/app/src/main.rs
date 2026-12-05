@@ -1,4 +1,5 @@
 mod cli;
+mod native;
 mod original;
 mod units;
 
@@ -15,6 +16,13 @@ fn main() -> ExitCode {
         if let Some(code) = units::dispatch(command, sub) {
             return code;
         }
+    }
+    let mut leftover = None;
+    if let Some(code) = native::try_run(&argv[1..], &mut leftover) {
+        return code;
+    }
+    if let Some(input) = leftover {
+        return original::run_with_stdin(&argv[1..], &input);
     }
     original::run(&argv[1..])
 }

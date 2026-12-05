@@ -34,3 +34,14 @@ Decision: nalgebra for matrices; port COBYLA by hand (research first).
 ## ADR-008: Checkpoints and cutover
 Status: accepted (2026-12-05)
 Decision: Stop for user go-ahead after each wave. Java stays as reference until the user says otherwise.
+
+## ADR-009: Method for class-based code (supersedes the per-unit bridge for Engine/CLI)
+Status: accepted (2026-12-05)
+Context: the rust-anything bridge keeps every export that uses a class in Java (`Engine/matrix`: all exports use `MatrixCore`). Engine and CLI are class-based.
+Decision: write the Rust app by hand (`rust/app/src/native.rs`), validated by the recorded app cases. A run is handled natively only when the file and every stdin command are inside the ported subset; otherwise the whole run, stdin included, goes to the Java original (`RUST_ANYTHING_UNIT_REPL=original` forces Java). The native subset grows one feature at a time; each step must replay 100%.
+Consequences: per-unit `gate` does not apply to native code; the proof is the app cases. Unit tests cover number formatting.
+
+## ADR-010: Java quirks found while porting (behavior kept or deferred)
+- `frun` fuses runs of single-target gates and then indexes the fused list with the circuit step counter: after `frun`, `state`/`backward` see the fused step count. Reproduced.
+- The `T` gate crashes Java's interactive terminal ("illegal expression on r.h.s.") and drops into a fallback scanner session. Not ported: circuits with `T` still run in Java. Needs your decision: fix in Rust (T works) or keep the Java behavior.
+- The JLine "dumb terminal" warning on stderr is reproduced as a compatibility shim in `legacy_jline_warning()`; drop it when the recorded cases are updated.

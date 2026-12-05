@@ -1,0 +1,11 @@
+run
+state
+f
+rrun
+reset
+show 0
+show 0,1
+show [1]
+show (0, 1)
+show 0 2
+exit

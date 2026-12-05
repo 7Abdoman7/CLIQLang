@@ -1,0 +1,50 @@
+{"name": "n_ctrl2-walk", "args": ["ctrl2.cliq"], "stdin": "f\nf\nf\nf\nf\nb\nb\nb\nb\nb\nstate\nexit\n", "files": {"ctrl2.cliq": "H [] [0]\nH [] [1]\nX [0,1] [2]\nZ [2] [0]\n"}}
+{"name": "n_ctrl2-mix", "args": ["ctrl2.cliq"], "stdin": "run\nstate\nf\nrrun\nreset\nshow 0\nshow 0,1\nshow [1]\nshow (0, 1)\nshow 0 2\nexit\n", "files": {"ctrl2.cliq": "H [] [0]\nH [] [1]\nX [0,1] [2]\nZ [2] [0]\n"}}
+{"name": "n_ctrl2-frunback", "args": ["ctrl2.cliq"], "stdin": "frun\nstate\nb\nb\nstate\nrun\nexit\n", "files": {"ctrl2.cliq": "H [] [0]\nH [] [1]\nX [0,1] [2]\nZ [2] [0]\n"}}
+{"name": "n_ctrl2-weird", "args": ["ctrl2.cliq"], "stdin": "\n  \nHELP\nSTATE\nShow 0\nshow a\nshow 0,x\nshow -1\nshow 99999999999\nshow\nrun 0\nrun x\nrun 1 2\nQuit\nstate\n", "files": {"ctrl2.cliq": "H [] [0]\nH [] [1]\nX [0,1] [2]\nZ [2] [0]\n"}}
+{"name": "n_ctrl2-noexit", "args": ["ctrl2.cliq"], "stdin": "state\nrun\n", "files": {"ctrl2.cliq": "H [] [0]\nH [] [1]\nX [0,1] [2]\nZ [2] [0]\n"}}
+{"name": "n_multi-walk", "args": ["multi.cliq"], "stdin": "f\nf\nf\nf\nf\nb\nb\nb\nb\nb\nstate\nexit\n", "files": {"multi.cliq": "H [] [0,1,2]\nX [] [3]\nY [3] [0]\n"}}
+{"name": "n_multi-mix", "args": ["multi.cliq"], "stdin": "run\nstate\nf\nrrun\nreset\nshow 0\nshow 0,1\nshow [1]\nshow (0, 1)\nshow 0 2\nexit\n", "files": {"multi.cliq": "H [] [0,1,2]\nX [] [3]\nY [3] [0]\n"}}
+{"name": "n_multi-frunback", "args": ["multi.cliq"], "stdin": "frun\nstate\nb\nb\nstate\nrun\nexit\n", "files": {"multi.cliq": "H [] [0,1,2]\nX [] [3]\nY [3] [0]\n"}}
+{"name": "n_multi-weird", "args": ["multi.cliq"], "stdin": "\n  \nHELP\nSTATE\nShow 0\nshow a\nshow 0,x\nshow -1\nshow 99999999999\nshow\nrun 0\nrun x\nrun 1 2\nQuit\nstate\n", "files": {"multi.cliq": "H [] [0,1,2]\nX [] [3]\nY [3] [0]\n"}}
+{"name": "n_multi-noexit", "args": ["multi.cliq"], "stdin": "state\nrun\n", "files": {"multi.cliq": "H [] [0,1,2]\nX [] [3]\nY [3] [0]\n"}}
+{"name": "n_ybell-walk", "args": ["ybell.cliq"], "stdin": "f\nf\nf\nf\nf\nb\nb\nb\nb\nb\nstate\nexit\n", "files": {"ybell.cliq": "H [] [0]\nY [0] [1]\nS [] [1]\nS [] [0]\n"}}
+{"name": "n_ybell-mix", "args": ["ybell.cliq"], "stdin": "run\nstate\nf\nrrun\nreset\nshow 0\nshow 0,1\nshow [1]\nshow (0, 1)\nshow 0 2\nexit\n", "files": {"ybell.cliq": "H [] [0]\nY [0] [1]\nS [] [1]\nS [] [0]\n"}}
+{"name": "n_ybell-frunback", "args": ["ybell.cliq"], "stdin": "frun\nstate\nb\nb\nstate\nrun\nexit\n", "files": {"ybell.cliq": "H [] [0]\nY [0] [1]\nS [] [1]\nS [] [0]\n"}}
+{"name": "n_ybell-weird", "args": ["ybell.cliq"], "stdin": "\n  \nHELP\nSTATE\nShow 0\nshow a\nshow 0,x\nshow -1\nshow 99999999999\nshow\nrun 0\nrun x\nrun 1 2\nQuit\nstate\n", "files": {"ybell.cliq": "H [] [0]\nY [0] [1]\nS [] [1]\nS [] [0]\n"}}
+{"name": "n_ybell-noexit", "args": ["ybell.cliq"], "stdin": "state\nrun\n", "files": {"ybell.cliq": "H [] [0]\nY [0] [1]\nS [] [1]\nS [] [0]\n"}}
+{"name": "n_swapctl-walk", "args": ["swapctl.cliq"], "stdin": "f\nf\nf\nf\nf\nb\nb\nb\nb\nb\nstate\nexit\n", "files": {"swapctl.cliq": "X [] [0]\nH [] [2]\nSWAP [2] [0,1]\n"}}
+{"name": "n_swapctl-mix", "args": ["swapctl.cliq"], "stdin": "run\nstate\nf\nrrun\nreset\nshow 0\nshow 0,1\nshow [1]\nshow (0, 1)\nshow 0 2\nexit\n", "files": {"swapctl.cliq": "X [] [0]\nH [] [2]\nSWAP [2] [0,1]\n"}}
+{"name": "n_swapctl-frunback", "args": ["swapctl.cliq"], "stdin": "frun\nstate\nb\nb\nstate\nrun\nexit\n", "files": {"swapctl.cliq": "X [] [0]\nH [] [2]\nSWAP [2] [0,1]\n"}}
+{"name": "n_swapctl-weird", "args": ["swapctl.cliq"], "stdin": "\n  \nHELP\nSTATE\nShow 0\nshow a\nshow 0,x\nshow -1\nshow 99999999999\nshow\nrun 0\nrun x\nrun 1 2\nQuit\nstate\n", "files": {"swapctl.cliq": "X [] [0]\nH [] [2]\nSWAP [2] [0,1]\n"}}
+{"name": "n_swapctl-noexit", "args": ["swapctl.cliq"], "stdin": "state\nrun\n", "files": {"swapctl.cliq": "X [] [0]\nH [] [2]\nSWAP [2] [0,1]\n"}}
+{"name": "n_hh-walk", "args": ["hh.cliq"], "stdin": "f\nf\nf\nf\nf\nb\nb\nb\nb\nb\nstate\nexit\n", "files": {"hh.cliq": "H [] [0]\nH [] [0]\nH [] [0]\n"}}
+{"name": "n_hh-mix", "args": ["hh.cliq"], "stdin": "run\nstate\nf\nrrun\nreset\nshow 0\nshow 0,1\nshow [1]\nshow (0, 1)\nshow 0 2\nexit\n", "files": {"hh.cliq": "H [] [0]\nH [] [0]\nH [] [0]\n"}}
+{"name": "n_hh-frunback", "args": ["hh.cliq"], "stdin": "frun\nstate\nb\nb\nstate\nrun\nexit\n", "files": {"hh.cliq": "H [] [0]\nH [] [0]\nH [] [0]\n"}}
+{"name": "n_hh-weird", "args": ["hh.cliq"], "stdin": "\n  \nHELP\nSTATE\nShow 0\nshow a\nshow 0,x\nshow -1\nshow 99999999999\nshow\nrun 0\nrun x\nrun 1 2\nQuit\nstate\n", "files": {"hh.cliq": "H [] [0]\nH [] [0]\nH [] [0]\n"}}
+{"name": "n_hh-noexit", "args": ["hh.cliq"], "stdin": "state\nrun\n", "files": {"hh.cliq": "H [] [0]\nH [] [0]\nH [] [0]\n"}}
+{"name": "n_five-walk", "args": ["five.cliq"], "stdin": "f\nf\nf\nf\nf\nb\nb\nb\nb\nb\nstate\nexit\n", "files": {"five.cliq": "H [] [range(0,5)]\nZ [] [range(1,3)]\nX [0] [4]\n"}}
+{"name": "n_five-mix", "args": ["five.cliq"], "stdin": "run\nstate\nf\nrrun\nreset\nshow 0\nshow 0,1\nshow [1]\nshow (0, 1)\nshow 0 2\nexit\n", "files": {"five.cliq": "H [] [range(0,5)]\nZ [] [range(1,3)]\nX [0] [4]\n"}}
+{"name": "n_five-frunback", "args": ["five.cliq"], "stdin": "frun\nstate\nb\nb\nstate\nrun\nexit\n", "files": {"five.cliq": "H [] [range(0,5)]\nZ [] [range(1,3)]\nX [0] [4]\n"}}
+{"name": "n_five-weird", "args": ["five.cliq"], "stdin": "\n  \nHELP\nSTATE\nShow 0\nshow a\nshow 0,x\nshow -1\nshow 99999999999\nshow\nrun 0\nrun x\nrun 1 2\nQuit\nstate\n", "files": {"five.cliq": "H [] [range(0,5)]\nZ [] [range(1,3)]\nX [0] [4]\n"}}
+{"name": "n_five-noexit", "args": ["five.cliq"], "stdin": "state\nrun\n", "files": {"five.cliq": "H [] [range(0,5)]\nZ [] [range(1,3)]\nX [0] [4]\n"}}
+{"name": "n_single-walk", "args": ["single.cliq"], "stdin": "f\nf\nf\nf\nf\nb\nb\nb\nb\nb\nstate\nexit\n", "files": {"single.cliq": "X [] [0]\n"}}
+{"name": "n_single-mix", "args": ["single.cliq"], "stdin": "run\nstate\nf\nrrun\nreset\nshow 0\nshow 0,1\nshow [1]\nshow (0, 1)\nshow 0 2\nexit\n", "files": {"single.cliq": "X [] [0]\n"}}
+{"name": "n_single-frunback", "args": ["single.cliq"], "stdin": "frun\nstate\nb\nb\nstate\nrun\nexit\n", "files": {"single.cliq": "X [] [0]\n"}}
+{"name": "n_single-weird", "args": ["single.cliq"], "stdin": "\n  \nHELP\nSTATE\nShow 0\nshow a\nshow 0,x\nshow -1\nshow 99999999999\nshow\nrun 0\nrun x\nrun 1 2\nQuit\nstate\n", "files": {"single.cliq": "X [] [0]\n"}}
+{"name": "n_single-noexit", "args": ["single.cliq"], "stdin": "state\nrun\n", "files": {"single.cliq": "X [] [0]\n"}}
+{"name": "n_commentsonly-walk", "args": ["commentsonly.cliq"], "stdin": "f\nf\nf\nf\nf\nb\nb\nb\nb\nb\nstate\nexit\n", "files": {"commentsonly.cliq": "# nothing\n\n# here\n"}}
+{"name": "n_commentsonly-mix", "args": ["commentsonly.cliq"], "stdin": "run\nstate\nf\nrrun\nreset\nshow 0\nshow 0,1\nshow [1]\nshow (0, 1)\nshow 0 2\nexit\n", "files": {"commentsonly.cliq": "# nothing\n\n# here\n"}}
+{"name": "n_commentsonly-frunback", "args": ["commentsonly.cliq"], "stdin": "frun\nstate\nb\nb\nstate\nrun\nexit\n", "files": {"commentsonly.cliq": "# nothing\n\n# here\n"}}
+{"name": "n_commentsonly-weird", "args": ["commentsonly.cliq"], "stdin": "\n  \nHELP\nSTATE\nShow 0\nshow a\nshow 0,x\nshow -1\nshow 99999999999\nshow\nrun 0\nrun x\nrun 1 2\nQuit\nstate\n", "files": {"commentsonly.cliq": "# nothing\n\n# here\n"}}
+{"name": "n_commentsonly-noexit", "args": ["commentsonly.cliq"], "stdin": "state\nrun\n", "files": {"commentsonly.cliq": "# nothing\n\n# here\n"}}
+{"name": "n_indent-walk", "args": ["indent.cliq"], "stdin": "f\nf\nf\nf\nf\nb\nb\nb\nb\nb\nstate\nexit\n", "files": {"indent.cliq": "  H [] [0]\n\tX [0] [1]  # c\n"}}
+{"name": "n_indent-mix", "args": ["indent.cliq"], "stdin": "run\nstate\nf\nrrun\nreset\nshow 0\nshow 0,1\nshow [1]\nshow (0, 1)\nshow 0 2\nexit\n", "files": {"indent.cliq": "  H [] [0]\n\tX [0] [1]  # c\n"}}
+{"name": "n_indent-frunback", "args": ["indent.cliq"], "stdin": "frun\nstate\nb\nb\nstate\nrun\nexit\n", "files": {"indent.cliq": "  H [] [0]\n\tX [0] [1]  # c\n"}}
+{"name": "n_indent-weird", "args": ["indent.cliq"], "stdin": "\n  \nHELP\nSTATE\nShow 0\nshow a\nshow 0,x\nshow -1\nshow 99999999999\nshow\nrun 0\nrun x\nrun 1 2\nQuit\nstate\n", "files": {"indent.cliq": "  H [] [0]\n\tX [0] [1]  # c\n"}}
+{"name": "n_indent-noexit", "args": ["indent.cliq"], "stdin": "state\nrun\n", "files": {"indent.cliq": "  H [] [0]\n\tX [0] [1]  # c\n"}}
+{"name": "n_uniform-walk", "args": ["uniform.cliq"], "stdin": "f\nf\nf\nf\nf\nb\nb\nb\nb\nb\nstate\nexit\n", "files": {"uniform.cliq": "H [] [range(4)]\nS [] [range(4)]\n"}}
+{"name": "n_uniform-mix", "args": ["uniform.cliq"], "stdin": "run\nstate\nf\nrrun\nreset\nshow 0\nshow 0,1\nshow [1]\nshow (0, 1)\nshow 0 2\nexit\n", "files": {"uniform.cliq": "H [] [range(4)]\nS [] [range(4)]\n"}}
+{"name": "n_uniform-frunback", "args": ["uniform.cliq"], "stdin": "frun\nstate\nb\nb\nstate\nrun\nexit\n", "files": {"uniform.cliq": "H [] [range(4)]\nS [] [range(4)]\n"}}
+{"name": "n_uniform-weird", "args": ["uniform.cliq"], "stdin": "\n  \nHELP\nSTATE\nShow 0\nshow a\nshow 0,x\nshow -1\nshow 99999999999\nshow\nrun 0\nrun x\nrun 1 2\nQuit\nstate\n", "files": {"uniform.cliq": "H [] [range(4)]\nS [] [range(4)]\n"}}
+{"name": "n_uniform-noexit", "args": ["uniform.cliq"], "stdin": "state\nrun\n", "files": {"uniform.cliq": "H [] [range(4)]\nS [] [range(4)]\n"}}

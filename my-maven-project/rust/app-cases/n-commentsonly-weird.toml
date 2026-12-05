@@ -1,0 +1,5 @@
+bin.name = "cliq-1.0.0-cli"
+args = ["commentsonly.cliq"]
+status.code = 0
+fs.sandbox = true
+fs.base = "n-commentsonly-weird.in"

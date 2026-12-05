@@ -1,0 +1,15 @@
+
+  
+HELP
+STATE
+Show 0
+show a
+show 0,x
+show -1
+show 99999999999
+show
+run 0
+run x
+run 1 2
+Quit
+state

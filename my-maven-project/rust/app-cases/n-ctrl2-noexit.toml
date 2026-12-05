@@ -1,0 +1,5 @@
+bin.name = "cliq-1.0.0-cli"
+args = ["ctrl2.cliq"]
+status.code = 0
+fs.sandbox = true
+fs.base = "n-ctrl2-noexit.in"

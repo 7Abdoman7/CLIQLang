@@ -1,0 +1,49 @@
+BLAS Optimization: ENABLED
+SIMD Optimization: ENABLED
+
+cliq> 
+cliq> 
+cliq> [1m[36mAvailable commands:[0m[0m
+[36m  forward (f)[0m   - Apply the next gate and show the new state.
+[36m  backward (b)[0m  - Revert the last gate and show the previous state.
+[36m  reset (r)[0m     - Reset the circuit to its initial |0...0> state.
+[36m  state[0m         - Show the current step index and state vector.
+[36m  run[0m           - Run all gates from the current step to the end.
+[36m  run <shots>[0m   - Run full circuit from start, measure all qubits, show counts.
+[36m  show <qubits>[0m - Show marginal probabilities over selected qubits (e.g., 'show 0' or 'show 0,2').
+[36m  frun[0m          - Run all gates to final state (no intermediate steps).
+[36m  rrun[0m          - Reset, then run all gates from the start.
+[36m  recompile[0m     - Reload and restart CLIQ with the same file.
+[36m  draw[0m          - Render the circuit as a colored diagram.
+
+[36m  exit / quit[0m   - Exit the application.
+[36m  help[0m          - Show this help message.
+
+cliq> [36mCurrent step: [0m[94m1/2[0m
+[36mNext operation: [0m[36mL1: H C[] T[range(4)][0m
+[36mState Vector:[0m
+  [37m|0000⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [37m|0>[0m [94m1.000000[0m
+
+cliq> Invalid qubit list. Use indices like '0' or '0,2'.
+[36mUsage: show <qubitIndices>. Examples: 'show 0' or 'show 0,2'. Qubit indices are 0-based (leftmost qubit is 0).[0m
+
+cliq> Invalid qubit list. Use indices like '0' or '0,2'.
+[36mUsage: show <qubitIndices>. Examples: 'show 0' or 'show 0,2'. Qubit indices are 0-based (leftmost qubit is 0).[0m
+
+cliq> Invalid qubit index: -1. Valid range: 0..3
+[36mUsage: show <qubitIndices>. Examples: 'show 0' or 'show 0,2'. Qubit indices are 0-based (leftmost qubit is 0).[0m
+
+cliq> Invalid qubit list. Use indices like '0' or '0,2'.
+[36mUsage: show <qubitIndices>. Examples: 'show 0' or 'show 0,2'. Qubit indices are 0-based (leftmost qubit is 0).[0m
+
+cliq> [33mUnknown command. Type 'help' for a list of commands.[0m
+
+cliq> [33mShots must be a positive integer.[0m
+
+cliq> [33mInvalid shots number. Usage: run <shots>[0m
+
+cliq> [33mUnknown command. Type 'help' for a list of commands.[0m
+
+cliq> [36mExiting.[0m

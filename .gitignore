@@ -1,0 +1,27 @@
+# Build output
+target/
+*.class
+*.jar
+*.war
+dependency-reduced-pom.xml
+pom.xml.backup
+*.backup
+__pycache__/
+
+# IDE
+.idea/
+*.iml
+.classpath
+.project
+.settings/
+.vscode/
+
+# Local tool config
+.claude/settings.local.json
+.codex
+
+# OS / temp
+.DS_Store
+*.log
+*.tmp
+hs_err_pid*

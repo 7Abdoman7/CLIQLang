@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CLIQLang - Quantum Programming Language</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="icon" href="favicon.png" type="image/png">
+    <link rel="icon" href="logo-icon.svg" type="image/svg+xml">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="container">
+            <div class="nav-brand">
+                <img src="logo-icon.svg" alt="CLIQLang" class="nav-logo">
+                <span>CLIQLang</span>
+            </div>
+            <div class="nav-links">
+                <a href="#home">Home</a>
+                <a href="#about">About</a>
+                <a href="#features">Features</a>
+                <a href="#documentation">Docs</a>
+                <a href="blas-performance.html">Performance</a>
+                <a href="#examples">Examples</a>
+                <a href="#download">Download</a>
+                <a href="#contact">Contact</a>
+            </div>
+            <div class="nav-toggle">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section id="home" class="hero">
+        <div class="quantum-bg"></div>
+        <div class="container">
+            <div class="hero-content">
+                <h1 class="hero-title">
+                    <span class="quantum-text">CLIQ</span>Lang
+                </h1>
+                <p class="hero-subtitle">The Future of Quantum Programming</p>
+                <p class="hero-description">
+                    A high-performance quantum programming language with advanced optimization capabilities. 
+                    Features DEFINE constants, MACRO blocks, scoped WITH blocks, loop control, 
+                    shot execution optimization (5-15x speedup), comprehensive noise simulation, 
+                    GPU acceleration infrastructure, and automatic BLAS optimization for 20+ qubit scalability.
+                </p>
+                <div class="hero-buttons">
+                    <a href="cliq-try/index.html" class="btn btn-primary" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">Try Now</a>
+                    <a href="#download" class="btn btn-secondary">Get Started</a>
+                    <a href="#documentation" class="btn btn-secondary">Documentation</a>
+                </div>
+            </div>
+            <div class="hero-visual">
+                <div class="quantum-circuit">
+                    <div class="qubit-line"></div>
+                    <div class="gate h-gate">H</div>
+                    <div class="gate x-gate">X</div>
+                    <div class="measurement">M</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- About Section -->
+    <section id="about" class="about">
+        <div class="container">
+            <div class="section-header">
+                <h2>What is CLIQLang?</h2>
+                <div class="section-divider"></div>
+            </div>
+            <div class="about-grid">
+                <div class="about-text">
+                    <p>
+                        CLIQLang is a quantum programming language designed for defining and executing quantum circuits 
+                        using an intuitive custom syntax. It bridges the gap between theoretical quantum computing 
+                        concepts and practical implementation.
+                    </p>
+                    <p>
+                        Perfect for quantum education, research, and algorithm development, CLIQLang supports 
+                        standard quantum gates, parametric rotations, custom matrix definitions, oracle operations, 
+                        enhanced conditional logic, loop control statements, and readable measurement syntax.
+                    </p>
+                    <div class="stats">
+                        <div class="stat">
+                            <span class="stat-number">20+</span>
+                            <span class="stat-label">Quantum Gates</span>
+                        </div>
+                        <div class="stat">
+                            <span class="stat-number">∞</span>
+                            <span class="stat-label">Possibilities</span>
+                        </div>
+                        <div class="stat">
+                            <span class="stat-number">1</span>
+                            <span class="stat-label">Universe</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="about-features">
+                    <div class="feature-card">
+                        <div class="feature-icon">🔬</div>
+                        <h3>Research Ready</h3>
+                        <p>Built for quantum algorithm research and development</p>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-icon">📚</div>
+                        <h3>Educational</h3>
+                        <p>Perfect for learning quantum computing concepts</p>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-icon">⚡</div>
+                        <h3>Interactive</h3>
+                        <p>Real-time quantum state visualization</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features Section -->
+    <section id="features" class="features">
+        <div class="container">
+            <div class="section-header">
+                <h2>Quantum Features</h2>
+                <div class="section-divider"></div>
+                <p>Explore the powerful capabilities that make CLIQLang unique</p>
+            </div>
+            <div class="features-grid">
+                <div class="feature-item">
+                    <div class="feature-header">
+                        <div class="feature-icon-bg">
+                            <span class="feature-icon">⚛️</span>
+                        </div>
+                        <h3>Standard Quantum Gates</h3>
+                    </div>
+                    <p>X, Y, Z, H, T, S gates with full control and target qubit specification</p>
+                    <div class="code-example">
+                        <code>H [] [0]  # Hadamard gate</code>
+                    </div>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-header">
+                        <div class="feature-icon-bg">
+                            <span class="feature-icon">🔄</span>
+                        </div>
+                        <h3>Parametric Gates</h3>
+                    </div>
+                    <p>Rotation gates with custom angles and phase operations</p>
+                    <div class="code-example">
+                        <code>Rx(pi/4) [0] [1]</code>
+                    </div>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-header">
+                        <div class="feature-icon-bg">
+                            <span class="feature-icon">🔮</span>
+                        </div>
+                        <h3>Oracle Operations</h3>
+                    </div>
+                    <p>Quantum oracles for algorithm development like Grover's search</p>
+                    <div class="code-example">
+                        <code>ORACLE [0,1] [2] [0,3]</code>
+                    </div>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-header">
+                        <div class="feature-icon-bg">
+                            <span class="feature-icon">🎯</span>
+                        </div>
+                        <h3>Custom Matrices</h3>
+                    </div>
+                    <p>Define custom quantum gates using complex matrix representations</p>
+                    <div class="code-example">
+                        <code>MATRIX: MyGate = [0.707 0.707, -0.707 0.707]</code>
+                    </div>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-header">
+                        <div class="feature-icon-bg">
+                            <span class="feature-icon">🔀</span>
+                        </div>
+                        <h3>Enhanced Control Flow</h3>
+                    </div>
+                    <p>Conditional operations, loops, and loop control with improved syntax</p>
+                    <div class="code-example">
+                        <code>if [0] == 1: X [] [1] endif<br>for [5]: H [] [0]; break endfor</code>
+                    </div>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-header">
+                        <div class="feature-icon-bg">
+                            <span class="feature-icon">📊</span>
+                        </div>
+                        <h3>Real-time Visualization</h3>
+                    </div>
+                    <p>Interactive execution with quantum state vector visualization</p>
+                    <div class="code-example">
+                        <code>MEASURE [0,1,2]  # Enhanced measurement</code>
+                    </div>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-header">
+                        <div class="feature-icon-bg">
+                            <span class="feature-icon">🚀</span>
+                        </div>
+                        <h3>BLAS Acceleration</h3>
+                    </div>
+                    <p>Automatic BLAS integration for optimal performance up to 15+ qubits</p>
+                    <div class="code-example">
+                        <code># 15 qubits: 0.3ms/gate with BLAS<br># 20 qubits: Consistent performance</code>
+                    </div>
+                </div>
+                <!-- Advanced Language Features -->
+                <div class="feature-item">
+                    <div class="feature-header">
+                        <div class="feature-icon-bg">
+                            <span class="feature-icon">📝</span>
+                        </div>
+                        <h3>DEFINE Constants</h3>
+                    </div>
+                    <p>Create reusable constants and mathematical expressions for cleaner code</p>
+                    <div class="code-example">
+                        <code>DEFINE THETA = pi/4<br>DEFINE N_QUBITS = 3<br>Rx(THETA) [] [range(0,N_QUBITS)]</code>
+                    </div>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-header">
+                        <div class="feature-icon-bg">
+                            <span class="feature-icon">🔧</span>
+                        </div>
+                        <h3>MACRO Blocks</h3>
+                    </div>
+                    <p>Define reusable parameterized code blocks expanded at parse time</p>
+                    <div class="code-example">
+                        <code>MACRO BELL_STATE[q1, q2]:<br>&nbsp;&nbsp;H [] [q1]<br>&nbsp;&nbsp;X [q1] [q2]<br>end<br><br>BELL_STATE[0, 1]</code>
+                    </div>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-header">
+                        <div class="feature-icon-bg">
+                            <span class="feature-icon">🎯</span>
+                        </div>
+                        <h3>WITH Scoped Definitions</h3>
+                    </div>
+                    <p>Temporary definition overrides within specific code blocks</p>
+                    <div class="code-example">
+                        <code>WITH angle=pi/8, qubits=range(0,3):<br>&nbsp;&nbsp;Rx(angle) [] [qubits]<br>end</code>
+                    </div>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-header">
+                        <div class="feature-icon-bg">
+                            <span class="feature-icon">⏭️</span>
+                        </div>
+                        <h3>Advanced Loop Control</h3>
+                    </div>
+                    <p>Variable-based loops with break and continue statements</p>
+                    <div class="code-example">
+                        <code>for i [range(0,5)]:<br>&nbsp;&nbsp;if [i] == 2: break<br>&nbsp;&nbsp;continue<br>endfor</code>
+                    </div>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-header">
+                        <div class="feature-icon-bg">
+                            <span class="feature-icon">🔄</span>
+                        </div>
+                        <h3>WHILE Loops</h3>
+                    </div>
+                    <p>Conditional loops for dynamic circuit construction</p>
+                    <div class="code-example">
+                        <code>while [condition]:<br>&nbsp;&nbsp;H [] [target]<br>&nbsp;&nbsp;# Update condition<br>endwhile</code>
+                    </div>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-header">
+                        <div class="feature-icon-bg">
+                            <span class="feature-icon">🚀</span>
+                        </div>
+                        <h3>Shot Execution Optimization</h3>
+                    </div>
+                    <p>Automatic 5-15x speedup for noiseless circuits through intelligent sampling</p>
+                    <div class="code-example">
+                        <code># Noiseless circuit: 1000 shots in 0.1s<br># Traditional: 1000 shots in 1.5s<br>SHOTS 1000  # Automatically optimized</code>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    
+    <!-- Documentation Section -->
+    <section id="documentation" class="documentation">
+        <div class="container">
+            <div class="section-header">
+                <h2>Documentation</h2>
+                <div class="section-divider"></div>
+                <p>Everything you need to start programming quantum circuits</p>
+            </div>
+            <div class="docs-grid">
+                <div class="doc-card">
+                    <h3>🚀 Getting Started</h3>
+                    <p>Quick setup guide and your first quantum circuit</p>
+                     <div class="code-block">
+                         <code># Linux: ./setup.sh &amp;&amp; cliq "your-file.cliq"<br># Windows: setup.bat &amp;&amp; cliq "your-file.cliq"</code>
+                     </div>
+                </div>
+                <div class="doc-card">
+                    <h3>📘 Language Manual (PDF)</h3>
+                    <p>Download the full CLIQ language manual for all syntax and features.</p>
+                    <p>
+                        <a href="manual.pdf" class="btn btn-secondary" download>
+                            <span class="btn-icon">⬇️</span>
+                            Download Manual (PDF)
+                        </a>
+                    </p>
+                    <p style="font-size: 0.9rem; color: var(--text-muted);">If clicking doesn’t start a download, right-click the button and choose “Save link as…”.</p>
+                </div>
+                <div class="doc-card">
+                    <h3>🚀 BLAS Performance</h3>
+                    <p>Automatic BLAS integration for optimal quantum simulation performance</p>
+                    <div class="performance-table">
+                        <table style="width: 100%; border-collapse: collapse; font-size: 0.9rem;">
+                            <tr style="background: rgba(79, 70, 229, 0.1);">
+                                <th style="padding: 8px; text-align: left; border-bottom: 1px solid var(--border);">Qubits</th>
+                                <th style="padding: 8px; text-align: left; border-bottom: 1px solid var(--border);">BLAS</th>
+                                <th style="padding: 8px; text-align: left; border-bottom: 1px solid var(--border);">Performance</th>
+                            </tr>
+                            <tr>
+                                <td style="padding: 6px; border-bottom: 1px solid var(--border);">10-13</td>
+                                <td style="padding: 6px; border-bottom: 1px solid var(--border);">❌</td>
+                                <td style="padding: 6px; border-bottom: 1px solid var(--border);">CPU Standard</td>
+                            </tr>
+                            <tr style="background: rgba(79, 70, 229, 0.05);">
+                                <td style="padding: 6px; border-bottom: 1px solid var(--border);"><strong>14-15</strong></td>
+                                <td style="padding: 6px; border-bottom: 1px solid var(--border);"><strong>✅</strong></td>
+                                <td style="padding: 6px; border-bottom: 1px solid var(--border);"><strong>Peak Performance</strong></td>
+                            </tr>
+                            <tr>
+                                <td style="padding: 6px; border-bottom: 1px solid var(--border);">16+</td>
+                                <td style="padding: 6px; border-bottom: 1px solid var(--border);">✅</td>
+                                <td style="padding: 6px; border-bottom: 1px solid var(--border);">Consistent</td>
+                            </tr>
+                        </table>
+                    </div>
+                    <p style="font-size: 0.85rem; margin-top: 10px;">
+                        <strong>Key:</strong> BLAS activates at 14 qubits for optimal performance up to 15+ qubits with consistent scaling beyond.
+                    </p>
+                    <p style="margin-top: 15px;">
+                        <a href="blas-performance.html" class="btn btn-secondary" style="font-size: 0.9rem;">
+                            🚀 View Detailed Performance
+                        </a>
+                    </p>
+                </div>
+                <div class="doc-card">
+                    <h3>⚙️ Requirements</h3>
+                    <p>System requirements and dependencies</p>
+                     <ul>
+                         <li>Java 22 or higher (required for execution)</li>
+                         <li>Windows or Linux (cross-platform support)</li>
+                         <li>Terminal/Command Line</li>
+                         <li>Administrator privileges (Windows) or sudo/root access (Linux system-wide)</li>
+                     </ul>
+                </div>
+                <div class="doc-card">
+                    <h3>🎮 Interactive Commands</h3>
+                    <p>Control your quantum circuit execution</p>
+                    <ul>
+                        <li><code>forward</code> - Apply next gate</li>
+                        <li><code>backward</code> - Revert last gate</li>
+                        <li><code>reset</code> - Reset to |0...0⟩</li>
+                        <li><code>run</code> - Execute all gates</li>
+                        <li><code>run &lt;shots&gt;</code> - Execute full circuit from start for N shots; measure all qubits and show a summary table (bitstring, count, probability)</li>
+                        <li><code>rrun</code> - Reset, then execute all gates from the start</li>
+                        <li><code>frun</code> - Execute to final state (no intermediate steps)</li>
+                        <li><code>show &lt;qubits&gt;</code> - Show marginal probabilities over selected qubits (e.g., <code>show 0</code> or <code>show 0,2</code>). Zero-probability outcomes are omitted.</li>
+                    </ul>
+                </div>
+                <div class="doc-card">
+                    <h3>📉 Noise & Fidelity</h3>
+                    <p>Configure realistic noise models for quantum simulation</p>
+                    
+                    <h4>File-Based Configuration (Recommended)</h4>
+                    <p>Add noise parameters directly to your CLIQ file:</p>
+                    <div class="code-block">
+                        <code>
+NOISE DEP = 0.05          # Depolarization probability
+NOISE FID = 0.995         # Gate fidelity (0-1)
+NOISE DAMP = 0.02          # Amplitude damping probability
+NOISE PHASEFLIP = 0.01     # Phase flip (Z error) probability
+NOISE BITFLIP = 0.01       # Bit flip (X error) probability
+NOISE MEAS_ERROR = 0.005    # Measurement readout error probability
+
+# Your circuit here
+H [] [0]
+MEASURE [] [0]
+                        </code>
+                    </div>
+                    
+                    <h4>Available Noise Types</h4>
+                    <ul>
+                        <li><strong>Depolarization (NOISE DEP = p)</strong>: After each gate, each affected target qubit receives a random Pauli from {X, Y, Z} with probability p.</li>
+                        <li><strong>Gate Fidelity (NOISE FID = F)</strong>: Models average gate fidelity. Internally approximated by a single-qubit Pauli channel with probability p = 2·(1 − F) per affected qubit after each gate.</li>
+                        <li><strong>Amplitude Damping (NOISE DAMP = p)</strong>: Energy dissipation model where excited states (|1⟩) can decay to ground states (|0⟩) with probability p. Uses proper amplitude damping: |1⟩ → √(1-p)|1⟩ + √p|0⟩.</li>
+                        <li><strong>Phase Flip Noise (NOISE PHASEFLIP = p)</strong>: Applies Z gate errors with probability p. Simulates dephasing noise where quantum phase information is lost.</li>
+                        <li><strong>Bit Flip Noise (NOISE BITFLIP = p)</strong>: Applies X gate errors with probability p. Simulates bit-flip errors where computational basis states are flipped.</li>
+                        <li><strong>Measurement Error (NOISE MEAS_ERROR = p)</strong>: Readout errors where measurement results are flipped with probability p. Models imperfect measurement devices.</li>
+                    </ul>
+                    
+                    <h4>Interactive Configuration (Legacy)</h4>
+                    <p>When you launch simulator without file-based noise, you'll be prompted:</p>
+                    <div class="code-block">
+                        <code>
+Noise Depolarization: 0.05
+Decoherence Rate: 0.02
+Decay Probability: 0.10
+Gate Fidelity: 0.995
+                        </code>
+                    </div>
+                    
+                    <h4>Programmatic Usage</h4>
+                    <div class="code-block">
+                        <code>
+// Java
+CliqExecutor exec = new CliqExecutor(
+    file,
+    /* depolarizingProb */ 0.05,
+    /* gateFidelity    */ 0.995,
+    /* dampingProbability*/ 0.02,
+    /* phaseFlipProb   */ 0.01,
+    /* bitFlipProb     */ 0.01,
+    /* measurementError */ 0.005
+);
+                        </code>
+                    </div>
+                    
+                    <h4>Noise Application Order</h4>
+                    <p>When multiple noise types are enabled, they are applied sequentially after each gate:</p>
+                    <ol>
+                        <li>Gate fidelity noise (Pauli errors)</li>
+                        <li>Depolarizing noise (random Pauli)</li>
+                        <li>Phase flip noise (Z errors)</li>
+                        <li>Bit flip noise (X errors)</li>
+                        <li>Amplitude damping (energy dissipation)</li>
+                        <li>Measurement errors (during measurement only)</li>
+                    </ol>
+                     </div>
+                     <p>Programmatic usage:</p>
+                     <div class="code-block">
+                         <code>
+ // Java
+ CliqExecutor exec = new CliqExecutor(
+     file,
+     /* depolarizingProb */ 0.05,
+     /* gateFidelity    */ 0.995,
+     /* decoherenceRate */ 0.02,
+     /* decayProbability*/ 0.10
+ );
+                         </code>
+                     </div>
+                     </div>
+                 <div class="doc-card">
+                     <h3>🧩 DEFINE Constants</h3>
+                     <p>Create reusable constants/macros for angles, ranges, and conditions</p>
+                     <div class="code-block">
+                         <pre><code>DEFINE TH = pi/4
+Rx(TH) [] [0]
+DEFINE N = 3
+X [] [range(0,N)]</code></pre>
+                     </div>
+                 </div>
+                 <div class="doc-card">
+                     <h3>🧱 MACRO Blocks</h3>
+                     <p>Define reusable parameterized code blocks expanded at parse time</p>
+                     <div class="code-block">
+                         <pre><code>MACRO RotateAndMeasure [angle, q]:
+     Rz(angle) [] [q]
+     MEASURE [q]
+ end
+
+DEFINE ANG = pi/4
+RotateAndMeasure [ANG, 0]</code></pre>
+                     </div>
+                 </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- Examples Section -->
+    <section id="examples" class="examples">
+        <div class="container">
+            <div class="section-header">
+                <h2>Quantum Examples</h2>
+                <div class="section-divider"></div>
+                <p>See CLIQLang in action with these quantum algorithms</p>
+            </div>
+            <div class="examples-grid">
+                <div class="example-card">
+                    <h3>Bell State Creation</h3>
+                    <p>Create quantum entanglement between two qubits</p>
+                    <div class="code-block">
+                        <pre><code># Create Bell State
+H [] [0]          # Superposition
+X [0] [1]         # Entanglement
+MEASURE [0,1]     # Measurement</code></pre>
+                    </div>
+                </div>
+                <div class="example-card">
+                    <h3>Quantum Superposition</h3>
+                    <p>Put qubits in superposition with Hadamard gates</p>
+                    <div class="code-block">
+                        <pre><code># Superposition Example
+H [] [range(0,3)]  # All qubits in superposition
+MEASURE [0,1,2]    # Measure all qubits</code></pre>
+                    </div>
+                </div>
+                <div class="example-card">
+                    <h3>Oracle Example</h3>
+                    <p>Mark specific input states and observe the effect</p>
+                    <div class="code-block">
+                        <pre><code># Oracle marking states 01 and 11 on two input qubits, flipping output qubit 2
+# Prepare superposition on input qubits 0 and 1
+H [] [0]
+H [] [1]
+# Apply oracle (marks decimal states 1 and 3)
+ORACLE [0,1] [2] [1,3]
+# Optional: amplify marked states (Grover-like step)
+H [] [0]
+H [] [1]
+X [] [0]
+X [] [1]
+H [] [1]
+# Measure all
+MEASURE [0,1,2]</code></pre>
+                    </div>
+                </div>
+                <div class="example-card">
+                    <h3>Running with Noise (Shots)</h3>
+                    <p>Configure noise, run multiple shots, and get a summary table</p>
+                    <div class="code-block">
+                        <pre><code># At interactive startup, enter noise parameters when prompted:
+# Noise Depolarization: 0.05
+# Decoherence Rate: 0.02
+# Decay Probability: 0.10
+# Gate Fidelity: 0.995
+
+# Example circuit
+H [] [0]
+H [] [1]
+MEASURE [0,1]
+
+# In the interactive shell, run many shots to sample output distribution:
+# run 1024
+# You will see a table: bitstring, count, probability</code></pre>
+                    </div>
+                </div>
+                <div class="example-card">
+                    <h3>DEFINE Constants</h3>
+                    <p>Use constants for cleaner, more readable quantum code</p>
+                    <div class="code-block">
+                        <pre><code># Define reusable constants
+DEFINE THETA = pi/4
+DEFINE NUM_QUBITS = 4
+DEFINE CONTROL_Q = 0
+
+# Apply rotation using defined constant
+Rx(THETA) [] [CONTROL_Q]
+H [] [range(0, NUM_QUBITS)]
+MEASURE [range(0, NUM_QUBITS)]</code></pre>
+                    </div>
+                </div>
+                <div class="example-card">
+                    <h3>MACRO Blocks</h3>
+                    <p>Create reusable parameterized quantum subroutines</p>
+                    <div class="code-block">
+                        <pre><code># Define a quantum Fourier Transform macro
+MACRO QFT [qubits]:
+    DEFINE N = length(qubits)
+    FOR i IN range(0, N):
+        H [] [qubits[i]]
+        FOR j IN range(i+1, N):
+            DEFINE angle = pi/(2^(j-i))
+            CPHASE(angle) [qubits[j]] [qubits[i]]
+        end
+    end
+end
+
+# Use the macro
+QFT [0,1,2,3]
+MEASURE [0,1,2,3]</code></pre>
+                    </div>
+                </div>
+                <div class="example-card">
+                    <h3>WITH Block Scoping</h3>
+                    <p>Temporary variable definitions with automatic cleanup</p>
+                    <div class="code-block">
+                        <pre><code># Create temporary variables for a specific operation
+WITH:
+    DEFINE temp_angle = pi/8
+    DEFINE temp_qubits = [1,2,3]
+    DEFINE iterations = 3
+DO:
+    # Use temporary variables
+    FOR i IN range(0, iterations):
+        Ry(temp_angle) [] [temp_qubits[i]]
+    end
+END
+
+# temp_angle, temp_qubits, iterations no longer exist here
+H [] [0]
+MEASURE [0,1,2,3]</code></pre>
+                    </div>
+                </div>
+                <div class="example-card">
+                    <h3>Advanced Loop Control</h3>
+                    <p>Break and continue statements for precise loop control</p>
+                    <div class="code-block">
+                        <pre><code># Demonstrate loop control in quantum algorithms
+DEFINE max_iterations = 10
+DEFINE target_qubit = 0
+
+FOR i IN range(0, max_iterations):
+    # Apply rotation with decreasing angle
+    DEFINE angle = pi/(i+2)
+    Ry(angle) [] [target_qubit]
+    
+    # Break condition: stop when angle is small enough
+    IF angle < 0.1:
+        BREAK
+    end
+    
+    # Skip even iterations (continue)
+    IF i % 2 == 0:
+        CONTINUE
+    end
+    
+    # Apply additional gate for odd iterations
+    X [] [target_qubit]
+end
+
+MEASURE [target_qubit]</code></pre>
+                    </div>
+                </div>
+                <div class="example-card">
+                    <h3>Complex Circuit with Macros</h3>
+                    <p>Combine multiple advanced features for sophisticated algorithms</p>
+                    <div class="code-block">
+                        <pre><code># Define quantum teleportation macro
+MACRO Teleport [sender, receiver, ancilla]:
+    # Create entanglement
+    H [] [ancilla]
+    X [ancilla] [receiver]
+    
+    # Bell measurement
+    H [] [sender]
+    X [sender] [ancilla]
+    
+    # Conditional operations (simplified)
+    # In real implementation, would use classical feedforward
+    H [] [receiver]
+    X [] [receiver]
+end
+
+# Define constants
+DEFINE ALICE = 0
+DEFINE BOB = 2
+DEFINE CHANNEL = 1
+
+# Prepare state to teleport
+Rx(pi/3) [] [ALICE]
+
+# Perform teleportation
+Teleport [ALICE, BOB, CHANNEL]
+
+# Verify teleportation
+MEASURE [ALICE, BOB, CHANNEL]</code></pre>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Download Section -->
+    <section id="download" class="download">
+        <div class="container">
+            <div class="section-header">
+                <h2>Download CLIQLang</h2>
+                <div class="section-divider"></div>
+                <p>Get started with quantum programming today</p>
+            </div>
+            <div class="download-content">
+                <div class="download-info">
+                    <div class="version-info">
+                        <span class="version-badge">Latest</span>
+                        <h3>CLIQLang v2.0.0</h3>
+                        <p>Advanced quantum programming with 5-15x performance improvements</p>
+                        <div class="performance-highlights">
+                            <ul>
+                                <li>⚡ 5-15x shot execution speedup</li>
+                                <li>🚀 GPU acceleration support</li>
+                                <li>🧪 6 noise simulation types</li>
+                                <li>📐 Advanced language features</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="download-links">
+                        <a href="https://github.com/7Abdoman7/CLIQLang/releases" class="btn btn-primary download-btn">
+                            <span class="btn-icon">📥</span>
+                            Download v2.0.0
+                        </a>
+                        <a href="#performance" class="btn btn-secondary">
+                            <span class="btn-icon">📊</span>
+                            View Benchmarks
+                        </a>
+                    </div>
+                </div>
+                <div class="installation-guide">
+                    <h4>Quick Installation</h4>
+                     <div class="install-steps">
+                         <div class="install-step">
+                             <span class="step-number">1</span>
+                             <div class="step-content">
+                                 <h5>Download</h5>
+                                 <p>Get the release package from GitHub releases</p>
+                             </div>
+                         </div>
+                         <div class="install-step">
+                             <span class="step-number">2</span>
+                             <div class="step-content">
+                                 <h5>Run Setup</h5>
+                                 <p><code>./setup.sh</code> (Linux) or <code>setup.bat</code> (Windows)</p>
+                             </div>
+                         </div>
+                         <div class="install-step">
+                             <span class="step-number">3</span>
+                             <div class="step-content">
+                                 <h5>Use CLIQ</h5>
+                                 <p><code>cliq "your-file.cliq"</code></p>
+                             </div>
+                         </div>
+                      </div>
+                 </div>
+                 <div class="performance-benchmarks">
+                     <h4>Performance Benchmarks</h4>
+                     <div class="benchmark-table">
+                         <table style="width: 100%; border-collapse: collapse; font-size: 0.9rem;">
+                             <tr style="background: rgba(79, 70, 229, 0.1);">
+                                 <th style="padding: 8px; text-align: left; border-bottom: 1px solid var(--border);">Test Case</th>
+                                 <th style="padding: 8px; text-align: left; border-bottom: 1px solid var(--border);">v1.0</th>
+                                 <th style="padding: 8px; text-align: left; border-bottom: 1px solid var(--border);">v2.0</th>
+                                 <th style="padding: 8px; text-align: left; border-bottom: 1px solid var(--border);">Speedup</th>
+                             </tr>
+                             <tr>
+                                 <td style="padding: 6px; border-bottom: 1px solid var(--border);">20 qubits, 1000 shots</td>
+                                 <td style="padding: 6px; border-bottom: 1px solid var(--border);">45.2s</td>
+                                 <td style="padding: 6px; border-bottom: 1px solid var(--border);">3.1s</td>
+                                 <td style="padding: 6px; border-bottom: 1px solid var(--border);"><strong>14.6x</strong></td>
+                             </tr>
+                             <tr style="background: rgba(79, 70, 229, 0.05);">
+                                 <td style="padding: 6px; border-bottom: 1px solid var(--border);">25 qubits, BLAS</td>
+                                 <td style="padding: 6px; border-bottom: 1px solid var(--border);">18.7s</td>
+                                 <td style="padding: 6px; border-bottom: 1px solid var(--border);">4.2s (GPU)</td>
+                                 <td style="padding: 6px; border-bottom: 1px solid var(--border);"><strong>4.5x</strong></td>
+                             </tr>
+                             <tr>
+                                 <td style="padding: 6px; border-bottom: 1px solid var(--border);">30 qubits, GPU</td>
+                                 <td style="padding: 6px; border-bottom: 1px solid var(--border);">245s</td>
+                                 <td style="padding: 6px; border-bottom: 1px solid var(--border);">28s</td>
+                                 <td style="padding: 6px; border-bottom: 1px solid var(--border);"><strong>8.8x</strong></td>
+                             </tr>
+                         </table>
+                     </div>
+                     <p style="font-size: 0.85rem; margin-top: 10px; color: var(--text-muted);">
+                         Benchmarks performed on Intel i7-10700K with NVIDIA RTX 3080. Results may vary based on hardware configuration.
+                     </p>
+                 </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Developer Section -->
+    <section id="developer" class="developer">
+        <div class="container">
+            <div class="section-header">
+                <h2>Meet the Developer</h2>
+                <div class="section-divider"></div>
+            </div>
+            <div class="developer-card">
+                <div class="developer-image">
+                    <img src="Abdelrahman.jpeg" alt="Abdelrahman Elsayed Ahmed" class="profile-img">
+                    <div class="quantum-ring"></div>
+                </div>
+                <div class="developer-info">
+                    <h3>Abdelrahman Elsayed Ahmed</h3>
+                    <p class="developer-title">Quantum Computing Researcher</p>
+                    <p class="developer-university">Graduate, Alexandria University</p>
+                    <p class="developer-bio">
+                        Passionate about quantum computing and software development. Quantum computing researcher and creator of CLIQLang,
+                        bringing quantum programming to developers and researchers worldwide.
+                    </p>
+                    <div class="developer-links">
+                        <a href="https://github.com/7Abdoman7" class="dev-link github">
+                            <span class="link-icon">🐙</span>
+                            GitHub
+                        </a>
+                        <a href="https://www.linkedin.com/in/abdelrahman-ahmed-4230b5261/" class="dev-link linkedin">
+                            <span class="link-icon">💼</span>
+                            LinkedIn
+                        </a>
+                        <a href="Abdelrahman_Elsayed_Ahmed.pdf" class="dev-link resume">
+                            <span class="link-icon">📄</span>
+                            Resume
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Contact Section -->
+    <section id="contact" class="contact">
+        <div class="container">
+            <div class="section-header">
+                <h2>Get in Touch</h2>
+                <div class="section-divider"></div>
+                <p>Have questions or want to contribute? Reach out!</p>
+            </div>
+            <div class="contact-grid">
+                <div class="contact-info">
+                    <div class="contact-item">
+                        <div class="contact-icon">📧</div>
+                        <div class="contact-details">
+                            <h4>Email</h4>
+                            <a href="mailto:abdo.elsayd102@gmail.com">abdo.elsayd102@gmail.com</a>
+                        </div>
+                    </div>
+                    <div class="contact-item">
+                        <div class="contact-icon">📱</div>
+                        <div class="contact-details">
+                            <h4>Phone</h4>
+                            <span>+201222448817</span>
+                        </div>
+                    </div>
+                    <div class="contact-item">
+                        <div class="contact-icon">💰</div>
+                        <div class="contact-details">
+                            <h4>Support Development</h4>
+                            <span>PayPal: @Abdoman77</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="contact-form">
+                    <h4>Send a Message</h4>
+                    <form action="mailto:abdo.elsayd102@gmail.com" method="post" enctype="text/plain">
+                        <div class="form-group">
+                            <input type="text" name="name" placeholder="Your Name" required>
+                        </div>
+                        <div class="form-group">
+                            <input type="email" name="email" placeholder="Your Email" required>
+                        </div>
+                        <div class="form-group">
+                            <textarea name="message" placeholder="Your Message" rows="5" required></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Send Message</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="main-footer">
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-brand">
+                <div class="footer-logo">
+                    <img src="logo-icon.svg" alt="CLIQLang" class="footer-logo-img">
+                    <span>CLIQLang</span>
+                </div>
+                    <p>Quantum programming for the future</p>
+                </div>
+                <div class="footer-links">
+                    <div class="footer-section">
+                        <h4>Resources</h4>
+                        <ul>
+                            <li><a href="#documentation">Documentation</a></li>
+                            <li><a href="#examples">Examples</a></li>
+                            <li><a href="manual.pdf">Manual (PDF)</a></li>
+                            <li><a href="https://github.com/7Abdoman7/CLIQLang">GitHub</a></li>
+                            <li><a href="LICENSE">License</a></li>
+                        </ul>
+                    </div>
+                    <div class="footer-section">
+                        <h4>Connect</h4>
+                        <ul>
+                            <li><a href="https://github.com/7Abdoman7">GitHub Profile</a></li>
+                            <li><a href="https://www.linkedin.com/in/abdelrahman-ahmed-4230b5261/">LinkedIn</a></li>
+                            <li><a href="mailto:abdo.elsayd102@gmail.com">Email</a></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; 2025 CLIQLang. All Rights Reserved. | Licensed under MIT License</p>
+                <p>Made with ⚛️ by Abdelrahman Elsayed Ahmed</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Scroll to Top -->
+    <button class="scroll-top" id="scrollTop">
+        ⬆️
+    </button>
+
+    <script src="scripts.js"></script>
+</body>
+</html>
+

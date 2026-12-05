@@ -1,0 +1,8 @@
+H [0]
+MEASURE [0]
+
+While [0] == 1:
+	H [0]
+	! [0]
+endwhile
+

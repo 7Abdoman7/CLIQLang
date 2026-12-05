@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# CLIQ runner with multi-pass preprocessing
+# Usage: scripts/cliq-run <file.cliq> [app args...]
+
+if [[ $# -lt 1 ]]; then
+  echo "Usage: $0 <file.cliq> [args...]" >&2
+  exit 1
+fi
+
+PROJECT_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+PREPROCESSOR="$PROJECT_ROOT/tools/preprocess_cliq.py"
+APPIMAGE="$PROJECT_ROOT/dist/CLIQ-1.0.0-x86_64.AppImage"
+INPUT="$1"
+shift || true
+
+if [[ ! -f "$INPUT" ]]; then
+  echo "Input file not found: $INPUT" >&2
+  exit 1
+fi
+
+if [[ ! -f "$PREPROCESSOR" ]]; then
+  echo "Preprocessor not found: $PREPROCESSOR" >&2
+  exit 1
+fi
+
+if [[ ! -f "$APPIMAGE" ]]; then
+  echo "AppImage not found at $APPIMAGE" >&2
+  echo "Please place the CLIQ AppImage there, or adjust this script." >&2
+  exit 1
+fi
+
+chmod +x "$APPIMAGE" 2>/dev/null || true
+
+TMP_OUT="$(mktemp -t cliq-pre-XXXXXXXX).cliq"
+cleanup() { rm -f "$TMP_OUT"; }
+trap cleanup EXIT
+
+# Run multi-pass preprocessing
+python3 "$PREPROCESSOR" "$INPUT" -o "$TMP_OUT"
+
+# Execute with AppImage
+"$APPIMAGE" "$TMP_OUT" "$@"

@@ -1,0 +1,17 @@
+BLAS Optimization: ENABLED
+SIMD Optimization: ENABLED
+
+cliq> [..]
+
+cliq> [36mCurrent step: [0m[94m8/7[0m
+[33mAt end of circuit.[0m
+[36mState Vector:[0m
+  [37m|00⟩[0m : [94m0.2500-0.2500i[0m ([36mP = 0.125000[0m)
+  [37m|01⟩[0m : [94m0.2500+0.2500i[0m ([36mP = 0.125000[0m)
+  [37m|10⟩[0m : [94m-0.1036-0.6036i[0m ([36mP = 0.375000[0m)
+  [37m|11⟩[0m : [94m0.6036-0.1036i[0m ([36mP = 0.375000[0m)
+
+cliq> [37m|0>[0m [94m0.250000[0m
+[37m|1>[0m [94m0.750000[0m
+
+cliq> [36mExiting.[0m

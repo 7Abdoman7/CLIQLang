@@ -262,13 +262,16 @@ fn gate_matrix(name: &str) -> Option<Mat2> {
         "Y" => [[C::ZERO, c(0.0, -1.0)], [c(0.0, 1.0), C::ZERO]],
         "Z" => [[C::ONE, C::ZERO], [C::ZERO, c(-1.0, 0.0)]],
         "S" => [[C::ONE, C::ZERO], [C::ZERO, c(0.0, 1.0)]],
-        "T" => {
-            let a = std::f64::consts::FRAC_PI_4;
+        "T" => [
+            [C::ONE, C::ZERO],
             [
-                [C::ONE, C::ZERO],
-                [C::ZERO, c(a.cos() as f32, a.sin() as f32)],
-            ]
-        }
+                C::ZERO,
+                c(
+                    std::f32::consts::FRAC_1_SQRT_2,
+                    std::f32::consts::FRAC_1_SQRT_2,
+                ),
+            ],
+        ],
         _ => return None,
     })
 }
@@ -277,6 +280,7 @@ fn gate_matrix(name: &str) -> Option<Mat2> {
 
 struct Op {
     gate: String,
+    mat: Option<Mat2>,
     controls_raw: String,
     targets_raw: String,
     controls: Vec<usize>,
@@ -327,6 +331,143 @@ fn parse_list(tok: &str) -> Option<Vec<usize>> {
     inner.split(',').map(num).collect()
 }
 
+// ---- Angles and parametric gates (AngleParser.java, CliqParser.createParametricGateMatrix) -----
+
+/// The constant the original uses for pi in angle expressions.
+#[expect(
+    clippy::approx_constant,
+    reason = "the original's pi has 9 digits, not f64::consts::PI"
+)]
+const JAVA_PI: f64 = 3.141_592_65;
+
+fn is_decimal(s: &str) -> bool {
+    let (int, frac) = s.split_once('.').map_or((s, None), |(i, f)| (i, Some(f)));
+    !int.is_empty()
+        && int.bytes().all(|b| b.is_ascii_digit())
+        && frac.is_none_or(|f| !f.is_empty() && f.bytes().all(|b| b.is_ascii_digit()))
+}
+
+fn is_signed_decimal(s: &str) -> bool {
+    is_decimal(s.strip_prefix(['+', '-']).unwrap_or(s))
+}
+
+/// The subset of `AngleParser.parseAngle` without inner spaces; `None` sends the run to Java.
+fn parse_angle(expr: &str) -> Option<f64> {
+    if is_signed_decimal(expr) {
+        return expr.parse().ok();
+    }
+    if let Some((n, d)) = expr.split_once('/')
+        && is_signed_decimal(n)
+        && is_decimal(d)
+    {
+        let d: f64 = d.parse().ok()?;
+        return if d == 0.0 {
+            None
+        } else {
+            Some(n.parse::<f64>().ok()? / d)
+        };
+    }
+    // [sign] [coef '*'] pi [('*' | '/') num]
+    let (neg, rest) = match expr.strip_prefix('-') {
+        Some(r) => (true, r),
+        None => (false, expr.strip_prefix('+').unwrap_or(expr)),
+    };
+    let (coef, rest) = match rest.split_once('*') {
+        Some((c, r)) if is_decimal(c) && r.len() >= 2 && r[..2].eq_ignore_ascii_case("pi") => {
+            (Some(c.parse::<f64>().ok()?), r)
+        }
+        _ => (None, rest),
+    };
+    if rest.len() < 2 || !rest[..2].eq_ignore_ascii_case("pi") {
+        return None;
+    }
+    let tail = &rest[2..];
+    let mut result = JAVA_PI;
+    if neg {
+        result = -result;
+    }
+    if let Some(c) = coef {
+        result *= c;
+    }
+    if !tail.is_empty() {
+        let op = tail.chars().next()?;
+        let operand = &tail[1..];
+        if !is_decimal(operand) {
+            return None;
+        }
+        let num: f64 = operand.parse().ok()?;
+        match op {
+            '*' => result *= num,
+            '/' if num != 0.0 => result /= num,
+            _ => return None,
+        }
+    }
+    Some(result)
+}
+
+/// Java `Math.round` (half up) as an integer-valued f64.
+fn java_round(x: f64) -> f64 {
+    (x + 0.5).floor()
+}
+
+/// `AngleParser.formatAngle`.
+fn format_angle(angle: f64) -> String {
+    let pm = angle / JAVA_PI;
+    if (pm - java_round(pm)).abs() < 1e-10 {
+        let m = java_round(pm) as i64;
+        return match m {
+            0 => "0".into(),
+            1 => "\u{3c0}".into(),
+            -1 => "-\u{3c0}".into(),
+            _ => format!("{m}\u{3c0}"),
+        };
+    }
+    for denom in 2..=12 {
+        let numerator = angle * f64::from(denom) / JAVA_PI;
+        if (numerator - java_round(numerator)).abs() < 1e-10 {
+            let num = java_round(numerator) as i64;
+            return match num {
+                0 => "0".into(),
+                1 => format!("\u{3c0}/{denom}"),
+                -1 => format!("-\u{3c0}/{denom}"),
+                _ => format!("{num}\u{3c0}/{denom}"),
+            };
+        }
+    }
+    let sign = if angle < 0.0 { "-" } else { "" };
+    format!("{sign}{}", fmt_f(angle.abs(), 6))
+}
+
+/// `Rx(pi/4)`-style token: the label the original shows and the 2x2 matrix.
+fn parametric(token: &str) -> Option<(String, Mat2)> {
+    let open = token.find('(')?;
+    let name = &token[..open];
+    let expr = token[open + 1..].strip_suffix(')')?;
+    if name.is_empty() || !name.bytes().all(|b| b.is_ascii_alphabetic()) || expr.contains(')') {
+        return None;
+    }
+    let angle = parse_angle(expr)?;
+    let c = |re: f32, im: f32| C { re, im };
+    let zero = C::ZERO;
+    let (cos, sin) = (angle.cos() as f32, angle.sin() as f32);
+    let (hc, hs) = ((angle / 2.0).cos() as f32, (angle / 2.0).sin() as f32);
+    let m: Mat2 = match name.to_ascii_uppercase().as_str() {
+        "PH" => [[c(cos, sin), zero], [zero, c(cos, sin)]],
+        "RPH" => [[C::ONE, zero], [zero, c(cos, sin)]],
+        "RX" => [[c(hc, 0.0), c(0.0, -hs)], [c(0.0, -hs), c(hc, 0.0)]],
+        "RY" => [[c(hc, 0.0), c(-hs, 0.0)], [c(hs, 0.0), c(hc, 0.0)]],
+        "RZ" => {
+            let h = angle / 2.0;
+            [
+                [c((-h).cos() as f32, (-h).sin() as f32), zero],
+                [zero, c(h.cos() as f32, h.sin() as f32)],
+            ]
+        }
+        _ => return None,
+    };
+    Some((format!("{name}({})", format_angle(angle)), m))
+}
+
 fn parse_circuit(src: &str) -> Option<Circuit> {
     if src.contains('\r') || !src.is_ascii() {
         return None;
@@ -341,18 +482,18 @@ fn parse_circuit(src: &str) -> Option<Circuit> {
         let [gate, ctl, tgt] = toks.as_slice() else {
             return None;
         };
-        if !matches!(*gate, "H" | "X" | "Y" | "Z" | "S" | "SWAP") {
-            return None;
-        }
+        let (label, mat) = if matches!(*gate, "H" | "X" | "Y" | "Z" | "S" | "T" | "SWAP") {
+            ((*gate).to_string(), None)
+        } else {
+            let (label, m) = parametric(gate)?;
+            (label, Some(m))
+        };
         let controls = parse_list(ctl)?;
         let targets = parse_list(tgt)?;
         if targets.is_empty() {
             return None;
         }
-        if *gate == "SWAP" && targets.len() != 2 {
-            return None;
-        }
-        if *gate != "SWAP" && gate_matrix(gate).is_none() {
+        if label == "SWAP" && targets.len() != 2 {
             return None;
         }
         let mut all: Vec<usize> = controls.iter().chain(&targets).copied().collect();
@@ -361,7 +502,8 @@ fn parse_circuit(src: &str) -> Option<Circuit> {
             return None;
         }
         ops.push(Op {
-            gate: (*gate).to_string(),
+            gate: label,
+            mat,
             controls_raw: (*ctl).to_string(),
             targets_raw: (*tgt).to_string(),
             controls,
@@ -410,7 +552,7 @@ impl State {
             }
             return;
         }
-        let Some(m) = gate_matrix(&op.gate) else {
+        let Some(m) = op.mat.or_else(|| gate_matrix(&op.gate)) else {
             return;
         };
         for &t in &op.targets {
@@ -956,9 +1098,39 @@ mod tests {
     fn parses_subset_only() {
         assert!(parse_circuit("H [] [0]\nX [0] [1]  # c\n").is_some());
         assert!(parse_circuit("H [0\n").is_none());
-        assert!(parse_circuit("T [] [0]\n").is_none());
+        assert!(parse_circuit("T [] [0]\n").is_some());
+        assert!(parse_circuit("U [] [0]\n").is_none());
         assert!(parse_circuit("h [] [0]\n").is_none());
         assert!(parse_circuit("X [0] [0]\n").is_none());
         assert_eq!(parse_circuit("").map(|c| c.qubits), Some(1));
+    }
+
+    #[test]
+    fn angles() {
+        assert_eq!(parse_angle("pi/4"), Some(JAVA_PI / 4.0));
+        assert_eq!(parse_angle("-pi"), Some(-JAVA_PI));
+        assert_eq!(parse_angle("2*pi"), Some(2.0 * JAVA_PI));
+        assert_eq!(parse_angle("0.5"), Some(0.5));
+        assert_eq!(parse_angle("1/4"), Some(0.25));
+        assert_eq!(parse_angle("pi/0"), None);
+        assert_eq!(parse_angle("pi*3/4"), None);
+        assert_eq!(format_angle(JAVA_PI / 4.0), "\u{3c0}/4");
+        assert_eq!(format_angle(-JAVA_PI / 2.0), "-\u{3c0}/2");
+        assert_eq!(format_angle(3.0 * JAVA_PI / 4.0), "3\u{3c0}/4");
+        assert_eq!(format_angle(2.0 * JAVA_PI), "2\u{3c0}");
+        assert_eq!(format_angle(0.5), "0.500000");
+        assert_eq!(format_angle(-0.5), "-0.500000");
+        assert_eq!(format_angle(0.0), "0");
+    }
+
+    #[test]
+    fn parametric_tokens() {
+        assert_eq!(
+            parametric("Rx(pi/4)").map(|p| p.0).as_deref(),
+            Some("Rx(\u{3c0}/4)")
+        );
+        assert!(parametric("Foo(1)").is_none());
+        assert!(parametric("Rx(@)").is_none());
+        assert!(parametric("Rx(pi/4").is_none());
     }
 }

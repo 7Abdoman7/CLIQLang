@@ -1,0 +1,5 @@
+bin.name = "cliq-1.0.0-cli"
+args = ["bigangle.cliq"]
+status.code = 1
+fs.sandbox = true
+fs.base = "p-bigangle-run.in"

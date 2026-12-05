@@ -138,6 +138,27 @@
     "n-uniform-mix",
     "n-uniform-frunback",
     "n-uniform-weird",
-    "n-uniform-noexit"
+    "n-uniform-noexit",
+    "p-angles1-walk",
+    "p-angles1-fr",
+    "p-angles1-run",
+    "p-angles2-walk",
+    "p-angles2-fr",
+    "p-angles2-run",
+    "p-angles3-walk",
+    "p-angles3-fr",
+    "p-angles3-run",
+    "p-tgate-walk",
+    "p-tgate-fr",
+    "p-tgate-run",
+    "p-weirdangle-walk",
+    "p-weirdangle-fr",
+    "p-weirdangle-run",
+    "p-bigangle-walk",
+    "p-bigangle-fr",
+    "p-bigangle-run",
+    "p-pi3-walk",
+    "p-pi3-fr",
+    "p-pi3-run"
   ]
 }

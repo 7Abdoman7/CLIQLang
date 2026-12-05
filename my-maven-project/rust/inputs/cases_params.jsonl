@@ -1,0 +1,21 @@
+{"name": "p_angles1-walk", "args": ["angles1.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"angles1.cliq": "Rx(pi/4) [] [0]\nRx(-pi/2) [] [1]\nRy(3*pi/4) [] [0]\nRy(pi) [] [1]\nRz(2*pi) [] [0]\nRz(pi*2) [] [1]\nPh(0) [] [0]\n"}}
+{"name": "p_angles1-fr", "args": ["angles1.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"angles1.cliq": "Rx(pi/4) [] [0]\nRx(-pi/2) [] [1]\nRy(3*pi/4) [] [0]\nRy(pi) [] [1]\nRz(2*pi) [] [0]\nRz(pi*2) [] [1]\nPh(0) [] [0]\n"}}
+{"name": "p_angles1-run", "args": ["angles1.cliq"], "stdin": "run\nexit\n", "files": {"angles1.cliq": "Rx(pi/4) [] [0]\nRx(-pi/2) [] [1]\nRy(3*pi/4) [] [0]\nRy(pi) [] [1]\nRz(2*pi) [] [0]\nRz(pi*2) [] [1]\nPh(0) [] [0]\n"}}
+{"name": "p_angles2-walk", "args": ["angles2.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"angles2.cliq": "Rx(0.1234567) [] [0]\nRy(-0.5) [] [1]\nRz(1/3) [] [0]\nRPh(PI/6) [] [1]\nPh(pi/12) [] [0]\nRX(pi/5) [] [1]\n"}}
+{"name": "p_angles2-fr", "args": ["angles2.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"angles2.cliq": "Rx(0.1234567) [] [0]\nRy(-0.5) [] [1]\nRz(1/3) [] [0]\nRPh(PI/6) [] [1]\nPh(pi/12) [] [0]\nRX(pi/5) [] [1]\n"}}
+{"name": "p_angles2-run", "args": ["angles2.cliq"], "stdin": "run\nexit\n", "files": {"angles2.cliq": "Rx(0.1234567) [] [0]\nRy(-0.5) [] [1]\nRz(1/3) [] [0]\nRPh(PI/6) [] [1]\nPh(pi/12) [] [0]\nRX(pi/5) [] [1]\n"}}
+{"name": "p_angles3-walk", "args": ["angles3.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"angles3.cliq": "Rx(pi/4) [0] [1]\nRy(pi/3) [0,1] [2]\nRz(-pi/8) [] [range(0,3)]\nRPh(pi/2) [2] [0]\n"}}
+{"name": "p_angles3-fr", "args": ["angles3.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"angles3.cliq": "Rx(pi/4) [0] [1]\nRy(pi/3) [0,1] [2]\nRz(-pi/8) [] [range(0,3)]\nRPh(pi/2) [2] [0]\n"}}
+{"name": "p_angles3-run", "args": ["angles3.cliq"], "stdin": "run\nexit\n", "files": {"angles3.cliq": "Rx(pi/4) [0] [1]\nRy(pi/3) [0,1] [2]\nRz(-pi/8) [] [range(0,3)]\nRPh(pi/2) [2] [0]\n"}}
+{"name": "p_tgate-walk", "args": ["tgate.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"tgate.cliq": "H [] [0]\nT [] [0]\nT [] [0]\nH [] [0]\nT [0] [1]\n"}}
+{"name": "p_tgate-fr", "args": ["tgate.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"tgate.cliq": "H [] [0]\nT [] [0]\nT [] [0]\nH [] [0]\nT [0] [1]\n"}}
+{"name": "p_tgate-run", "args": ["tgate.cliq"], "stdin": "run\nexit\n", "files": {"tgate.cliq": "H [] [0]\nT [] [0]\nT [] [0]\nH [] [0]\nT [0] [1]\n"}}
+{"name": "p_weirdangle-walk", "args": ["weirdangle.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"weirdangle.cliq": "Rx(pi/4) [] [0]\nRx(pi / 4) [] [1]\n"}}
+{"name": "p_weirdangle-fr", "args": ["weirdangle.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"weirdangle.cliq": "Rx(pi/4) [] [0]\nRx(pi / 4) [] [1]\n"}}
+{"name": "p_weirdangle-run", "args": ["weirdangle.cliq"], "stdin": "run\nexit\n", "files": {"weirdangle.cliq": "Rx(pi/4) [] [0]\nRx(pi / 4) [] [1]\n"}}
+{"name": "p_bigangle-walk", "args": ["bigangle.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"bigangle.cliq": "Rx(100) [] [0]\nRy(123.456) [] [0]\nRz(1e3) [] [0]\n"}}
+{"name": "p_bigangle-fr", "args": ["bigangle.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"bigangle.cliq": "Rx(100) [] [0]\nRy(123.456) [] [0]\nRz(1e3) [] [0]\n"}}
+{"name": "p_bigangle-run", "args": ["bigangle.cliq"], "stdin": "run\nexit\n", "files": {"bigangle.cliq": "Rx(100) [] [0]\nRy(123.456) [] [0]\nRz(1e3) [] [0]\n"}}
+{"name": "p_pi3-walk", "args": ["pi3.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"pi3.cliq": "Rx(pi*3/4) [] [0]\n"}}
+{"name": "p_pi3-fr", "args": ["pi3.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"pi3.cliq": "Rx(pi*3/4) [] [0]\n"}}
+{"name": "p_pi3-run", "args": ["pi3.cliq"], "stdin": "run\nexit\n", "files": {"pi3.cliq": "Rx(pi*3/4) [] [0]\n"}}

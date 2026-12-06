@@ -10,7 +10,6 @@
 use super::*;
 
 const BRIGHT_GREEN: &str = "\u{1b}[92m";
-const RED: &str = "\u{1b}[31m";
 const SEED: u64 = 42;
 /// Largest register the exact reference is computed for.
 const MAX_REFERENCE_QUBITS: usize = 16;
@@ -927,6 +926,7 @@ pub(super) fn run(src: &str, input: &str) -> Option<ExitCode> {
     if ansatz.params == 0 {
         let stderr = std::io::stderr();
         let mut e = stderr.lock();
+        let _ = e.write_all(circuit.warnings.as_bytes());
         let _ = writeln!(
             e,
             "{RED}Error: --vqe flag is used but no parameterized gates ('@') were found in the circuit.{RESET}"
@@ -959,7 +959,7 @@ pub(super) fn run(src: &str, input: &str) -> Option<ExitCode> {
     out.push('\n');
 
     let mut lines = input.lines();
-    let mut errors = String::new();
+    let mut errors = circuit.warnings.clone();
     let session = (|| {
         let ham = prompt(
             &mut out,

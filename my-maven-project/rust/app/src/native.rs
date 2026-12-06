@@ -17,6 +17,7 @@ thread_local! {
 
 // ---- ANSI helpers (ColorUtils.java) ----------------------------------------------------------
 const RESET: &str = "\u{1b}[0m";
+const RED: &str = "\u{1b}[31m";
 const GREEN: &str = "\u{1b}[32m";
 const YELLOW: &str = "\u{1b}[33m";
 const CYAN: &str = "\u{1b}[36m";
@@ -524,6 +525,8 @@ struct Circuit {
     qubits: usize,
     /// What the original's parser prints while reading the file (`Defined: ...`).
     prelude: String,
+    /// What it prints on stderr while reading (`Warning: Unrecognized syntax ...`).
+    warnings: String,
 }
 
 /// `[]`, `[0,1]` or `[range(a,b)]` / `[range(n)]`: the typed text and the indices.
@@ -1542,8 +1545,28 @@ fn expand_body(
     Some(())
 }
 
+/// A line the original's parser cannot place anywhere: words only, no brackets or colons, and not
+/// the start of any construct. It prints a warning and goes on without it.
+fn is_unrecognized(text: &str) -> bool {
+    const KEYWORDS: [&str; 19] = [
+        "for", "if", "while", "with", "end", "endfor", "endwhile", "endif", "endmacro", "else",
+        "elif", "break", "continue", "define", "macro", "noise", "matrix", "oracle", "measure",
+    ];
+    let word_chars = |c: char| c.is_ascii_alphanumeric() || c == '_' || c == ' ';
+    let first = text.split_whitespace().next().unwrap_or("");
+    !text.is_empty()
+        && text.chars().all(word_chars)
+        && !KEYWORDS.contains(&first.to_ascii_lowercase().as_str())
+}
+
+/// Non-ASCII text is fine inside comments (they are dropped before anything reads the line).
+fn ascii_outside_comments(src: &str) -> bool {
+    src.lines()
+        .all(|l| l.split('#').next().is_none_or(str::is_ascii))
+}
+
 fn parse_circuit(src: &str) -> Option<Circuit> {
-    if src.contains('\r') || !src.is_ascii() {
+    if src.contains('\r') || !ascii_outside_comments(src) {
         return None;
     }
     let lines: Vec<&str> = src.split('\n').collect();
@@ -1551,6 +1574,7 @@ fn parse_circuit(src: &str) -> Option<Circuit> {
     let mut defines: Vec<(String, String)> = Vec::new();
     let mut macros: std::collections::HashMap<String, Macro> = std::collections::HashMap::new();
     let mut prelude = String::new();
+    let mut warnings = String::new();
     let mut noise = Noise::NONE;
     // Matrices first: the original resolves gate names only when it runs, so a definition
     // may follow its use. A repeated name keeps the first one there but not in its parser.
@@ -1716,7 +1740,16 @@ fn parse_circuit(src: &str) -> Option<Circuit> {
         if unsupported_in_loop(&text) {
             return None;
         }
-        ops.push(parse_gate_line(&text, line_no)?);
+        match parse_gate_line(&text, line_no) {
+            Some(op) => ops.push(op),
+            None if is_unrecognized(&text) => {
+                let _ = writeln!(
+                    warnings,
+                    "Warning: Unrecognized syntax on line {line_no}: {text}"
+                );
+            }
+            None => return None,
+        }
     }
     let qubits = ops
         .iter()
@@ -1735,6 +1768,7 @@ fn parse_circuit(src: &str) -> Option<Circuit> {
         ops,
         qubits,
         prelude,
+        warnings,
     })
 }
 
@@ -3004,7 +3038,7 @@ fn legacy_jline_warning() -> String {
 /// through `leftover`) when the original must answer.
 /// `--vqe`: the whole run, or `None` (stdin kept for the original) when outside the subset.
 fn try_vqe(src: &str, leftover: &mut Option<Vec<u8>>) -> Option<ExitCode> {
-    if src.contains('\r') || !src.is_ascii() {
+    if src.contains('\r') || !ascii_outside_comments(src) {
         return None;
     }
     if std::io::stdin().is_terminal() {
@@ -3030,6 +3064,22 @@ pub fn try_run(args: &[OsString], leftover: &mut Option<Vec<u8>>) -> Option<Exit
     if std::env::var_os("RUST_ANYTHING_UNIT_REPL").is_some_and(|v| v == "original") {
         return None;
     }
+    const FLAGS: [&str; 4] = [
+        "--skip-config",
+        "--multi-pass",
+        "--advanced-compiler",
+        "--vqe",
+    ];
+    if args.iter().all(|a| FLAGS.iter().any(|f| a == f)) {
+        let mut e = std::io::stderr().lock();
+        let _ = writeln!(e, "{}", paint(RED, "Usage: cliq <file.cliq> [--vqe]"));
+        let _ = writeln!(
+            e,
+            "{}",
+            info("  --vqe : Run in Variational Quantum Eigensolver mode")
+        );
+        return Some(ExitCode::from(1));
+    }
     let vqe_flag = args.iter().filter(|a| *a == "--vqe").count();
     let files: Vec<&OsString> = args.iter().filter(|a| *a != "--vqe").collect();
     let [file] = files.as_slice() else {
@@ -3038,6 +3088,21 @@ pub fn try_run(args: &[OsString], leftover: &mut Option<Vec<u8>>) -> Option<Exit
     let file = file.to_str()?;
     if file.starts_with('-') || vqe_flag > 1 {
         return None;
+    }
+    if !std::path::Path::new(file).exists() {
+        let abs = if file.starts_with('/') {
+            file.to_string()
+        } else {
+            let cwd = std::env::current_dir().ok()?;
+            format!("{}/{file}", cwd.display())
+        };
+        let mut e = std::io::stderr().lock();
+        let _ = writeln!(
+            e,
+            "{}",
+            paint(RED, &format!("Error: File not found: {abs}"))
+        );
+        return Some(ExitCode::from(1));
     }
     let src = std::fs::read(file).ok()?;
     let src = String::from_utf8(src).ok()?;
@@ -3158,6 +3223,7 @@ pub fn try_run(args: &[OsString], leftover: &mut Option<Vec<u8>>) -> Option<Exit
         s.out.push('\n');
     }
     let stderr = std::io::stderr();
+    let _ = stderr.lock().write_all(circuit.warnings.as_bytes());
     let _ = stderr.lock().write_all(legacy_jline_warning().as_bytes());
     let stdout = std::io::stdout();
     let _ = stdout.lock().write_all(s.out.as_bytes());
@@ -3277,6 +3343,30 @@ mod tests {
             parse_circuit("MATRIX: BIG = [0 1 0 0 1 0 0 0 0 0 1 0 0 0 0 1]\nBIG [] [0]\n")
                 .is_none()
         );
+    }
+
+    #[test]
+    fn unplaceable_lines_warn() {
+        assert!(is_unrecognized("foo bar"));
+        assert!(is_unrecognized("H"));
+        assert!(!is_unrecognized("end"));
+        assert!(!is_unrecognized("FOR"));
+        assert!(!is_unrecognized("H [] [0"));
+        let c = parse_circuit("H [] [0]\nfoo bar\nX [] [1]\n").expect("parses");
+        assert_eq!(c.ops.len(), 2);
+        assert_eq!(
+            c.warnings,
+            "Warning: Unrecognized syntax on line 2: foo bar\n"
+        );
+    }
+
+    #[test]
+    fn non_ascii_only_in_comments() {
+        assert!(ascii_outside_comments(
+            "H [] [0] # h\u{e9}llo\n# \u{65e5}\u{672c}\n"
+        ));
+        assert!(!ascii_outside_comments("\u{c9} [] [0]\n"));
+        assert!(parse_circuit("# \u{1f600}\nH [] [0]\n").is_some());
     }
 
     #[test]

@@ -1,0 +1,46 @@
+{"name": "err-warn1-walk", "args": ["c.cliq"], "stdin": "f\nf\nstate\nb\nstate\nexit\n", "files": {"c.cliq": "H [] [0]\nfoo bar\nX [] [1]\n"}}
+{"name": "err-warn1-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "H [] [0]\nfoo bar\nX [] [1]\n"}}
+{"name": "err-warn1-draw", "args": ["c.cliq"], "stdin": "draw\nexit\n", "files": {"c.cliq": "H [] [0]\nfoo bar\nX [] [1]\n"}}
+{"name": "err-warn2-walk", "args": ["c.cliq"], "stdin": "f\nf\nstate\nb\nstate\nexit\n", "files": {"c.cliq": "H\nH [] [0]\nbaz\n"}}
+{"name": "err-warn2-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "H\nH [] [0]\nbaz\n"}}
+{"name": "err-warn2-draw", "args": ["c.cliq"], "stdin": "draw\nexit\n", "files": {"c.cliq": "H\nH [] [0]\nbaz\n"}}
+{"name": "err-warn3-walk", "args": ["c.cliq"], "stdin": "f\nf\nstate\nb\nstate\nexit\n", "files": {"c.cliq": "H [] [0]\nhello world # trailing comment\n"}}
+{"name": "err-warn3-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "H [] [0]\nhello world # trailing comment\n"}}
+{"name": "err-warn3-draw", "args": ["c.cliq"], "stdin": "draw\nexit\n", "files": {"c.cliq": "H [] [0]\nhello world # trailing comment\n"}}
+{"name": "err-warn-def-walk", "args": ["c.cliq"], "stdin": "f\nf\nstate\nb\nstate\nexit\n", "files": {"c.cliq": "DEFINE a = 0\nH [] [0]\nthing a\n"}}
+{"name": "err-warn-def-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "DEFINE a = 0\nH [] [0]\nthing a\n"}}
+{"name": "err-warn-def-draw", "args": ["c.cliq"], "stdin": "draw\nexit\n", "files": {"c.cliq": "DEFINE a = 0\nH [] [0]\nthing a\n"}}
+{"name": "err-warn-only-walk", "args": ["c.cliq"], "stdin": "f\nf\nstate\nb\nstate\nexit\n", "files": {"c.cliq": "nothing here\nstill nothing\n"}}
+{"name": "err-warn-only-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "nothing here\nstill nothing\n"}}
+{"name": "err-warn-only-draw", "args": ["c.cliq"], "stdin": "draw\nexit\n", "files": {"c.cliq": "nothing here\nstill nothing\n"}}
+{"name": "err-warn-kw-walk", "args": ["c.cliq"], "stdin": "f\nf\nstate\nb\nstate\nexit\n", "files": {"c.cliq": "H [] [0]\nend\n"}}
+{"name": "err-warn-kw-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "H [] [0]\nend\n"}}
+{"name": "err-warn-kw-draw", "args": ["c.cliq"], "stdin": "draw\nexit\n", "files": {"c.cliq": "H [] [0]\nend\n"}}
+{"name": "err-uni1-walk", "args": ["c.cliq"], "stdin": "f\nf\nstate\nb\nstate\nexit\n", "files": {"c.cliq": "# h\u00e9llo \ud83d\ude00 \u65e5\u672c\u8a9e\nH [] [0]\n"}}
+{"name": "err-uni1-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "# h\u00e9llo \ud83d\ude00 \u65e5\u672c\u8a9e\nH [] [0]\n"}}
+{"name": "err-uni1-draw", "args": ["c.cliq"], "stdin": "draw\nexit\n", "files": {"c.cliq": "# h\u00e9llo \ud83d\ude00 \u65e5\u672c\u8a9e\nH [] [0]\n"}}
+{"name": "err-uni2-walk", "args": ["c.cliq"], "stdin": "f\nf\nstate\nb\nstate\nexit\n", "files": {"c.cliq": "H [] [0] # na\u00efve\nX [0] [1] # \u65e5\u672c\n"}}
+{"name": "err-uni2-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "H [] [0] # na\u00efve\nX [0] [1] # \u65e5\u672c\n"}}
+{"name": "err-uni2-draw", "args": ["c.cliq"], "stdin": "draw\nexit\n", "files": {"c.cliq": "H [] [0] # na\u00efve\nX [0] [1] # \u65e5\u672c\n"}}
+{"name": "err-uni3-walk", "args": ["c.cliq"], "stdin": "f\nf\nstate\nb\nstate\nexit\n", "files": {"c.cliq": "H [] [0]\n# \u00fcn\u00efc\u00f6d\u00e9\n\n# \ud83d\ude00\nX [] [1]\n"}}
+{"name": "err-uni3-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "H [] [0]\n# \u00fcn\u00efc\u00f6d\u00e9\n\n# \ud83d\ude00\nX [] [1]\n"}}
+{"name": "err-uni3-draw", "args": ["c.cliq"], "stdin": "draw\nexit\n", "files": {"c.cliq": "H [] [0]\n# \u00fcn\u00efc\u00f6d\u00e9\n\n# \ud83d\ude00\nX [] [1]\n"}}
+{"name": "err-uni-code-walk", "args": ["c.cliq"], "stdin": "f\nf\nstate\nb\nstate\nexit\n", "files": {"c.cliq": "H [] [0]\n\u00c9 [] [1]\n"}}
+{"name": "err-uni-code-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "H [] [0]\n\u00c9 [] [1]\n"}}
+{"name": "err-uni-code-draw", "args": ["c.cliq"], "stdin": "draw\nexit\n", "files": {"c.cliq": "H [] [0]\n\u00c9 [] [1]\n"}}
+{"name": "err-empty-walk", "args": ["c.cliq"], "stdin": "f\nf\nstate\nb\nstate\nexit\n", "files": {"c.cliq": ""}}
+{"name": "err-empty-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": ""}}
+{"name": "err-empty-draw", "args": ["c.cliq"], "stdin": "draw\nexit\n", "files": {"c.cliq": ""}}
+{"name": "err-comment-walk", "args": ["c.cliq"], "stdin": "f\nf\nstate\nb\nstate\nexit\n", "files": {"c.cliq": "# nothing\n"}}
+{"name": "err-comment-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "# nothing\n"}}
+{"name": "err-comment-draw", "args": ["c.cliq"], "stdin": "draw\nexit\n", "files": {"c.cliq": "# nothing\n"}}
+{"name": "err-blank-walk", "args": ["c.cliq"], "stdin": "f\nf\nstate\nb\nstate\nexit\n", "files": {"c.cliq": "\n\n\n"}}
+{"name": "err-blank-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "\n\n\n"}}
+{"name": "err-blank-draw", "args": ["c.cliq"], "stdin": "draw\nexit\n", "files": {"c.cliq": "\n\n\n"}}
+{"name": "err-noargs", "args": [], "stdin": "", "files": {}}
+{"name": "err-flagonly", "args": ["--vqe"], "stdin": "", "files": {}}
+{"name": "err-missing", "args": ["nope.cliq"], "stdin": "exit\n", "files": {}}
+{"name": "err-missing-sub", "args": ["sub/nope.cliq"], "stdin": "exit\n", "files": {}}
+{"name": "err-missing-abs", "args": ["/nonexistent/dir/x.cliq"], "stdin": "", "files": {}}
+{"name": "err-missing-vqe", "args": ["nope.cliq", "--vqe"], "stdin": "", "files": {}}
+{"name": "err-dir-ok", "args": ["."], "stdin": "exit\n", "files": {}}

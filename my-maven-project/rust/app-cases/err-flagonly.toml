@@ -1,0 +1,4 @@
+bin.name = "cliq-1.0.0-cli"
+args = ["--vqe"]
+status.code = 1
+fs.sandbox = true

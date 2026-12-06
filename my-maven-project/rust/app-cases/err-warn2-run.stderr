@@ -1,0 +1,4 @@
+Warning: Unrecognized syntax on line 1: H
+Warning: Unrecognized syntax on line 3: baz
+[..] org.jline.utils.Log logr
+WARNING: Unable to create a system terminal, creating a dumb terminal (enable debug logging for more information)

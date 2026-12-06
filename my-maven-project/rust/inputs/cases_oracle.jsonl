@@ -1,0 +1,235 @@
+{"name": "x-or-d3-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"c.cliq": "ORACLE [0,1] [2] [3]\n"}}
+{"name": "x-or-d3-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "ORACLE [0,1] [2] [3]\n"}}
+{"name": "x-or-d3-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "ORACLE [0,1] [2] [3]\n"}}
+{"name": "x-or-d3-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "ORACLE [0,1] [2] [3]\n"}}
+{"name": "x-or-d3-shots", "args": ["c.cliq"], "stdin": "run 200\nexit\n", "files": {"c.cliq": "ORACLE [0,1] [2] [3]\n"}}
+{"name": "x-or-hd-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"c.cliq": "H [] [0,1]\nORACLE [0,1] [2] [1,2]\nH [] [2]\n"}}
+{"name": "x-or-hd-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "H [] [0,1]\nORACLE [0,1] [2] [1,2]\nH [] [2]\n"}}
+{"name": "x-or-hd-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "H [] [0,1]\nORACLE [0,1] [2] [1,2]\nH [] [2]\n"}}
+{"name": "x-or-hd-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "H [] [0,1]\nORACLE [0,1] [2] [1,2]\nH [] [2]\n"}}
+{"name": "x-or-hd-shots", "args": ["c.cliq"], "stdin": "run 200\nexit\n", "files": {"c.cliq": "H [] [0,1]\nORACLE [0,1] [2] [1,2]\nH [] [2]\n"}}
+{"name": "x-or-bin-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"c.cliq": "H [] [0,1,2]\nORACLE [0,1,2] [3] b[101,011]\n"}}
+{"name": "x-or-bin-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "H [] [0,1,2]\nORACLE [0,1,2] [3] b[101,011]\n"}}
+{"name": "x-or-bin-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "H [] [0,1,2]\nORACLE [0,1,2] [3] b[101,011]\n"}}
+{"name": "x-or-bin-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "H [] [0,1,2]\nORACLE [0,1,2] [3] b[101,011]\n"}}
+{"name": "x-or-bin-shots", "args": ["c.cliq"], "stdin": "run 200\nexit\n", "files": {"c.cliq": "H [] [0,1,2]\nORACLE [0,1,2] [3] b[101,011]\n"}}
+{"name": "x-or-gro-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"c.cliq": "H [] [0,1]\nX [] [2]\nH [] [2]\nORACLE [0,1] [2] [2]\nH [] [0,1]\n"}}
+{"name": "x-or-gro-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "H [] [0,1]\nX [] [2]\nH [] [2]\nORACLE [0,1] [2] [2]\nH [] [0,1]\n"}}
+{"name": "x-or-gro-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "H [] [0,1]\nX [] [2]\nH [] [2]\nORACLE [0,1] [2] [2]\nH [] [0,1]\n"}}
+{"name": "x-or-gro-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "H [] [0,1]\nX [] [2]\nH [] [2]\nORACLE [0,1] [2] [2]\nH [] [0,1]\n"}}
+{"name": "x-or-gro-shots", "args": ["c.cliq"], "stdin": "run 200\nexit\n", "files": {"c.cliq": "H [] [0,1]\nX [] [2]\nH [] [2]\nORACLE [0,1] [2] [2]\nH [] [0,1]\n"}}
+{"name": "x-or-all-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"c.cliq": "H [] [0,1]\nORACLE [0,1] [2] [0,1,2,3]\n"}}
+{"name": "x-or-all-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "H [] [0,1]\nORACLE [0,1] [2] [0,1,2,3]\n"}}
+{"name": "x-or-all-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "H [] [0,1]\nORACLE [0,1] [2] [0,1,2,3]\n"}}
+{"name": "x-or-all-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "H [] [0,1]\nORACLE [0,1] [2] [0,1,2,3]\n"}}
+{"name": "x-or-all-shots", "args": ["c.cliq"], "stdin": "run 200\nexit\n", "files": {"c.cliq": "H [] [0,1]\nORACLE [0,1] [2] [0,1,2,3]\n"}}
+{"name": "x-or-none-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"c.cliq": "H [] [0,1]\nORACLE [0,1] [2] [7]\nH [] [2]\n"}}
+{"name": "x-or-none-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "H [] [0,1]\nORACLE [0,1] [2] [7]\nH [] [2]\n"}}
+{"name": "x-or-none-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "H [] [0,1]\nORACLE [0,1] [2] [7]\nH [] [2]\n"}}
+{"name": "x-or-none-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "H [] [0,1]\nORACLE [0,1] [2] [7]\nH [] [2]\n"}}
+{"name": "x-or-none-shots", "args": ["c.cliq"], "stdin": "run 200\nexit\n", "files": {"c.cliq": "H [] [0,1]\nORACLE [0,1] [2] [7]\nH [] [2]\n"}}
+{"name": "x-or-mid-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"c.cliq": "H [] [0,2]\nORACLE [0,2] [1] [1,2]\n"}}
+{"name": "x-or-mid-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "H [] [0,2]\nORACLE [0,2] [1] [1,2]\n"}}
+{"name": "x-or-mid-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "H [] [0,2]\nORACLE [0,2] [1] [1,2]\n"}}
+{"name": "x-or-mid-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "H [] [0,2]\nORACLE [0,2] [1] [1,2]\n"}}
+{"name": "x-or-mid-shots", "args": ["c.cliq"], "stdin": "run 200\nexit\n", "files": {"c.cliq": "H [] [0,2]\nORACLE [0,2] [1] [1,2]\n"}}
+{"name": "x-or-rev-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"c.cliq": "H [] [0,1,2]\nORACLE [2,1,0] [3] [1,6]\n"}}
+{"name": "x-or-rev-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "H [] [0,1,2]\nORACLE [2,1,0] [3] [1,6]\n"}}
+{"name": "x-or-rev-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "H [] [0,1,2]\nORACLE [2,1,0] [3] [1,6]\n"}}
+{"name": "x-or-rev-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "H [] [0,1,2]\nORACLE [2,1,0] [3] [1,6]\n"}}
+{"name": "x-or-rev-shots", "args": ["c.cliq"], "stdin": "run 200\nexit\n", "files": {"c.cliq": "H [] [0,1,2]\nORACLE [2,1,0] [3] [1,6]\n"}}
+{"name": "x-or-one-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"c.cliq": "H [] [0]\nORACLE [0] [1] [1]\n"}}
+{"name": "x-or-one-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "H [] [0]\nORACLE [0] [1] [1]\n"}}
+{"name": "x-or-one-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "H [] [0]\nORACLE [0] [1] [1]\n"}}
+{"name": "x-or-one-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "H [] [0]\nORACLE [0] [1] [1]\n"}}
+{"name": "x-or-one-shots", "args": ["c.cliq"], "stdin": "run 200\nexit\n", "files": {"c.cliq": "H [] [0]\nORACLE [0] [1] [1]\n"}}
+{"name": "x-or-two-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"c.cliq": "H [] [0,1]\nORACLE [0,1] [2] [0]\nORACLE [0,1] [2] [3]\n"}}
+{"name": "x-or-two-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "H [] [0,1]\nORACLE [0,1] [2] [0]\nORACLE [0,1] [2] [3]\n"}}
+{"name": "x-or-two-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "H [] [0,1]\nORACLE [0,1] [2] [0]\nORACLE [0,1] [2] [3]\n"}}
+{"name": "x-or-two-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "H [] [0,1]\nORACLE [0,1] [2] [0]\nORACLE [0,1] [2] [3]\n"}}
+{"name": "x-or-two-shots", "args": ["c.cliq"], "stdin": "run 200\nexit\n", "files": {"c.cliq": "H [] [0,1]\nORACLE [0,1] [2] [0]\nORACLE [0,1] [2] [3]\n"}}
+{"name": "x-or-sp-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"c.cliq": "H [] [0,1]\nORACLE  [0,1]   [2]   [1,2]  # c\nCZ [] [0]\n"}}
+{"name": "x-or-sp-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "H [] [0,1]\nORACLE  [0,1]   [2]   [1,2]  # c\nCZ [] [0]\n"}}
+{"name": "x-or-sp-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "H [] [0,1]\nORACLE  [0,1]   [2]   [1,2]  # c\nCZ [] [0]\n"}}
+{"name": "x-or-sp-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "H [] [0,1]\nORACLE  [0,1]   [2]   [1,2]  # c\nCZ [] [0]\n"}}
+{"name": "x-or-sp-shots", "args": ["c.cliq"], "stdin": "run 200\nexit\n", "files": {"c.cliq": "H [] [0,1]\nORACLE  [0,1]   [2]   [1,2]  # c\nCZ [] [0]\n"}}
+{"name": "x-or-def-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"c.cliq": "DEFINE a = 0\nH [] [a]\nORACLE [0,1] [2] [1]\n"}}
+{"name": "x-or-def-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "DEFINE a = 0\nH [] [a]\nORACLE [0,1] [2] [1]\n"}}
+{"name": "x-or-def-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "DEFINE a = 0\nH [] [a]\nORACLE [0,1] [2] [1]\n"}}
+{"name": "x-or-def-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "DEFINE a = 0\nH [] [a]\nORACLE [0,1] [2] [1]\n"}}
+{"name": "x-or-def-shots", "args": ["c.cliq"], "stdin": "run 200\nexit\n", "files": {"c.cliq": "DEFINE a = 0\nH [] [a]\nORACLE [0,1] [2] [1]\n"}}
+{"name": "x-or-range-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"c.cliq": "H [] [0,1]\nORACLE [0,1] [2] [range(2)]\n"}}
+{"name": "x-or-range-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "H [] [0,1]\nORACLE [0,1] [2] [range(2)]\n"}}
+{"name": "x-or-range-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "H [] [0,1]\nORACLE [0,1] [2] [range(2)]\n"}}
+{"name": "x-or-range-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "H [] [0,1]\nORACLE [0,1] [2] [range(2)]\n"}}
+{"name": "x-or-range-shots", "args": ["c.cliq"], "stdin": "run 200\nexit\n", "files": {"c.cliq": "H [] [0,1]\nORACLE [0,1] [2] [range(2)]\n"}}
+{"name": "x-or-bad-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"c.cliq": "ORACLE [0,1] [2]\nH [] [0]\n"}}
+{"name": "x-or-bad-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "ORACLE [0,1] [2]\nH [] [0]\n"}}
+{"name": "x-or-bad-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "ORACLE [0,1] [2]\nH [] [0]\n"}}
+{"name": "x-or-bad-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "ORACLE [0,1] [2]\nH [] [0]\n"}}
+{"name": "x-or-bad-shots", "args": ["c.cliq"], "stdin": "run 200\nexit\n", "files": {"c.cliq": "ORACLE [0,1] [2]\nH [] [0]\n"}}
+{"name": "x-or-dup-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"c.cliq": "ORACLE [0,1] [1] [1]\n"}}
+{"name": "x-or-dup-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "ORACLE [0,1] [1] [1]\n"}}
+{"name": "x-or-dup-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "ORACLE [0,1] [1] [1]\n"}}
+{"name": "x-or-dup-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "ORACLE [0,1] [1] [1]\n"}}
+{"name": "x-or-dup-shots", "args": ["c.cliq"], "stdin": "run 200\nexit\n", "files": {"c.cliq": "ORACLE [0,1] [1] [1]\n"}}
+{"name": "x-or-loop-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"c.cliq": "for i [0,1]:\n ORACLE [0,1] [2] [1]\nend\n"}}
+{"name": "x-or-loop-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "for i [0,1]:\n ORACLE [0,1] [2] [1]\nend\n"}}
+{"name": "x-or-loop-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "for i [0,1]:\n ORACLE [0,1] [2] [1]\nend\n"}}
+{"name": "x-or-loop-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "for i [0,1]:\n ORACLE [0,1] [2] [1]\nend\n"}}
+{"name": "x-or-loop-shots", "args": ["c.cliq"], "stdin": "run 200\nexit\n", "files": {"c.cliq": "for i [0,1]:\n ORACLE [0,1] [2] [1]\nend\n"}}
+{"name": "x-m-2-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"c.cliq": "MATRIX: MYG = [0.6 0.8 0.8 -0.6]\nH [] [0]\nMYG [] [0]\nMYG [0] [1]\n"}}
+{"name": "x-m-2-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "MATRIX: MYG = [0.6 0.8 0.8 -0.6]\nH [] [0]\nMYG [] [0]\nMYG [0] [1]\n"}}
+{"name": "x-m-2-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "MATRIX: MYG = [0.6 0.8 0.8 -0.6]\nH [] [0]\nMYG [] [0]\nMYG [0] [1]\n"}}
+{"name": "x-m-2-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "MATRIX: MYG = [0.6 0.8 0.8 -0.6]\nH [] [0]\nMYG [] [0]\nMYG [0] [1]\n"}}
+{"name": "x-m-2-shots", "args": ["c.cliq"], "stdin": "run 200\nexit\n", "files": {"c.cliq": "MATRIX: MYG = [0.6 0.8 0.8 -0.6]\nH [] [0]\nMYG [] [0]\nMYG [0] [1]\n"}}
+{"name": "x-m-c-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"c.cliq": "MATRIX: W = [0.5+0.5i 0.5-0.5i 0.5-0.5i 0.5+0.5i]\nH [] [0]\nW [] [0]\nW [0] [1]\nW [] [0,1]\n"}}
+{"name": "x-m-c-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "MATRIX: W = [0.5+0.5i 0.5-0.5i 0.5-0.5i 0.5+0.5i]\nH [] [0]\nW [] [0]\nW [0] [1]\nW [] [0,1]\n"}}
+{"name": "x-m-c-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "MATRIX: W = [0.5+0.5i 0.5-0.5i 0.5-0.5i 0.5+0.5i]\nH [] [0]\nW [] [0]\nW [0] [1]\nW [] [0,1]\n"}}
+{"name": "x-m-c-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "MATRIX: W = [0.5+0.5i 0.5-0.5i 0.5-0.5i 0.5+0.5i]\nH [] [0]\nW [] [0]\nW [0] [1]\nW [] [0,1]\n"}}
+{"name": "x-m-c-shots", "args": ["c.cliq"], "stdin": "run 200\nexit\n", "files": {"c.cliq": "MATRIX: W = [0.5+0.5i 0.5-0.5i 0.5-0.5i 0.5+0.5i]\nH [] [0]\nW [] [0]\nW [0] [1]\nW [] [0,1]\n"}}
+{"name": "x-m-rows-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"c.cliq": "MATRIX: Q = [0 1, 1 0]\nH [] [0]\nQ [] [1]\nQ [0] [1]\n"}}
+{"name": "x-m-rows-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "MATRIX: Q = [0 1, 1 0]\nH [] [0]\nQ [] [1]\nQ [0] [1]\n"}}
+{"name": "x-m-rows-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "MATRIX: Q = [0 1, 1 0]\nH [] [0]\nQ [] [1]\nQ [0] [1]\n"}}
+{"name": "x-m-rows-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "MATRIX: Q = [0 1, 1 0]\nH [] [0]\nQ [] [1]\nQ [0] [1]\n"}}
+{"name": "x-m-rows-shots", "args": ["c.cliq"], "stdin": "run 200\nexit\n", "files": {"c.cliq": "MATRIX: Q = [0 1, 1 0]\nH [] [0]\nQ [] [1]\nQ [0] [1]\n"}}
+{"name": "x-m-i-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"c.cliq": "MATRIX: PHI = [1 0 0 i]\nH [] [0,1]\nPHI [] [0]\nPHI [0] [1]\nPHI [] [1]\n"}}
+{"name": "x-m-i-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "MATRIX: PHI = [1 0 0 i]\nH [] [0,1]\nPHI [] [0]\nPHI [0] [1]\nPHI [] [1]\n"}}
+{"name": "x-m-i-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "MATRIX: PHI = [1 0 0 i]\nH [] [0,1]\nPHI [] [0]\nPHI [0] [1]\nPHI [] [1]\n"}}
+{"name": "x-m-i-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "MATRIX: PHI = [1 0 0 i]\nH [] [0,1]\nPHI [] [0]\nPHI [0] [1]\nPHI [] [1]\n"}}
+{"name": "x-m-i-shots", "args": ["c.cliq"], "stdin": "run 200\nexit\n", "files": {"c.cliq": "MATRIX: PHI = [1 0 0 i]\nH [] [0,1]\nPHI [] [0]\nPHI [0] [1]\nPHI [] [1]\n"}}
+{"name": "x-m-4-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"c.cliq": "MATRIX: BIG = [0 1 0 0 1 0 0 0 0 0 1 0 0 0 0 1]\nH [] [0]\nH [] [2]\nBIG [] [0,1]\nBIG [2] [0,1]\n"}}
+{"name": "x-m-4-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "MATRIX: BIG = [0 1 0 0 1 0 0 0 0 0 1 0 0 0 0 1]\nH [] [0]\nH [] [2]\nBIG [] [0,1]\nBIG [2] [0,1]\n"}}
+{"name": "x-m-4-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "MATRIX: BIG = [0 1 0 0 1 0 0 0 0 0 1 0 0 0 0 1]\nH [] [0]\nH [] [2]\nBIG [] [0,1]\nBIG [2] [0,1]\n"}}
+{"name": "x-m-4-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "MATRIX: BIG = [0 1 0 0 1 0 0 0 0 0 1 0 0 0 0 1]\nH [] [0]\nH [] [2]\nBIG [] [0,1]\nBIG [2] [0,1]\n"}}
+{"name": "x-m-4-shots", "args": ["c.cliq"], "stdin": "run 200\nexit\n", "files": {"c.cliq": "MATRIX: BIG = [0 1 0 0 1 0 0 0 0 0 1 0 0 0 0 1]\nH [] [0]\nH [] [2]\nBIG [] [0,1]\nBIG [2] [0,1]\n"}}
+{"name": "x-m-4r-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"c.cliq": "MATRIX: BIG = [0 1 0 0 1 0 0 0 0 0 1 0 0 0 0 1]\nH [] [0]\nH [] [2]\nBIG [] [1,0]\nBIG [] [2,0]\nBIG [1] [0,2]\n"}}
+{"name": "x-m-4r-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "MATRIX: BIG = [0 1 0 0 1 0 0 0 0 0 1 0 0 0 0 1]\nH [] [0]\nH [] [2]\nBIG [] [1,0]\nBIG [] [2,0]\nBIG [1] [0,2]\n"}}
+{"name": "x-m-4r-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "MATRIX: BIG = [0 1 0 0 1 0 0 0 0 0 1 0 0 0 0 1]\nH [] [0]\nH [] [2]\nBIG [] [1,0]\nBIG [] [2,0]\nBIG [1] [0,2]\n"}}
+{"name": "x-m-4r-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "MATRIX: BIG = [0 1 0 0 1 0 0 0 0 0 1 0 0 0 0 1]\nH [] [0]\nH [] [2]\nBIG [] [1,0]\nBIG [] [2,0]\nBIG [1] [0,2]\n"}}
+{"name": "x-m-4r-shots", "args": ["c.cliq"], "stdin": "run 200\nexit\n", "files": {"c.cliq": "MATRIX: BIG = [0 1 0 0 1 0 0 0 0 0 1 0 0 0 0 1]\nH [] [0]\nH [] [2]\nBIG [] [1,0]\nBIG [] [2,0]\nBIG [1] [0,2]\n"}}
+{"name": "x-m-4h-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"c.cliq": "MATRIX: HH = [0.5 0.5 0.5 0.5 0.5 -0.5 0.5 -0.5 0.5 0.5 -0.5 -0.5 0.5 -0.5 -0.5 0.5]\nHH [] [0,1]\nHH [] [1,2]\nHH [2] [0,1]\n"}}
+{"name": "x-m-4h-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "MATRIX: HH = [0.5 0.5 0.5 0.5 0.5 -0.5 0.5 -0.5 0.5 0.5 -0.5 -0.5 0.5 -0.5 -0.5 0.5]\nHH [] [0,1]\nHH [] [1,2]\nHH [2] [0,1]\n"}}
+{"name": "x-m-4h-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "MATRIX: HH = [0.5 0.5 0.5 0.5 0.5 -0.5 0.5 -0.5 0.5 0.5 -0.5 -0.5 0.5 -0.5 -0.5 0.5]\nHH [] [0,1]\nHH [] [1,2]\nHH [2] [0,1]\n"}}
+{"name": "x-m-4h-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "MATRIX: HH = [0.5 0.5 0.5 0.5 0.5 -0.5 0.5 -0.5 0.5 0.5 -0.5 -0.5 0.5 -0.5 -0.5 0.5]\nHH [] [0,1]\nHH [] [1,2]\nHH [2] [0,1]\n"}}
+{"name": "x-m-4h-shots", "args": ["c.cliq"], "stdin": "run 200\nexit\n", "files": {"c.cliq": "MATRIX: HH = [0.5 0.5 0.5 0.5 0.5 -0.5 0.5 -0.5 0.5 0.5 -0.5 -0.5 0.5 -0.5 -0.5 0.5]\nHH [] [0,1]\nHH [] [1,2]\nHH [2] [0,1]\n"}}
+{"name": "x-m-8-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"c.cliq": "MATRIX: E = [0 0 0 0 0 0 0 1 1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 1 0]\nH [] [0,1,2]\nE [] [0,1,2]\nE [3] [0,1,2]\n"}}
+{"name": "x-m-8-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "MATRIX: E = [0 0 0 0 0 0 0 1 1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 1 0]\nH [] [0,1,2]\nE [] [0,1,2]\nE [3] [0,1,2]\n"}}
+{"name": "x-m-8-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "MATRIX: E = [0 0 0 0 0 0 0 1 1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 1 0]\nH [] [0,1,2]\nE [] [0,1,2]\nE [3] [0,1,2]\n"}}
+{"name": "x-m-8-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "MATRIX: E = [0 0 0 0 0 0 0 1 1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 1 0]\nH [] [0,1,2]\nE [] [0,1,2]\nE [3] [0,1,2]\n"}}
+{"name": "x-m-8-shots", "args": ["c.cliq"], "stdin": "run 200\nexit\n", "files": {"c.cliq": "MATRIX: E = [0 0 0 0 0 0 0 1 1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 1 0]\nH [] [0,1,2]\nE [] [0,1,2]\nE [3] [0,1,2]\n"}}
+{"name": "x-m-after-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"c.cliq": "H [] [0]\nLATE [] [0]\nMATRIX: LATE = [0 1 1 0]\n"}}
+{"name": "x-m-after-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "H [] [0]\nLATE [] [0]\nMATRIX: LATE = [0 1 1 0]\n"}}
+{"name": "x-m-after-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "H [] [0]\nLATE [] [0]\nMATRIX: LATE = [0 1 1 0]\n"}}
+{"name": "x-m-after-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "H [] [0]\nLATE [] [0]\nMATRIX: LATE = [0 1 1 0]\n"}}
+{"name": "x-m-after-shots", "args": ["c.cliq"], "stdin": "run 200\nexit\n", "files": {"c.cliq": "H [] [0]\nLATE [] [0]\nMATRIX: LATE = [0 1 1 0]\n"}}
+{"name": "x-m-nonu-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"c.cliq": "MATRIX: NU = [1 1 1 1]\nH [] [0]\nNU [] [0]\nNU [] [1]\n"}}
+{"name": "x-m-nonu-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "MATRIX: NU = [1 1 1 1]\nH [] [0]\nNU [] [0]\nNU [] [1]\n"}}
+{"name": "x-m-nonu-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "MATRIX: NU = [1 1 1 1]\nH [] [0]\nNU [] [0]\nNU [] [1]\n"}}
+{"name": "x-m-nonu-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "MATRIX: NU = [1 1 1 1]\nH [] [0]\nNU [] [0]\nNU [] [1]\n"}}
+{"name": "x-m-nonu-shots", "args": ["c.cliq"], "stdin": "run 200\nexit\n", "files": {"c.cliq": "MATRIX: NU = [1 1 1 1]\nH [] [0]\nNU [] [0]\nNU [] [1]\n"}}
+{"name": "x-m-real-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"c.cliq": "MATRIX: R3 = [0.3 0.7 0.9 0.1]\nH [] [0,1]\nR3 [] [0]\nR3 [1] [0]\nR3 [] [1]\n"}}
+{"name": "x-m-real-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "MATRIX: R3 = [0.3 0.7 0.9 0.1]\nH [] [0,1]\nR3 [] [0]\nR3 [1] [0]\nR3 [] [1]\n"}}
+{"name": "x-m-real-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "MATRIX: R3 = [0.3 0.7 0.9 0.1]\nH [] [0,1]\nR3 [] [0]\nR3 [1] [0]\nR3 [] [1]\n"}}
+{"name": "x-m-real-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "MATRIX: R3 = [0.3 0.7 0.9 0.1]\nH [] [0,1]\nR3 [] [0]\nR3 [1] [0]\nR3 [] [1]\n"}}
+{"name": "x-m-real-shots", "args": ["c.cliq"], "stdin": "run 200\nexit\n", "files": {"c.cliq": "MATRIX: R3 = [0.3 0.7 0.9 0.1]\nH [] [0,1]\nR3 [] [0]\nR3 [1] [0]\nR3 [] [1]\n"}}
+{"name": "x-m-fuse-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"c.cliq": "MATRIX: R3 = [0.3 0.7 0.9 0.1]\nR3 [] [0]\nR3 [] [0]\nH [] [0]\nH [] [0]\nR3 [] [0]\n"}}
+{"name": "x-m-fuse-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "MATRIX: R3 = [0.3 0.7 0.9 0.1]\nR3 [] [0]\nR3 [] [0]\nH [] [0]\nH [] [0]\nR3 [] [0]\n"}}
+{"name": "x-m-fuse-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "MATRIX: R3 = [0.3 0.7 0.9 0.1]\nR3 [] [0]\nR3 [] [0]\nH [] [0]\nH [] [0]\nR3 [] [0]\n"}}
+{"name": "x-m-fuse-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "MATRIX: R3 = [0.3 0.7 0.9 0.1]\nR3 [] [0]\nR3 [] [0]\nH [] [0]\nH [] [0]\nR3 [] [0]\n"}}
+{"name": "x-m-fuse-shots", "args": ["c.cliq"], "stdin": "run 200\nexit\n", "files": {"c.cliq": "MATRIX: R3 = [0.3 0.7 0.9 0.1]\nR3 [] [0]\nR3 [] [0]\nH [] [0]\nH [] [0]\nR3 [] [0]\n"}}
+{"name": "x-m-dim-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"c.cliq": "MATRIX: BIG = [0 1 0 0 1 0 0 0 0 0 1 0 0 0 0 1]\nH [] [0]\nBIG [] [0]\n"}}
+{"name": "x-m-dim-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "MATRIX: BIG = [0 1 0 0 1 0 0 0 0 0 1 0 0 0 0 1]\nH [] [0]\nBIG [] [0]\n"}}
+{"name": "x-m-dim-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "MATRIX: BIG = [0 1 0 0 1 0 0 0 0 0 1 0 0 0 0 1]\nH [] [0]\nBIG [] [0]\n"}}
+{"name": "x-m-dim-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "MATRIX: BIG = [0 1 0 0 1 0 0 0 0 0 1 0 0 0 0 1]\nH [] [0]\nBIG [] [0]\n"}}
+{"name": "x-m-dim-shots", "args": ["c.cliq"], "stdin": "run 200\nexit\n", "files": {"c.cliq": "MATRIX: BIG = [0 1 0 0 1 0 0 0 0 0 1 0 0 0 0 1]\nH [] [0]\nBIG [] [0]\n"}}
+{"name": "x-m-dim2-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"c.cliq": "MATRIX: R3 = [0.3 0.7 0.9 0.1]\nH [] [0]\nR3 [] [0,1]\n"}}
+{"name": "x-m-dim2-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "MATRIX: R3 = [0.3 0.7 0.9 0.1]\nH [] [0]\nR3 [] [0,1]\n"}}
+{"name": "x-m-dim2-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "MATRIX: R3 = [0.3 0.7 0.9 0.1]\nH [] [0]\nR3 [] [0,1]\n"}}
+{"name": "x-m-dim2-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "MATRIX: R3 = [0.3 0.7 0.9 0.1]\nH [] [0]\nR3 [] [0,1]\n"}}
+{"name": "x-m-dim2-shots", "args": ["c.cliq"], "stdin": "run 200\nexit\n", "files": {"c.cliq": "MATRIX: R3 = [0.3 0.7 0.9 0.1]\nH [] [0]\nR3 [] [0,1]\n"}}
+{"name": "x-m-dup-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"c.cliq": "MATRIX: AA = [0 1 1 0]\nMATRIX: AA = [1 0 0 -1]\nH [] [0]\nAA [] [0]\n"}}
+{"name": "x-m-dup-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "MATRIX: AA = [0 1 1 0]\nMATRIX: AA = [1 0 0 -1]\nH [] [0]\nAA [] [0]\n"}}
+{"name": "x-m-dup-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "MATRIX: AA = [0 1 1 0]\nMATRIX: AA = [1 0 0 -1]\nH [] [0]\nAA [] [0]\n"}}
+{"name": "x-m-dup-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "MATRIX: AA = [0 1 1 0]\nMATRIX: AA = [1 0 0 -1]\nH [] [0]\nAA [] [0]\n"}}
+{"name": "x-m-dup-shots", "args": ["c.cliq"], "stdin": "run 200\nexit\n", "files": {"c.cliq": "MATRIX: AA = [0 1 1 0]\nMATRIX: AA = [1 0 0 -1]\nH [] [0]\nAA [] [0]\n"}}
+{"name": "x-m-res-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"c.cliq": "MATRIX: Z = [0 1 1 0]\nH [] [0]\nZ [] [0]\n"}}
+{"name": "x-m-res-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "MATRIX: Z = [0 1 1 0]\nH [] [0]\nZ [] [0]\n"}}
+{"name": "x-m-res-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "MATRIX: Z = [0 1 1 0]\nH [] [0]\nZ [] [0]\n"}}
+{"name": "x-m-res-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "MATRIX: Z = [0 1 1 0]\nH [] [0]\nZ [] [0]\n"}}
+{"name": "x-m-res-shots", "args": ["c.cliq"], "stdin": "run 200\nexit\n", "files": {"c.cliq": "MATRIX: Z = [0 1 1 0]\nH [] [0]\nZ [] [0]\n"}}
+{"name": "x-m-res2-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"c.cliq": "MATRIX: U = [0 1 1 0]\nH [] [0]\nU [] [0]\n"}}
+{"name": "x-m-res2-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "MATRIX: U = [0 1 1 0]\nH [] [0]\nU [] [0]\n"}}
+{"name": "x-m-res2-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "MATRIX: U = [0 1 1 0]\nH [] [0]\nU [] [0]\n"}}
+{"name": "x-m-res2-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "MATRIX: U = [0 1 1 0]\nH [] [0]\nU [] [0]\n"}}
+{"name": "x-m-res2-shots", "args": ["c.cliq"], "stdin": "run 200\nexit\n", "files": {"c.cliq": "MATRIX: U = [0 1 1 0]\nH [] [0]\nU [] [0]\n"}}
+{"name": "x-m-res3-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"c.cliq": "MATRIX: Rx = [0 1 1 0]\nH [] [0]\nRx [] [0]\n"}}
+{"name": "x-m-res3-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "MATRIX: Rx = [0 1 1 0]\nH [] [0]\nRx [] [0]\n"}}
+{"name": "x-m-res3-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "MATRIX: Rx = [0 1 1 0]\nH [] [0]\nRx [] [0]\n"}}
+{"name": "x-m-res3-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "MATRIX: Rx = [0 1 1 0]\nH [] [0]\nRx [] [0]\n"}}
+{"name": "x-m-res3-shots", "args": ["c.cliq"], "stdin": "run 200\nexit\n", "files": {"c.cliq": "MATRIX: Rx = [0 1 1 0]\nH [] [0]\nRx [] [0]\n"}}
+{"name": "x-m-bad-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"c.cliq": "MATRIX: BB = [0 1 1]\nH [] [0]\n"}}
+{"name": "x-m-bad-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "MATRIX: BB = [0 1 1]\nH [] [0]\n"}}
+{"name": "x-m-bad-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "MATRIX: BB = [0 1 1]\nH [] [0]\n"}}
+{"name": "x-m-bad-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "MATRIX: BB = [0 1 1]\nH [] [0]\n"}}
+{"name": "x-m-bad-shots", "args": ["c.cliq"], "stdin": "run 200\nexit\n", "files": {"c.cliq": "MATRIX: BB = [0 1 1]\nH [] [0]\n"}}
+{"name": "x-m-expr-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"c.cliq": "MATRIX: EX = [1/sqrt2 1/sqrt2 1/sqrt2 -1/sqrt2]\nEX [] [0]\n"}}
+{"name": "x-m-expr-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "MATRIX: EX = [1/sqrt2 1/sqrt2 1/sqrt2 -1/sqrt2]\nEX [] [0]\n"}}
+{"name": "x-m-expr-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "MATRIX: EX = [1/sqrt2 1/sqrt2 1/sqrt2 -1/sqrt2]\nEX [] [0]\n"}}
+{"name": "x-m-expr-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "MATRIX: EX = [1/sqrt2 1/sqrt2 1/sqrt2 -1/sqrt2]\nEX [] [0]\n"}}
+{"name": "x-m-expr-shots", "args": ["c.cliq"], "stdin": "run 200\nexit\n", "files": {"c.cliq": "MATRIX: EX = [1/sqrt2 1/sqrt2 1/sqrt2 -1/sqrt2]\nEX [] [0]\n"}}
+{"name": "x-m-sp-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"c.cliq": "MATRIX: SP = [0.5 + 0.5i 0.5 0.5 0.5]\nH [] [0]\nSP [] [0]\n"}}
+{"name": "x-m-sp-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "MATRIX: SP = [0.5 + 0.5i 0.5 0.5 0.5]\nH [] [0]\nSP [] [0]\n"}}
+{"name": "x-m-sp-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "MATRIX: SP = [0.5 + 0.5i 0.5 0.5 0.5]\nH [] [0]\nSP [] [0]\n"}}
+{"name": "x-m-sp-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "MATRIX: SP = [0.5 + 0.5i 0.5 0.5 0.5]\nH [] [0]\nSP [] [0]\n"}}
+{"name": "x-m-sp-shots", "args": ["c.cliq"], "stdin": "run 200\nexit\n", "files": {"c.cliq": "MATRIX: SP = [0.5 + 0.5i 0.5 0.5 0.5]\nH [] [0]\nSP [] [0]\n"}}
+{"name": "x-m-noise-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"c.cliq": "NOISE BITFLIP = 0.5\nMATRIX: BIG = [0 1 0 0 1 0 0 0 0 0 1 0 0 0 0 1]\nH [] [0]\nBIG [] [0,1]\n"}}
+{"name": "x-m-noise-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "NOISE BITFLIP = 0.5\nMATRIX: BIG = [0 1 0 0 1 0 0 0 0 0 1 0 0 0 0 1]\nH [] [0]\nBIG [] [0,1]\n"}}
+{"name": "x-m-noise-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "NOISE BITFLIP = 0.5\nMATRIX: BIG = [0 1 0 0 1 0 0 0 0 0 1 0 0 0 0 1]\nH [] [0]\nBIG [] [0,1]\n"}}
+{"name": "x-m-noise-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "NOISE BITFLIP = 0.5\nMATRIX: BIG = [0 1 0 0 1 0 0 0 0 0 1 0 0 0 0 1]\nH [] [0]\nBIG [] [0,1]\n"}}
+{"name": "x-m-noise-shots", "args": ["c.cliq"], "stdin": "run 200\nexit\n", "files": {"c.cliq": "NOISE BITFLIP = 0.5\nMATRIX: BIG = [0 1 0 0 1 0 0 0 0 0 1 0 0 0 0 1]\nH [] [0]\nBIG [] [0,1]\n"}}
+{"name": "x-m-noise1-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"c.cliq": "NOISE DEP = 0.3\nMATRIX: R3 = [0.3 0.7 0.9 0.1]\nH [] [0]\nR3 [] [0]\nR3 [0] [1]\n"}}
+{"name": "x-m-noise1-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "NOISE DEP = 0.3\nMATRIX: R3 = [0.3 0.7 0.9 0.1]\nH [] [0]\nR3 [] [0]\nR3 [0] [1]\n"}}
+{"name": "x-m-noise1-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "NOISE DEP = 0.3\nMATRIX: R3 = [0.3 0.7 0.9 0.1]\nH [] [0]\nR3 [] [0]\nR3 [0] [1]\n"}}
+{"name": "x-m-noise1-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "NOISE DEP = 0.3\nMATRIX: R3 = [0.3 0.7 0.9 0.1]\nH [] [0]\nR3 [] [0]\nR3 [0] [1]\n"}}
+{"name": "x-m-noise1-shots", "args": ["c.cliq"], "stdin": "run 200\nexit\n", "files": {"c.cliq": "NOISE DEP = 0.3\nMATRIX: R3 = [0.3 0.7 0.9 0.1]\nH [] [0]\nR3 [] [0]\nR3 [0] [1]\n"}}
+{"name": "x-m-for-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"c.cliq": "MATRIX: R3 = [0.6 0.8 0.8 -0.6]\nfor i [0,1]:\n R3 [] [i]\nend\n"}}
+{"name": "x-m-for-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "MATRIX: R3 = [0.6 0.8 0.8 -0.6]\nfor i [0,1]:\n R3 [] [i]\nend\n"}}
+{"name": "x-m-for-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "MATRIX: R3 = [0.6 0.8 0.8 -0.6]\nfor i [0,1]:\n R3 [] [i]\nend\n"}}
+{"name": "x-m-for-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "MATRIX: R3 = [0.6 0.8 0.8 -0.6]\nfor i [0,1]:\n R3 [] [i]\nend\n"}}
+{"name": "x-m-for-shots", "args": ["c.cliq"], "stdin": "run 200\nexit\n", "files": {"c.cliq": "MATRIX: R3 = [0.6 0.8 0.8 -0.6]\nfor i [0,1]:\n R3 [] [i]\nend\n"}}
+{"name": "x-m-mac-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"c.cliq": "MATRIX: R3 = [0.6 0.8 0.8 -0.6]\nMACRO M[A]:\n R3 [] [A]\nend\nM[0]\n"}}
+{"name": "x-m-mac-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "MATRIX: R3 = [0.6 0.8 0.8 -0.6]\nMACRO M[A]:\n R3 [] [A]\nend\nM[0]\n"}}
+{"name": "x-m-mac-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "MATRIX: R3 = [0.6 0.8 0.8 -0.6]\nMACRO M[A]:\n R3 [] [A]\nend\nM[0]\n"}}
+{"name": "x-m-mac-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "MATRIX: R3 = [0.6 0.8 0.8 -0.6]\nMACRO M[A]:\n R3 [] [A]\nend\nM[0]\n"}}
+{"name": "x-m-mac-shots", "args": ["c.cliq"], "stdin": "run 200\nexit\n", "files": {"c.cliq": "MATRIX: R3 = [0.6 0.8 0.8 -0.6]\nMACRO M[A]:\n R3 [] [A]\nend\nM[0]\n"}}
+{"name": "x-m-neg-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"c.cliq": "MATRIX: NG = [-1 0 0 -1]\nH [] [0]\nNG [] [0]\n"}}
+{"name": "x-m-neg-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "MATRIX: NG = [-1 0 0 -1]\nH [] [0]\nNG [] [0]\n"}}
+{"name": "x-m-neg-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "MATRIX: NG = [-1 0 0 -1]\nH [] [0]\nNG [] [0]\n"}}
+{"name": "x-m-neg-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "MATRIX: NG = [-1 0 0 -1]\nH [] [0]\nNG [] [0]\n"}}
+{"name": "x-m-neg-shots", "args": ["c.cliq"], "stdin": "run 200\nexit\n", "files": {"c.cliq": "MATRIX: NG = [-1 0 0 -1]\nH [] [0]\nNG [] [0]\n"}}
+{"name": "x-m-comb-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"c.cliq": "MATRIX: CB = [0.5-0.5i 0 0 1.5+0.25i]\nH [] [0,1]\nCB [] [0]\nCB [0] [1]\n"}}
+{"name": "x-m-comb-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "MATRIX: CB = [0.5-0.5i 0 0 1.5+0.25i]\nH [] [0,1]\nCB [] [0]\nCB [0] [1]\n"}}
+{"name": "x-m-comb-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "MATRIX: CB = [0.5-0.5i 0 0 1.5+0.25i]\nH [] [0,1]\nCB [] [0]\nCB [0] [1]\n"}}
+{"name": "x-m-comb-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "MATRIX: CB = [0.5-0.5i 0 0 1.5+0.25i]\nH [] [0,1]\nCB [] [0]\nCB [0] [1]\n"}}
+{"name": "x-m-comb-shots", "args": ["c.cliq"], "stdin": "run 200\nexit\n", "files": {"c.cliq": "MATRIX: CB = [0.5-0.5i 0 0 1.5+0.25i]\nH [] [0,1]\nCB [] [0]\nCB [0] [1]\n"}}
+{"name": "x-m-8b-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"c.cliq": "MATRIX: EE = [0 0 0 0 0 0 0 1 1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 1 0]\nH [] [0,1,2]\nEE [] [0,1,2]\nEE [3] [0,1,2]\n"}}
+{"name": "x-m-8b-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "MATRIX: EE = [0 0 0 0 0 0 0 1 1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 1 0]\nH [] [0,1,2]\nEE [] [0,1,2]\nEE [3] [0,1,2]\n"}}
+{"name": "x-m-8b-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "MATRIX: EE = [0 0 0 0 0 0 0 1 1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 1 0]\nH [] [0,1,2]\nEE [] [0,1,2]\nEE [3] [0,1,2]\n"}}
+{"name": "x-m-8b-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "MATRIX: EE = [0 0 0 0 0 0 0 1 1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 1 0]\nH [] [0,1,2]\nEE [] [0,1,2]\nEE [3] [0,1,2]\n"}}
+{"name": "x-m-8b-shots", "args": ["c.cliq"], "stdin": "run 200\nexit\n", "files": {"c.cliq": "MATRIX: EE = [0 0 0 0 0 0 0 1 1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 1 0]\nH [] [0,1,2]\nEE [] [0,1,2]\nEE [3] [0,1,2]\n"}}
+{"name": "x-m-cb-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"c.cliq": "MATRIX: WW = [0.5+0.5i 0.5-0.5i 0.5-0.5i 0.5+0.5i]\nH [] [0]\nWW [] [0]\nWW [0] [1]\nWW [] [0,1]\n"}}
+{"name": "x-m-cb-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "MATRIX: WW = [0.5+0.5i 0.5-0.5i 0.5-0.5i 0.5+0.5i]\nH [] [0]\nWW [] [0]\nWW [0] [1]\nWW [] [0,1]\n"}}
+{"name": "x-m-cb-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "MATRIX: WW = [0.5+0.5i 0.5-0.5i 0.5-0.5i 0.5+0.5i]\nH [] [0]\nWW [] [0]\nWW [0] [1]\nWW [] [0,1]\n"}}
+{"name": "x-m-cb-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "MATRIX: WW = [0.5+0.5i 0.5-0.5i 0.5-0.5i 0.5+0.5i]\nH [] [0]\nWW [] [0]\nWW [0] [1]\nWW [] [0,1]\n"}}
+{"name": "x-m-cb-shots", "args": ["c.cliq"], "stdin": "run 200\nexit\n", "files": {"c.cliq": "MATRIX: WW = [0.5+0.5i 0.5-0.5i 0.5-0.5i 0.5+0.5i]\nH [] [0]\nWW [] [0]\nWW [0] [1]\nWW [] [0,1]\n"}}
+{"name": "x-m-rb-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"c.cliq": "MATRIX: QQ = [0 1, 1 0]\nH [] [0]\nQQ [] [1]\nQQ [0] [1]\n"}}
+{"name": "x-m-rb-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "MATRIX: QQ = [0 1, 1 0]\nH [] [0]\nQQ [] [1]\nQQ [0] [1]\n"}}
+{"name": "x-m-rb-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "MATRIX: QQ = [0 1, 1 0]\nH [] [0]\nQQ [] [1]\nQQ [0] [1]\n"}}
+{"name": "x-m-rb-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "MATRIX: QQ = [0 1, 1 0]\nH [] [0]\nQQ [] [1]\nQQ [0] [1]\n"}}
+{"name": "x-m-rb-shots", "args": ["c.cliq"], "stdin": "run 200\nexit\n", "files": {"c.cliq": "MATRIX: QQ = [0 1, 1 0]\nH [] [0]\nQQ [] [1]\nQQ [0] [1]\n"}}
+{"name": "x-m-sw-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"c.cliq": "MATRIX: PP = [1 0 0 0 0 0 1 0 0 1 0 0 0 0 0 1]\nH [] [0]\nX [] [1]\nPP [] [1,0]\nPP [] [0,1]\nSWAP [] [0,1]\n"}}
+{"name": "x-m-sw-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "MATRIX: PP = [1 0 0 0 0 0 1 0 0 1 0 0 0 0 0 1]\nH [] [0]\nX [] [1]\nPP [] [1,0]\nPP [] [0,1]\nSWAP [] [0,1]\n"}}
+{"name": "x-m-sw-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "MATRIX: PP = [1 0 0 0 0 0 1 0 0 1 0 0 0 0 0 1]\nH [] [0]\nX [] [1]\nPP [] [1,0]\nPP [] [0,1]\nSWAP [] [0,1]\n"}}
+{"name": "x-m-sw-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "MATRIX: PP = [1 0 0 0 0 0 1 0 0 1 0 0 0 0 0 1]\nH [] [0]\nX [] [1]\nPP [] [1,0]\nPP [] [0,1]\nSWAP [] [0,1]\n"}}
+{"name": "x-m-sw-shots", "args": ["c.cliq"], "stdin": "run 200\nexit\n", "files": {"c.cliq": "MATRIX: PP = [1 0 0 0 0 0 1 0 0 1 0 0 0 0 0 1]\nH [] [0]\nX [] [1]\nPP [] [1,0]\nPP [] [0,1]\nSWAP [] [0,1]\n"}}

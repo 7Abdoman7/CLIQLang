@@ -1,0 +1,29 @@
+BLAS Optimization: ENABLED
+SIMD Optimization: ENABLED
+
+cliq> [36mRunning from step [0m[94m1 to end...[0m
+[32m--> Applying Step 1/5: [0m[36mL2: R3 C[] T[0][0m
+[36mNew State Vector:[0m
+  [37m|0⟩[0m : [94m0.3000[0m ([36mP = 0.090000[0m)
+  [37m|1⟩[0m : [94m0.9000[0m ([36mP = 0.810000[0m)
+[32m--> Applying Step 2/5: [0m[36mL3: R3 C[] T[0][0m
+[36mNew State Vector:[0m
+  [37m|0⟩[0m : [94m0.7200[0m ([36mP = 0.518400[0m)
+  [37m|1⟩[0m : [94m0.3600[0m ([36mP = 0.129600[0m)
+[32m--> Applying Step 3/5: [0m[36mL4: H C[] T[0][0m
+[36mNew State Vector:[0m
+  [37m|0⟩[0m : [94m0.7637[0m ([36mP = 0.583200[0m)
+  [37m|1⟩[0m : [94m0.2546[0m ([36mP = 0.064800[0m)
+[32m--> Applying Step 4/5: [0m[36mL5: H C[] T[0][0m
+[36mNew State Vector:[0m
+  [37m|0⟩[0m : [94m0.7200[0m ([36mP = 0.518400[0m)
+  [37m|1⟩[0m : [94m0.3600[0m ([36mP = 0.129600[0m)
+[32m--> Applying Step 5/5: [0m[36mL6: R3 C[] T[0][0m
+[36mNew State Vector:[0m
+  [37m|0⟩[0m : [94m0.4680[0m ([36mP = 0.219024[0m)
+  [37m|1⟩[0m : [94m0.6840[0m ([36mP = 0.467856[0m)
+[32mFinal State Vector:[0m
+  [37m|0⟩[0m : [94m0.4680[0m ([36mP = 0.219024[0m)
+  [37m|1⟩[0m : [94m0.6840[0m ([36mP = 0.467856[0m)
+
+cliq> [36mExiting.[0m

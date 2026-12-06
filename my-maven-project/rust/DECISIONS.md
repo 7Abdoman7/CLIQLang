@@ -73,3 +73,10 @@ Java bug found (kept, not fixed): `run <shots>` on a noisy circuit without a top
 Status: accepted (2026-12-05)
 `draw` is a direct port of `drawCircuit`: columns of 7 cells (wider when the label is), wrapping by the terminal width (`COLUMNS`, default 100), `IF`/`WH` ... `END` blocks around conditional and while bodies, and the original's index clamping in `replaceSpan` (its lengths count ANSI escape codes, so labels are positioned by that quirk). Draws operations up to the current step; after `frun` that is the fused step count (ADR-010). Gate labels are the full gate names (`[Rx(π/4)]`). `ORACLE` blocks are not ported (the parser falls back before drawing).
 
+
+## ADR-015: ORACLE and MATRIX gates
+Status: accepted (2026-12-06)
+- `ORACLE [inputs] [output] [marked]` is expanded at parse time, as the original does: the marked states (decimal list or `b[...]`) go through the Reed-Muller transform and become multi-controlled `X` gates (terms in ascending index, the constant term as a final plain `X`), every one carrying the ORACLE line's number. No `range(...)`, one output, inputs and output distinct, at most 16 inputs, top level only; anything else falls back.
+- `MATRIX: name = [flat list]` (4, 16 or 64 elements: real, `i`, `a+bi` without spaces). Definitions are collected before any gate line, since the original resolves names when it runs. A gate named like one of the math library's own names (X, Y, Z, H, I, U, V, S, T, SWAP, `pi`, `Rx`, ...) is ignored by the original, and a repeated name keeps its first definition there but its last in the parser; those, one-letter names, and expression elements all fall back.
+- A 2x2 matrix on one target is the same path as the parametric gates (fusion and noise included). A `2^k` matrix across `k` targets is laid out by ascending qubit index whatever order the targets are written in (checked with `[1,0]`). Other size/target combinations (the original silently applies nothing or per-target) fall back, as does noise combined with a multi-target matrix and any matrix inside a block.
+- Not in the exact suite: cases with a MEASURE (random in the original) go to `stochastic.jsonl`.

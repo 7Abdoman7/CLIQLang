@@ -33,3 +33,18 @@
 {"name": "whilebrk-run", "args": ["whilebrk.cliq"], "stdin": "run\nexit\n", "files": {"whilebrk.cliq": "H [] [0]\nMEASURE [0]\nwhile [0] == 1:\n    H [] [0]\n    MEASURE [0]\n    break\nendwhile\n"}}
 {"name": "whilebrk-frun", "args": ["whilebrk.cliq"], "stdin": "frun\nshow 0\nshow 0,1\nexit\n", "files": {"whilebrk.cliq": "H [] [0]\nMEASURE [0]\nwhile [0] == 1:\n    H [] [0]\n    MEASURE [0]\n    break\nendwhile\n"}}
 {"name": "whilebrk-shots", "args": ["whilebrk.cliq"], "stdin": "run 100\nexit\n", "files": {"whilebrk.cliq": "H [] [0]\nMEASURE [0]\nwhile [0] == 1:\n    H [] [0]\n    MEASURE [0]\n    break\nendwhile\n"}}
+{"name": "x-or-4-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"c.cliq": "H [] [0,1,2,3]\nORACLE [0,1,2,3] [4] [5,9,10,15]\nMEASURE [4]\n"}}
+{"name": "x-or-4-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "H [] [0,1,2,3]\nORACLE [0,1,2,3] [4] [5,9,10,15]\nMEASURE [4]\n"}}
+{"name": "x-or-4-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "H [] [0,1,2,3]\nORACLE [0,1,2,3] [4] [5,9,10,15]\nMEASURE [4]\n"}}
+{"name": "x-or-4-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "H [] [0,1,2,3]\nORACLE [0,1,2,3] [4] [5,9,10,15]\nMEASURE [4]\n"}}
+{"name": "x-or-4-shots", "args": ["c.cliq"], "stdin": "run 200\nexit\n", "files": {"c.cliq": "H [] [0,1,2,3]\nORACLE [0,1,2,3] [4] [5,9,10,15]\nMEASURE [4]\n"}}
+{"name": "x-m-meas-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"c.cliq": "MATRIX: R3 = [0.6 0.8 0.8 -0.6]\nH [] [0]\nR3 [0] [1]\nMEASURE [0,1]\n"}}
+{"name": "x-m-meas-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "MATRIX: R3 = [0.6 0.8 0.8 -0.6]\nH [] [0]\nR3 [0] [1]\nMEASURE [0,1]\n"}}
+{"name": "x-m-meas-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "MATRIX: R3 = [0.6 0.8 0.8 -0.6]\nH [] [0]\nR3 [0] [1]\nMEASURE [0,1]\n"}}
+{"name": "x-m-meas-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "MATRIX: R3 = [0.6 0.8 0.8 -0.6]\nH [] [0]\nR3 [0] [1]\nMEASURE [0,1]\n"}}
+{"name": "x-m-meas-shots", "args": ["c.cliq"], "stdin": "run 200\nexit\n", "files": {"c.cliq": "MATRIX: R3 = [0.6 0.8 0.8 -0.6]\nH [] [0]\nR3 [0] [1]\nMEASURE [0,1]\n"}}
+{"name": "x-m-if-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"c.cliq": "MATRIX: R3 = [0.6 0.8 0.8 -0.6]\nH [] [0]\nMEASURE [0]\nif c[0]==1:\n R3 [] [1]\nend\n"}}
+{"name": "x-m-if-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "MATRIX: R3 = [0.6 0.8 0.8 -0.6]\nH [] [0]\nMEASURE [0]\nif c[0]==1:\n R3 [] [1]\nend\n"}}
+{"name": "x-m-if-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "MATRIX: R3 = [0.6 0.8 0.8 -0.6]\nH [] [0]\nMEASURE [0]\nif c[0]==1:\n R3 [] [1]\nend\n"}}
+{"name": "x-m-if-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "MATRIX: R3 = [0.6 0.8 0.8 -0.6]\nH [] [0]\nMEASURE [0]\nif c[0]==1:\n R3 [] [1]\nend\n"}}
+{"name": "x-m-if-shots", "args": ["c.cliq"], "stdin": "run 200\nexit\n", "files": {"c.cliq": "MATRIX: R3 = [0.6 0.8 0.8 -0.6]\nH [] [0]\nMEASURE [0]\nif c[0]==1:\n R3 [] [1]\nend\n"}}

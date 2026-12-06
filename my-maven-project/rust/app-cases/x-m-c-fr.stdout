@@ -1,0 +1,17 @@
+BLAS Optimization: ENABLED
+SIMD Optimization: ENABLED
+
+cliq> [..]
+
+cliq> [36mCurrent step: [0m[94m4/4[0m
+[36mNext operation: [0m[36mL5: W C[] T[0,1][0m
+[36mState Vector:[0m
+  [37m|00⟩[0m : [94m0.3536i[0m ([36mP = 0.125000[0m)
+  [37m|01⟩[0m : [94m0.7071-0.3536i[0m ([36mP = 0.625000[0m)
+  [37m|10⟩[0m : [94m0.3536[0m ([36mP = 0.125000[0m)
+  [37m|11⟩[0m : [94m0.3536[0m ([36mP = 0.125000[0m)
+
+cliq> [37m|0>[0m [94m0.750000[0m
+[37m|1>[0m [94m0.250000[0m
+
+cliq> [36mExiting.[0m

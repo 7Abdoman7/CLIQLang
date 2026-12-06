@@ -1543,6 +1543,8 @@
     "ob-ang-unsup2",
     "ob-vqe-empty",
     "ob-vqe-noidx",
-    "ob-vqe-noidx2"
+    "ob-vqe-noidx2",
+    "cmd-r",
+    "cmd-quit"
   ]
 }

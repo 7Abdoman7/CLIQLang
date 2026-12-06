@@ -1,4 +1,4 @@
-bin.name = "cliq-1-0-0-cli"
+bin.name = "cliq-1.0.0-cli"
 args = ["nb-cond-and.cliq"]
 status.code = 0
 fs.sandbox = true

@@ -1,0 +1,3 @@
+[31mError: Unknown option '--advanced-compiler'[0m
+[31mUsage: cliq <file.cliq> [--vqe][0m
+[36m  --vqe : Run in Variational Quantum Eigensolver mode[0m

@@ -1,4 +1,4 @@
-bin.name = "cliq-1-0-0-cli"
+bin.name = "cliq-1.0.0-cli"
 args = ["pb-matrix2.cliq"]
 status.code = 0
 fs.sandbox = true

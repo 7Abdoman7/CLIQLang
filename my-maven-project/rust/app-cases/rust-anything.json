@@ -1528,6 +1528,11 @@
     "rt-nb-unterminated-fr",
     "rt-nb-unterminated-draw",
     "rt-nb-unterminated-rr",
-    "rt-nb-unterminated-shots"
+    "rt-nb-unterminated-shots",
+    "rm-multipass-file",
+    "rm-adv-file",
+    "rm-multipass-only",
+    "rm-adv-first",
+    "rm-adv-vqe"
   ]
 }

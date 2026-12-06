@@ -1,4 +1,4 @@
-bin.name = "cliq-1-0-0-cli"
+bin.name = "cliq-1.0.0-cli"
 args = ["ug-lower.cliq"]
 status.code = 1
 fs.sandbox = true

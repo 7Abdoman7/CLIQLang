@@ -3324,12 +3324,26 @@ pub fn try_run(args: &[OsString], leftover: &mut Option<Vec<u8>>) -> Option<Exit
     if std::env::var_os("RUST_ANYTHING_UNIT_REPL").is_some_and(|v| v == "original") {
         return None;
     }
-    const FLAGS: [&str; 4] = [
-        "--skip-config",
-        "--multi-pass",
-        "--advanced-compiler",
-        "--vqe",
-    ];
+    // The two compiler passes were removed (ADR-023): the original built an empty circuit.
+    if let Some(flag) = args
+        .iter()
+        .find(|a| *a == "--multi-pass" || *a == "--advanced-compiler")
+    {
+        let mut e = std::io::stderr().lock();
+        let _ = writeln!(
+            e,
+            "{}",
+            paint(RED, &format!("Error: Unknown option '{}'", flag.to_string_lossy()))
+        );
+        let _ = writeln!(e, "{}", paint(RED, "Usage: cliq <file.cliq> [--vqe]"));
+        let _ = writeln!(
+            e,
+            "{}",
+            info("  --vqe : Run in Variational Quantum Eigensolver mode")
+        );
+        return Some(ExitCode::from(1));
+    }
+    const FLAGS: [&str; 2] = ["--skip-config", "--vqe"];
     if args.iter().all(|a| FLAGS.iter().any(|f| a == f)) {
         let mut e = std::io::stderr().lock();
         let _ = writeln!(e, "{}", paint(RED, "Usage: cliq <file.cliq> [--vqe]"));

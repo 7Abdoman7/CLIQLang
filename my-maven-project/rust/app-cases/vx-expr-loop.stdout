@@ -20,6 +20,6 @@ SIMD Optimization: ENABLED
 [36mRelative Error: [0m[94m0.000000%[0m
 [36mShot Estimate (500 shots): [0m[94m-2.000000 ± 0.000000[0m
 [36mIterations: [0m[94m70[0m
-[36mExecution Time: [0m[94m0 ms[0m
+[36mExecution Time: [0m[94m[..] ms[0m
 [36mResults saved to: [0m[94mout.json[0m
 [32m========================[0m

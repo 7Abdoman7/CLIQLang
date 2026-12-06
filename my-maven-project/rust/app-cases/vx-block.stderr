@@ -1,0 +1,1 @@
+[31mError: VQE circuits cannot contain MEASURE (line 2): the energy is taken on the final state[0m

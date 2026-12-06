@@ -1,0 +1,18 @@
+{
+  "hamiltonian": "Z0*Z1+Z0",
+  "circuit": "for q [range(2)]:\nRy(2*@) [] [q]\nend\nX [0] [1]\n",
+  "num_qubits": 2,
+  "num_parameters": 2,
+  "max_iterations": 100,
+  "iterations_used": 70,
+  "shots": 500,
+  "optimized_energy": -2,
+  "analytical_energy": -2,
+  "absolute_error": 0,
+  "shot_estimate": -2,
+  "shot_standard_error": 0,
+  "optimized_parameters": [4.712388980398364, 1.5707963266020377],
+  "energy_history": [-1.4191475327362424, -1.7729364972055885, -1.9969304847414933, -1.998683031862174, -1.9997144799830635, -1.9999998629622324, -1.999999999636736, -1.9999999999999978, -2],
+  "final_circuit": "Ry(9.424778) [] [0]\nRy(3.141593) [] [1]\nX [0] [1]",
+  "execution_time_ms": 0
+}

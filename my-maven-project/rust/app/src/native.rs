@@ -751,14 +751,23 @@ fn parametric(token: &str) -> Option<(String, Mat2)> {
     if name.is_empty() || !name.bytes().all(|b| b.is_ascii_alphabetic()) || expr.contains(')') {
         return None;
     }
-    if expr == "@" && VQE_MODE.with(std::cell::Cell::get) {
+    if expr.contains('@') && VQE_MODE.with(std::cell::Cell::get) {
         let ok = matches!(
             name.to_ascii_uppercase().as_str(),
             "PH" | "RPH" | "RX" | "RY" | "RZ"
         );
-        return ok.then(|| {
+        // one parameter per gate: `@` alone or in an expression such as `2*@+0.5`
+        if expr.matches('@').count() > 1 {
+            set_fail(format!(
+                "{}\n",
+                paint(RED, &format!("Error: {name}({expr}) uses more than one '@': a gate takes one parameter"))
+            ));
+            return None;
+        }
+        let valid = expr == "@" || angle_with(expr, 0.5).is_some();
+        return (ok && valid).then(|| {
             let identity = [[C::ONE, C::ZERO], [C::ZERO, C::ONE]];
-            (format!("{name}(@)"), identity)
+            (format!("{name}({expr})"), identity)
         });
     }
     let angle = parse_angle(expr)?;
@@ -1046,6 +1055,28 @@ fn matrix_element(tok: &str) -> Option<C> {
 /// Names whose `MATRIX:` definition the original never uses (the built-in gate wins).
 const SHADOWED: [&str; 9] = ["X", "Y", "Z", "H", "S", "T", "SWAP", "pi", "sqrt2"];
 
+thread_local! {
+    /// The value `@` takes while an angle expression is evaluated (NaN outside of that, so a
+    /// stray `theta` in a matrix entry never evaluates).
+    static THETA: std::cell::Cell<f64> = const { std::cell::Cell::new(f64::NAN) };
+}
+
+/// A VQE gate's angle expression (`@`, `2*@+0.5`, `-@/2`, `pi*@`) at parameter value `theta`.
+fn angle_with(expr: &str, theta: f64) -> Option<f64> {
+    let text: String = expr
+        .chars()
+        .filter(|c| !c.is_whitespace())
+        .map(|c| if c == '@' { "theta".to_string() } else { c.to_string() })
+        .collect();
+    THETA.with(|t| t.set(theta));
+    let chars: Vec<char> = text.chars().collect();
+    let mut pos = 0;
+    let v = ex_sum(&chars, &mut pos);
+    THETA.with(|t| t.set(f64::NAN));
+    let v = v?;
+    (pos == chars.len() && v.0.is_finite() && v.1.abs() < 1e-12).then_some(v.0)
+}
+
 /// A matrix entry written as an expression: numbers, `pi`, `sqrt2`, `i`, `+ - * / ^`,
 /// parentheses and `sqrt`, `cos`, `sin`, `exp` of complex values. (The original's evaluator
 /// fails on `sqrt2`, `exp` and any `i` inside an expression; here they evaluate.)
@@ -1171,6 +1202,7 @@ fn ex_atom(t: &[char], pos: &mut usize) -> Option<Cx> {
             "pi" => return Some((std::f64::consts::PI, 0.0)),
             "sqrt2" => return Some((std::f64::consts::SQRT_2, 0.0)),
             "i" => return Some((0.0, 1.0)),
+            "theta" => return Some((THETA.with(std::cell::Cell::get), 0.0)),
             _ => {}
         }
         if t.get(*pos) != Some(&'(') {
@@ -4225,6 +4257,21 @@ fn try_vqe(src: &str, leftover: &mut Option<Vec<u8>>) -> Option<ExitCode> {
     code
 }
 
+/// Writes the load-time failure `parse_circuit` recorded, if any: the banner and what was
+/// printed before it on stdout, the warnings and the error on stderr, exit code 1. `None` when
+/// the circuit was only left to the original.
+fn report_parse_failure() -> Option<ExitCode> {
+    let fail = PARSE_ERROR.with(|e| e.borrow_mut().take())?;
+    print!(
+        "BLAS Optimization: ENABLED\nSIMD Optimization: ENABLED\n{}",
+        fail.stdout
+    );
+    let warnings = PARSE_WARNINGS.with(|w| std::mem::take(&mut *w.borrow_mut()));
+    let mut e = std::io::stderr().lock();
+    let _ = write!(e, "{warnings}{}", fail.stderr);
+    Some(ExitCode::from(1))
+}
+
 /// A circuit with `@` parameters run without `--vqe`: the original counts them by simulating
 /// loops and macros. Only the plain case is decided here (no block of any kind in the file and
 /// every `@` inside a parametric gate's parentheses); anything else is left to the original.
@@ -4350,17 +4397,7 @@ pub fn try_run(args: &[OsString], leftover: &mut Option<Vec<u8>>) -> Option<Exit
         return Some(ExitCode::from(1));
     }
     let Some(circuit) = parse_circuit(&src) else {
-        if let Some(fail) = PARSE_ERROR.with(|e| e.borrow_mut().take()) {
-            print!(
-                "BLAS Optimization: ENABLED\nSIMD Optimization: ENABLED\n{}",
-                fail.stdout
-            );
-            let warnings = PARSE_WARNINGS.with(|w| std::mem::take(&mut *w.borrow_mut()));
-            let mut e = std::io::stderr().lock();
-            let _ = write!(e, "{warnings}{}", fail.stderr);
-            return Some(ExitCode::from(1));
-        }
-        return None;
+        return report_parse_failure();
     };
     if std::io::stdin().is_terminal() {
         return None;

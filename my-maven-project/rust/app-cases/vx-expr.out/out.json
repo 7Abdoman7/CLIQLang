@@ -1,0 +1,18 @@
+{
+  "hamiltonian": "Z0",
+  "circuit": "Ry(2*@+0.5) [] [0]\nRz(@/2) [] [0]\n",
+  "num_qubits": 1,
+  "num_parameters": 2,
+  "max_iterations": 100,
+  "iterations_used": 35,
+  "shots": 500,
+  "optimized_energy": -1,
+  "analytical_energy": -1,
+  "absolute_error": 0,
+  "shot_estimate": -1,
+  "shot_standard_error": 0,
+  "optimized_parameters": [4.462388980414127, 1.00474663115589],
+  "energy_history": [-0.9233804731797423, -0.9309570804823735, -0.999999874246352, -0.9999999999297419, -1],
+  "final_circuit": "Ry(9.424778) [] [0]\nRz(0.502373) [] [0]",
+  "execution_time_ms": 0
+}

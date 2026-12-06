@@ -154,8 +154,9 @@ fn fixed_matrix(op: &Op) -> Option<M2> {
 // ---- Circuit with parameter slots -------------------------------------------------------------
 
 struct Step {
-    /// Slot of the parameter this gate takes, if it is an `@` gate.
-    slot: Option<(usize, Kind)>,
+    /// Slot of the parameter this gate takes, if it is an `@` gate, and the angle expression
+    /// over `@` (`"@"` itself for the plain gate).
+    slot: Option<(usize, Kind, String)>,
     fixed: Option<M2>,
     swap: bool,
     controls: Vec<usize>,
@@ -169,27 +170,52 @@ struct Ansatz {
     steps: Vec<Step>,
 }
 
-fn build_ansatz(circuit: &Circuit) -> Option<Ansatz> {
+/// `Err(message)` for what a VQE circuit may not hold; `Ok(None)` for what is left to the
+/// original (matrix gates across several qubits).
+fn build_ansatz(circuit: &Circuit) -> Result<Option<Ansatz>, String> {
     if circuit.noise.any() {
-        return None;
+        return Err("VQE circuits cannot use NOISE: the energy of a noisy circuit is not defined".into());
     }
     let mut steps = Vec::new();
     let mut params = 0;
     for op in &circuit.ops {
-        if op.measure || op.cond.is_some() || op.big.is_some() {
-            return None;
+        if op.measure {
+            return Err(format!(
+                "VQE circuits cannot contain MEASURE (line {}): the energy is taken on the final state",
+                op.line
+            ));
+        }
+        if op.cond.is_some() {
+            return Err(format!(
+                "VQE circuits cannot contain if/while blocks (line {}): the circuit must not depend on measurements",
+                op.line
+            ));
+        }
+        if op.big.is_some() {
+            return Ok(None);
         }
         if op.info.is_some() {
             continue;
         }
         let swap = op.gate == "SWAP";
-        let (slot, fixed) = if let Some(name) = op.gate.strip_suffix("(@)") {
+        let parametric = op
+            .gate
+            .split_once('(')
+            .filter(|(_, rest)| rest.contains('@'))
+            .and_then(|(name, rest)| Some((name, rest.strip_suffix(')')?)));
+        let (slot, fixed) = if let Some((name, expr)) = parametric {
             params += 1;
-            (Some((params - 1, Kind::of(name)?)), None)
+            let Some(kind) = Kind::of(name) else {
+                return Ok(None);
+            };
+            (Some((params - 1, kind, expr.to_string())), None)
         } else if swap {
             (None, None)
         } else {
-            (None, Some(fixed_matrix(op)?))
+            let Some(m) = fixed_matrix(op) else {
+                return Ok(None);
+            };
+            (None, Some(m))
         };
         steps.push(Step {
             slot,
@@ -200,11 +226,11 @@ fn build_ansatz(circuit: &Circuit) -> Option<Ansatz> {
             text: format!("{} {} {}", op.gate, op.controls_raw, op.targets_raw),
         });
     }
-    Some(Ansatz {
+    Ok(Some(Ansatz {
         qubits: circuit.qubits,
         params,
         steps,
-    })
+    }))
 }
 
 impl Ansatz {
@@ -217,7 +243,7 @@ impl Ansatz {
                 continue;
             }
             let m = match (&s.slot, &s.fixed) {
-                (Some((k, kind)), _) => kind.matrix(theta[*k]),
+                (Some((k, kind, expr)), _) => kind.matrix(angle_with(expr, theta[*k]).unwrap_or(0.0)),
                 (None, Some(m)) => *m,
                 _ => continue,
             };
@@ -233,10 +259,11 @@ impl Ansatz {
         self.steps
             .iter()
             .map(|s| match &s.slot {
-                Some((k, kind)) => {
+                Some((k, kind, expr)) => {
                     let name = format!("{kind:?}");
                     let rest = s.text.split_once(' ').map_or("", |p| p.1);
-                    format!("{name}({:.6}) {rest}", theta[*k])
+                    let angle = angle_with(expr, theta[*k]).unwrap_or(0.0);
+                    format!("{name}({angle:.6}) {rest}")
                 }
                 None => s.text.clone(),
             })
@@ -921,8 +948,19 @@ pub(super) fn run(src: &str, input: &str) -> Option<ExitCode> {
     VQE_MODE.with(|m| m.set(true));
     let parsed = parse_circuit(src);
     VQE_MODE.with(|m| m.set(false));
-    let circuit = parsed?;
-    let ansatz = build_ansatz(&circuit)?;
+    let Some(circuit) = parsed else {
+        return report_parse_failure();
+    };
+    let ansatz = match build_ansatz(&circuit) {
+        Ok(Some(a)) => a,
+        Ok(None) => return None,
+        Err(msg) => {
+            let mut e = std::io::stderr().lock();
+            let _ = e.write_all(circuit.warnings.as_bytes());
+            let _ = writeln!(e, "{RED}Error: {msg}{RESET}");
+            return Some(ExitCode::from(1));
+        }
+    };
     if ansatz.params == 0 {
         let stderr = std::io::stderr();
         let mut e = stderr.lock();
@@ -1132,7 +1170,7 @@ mod tests {
             VQE_MODE.with(|m| m.set(false));
             c.unwrap()
         };
-        let a = build_ansatz(&c).unwrap();
+        let a = build_ansatz(&c).unwrap().unwrap();
         let sv = a.prepare(1, &[std::f64::consts::FRAC_PI_2]);
         let h = parse_hamiltonian("X0 + 2*Z0").unwrap();
         let e = energy(&h.compile(1), &sv.a);
@@ -1146,7 +1184,7 @@ mod tests {
         VQE_MODE.with(|m| m.set(true));
         let c = parse_circuit("Ry(@) [] [0]\nRy(@) [] [1]\nX [0] [1]\nRy(@) [] [0]\n").unwrap();
         VQE_MODE.with(|m| m.set(false));
-        let a = build_ansatz(&c).unwrap();
+        let a = build_ansatz(&c).unwrap().unwrap();
         let h = parse_hamiltonian("Z0*Z1+5*I").unwrap();
         let terms = h.compile(2);
         let run = minimise(&a, &terms, 2, 100, &mut Rng64::new(SEED));

@@ -2416,6 +2416,16 @@
     "b3-e-loop-later",
     "b3-e-loop-zero",
     "b3-e-loop-bq",
-    "b3-e-macro-bq"
+    "b3-e-macro-bq",
+    "vx-measure",
+    "vx-noise",
+    "vx-block",
+    "vx-ifonly-meas",
+    "vx-two-at",
+    "vx-expr",
+    "vx-expr-neg",
+    "vx-expr-pi",
+    "vx-expr-loop",
+    "vx-expr-bad"
   ]
 }

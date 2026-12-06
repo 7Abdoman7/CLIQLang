@@ -1,0 +1,10 @@
+{"name": "vx-measure", "args": ["c.cliq", "--vqe"], "stdin": "Z0\n100\n500\nout.json\n", "files": {"c.cliq": "MEASURE [0]\nRy(@) [] [0]\n"}}
+{"name": "vx-noise", "args": ["c.cliq", "--vqe"], "stdin": "Z0\n100\n500\nout.json\n", "files": {"c.cliq": "NOISE DEP = 0.1\nRy(@) [] [0]\n"}}
+{"name": "vx-block", "args": ["c.cliq", "--vqe"], "stdin": "Z0\n100\n500\nout.json\n", "files": {"c.cliq": "Ry(@) [] [0]\nMEASURE [0]\nif [0] == 1:\nX [] [0]\nend\n"}}
+{"name": "vx-ifonly-meas", "args": ["c.cliq", "--vqe"], "stdin": "Z0\n100\n500\nout.json\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nRy(@) [] [0]\n"}}
+{"name": "vx-two-at", "args": ["c.cliq", "--vqe"], "stdin": "Z0\n100\n500\nout.json\n", "files": {"c.cliq": "Ry(@+@) [] [0]\n"}}
+{"name": "vx-expr", "args": ["c.cliq", "--vqe"], "stdin": "Z0\n100\n500\nout.json\n", "files": {"c.cliq": "Ry(2*@+0.5) [] [0]\nRz(@/2) [] [0]\n"}}
+{"name": "vx-expr-neg", "args": ["c.cliq", "--vqe"], "stdin": "Z0\n100\n500\nout.json\n", "files": {"c.cliq": "Ry(-@) [] [0]\n"}}
+{"name": "vx-expr-pi", "args": ["c.cliq", "--vqe"], "stdin": "Z0*Z1\n100\n500\nout.json\n", "files": {"c.cliq": "Rx(pi*@) [] [0]\nRy(@*pi/2) [] [1]\n"}}
+{"name": "vx-expr-loop", "args": ["c.cliq", "--vqe"], "stdin": "Z0*Z1+Z0\n100\n500\nout.json\n", "files": {"c.cliq": "for q [range(2)]:\nRy(2*@) [] [q]\nend\nX [0] [1]\n"}}
+{"name": "vx-expr-bad", "args": ["c.cliq", "--vqe"], "stdin": "Z0\n100\n500\nout.json\n", "files": {"c.cliq": "Ry(2*@*) [] [0]\n"}}

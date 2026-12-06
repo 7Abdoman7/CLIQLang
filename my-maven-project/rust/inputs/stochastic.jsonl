@@ -53,3 +53,12 @@
 {"name": "lc-top-multi-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "H [] [0]\nX [0] [1]\nbreak\nSWAP [] [0,1]\ncontinue\nMEASURE [0]\n"}}
 {"name": "lc-top-multi-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "H [] [0]\nX [0] [1]\nbreak\nSWAP [] [0,1]\ncontinue\nMEASURE [0]\n"}}
 {"name": "lc-top-multi-rr", "args": ["c.cliq"], "stdin": "run\nrrun\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "H [] [0]\nX [0] [1]\nbreak\nSWAP [] [0,1]\ncontinue\nMEASURE [0]\n"}}
+{"name": "rt-pb-if-rx-shots", "args": ["pb-if-rx.cliq"], "stdin": "run 50\nexit\n", "files": {"pb-if-rx.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nRx(pi/2) [] [1]\nend\n"}}
+{"name": "rt-pb-if-mix-shots", "args": ["pb-if-mix.cliq"], "stdin": "run 50\nexit\n", "files": {"pb-if-mix.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nH [] [1]\nRz(pi/3) [] [1]\nPh(pi/4) [] [2]\nend\nH [] [2]\n"}}
+{"name": "rt-pb-ctrl-shots", "args": ["pb-ctrl.cliq"], "stdin": "run 50\nexit\n", "files": {"pb-ctrl.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nRx(pi/2) [0] [1]\nend\n"}}
+{"name": "rt-pb-expr-shots", "args": ["pb-expr.cliq"], "stdin": "run 50\nexit\n", "files": {"pb-expr.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nRx(2*pi/3) [] [1]\nRy(-pi/6) [] [1]\nend\n"}}
+{"name": "rt-nb-if-if-shots", "args": ["nb-if-if.cliq"], "stdin": "run 50\nexit\n", "files": {"nb-if-if.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nX [] [1]\nif [0] == 1:\nZ [] [1]\nH [] [1]\nend\nend\nX [] [2]\n"}}
+{"name": "rt-nb-if-if-skip-shots", "args": ["nb-if-if-skip.cliq"], "stdin": "run 50\nexit\n", "files": {"nb-if-if-skip.cliq": "MEASURE [0]\nif [0] == 0:\nX [] [1]\nif [0] == 1:\nZ [] [1]\nend\nH [] [2]\nend\n"}}
+{"name": "rt-nb-if-while-shots", "args": ["nb-if-while.cliq"], "stdin": "run 50\nexit\n", "files": {"nb-if-while.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nH [] [1]\nwhile [0] == 1:\nX [] [0]\nMEASURE [0]\nend\nend\nX [] [2]\n"}}
+{"name": "rt-nb-after-shots", "args": ["nb-after.cliq"], "stdin": "run 50\nexit\n", "files": {"nb-after.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nif [0] == 1:\nX [] [1]\nend\nZ [] [1]\nend\nH [] [1]\n"}}
+{"name": "rt-nb-param-shots", "args": ["nb-param.cliq"], "stdin": "run 50\nexit\n", "files": {"nb-param.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nif [0] == 1:\nRx(pi/2) [] [1]\nend\nend\n"}}

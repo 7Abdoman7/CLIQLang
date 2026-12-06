@@ -1,0 +1,4 @@
+MACRO M1[A]:
+  NOPE [] [A]
+end
+M1[1]

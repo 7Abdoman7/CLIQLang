@@ -1,0 +1,183 @@
+{"name": "rt-ug-top-walk", "args": ["ug-top.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nstate\nexit\n", "files": {"ug-top.cliq": "H [] [0]\nFOO [] [1]\nX [] [1]\n"}}
+{"name": "rt-ug-top-run", "args": ["ug-top.cliq"], "stdin": "run\nstate\nexit\n", "files": {"ug-top.cliq": "H [] [0]\nFOO [] [1]\nX [] [1]\n"}}
+{"name": "rt-ug-top-fr", "args": ["ug-top.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"ug-top.cliq": "H [] [0]\nFOO [] [1]\nX [] [1]\n"}}
+{"name": "rt-ug-top-draw", "args": ["ug-top.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"ug-top.cliq": "H [] [0]\nFOO [] [1]\nX [] [1]\n"}}
+{"name": "rt-ug-top-rr", "args": ["ug-top.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"ug-top.cliq": "H [] [0]\nFOO [] [1]\nX [] [1]\n"}}
+{"name": "rt-ug-top-shots", "args": ["ug-top.cliq"], "stdin": "run 50\nexit\n", "files": {"ug-top.cliq": "H [] [0]\nFOO [] [1]\nX [] [1]\n"}}
+{"name": "rt-ug-first-walk", "args": ["ug-first.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nstate\nexit\n", "files": {"ug-first.cliq": "BAR [] [0]\n"}}
+{"name": "rt-ug-first-run", "args": ["ug-first.cliq"], "stdin": "run\nstate\nexit\n", "files": {"ug-first.cliq": "BAR [] [0]\n"}}
+{"name": "rt-ug-first-fr", "args": ["ug-first.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"ug-first.cliq": "BAR [] [0]\n"}}
+{"name": "rt-ug-first-draw", "args": ["ug-first.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"ug-first.cliq": "BAR [] [0]\n"}}
+{"name": "rt-ug-first-rr", "args": ["ug-first.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"ug-first.cliq": "BAR [] [0]\n"}}
+{"name": "rt-ug-first-shots", "args": ["ug-first.cliq"], "stdin": "run 50\nexit\n", "files": {"ug-first.cliq": "BAR [] [0]\n"}}
+{"name": "rt-ug-lower-walk", "args": ["ug-lower.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nstate\nexit\n", "files": {"ug-lower.cliq": "H [] [0]\nh [] [1]\n"}}
+{"name": "rt-ug-lower-run", "args": ["ug-lower.cliq"], "stdin": "run\nstate\nexit\n", "files": {"ug-lower.cliq": "H [] [0]\nh [] [1]\n"}}
+{"name": "rt-ug-lower-fr", "args": ["ug-lower.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"ug-lower.cliq": "H [] [0]\nh [] [1]\n"}}
+{"name": "rt-ug-lower-draw", "args": ["ug-lower.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"ug-lower.cliq": "H [] [0]\nh [] [1]\n"}}
+{"name": "rt-ug-lower-rr", "args": ["ug-lower.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"ug-lower.cliq": "H [] [0]\nh [] [1]\n"}}
+{"name": "rt-ug-lower-shots", "args": ["ug-lower.cliq"], "stdin": "run 50\nexit\n", "files": {"ug-lower.cliq": "H [] [0]\nh [] [1]\n"}}
+{"name": "rt-ug-cnot-walk", "args": ["ug-cnot.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nstate\nexit\n", "files": {"ug-cnot.cliq": "H [] [0]\nCNOT [0] [1]\n"}}
+{"name": "rt-ug-cnot-run", "args": ["ug-cnot.cliq"], "stdin": "run\nstate\nexit\n", "files": {"ug-cnot.cliq": "H [] [0]\nCNOT [0] [1]\n"}}
+{"name": "rt-ug-cnot-fr", "args": ["ug-cnot.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"ug-cnot.cliq": "H [] [0]\nCNOT [0] [1]\n"}}
+{"name": "rt-ug-cnot-draw", "args": ["ug-cnot.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"ug-cnot.cliq": "H [] [0]\nCNOT [0] [1]\n"}}
+{"name": "rt-ug-cnot-rr", "args": ["ug-cnot.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"ug-cnot.cliq": "H [] [0]\nCNOT [0] [1]\n"}}
+{"name": "rt-ug-cnot-shots", "args": ["ug-cnot.cliq"], "stdin": "run 50\nexit\n", "files": {"ug-cnot.cliq": "H [] [0]\nCNOT [0] [1]\n"}}
+{"name": "rt-ug-for-walk", "args": ["ug-for.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nstate\nexit\n", "files": {"ug-for.cliq": "H [] [0]\nfor [2]:\nQQ [] [1]\nend\n"}}
+{"name": "rt-ug-for-run", "args": ["ug-for.cliq"], "stdin": "run\nstate\nexit\n", "files": {"ug-for.cliq": "H [] [0]\nfor [2]:\nQQ [] [1]\nend\n"}}
+{"name": "rt-ug-for-fr", "args": ["ug-for.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"ug-for.cliq": "H [] [0]\nfor [2]:\nQQ [] [1]\nend\n"}}
+{"name": "rt-ug-for-draw", "args": ["ug-for.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"ug-for.cliq": "H [] [0]\nfor [2]:\nQQ [] [1]\nend\n"}}
+{"name": "rt-ug-for-rr", "args": ["ug-for.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"ug-for.cliq": "H [] [0]\nfor [2]:\nQQ [] [1]\nend\n"}}
+{"name": "rt-ug-for-shots", "args": ["ug-for.cliq"], "stdin": "run 50\nexit\n", "files": {"ug-for.cliq": "H [] [0]\nfor [2]:\nQQ [] [1]\nend\n"}}
+{"name": "rt-ug-block-walk", "args": ["ug-block.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nstate\nexit\n", "files": {"ug-block.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nZZZ [] [1]\nend\n"}}
+{"name": "rt-ug-block-run", "args": ["ug-block.cliq"], "stdin": "run\nstate\nexit\n", "files": {"ug-block.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nZZZ [] [1]\nend\n"}}
+{"name": "rt-ug-block-fr", "args": ["ug-block.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"ug-block.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nZZZ [] [1]\nend\n"}}
+{"name": "rt-ug-block-draw", "args": ["ug-block.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"ug-block.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nZZZ [] [1]\nend\n"}}
+{"name": "rt-ug-block-rr", "args": ["ug-block.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"ug-block.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nZZZ [] [1]\nend\n"}}
+{"name": "rt-ug-block-shots", "args": ["ug-block.cliq"], "stdin": "run 50\nexit\n", "files": {"ug-block.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nZZZ [] [1]\nend\n"}}
+{"name": "rt-ug-while-walk", "args": ["ug-while.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nstate\nexit\n", "files": {"ug-while.cliq": "X [] [0]\nMEASURE [0]\nwhile [0] == 0:\nWWW [] [0]\nend\n"}}
+{"name": "rt-ug-while-run", "args": ["ug-while.cliq"], "stdin": "run\nstate\nexit\n", "files": {"ug-while.cliq": "X [] [0]\nMEASURE [0]\nwhile [0] == 0:\nWWW [] [0]\nend\n"}}
+{"name": "rt-ug-while-fr", "args": ["ug-while.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"ug-while.cliq": "X [] [0]\nMEASURE [0]\nwhile [0] == 0:\nWWW [] [0]\nend\n"}}
+{"name": "rt-ug-while-draw", "args": ["ug-while.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"ug-while.cliq": "X [] [0]\nMEASURE [0]\nwhile [0] == 0:\nWWW [] [0]\nend\n"}}
+{"name": "rt-ug-while-rr", "args": ["ug-while.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"ug-while.cliq": "X [] [0]\nMEASURE [0]\nwhile [0] == 0:\nWWW [] [0]\nend\n"}}
+{"name": "rt-ug-while-shots", "args": ["ug-while.cliq"], "stdin": "run 50\nexit\n", "files": {"ug-while.cliq": "X [] [0]\nMEASURE [0]\nwhile [0] == 0:\nWWW [] [0]\nend\n"}}
+{"name": "rt-ug-macro-walk", "args": ["ug-macro.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nstate\nexit\n", "files": {"ug-macro.cliq": "MACRO M1[A]:\n  NOPE [] [A]\nend\nM1[1]\n"}}
+{"name": "rt-ug-macro-run", "args": ["ug-macro.cliq"], "stdin": "run\nstate\nexit\n", "files": {"ug-macro.cliq": "MACRO M1[A]:\n  NOPE [] [A]\nend\nM1[1]\n"}}
+{"name": "rt-ug-macro-fr", "args": ["ug-macro.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"ug-macro.cliq": "MACRO M1[A]:\n  NOPE [] [A]\nend\nM1[1]\n"}}
+{"name": "rt-ug-macro-draw", "args": ["ug-macro.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"ug-macro.cliq": "MACRO M1[A]:\n  NOPE [] [A]\nend\nM1[1]\n"}}
+{"name": "rt-ug-macro-rr", "args": ["ug-macro.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"ug-macro.cliq": "MACRO M1[A]:\n  NOPE [] [A]\nend\nM1[1]\n"}}
+{"name": "rt-ug-macro-shots", "args": ["ug-macro.cliq"], "stdin": "run 50\nexit\n", "files": {"ug-macro.cliq": "MACRO M1[A]:\n  NOPE [] [A]\nend\nM1[1]\n"}}
+{"name": "rt-ug-ok-matrix-walk", "args": ["ug-ok-matrix.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nstate\nexit\n", "files": {"ug-ok-matrix.cliq": "MATRIX: GG = [0 1 1 0]\nGG [] [0]\nH [] [1]\n"}}
+{"name": "rt-ug-ok-matrix-run", "args": ["ug-ok-matrix.cliq"], "stdin": "run\nstate\nexit\n", "files": {"ug-ok-matrix.cliq": "MATRIX: GG = [0 1 1 0]\nGG [] [0]\nH [] [1]\n"}}
+{"name": "rt-ug-ok-matrix-fr", "args": ["ug-ok-matrix.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"ug-ok-matrix.cliq": "MATRIX: GG = [0 1 1 0]\nGG [] [0]\nH [] [1]\n"}}
+{"name": "rt-ug-ok-matrix-draw", "args": ["ug-ok-matrix.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"ug-ok-matrix.cliq": "MATRIX: GG = [0 1 1 0]\nGG [] [0]\nH [] [1]\n"}}
+{"name": "rt-ug-ok-matrix-rr", "args": ["ug-ok-matrix.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"ug-ok-matrix.cliq": "MATRIX: GG = [0 1 1 0]\nGG [] [0]\nH [] [1]\n"}}
+{"name": "rt-ug-ok-matrix-shots", "args": ["ug-ok-matrix.cliq"], "stdin": "run 50\nexit\n", "files": {"ug-ok-matrix.cliq": "MATRIX: GG = [0 1 1 0]\nGG [] [0]\nH [] [1]\n"}}
+{"name": "rt-ug-line7-walk", "args": ["ug-line7.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nstate\nexit\n", "files": {"ug-line7.cliq": "H [] [0]\n# c\n\nX [] [1]\nZ [] [0]\nS [] [1]\nWOW [] [2]\n"}}
+{"name": "rt-ug-line7-run", "args": ["ug-line7.cliq"], "stdin": "run\nstate\nexit\n", "files": {"ug-line7.cliq": "H [] [0]\n# c\n\nX [] [1]\nZ [] [0]\nS [] [1]\nWOW [] [2]\n"}}
+{"name": "rt-ug-line7-fr", "args": ["ug-line7.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"ug-line7.cliq": "H [] [0]\n# c\n\nX [] [1]\nZ [] [0]\nS [] [1]\nWOW [] [2]\n"}}
+{"name": "rt-ug-line7-draw", "args": ["ug-line7.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"ug-line7.cliq": "H [] [0]\n# c\n\nX [] [1]\nZ [] [0]\nS [] [1]\nWOW [] [2]\n"}}
+{"name": "rt-ug-line7-rr", "args": ["ug-line7.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"ug-line7.cliq": "H [] [0]\n# c\n\nX [] [1]\nZ [] [0]\nS [] [1]\nWOW [] [2]\n"}}
+{"name": "rt-ug-line7-shots", "args": ["ug-line7.cliq"], "stdin": "run 50\nexit\n", "files": {"ug-line7.cliq": "H [] [0]\n# c\n\nX [] [1]\nZ [] [0]\nS [] [1]\nWOW [] [2]\n"}}
+{"name": "rt-pb-if-rx-walk", "args": ["pb-if-rx.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nstate\nexit\n", "files": {"pb-if-rx.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nRx(pi/2) [] [1]\nend\n"}}
+{"name": "rt-pb-if-rx-run", "args": ["pb-if-rx.cliq"], "stdin": "run\nstate\nexit\n", "files": {"pb-if-rx.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nRx(pi/2) [] [1]\nend\n"}}
+{"name": "rt-pb-if-rx-fr", "args": ["pb-if-rx.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"pb-if-rx.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nRx(pi/2) [] [1]\nend\n"}}
+{"name": "rt-pb-if-rx-draw", "args": ["pb-if-rx.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"pb-if-rx.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nRx(pi/2) [] [1]\nend\n"}}
+{"name": "rt-pb-if-rx-rr", "args": ["pb-if-rx.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"pb-if-rx.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nRx(pi/2) [] [1]\nend\n"}}
+{"name": "rt-pb-if-mix-walk", "args": ["pb-if-mix.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nstate\nexit\n", "files": {"pb-if-mix.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nH [] [1]\nRz(pi/3) [] [1]\nPh(pi/4) [] [2]\nend\nH [] [2]\n"}}
+{"name": "rt-pb-if-mix-run", "args": ["pb-if-mix.cliq"], "stdin": "run\nstate\nexit\n", "files": {"pb-if-mix.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nH [] [1]\nRz(pi/3) [] [1]\nPh(pi/4) [] [2]\nend\nH [] [2]\n"}}
+{"name": "rt-pb-if-mix-fr", "args": ["pb-if-mix.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"pb-if-mix.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nH [] [1]\nRz(pi/3) [] [1]\nPh(pi/4) [] [2]\nend\nH [] [2]\n"}}
+{"name": "rt-pb-if-mix-draw", "args": ["pb-if-mix.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"pb-if-mix.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nH [] [1]\nRz(pi/3) [] [1]\nPh(pi/4) [] [2]\nend\nH [] [2]\n"}}
+{"name": "rt-pb-if-mix-rr", "args": ["pb-if-mix.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"pb-if-mix.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nH [] [1]\nRz(pi/3) [] [1]\nPh(pi/4) [] [2]\nend\nH [] [2]\n"}}
+{"name": "rt-pb-if-skip-walk", "args": ["pb-if-skip.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nstate\nexit\n", "files": {"pb-if-skip.cliq": "MEASURE [0]\nif [0] == 1:\nRy(pi/2) [] [1]\nend\nX [] [1]\n"}}
+{"name": "rt-pb-if-skip-run", "args": ["pb-if-skip.cliq"], "stdin": "run\nstate\nexit\n", "files": {"pb-if-skip.cliq": "MEASURE [0]\nif [0] == 1:\nRy(pi/2) [] [1]\nend\nX [] [1]\n"}}
+{"name": "rt-pb-if-skip-fr", "args": ["pb-if-skip.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"pb-if-skip.cliq": "MEASURE [0]\nif [0] == 1:\nRy(pi/2) [] [1]\nend\nX [] [1]\n"}}
+{"name": "rt-pb-if-skip-draw", "args": ["pb-if-skip.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"pb-if-skip.cliq": "MEASURE [0]\nif [0] == 1:\nRy(pi/2) [] [1]\nend\nX [] [1]\n"}}
+{"name": "rt-pb-if-skip-rr", "args": ["pb-if-skip.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"pb-if-skip.cliq": "MEASURE [0]\nif [0] == 1:\nRy(pi/2) [] [1]\nend\nX [] [1]\n"}}
+{"name": "rt-pb-if-skip-shots", "args": ["pb-if-skip.cliq"], "stdin": "run 50\nexit\n", "files": {"pb-if-skip.cliq": "MEASURE [0]\nif [0] == 1:\nRy(pi/2) [] [1]\nend\nX [] [1]\n"}}
+{"name": "rt-pb-while-walk", "args": ["pb-while.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nstate\nexit\n", "files": {"pb-while.cliq": "while [0] == 0:\nRx(pi) [] [0]\nMEASURE [0]\nend\nH [] [1]\n"}}
+{"name": "rt-pb-while-run", "args": ["pb-while.cliq"], "stdin": "run\nstate\nexit\n", "files": {"pb-while.cliq": "while [0] == 0:\nRx(pi) [] [0]\nMEASURE [0]\nend\nH [] [1]\n"}}
+{"name": "rt-pb-while-fr", "args": ["pb-while.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"pb-while.cliq": "while [0] == 0:\nRx(pi) [] [0]\nMEASURE [0]\nend\nH [] [1]\n"}}
+{"name": "rt-pb-while-draw", "args": ["pb-while.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"pb-while.cliq": "while [0] == 0:\nRx(pi) [] [0]\nMEASURE [0]\nend\nH [] [1]\n"}}
+{"name": "rt-pb-while-rr", "args": ["pb-while.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"pb-while.cliq": "while [0] == 0:\nRx(pi) [] [0]\nMEASURE [0]\nend\nH [] [1]\n"}}
+{"name": "rt-pb-while-shots", "args": ["pb-while.cliq"], "stdin": "run 50\nexit\n", "files": {"pb-while.cliq": "while [0] == 0:\nRx(pi) [] [0]\nMEASURE [0]\nend\nH [] [1]\n"}}
+{"name": "rt-pb-matrix-walk", "args": ["pb-matrix.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nstate\nexit\n", "files": {"pb-matrix.cliq": "MATRIX: GG = [0 1 1 0]\nX [] [0]\nMEASURE [0]\nif [0] == 1:\nGG [] [1]\nend\n"}}
+{"name": "rt-pb-matrix-run", "args": ["pb-matrix.cliq"], "stdin": "run\nstate\nexit\n", "files": {"pb-matrix.cliq": "MATRIX: GG = [0 1 1 0]\nX [] [0]\nMEASURE [0]\nif [0] == 1:\nGG [] [1]\nend\n"}}
+{"name": "rt-pb-matrix-fr", "args": ["pb-matrix.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"pb-matrix.cliq": "MATRIX: GG = [0 1 1 0]\nX [] [0]\nMEASURE [0]\nif [0] == 1:\nGG [] [1]\nend\n"}}
+{"name": "rt-pb-matrix-draw", "args": ["pb-matrix.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"pb-matrix.cliq": "MATRIX: GG = [0 1 1 0]\nX [] [0]\nMEASURE [0]\nif [0] == 1:\nGG [] [1]\nend\n"}}
+{"name": "rt-pb-matrix-rr", "args": ["pb-matrix.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"pb-matrix.cliq": "MATRIX: GG = [0 1 1 0]\nX [] [0]\nMEASURE [0]\nif [0] == 1:\nGG [] [1]\nend\n"}}
+{"name": "rt-pb-matrix-shots", "args": ["pb-matrix.cliq"], "stdin": "run 50\nexit\n", "files": {"pb-matrix.cliq": "MATRIX: GG = [0 1 1 0]\nX [] [0]\nMEASURE [0]\nif [0] == 1:\nGG [] [1]\nend\n"}}
+{"name": "rt-pb-matrix2-walk", "args": ["pb-matrix2.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nstate\nexit\n", "files": {"pb-matrix2.cliq": "MATRIX: SW = [1 0 0 0 0 0 1 0 0 1 0 0 0 0 0 1]\nX [] [0]\nMEASURE [0]\nif [0] == 1:\nSW [] [0,1]\nend\n"}}
+{"name": "rt-pb-matrix2-run", "args": ["pb-matrix2.cliq"], "stdin": "run\nstate\nexit\n", "files": {"pb-matrix2.cliq": "MATRIX: SW = [1 0 0 0 0 0 1 0 0 1 0 0 0 0 0 1]\nX [] [0]\nMEASURE [0]\nif [0] == 1:\nSW [] [0,1]\nend\n"}}
+{"name": "rt-pb-matrix2-fr", "args": ["pb-matrix2.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"pb-matrix2.cliq": "MATRIX: SW = [1 0 0 0 0 0 1 0 0 1 0 0 0 0 0 1]\nX [] [0]\nMEASURE [0]\nif [0] == 1:\nSW [] [0,1]\nend\n"}}
+{"name": "rt-pb-matrix2-draw", "args": ["pb-matrix2.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"pb-matrix2.cliq": "MATRIX: SW = [1 0 0 0 0 0 1 0 0 1 0 0 0 0 0 1]\nX [] [0]\nMEASURE [0]\nif [0] == 1:\nSW [] [0,1]\nend\n"}}
+{"name": "rt-pb-matrix2-rr", "args": ["pb-matrix2.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"pb-matrix2.cliq": "MATRIX: SW = [1 0 0 0 0 0 1 0 0 1 0 0 0 0 0 1]\nX [] [0]\nMEASURE [0]\nif [0] == 1:\nSW [] [0,1]\nend\n"}}
+{"name": "rt-pb-matrix2-shots", "args": ["pb-matrix2.cliq"], "stdin": "run 50\nexit\n", "files": {"pb-matrix2.cliq": "MATRIX: SW = [1 0 0 0 0 0 1 0 0 1 0 0 0 0 0 1]\nX [] [0]\nMEASURE [0]\nif [0] == 1:\nSW [] [0,1]\nend\n"}}
+{"name": "rt-pb-ctrl-walk", "args": ["pb-ctrl.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nstate\nexit\n", "files": {"pb-ctrl.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nRx(pi/2) [0] [1]\nend\n"}}
+{"name": "rt-pb-ctrl-run", "args": ["pb-ctrl.cliq"], "stdin": "run\nstate\nexit\n", "files": {"pb-ctrl.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nRx(pi/2) [0] [1]\nend\n"}}
+{"name": "rt-pb-ctrl-fr", "args": ["pb-ctrl.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"pb-ctrl.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nRx(pi/2) [0] [1]\nend\n"}}
+{"name": "rt-pb-ctrl-draw", "args": ["pb-ctrl.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"pb-ctrl.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nRx(pi/2) [0] [1]\nend\n"}}
+{"name": "rt-pb-ctrl-rr", "args": ["pb-ctrl.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"pb-ctrl.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nRx(pi/2) [0] [1]\nend\n"}}
+{"name": "rt-pb-expr-walk", "args": ["pb-expr.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nstate\nexit\n", "files": {"pb-expr.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nRx(2*pi/3) [] [1]\nRy(-pi/6) [] [1]\nend\n"}}
+{"name": "rt-pb-expr-run", "args": ["pb-expr.cliq"], "stdin": "run\nstate\nexit\n", "files": {"pb-expr.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nRx(2*pi/3) [] [1]\nRy(-pi/6) [] [1]\nend\n"}}
+{"name": "rt-pb-expr-fr", "args": ["pb-expr.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"pb-expr.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nRx(2*pi/3) [] [1]\nRy(-pi/6) [] [1]\nend\n"}}
+{"name": "rt-pb-expr-draw", "args": ["pb-expr.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"pb-expr.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nRx(2*pi/3) [] [1]\nRy(-pi/6) [] [1]\nend\n"}}
+{"name": "rt-pb-expr-rr", "args": ["pb-expr.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"pb-expr.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nRx(2*pi/3) [] [1]\nRy(-pi/6) [] [1]\nend\n"}}
+{"name": "rt-nb-if-if-walk", "args": ["nb-if-if.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nstate\nexit\n", "files": {"nb-if-if.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nX [] [1]\nif [0] == 1:\nZ [] [1]\nH [] [1]\nend\nend\nX [] [2]\n"}}
+{"name": "rt-nb-if-if-run", "args": ["nb-if-if.cliq"], "stdin": "run\nstate\nexit\n", "files": {"nb-if-if.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nX [] [1]\nif [0] == 1:\nZ [] [1]\nH [] [1]\nend\nend\nX [] [2]\n"}}
+{"name": "rt-nb-if-if-fr", "args": ["nb-if-if.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"nb-if-if.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nX [] [1]\nif [0] == 1:\nZ [] [1]\nH [] [1]\nend\nend\nX [] [2]\n"}}
+{"name": "rt-nb-if-if-draw", "args": ["nb-if-if.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"nb-if-if.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nX [] [1]\nif [0] == 1:\nZ [] [1]\nH [] [1]\nend\nend\nX [] [2]\n"}}
+{"name": "rt-nb-if-if-rr", "args": ["nb-if-if.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"nb-if-if.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nX [] [1]\nif [0] == 1:\nZ [] [1]\nH [] [1]\nend\nend\nX [] [2]\n"}}
+{"name": "rt-nb-if-if-skip-walk", "args": ["nb-if-if-skip.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nstate\nexit\n", "files": {"nb-if-if-skip.cliq": "MEASURE [0]\nif [0] == 0:\nX [] [1]\nif [0] == 1:\nZ [] [1]\nend\nH [] [2]\nend\n"}}
+{"name": "rt-nb-if-if-skip-run", "args": ["nb-if-if-skip.cliq"], "stdin": "run\nstate\nexit\n", "files": {"nb-if-if-skip.cliq": "MEASURE [0]\nif [0] == 0:\nX [] [1]\nif [0] == 1:\nZ [] [1]\nend\nH [] [2]\nend\n"}}
+{"name": "rt-nb-if-if-skip-fr", "args": ["nb-if-if-skip.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"nb-if-if-skip.cliq": "MEASURE [0]\nif [0] == 0:\nX [] [1]\nif [0] == 1:\nZ [] [1]\nend\nH [] [2]\nend\n"}}
+{"name": "rt-nb-if-if-skip-draw", "args": ["nb-if-if-skip.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"nb-if-if-skip.cliq": "MEASURE [0]\nif [0] == 0:\nX [] [1]\nif [0] == 1:\nZ [] [1]\nend\nH [] [2]\nend\n"}}
+{"name": "rt-nb-if-if-skip-rr", "args": ["nb-if-if-skip.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"nb-if-if-skip.cliq": "MEASURE [0]\nif [0] == 0:\nX [] [1]\nif [0] == 1:\nZ [] [1]\nend\nH [] [2]\nend\n"}}
+{"name": "rt-nb-if-while-walk", "args": ["nb-if-while.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nstate\nexit\n", "files": {"nb-if-while.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nH [] [1]\nwhile [0] == 1:\nX [] [0]\nMEASURE [0]\nend\nend\nX [] [2]\n"}}
+{"name": "rt-nb-if-while-run", "args": ["nb-if-while.cliq"], "stdin": "run\nstate\nexit\n", "files": {"nb-if-while.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nH [] [1]\nwhile [0] == 1:\nX [] [0]\nMEASURE [0]\nend\nend\nX [] [2]\n"}}
+{"name": "rt-nb-if-while-fr", "args": ["nb-if-while.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"nb-if-while.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nH [] [1]\nwhile [0] == 1:\nX [] [0]\nMEASURE [0]\nend\nend\nX [] [2]\n"}}
+{"name": "rt-nb-if-while-draw", "args": ["nb-if-while.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"nb-if-while.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nH [] [1]\nwhile [0] == 1:\nX [] [0]\nMEASURE [0]\nend\nend\nX [] [2]\n"}}
+{"name": "rt-nb-if-while-rr", "args": ["nb-if-while.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"nb-if-while.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nH [] [1]\nwhile [0] == 1:\nX [] [0]\nMEASURE [0]\nend\nend\nX [] [2]\n"}}
+{"name": "rt-nb-while-if-walk", "args": ["nb-while-if.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nstate\nexit\n", "files": {"nb-while-if.cliq": "while [0] == 0:\nX [] [0]\nMEASURE [0]\nif [0] == 1:\nX [] [1]\nend\nend\nH [] [2]\n"}}
+{"name": "rt-nb-while-if-run", "args": ["nb-while-if.cliq"], "stdin": "run\nstate\nexit\n", "files": {"nb-while-if.cliq": "while [0] == 0:\nX [] [0]\nMEASURE [0]\nif [0] == 1:\nX [] [1]\nend\nend\nH [] [2]\n"}}
+{"name": "rt-nb-while-if-fr", "args": ["nb-while-if.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"nb-while-if.cliq": "while [0] == 0:\nX [] [0]\nMEASURE [0]\nif [0] == 1:\nX [] [1]\nend\nend\nH [] [2]\n"}}
+{"name": "rt-nb-while-if-draw", "args": ["nb-while-if.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"nb-while-if.cliq": "while [0] == 0:\nX [] [0]\nMEASURE [0]\nif [0] == 1:\nX [] [1]\nend\nend\nH [] [2]\n"}}
+{"name": "rt-nb-while-if-rr", "args": ["nb-while-if.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"nb-while-if.cliq": "while [0] == 0:\nX [] [0]\nMEASURE [0]\nif [0] == 1:\nX [] [1]\nend\nend\nH [] [2]\n"}}
+{"name": "rt-nb-while-if-shots", "args": ["nb-while-if.cliq"], "stdin": "run 50\nexit\n", "files": {"nb-while-if.cliq": "while [0] == 0:\nX [] [0]\nMEASURE [0]\nif [0] == 1:\nX [] [1]\nend\nend\nH [] [2]\n"}}
+{"name": "rt-nb-while-while-walk", "args": ["nb-while-while.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nstate\nexit\n", "files": {"nb-while-while.cliq": "while [0] == 0:\nX [] [0]\nMEASURE [0]\nwhile [0] == 0:\nH [] [1]\nend\nend\nZ [] [1]\n"}}
+{"name": "rt-nb-while-while-run", "args": ["nb-while-while.cliq"], "stdin": "run\nstate\nexit\n", "files": {"nb-while-while.cliq": "while [0] == 0:\nX [] [0]\nMEASURE [0]\nwhile [0] == 0:\nH [] [1]\nend\nend\nZ [] [1]\n"}}
+{"name": "rt-nb-while-while-fr", "args": ["nb-while-while.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"nb-while-while.cliq": "while [0] == 0:\nX [] [0]\nMEASURE [0]\nwhile [0] == 0:\nH [] [1]\nend\nend\nZ [] [1]\n"}}
+{"name": "rt-nb-while-while-draw", "args": ["nb-while-while.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"nb-while-while.cliq": "while [0] == 0:\nX [] [0]\nMEASURE [0]\nwhile [0] == 0:\nH [] [1]\nend\nend\nZ [] [1]\n"}}
+{"name": "rt-nb-while-while-rr", "args": ["nb-while-while.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"nb-while-while.cliq": "while [0] == 0:\nX [] [0]\nMEASURE [0]\nwhile [0] == 0:\nH [] [1]\nend\nend\nZ [] [1]\n"}}
+{"name": "rt-nb-while-while-shots", "args": ["nb-while-while.cliq"], "stdin": "run 50\nexit\n", "files": {"nb-while-while.cliq": "while [0] == 0:\nX [] [0]\nMEASURE [0]\nwhile [0] == 0:\nH [] [1]\nend\nend\nZ [] [1]\n"}}
+{"name": "rt-nb-three-walk", "args": ["nb-three.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nstate\nexit\n", "files": {"nb-three.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nX [] [1]\nif [0] == 1:\nX [] [2]\nif [0] == 1:\nX [] [3]\nend\nend\nend\n"}}
+{"name": "rt-nb-three-run", "args": ["nb-three.cliq"], "stdin": "run\nstate\nexit\n", "files": {"nb-three.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nX [] [1]\nif [0] == 1:\nX [] [2]\nif [0] == 1:\nX [] [3]\nend\nend\nend\n"}}
+{"name": "rt-nb-three-fr", "args": ["nb-three.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"nb-three.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nX [] [1]\nif [0] == 1:\nX [] [2]\nif [0] == 1:\nX [] [3]\nend\nend\nend\n"}}
+{"name": "rt-nb-three-draw", "args": ["nb-three.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"nb-three.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nX [] [1]\nif [0] == 1:\nX [] [2]\nif [0] == 1:\nX [] [3]\nend\nend\nend\n"}}
+{"name": "rt-nb-three-rr", "args": ["nb-three.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"nb-three.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nX [] [1]\nif [0] == 1:\nX [] [2]\nif [0] == 1:\nX [] [3]\nend\nend\nend\n"}}
+{"name": "rt-nb-three-shots", "args": ["nb-three.cliq"], "stdin": "run 50\nexit\n", "files": {"nb-three.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nX [] [1]\nif [0] == 1:\nX [] [2]\nif [0] == 1:\nX [] [3]\nend\nend\nend\n"}}
+{"name": "rt-nb-after-walk", "args": ["nb-after.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nstate\nexit\n", "files": {"nb-after.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nif [0] == 1:\nX [] [1]\nend\nZ [] [1]\nend\nH [] [1]\n"}}
+{"name": "rt-nb-after-run", "args": ["nb-after.cliq"], "stdin": "run\nstate\nexit\n", "files": {"nb-after.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nif [0] == 1:\nX [] [1]\nend\nZ [] [1]\nend\nH [] [1]\n"}}
+{"name": "rt-nb-after-fr", "args": ["nb-after.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"nb-after.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nif [0] == 1:\nX [] [1]\nend\nZ [] [1]\nend\nH [] [1]\n"}}
+{"name": "rt-nb-after-draw", "args": ["nb-after.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"nb-after.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nif [0] == 1:\nX [] [1]\nend\nZ [] [1]\nend\nH [] [1]\n"}}
+{"name": "rt-nb-after-rr", "args": ["nb-after.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"nb-after.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nif [0] == 1:\nX [] [1]\nend\nZ [] [1]\nend\nH [] [1]\n"}}
+{"name": "rt-nb-cond-and-walk", "args": ["nb-cond-and.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nstate\nexit\n", "files": {"nb-cond-and.cliq": "X [] [0]\nX [] [1]\nMEASURE [0,1]\nif [0] == 1 and [1] == 1:\nif [1] == 1:\nX [] [2]\nend\nend\n"}}
+{"name": "rt-nb-cond-and-run", "args": ["nb-cond-and.cliq"], "stdin": "run\nstate\nexit\n", "files": {"nb-cond-and.cliq": "X [] [0]\nX [] [1]\nMEASURE [0,1]\nif [0] == 1 and [1] == 1:\nif [1] == 1:\nX [] [2]\nend\nend\n"}}
+{"name": "rt-nb-cond-and-fr", "args": ["nb-cond-and.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"nb-cond-and.cliq": "X [] [0]\nX [] [1]\nMEASURE [0,1]\nif [0] == 1 and [1] == 1:\nif [1] == 1:\nX [] [2]\nend\nend\n"}}
+{"name": "rt-nb-cond-and-draw", "args": ["nb-cond-and.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"nb-cond-and.cliq": "X [] [0]\nX [] [1]\nMEASURE [0,1]\nif [0] == 1 and [1] == 1:\nif [1] == 1:\nX [] [2]\nend\nend\n"}}
+{"name": "rt-nb-cond-and-rr", "args": ["nb-cond-and.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"nb-cond-and.cliq": "X [] [0]\nX [] [1]\nMEASURE [0,1]\nif [0] == 1 and [1] == 1:\nif [1] == 1:\nX [] [2]\nend\nend\n"}}
+{"name": "rt-nb-cond-and-shots", "args": ["nb-cond-and.cliq"], "stdin": "run 50\nexit\n", "files": {"nb-cond-and.cliq": "X [] [0]\nX [] [1]\nMEASURE [0,1]\nif [0] == 1 and [1] == 1:\nif [1] == 1:\nX [] [2]\nend\nend\n"}}
+{"name": "rt-nb-endif-walk", "args": ["nb-endif.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nstate\nexit\n", "files": {"nb-endif.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nif [0] == 1:\nX [] [1]\nendif\nendif\n"}}
+{"name": "rt-nb-endif-run", "args": ["nb-endif.cliq"], "stdin": "run\nstate\nexit\n", "files": {"nb-endif.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nif [0] == 1:\nX [] [1]\nendif\nendif\n"}}
+{"name": "rt-nb-endif-fr", "args": ["nb-endif.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"nb-endif.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nif [0] == 1:\nX [] [1]\nendif\nendif\n"}}
+{"name": "rt-nb-endif-draw", "args": ["nb-endif.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"nb-endif.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nif [0] == 1:\nX [] [1]\nendif\nendif\n"}}
+{"name": "rt-nb-endif-rr", "args": ["nb-endif.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"nb-endif.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nif [0] == 1:\nX [] [1]\nendif\nendif\n"}}
+{"name": "rt-nb-endif-shots", "args": ["nb-endif.cliq"], "stdin": "run 50\nexit\n", "files": {"nb-endif.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nif [0] == 1:\nX [] [1]\nendif\nendif\n"}}
+{"name": "rt-nb-mixed-close-walk", "args": ["nb-mixed-close.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nstate\nexit\n", "files": {"nb-mixed-close.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nwhile [0] == 0:\nX [] [1]\nendif\nend\n"}}
+{"name": "rt-nb-mixed-close-run", "args": ["nb-mixed-close.cliq"], "stdin": "run\nstate\nexit\n", "files": {"nb-mixed-close.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nwhile [0] == 0:\nX [] [1]\nendif\nend\n"}}
+{"name": "rt-nb-mixed-close-fr", "args": ["nb-mixed-close.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"nb-mixed-close.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nwhile [0] == 0:\nX [] [1]\nendif\nend\n"}}
+{"name": "rt-nb-mixed-close-draw", "args": ["nb-mixed-close.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"nb-mixed-close.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nwhile [0] == 0:\nX [] [1]\nendif\nend\n"}}
+{"name": "rt-nb-mixed-close-rr", "args": ["nb-mixed-close.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"nb-mixed-close.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nwhile [0] == 0:\nX [] [1]\nendif\nend\n"}}
+{"name": "rt-nb-mixed-close-shots", "args": ["nb-mixed-close.cliq"], "stdin": "run 50\nexit\n", "files": {"nb-mixed-close.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nwhile [0] == 0:\nX [] [1]\nendif\nend\n"}}
+{"name": "rt-nb-ctl-walk", "args": ["nb-ctl.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nstate\nexit\n", "files": {"nb-ctl.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nif [0] == 1:\nbreak\nX [] [1]\nend\nend\n"}}
+{"name": "rt-nb-ctl-run", "args": ["nb-ctl.cliq"], "stdin": "run\nstate\nexit\n", "files": {"nb-ctl.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nif [0] == 1:\nbreak\nX [] [1]\nend\nend\n"}}
+{"name": "rt-nb-ctl-fr", "args": ["nb-ctl.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"nb-ctl.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nif [0] == 1:\nbreak\nX [] [1]\nend\nend\n"}}
+{"name": "rt-nb-ctl-draw", "args": ["nb-ctl.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"nb-ctl.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nif [0] == 1:\nbreak\nX [] [1]\nend\nend\n"}}
+{"name": "rt-nb-ctl-rr", "args": ["nb-ctl.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"nb-ctl.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nif [0] == 1:\nbreak\nX [] [1]\nend\nend\n"}}
+{"name": "rt-nb-ctl-shots", "args": ["nb-ctl.cliq"], "stdin": "run 50\nexit\n", "files": {"nb-ctl.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nif [0] == 1:\nbreak\nX [] [1]\nend\nend\n"}}
+{"name": "rt-nb-param-walk", "args": ["nb-param.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nstate\nexit\n", "files": {"nb-param.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nif [0] == 1:\nRx(pi/2) [] [1]\nend\nend\n"}}
+{"name": "rt-nb-param-run", "args": ["nb-param.cliq"], "stdin": "run\nstate\nexit\n", "files": {"nb-param.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nif [0] == 1:\nRx(pi/2) [] [1]\nend\nend\n"}}
+{"name": "rt-nb-param-fr", "args": ["nb-param.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"nb-param.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nif [0] == 1:\nRx(pi/2) [] [1]\nend\nend\n"}}
+{"name": "rt-nb-param-draw", "args": ["nb-param.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"nb-param.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nif [0] == 1:\nRx(pi/2) [] [1]\nend\nend\n"}}
+{"name": "rt-nb-param-rr", "args": ["nb-param.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"nb-param.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nif [0] == 1:\nRx(pi/2) [] [1]\nend\nend\n"}}
+{"name": "rt-nb-for-walk", "args": ["nb-for.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nstate\nexit\n", "files": {"nb-for.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nfor [2]:\nX [] [1]\nend\nend\n"}}
+{"name": "rt-nb-for-run", "args": ["nb-for.cliq"], "stdin": "run\nstate\nexit\n", "files": {"nb-for.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nfor [2]:\nX [] [1]\nend\nend\n"}}
+{"name": "rt-nb-for-fr", "args": ["nb-for.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"nb-for.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nfor [2]:\nX [] [1]\nend\nend\n"}}
+{"name": "rt-nb-for-draw", "args": ["nb-for.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"nb-for.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nfor [2]:\nX [] [1]\nend\nend\n"}}
+{"name": "rt-nb-for-rr", "args": ["nb-for.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"nb-for.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nfor [2]:\nX [] [1]\nend\nend\n"}}
+{"name": "rt-nb-for-shots", "args": ["nb-for.cliq"], "stdin": "run 50\nexit\n", "files": {"nb-for.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nfor [2]:\nX [] [1]\nend\nend\n"}}
+{"name": "rt-nb-unterminated-walk", "args": ["nb-unterminated.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nstate\nexit\n", "files": {"nb-unterminated.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nif [0] == 1:\nX [] [1]\nend\n"}}
+{"name": "rt-nb-unterminated-run", "args": ["nb-unterminated.cliq"], "stdin": "run\nstate\nexit\n", "files": {"nb-unterminated.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nif [0] == 1:\nX [] [1]\nend\n"}}
+{"name": "rt-nb-unterminated-fr", "args": ["nb-unterminated.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"nb-unterminated.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nif [0] == 1:\nX [] [1]\nend\n"}}
+{"name": "rt-nb-unterminated-draw", "args": ["nb-unterminated.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"nb-unterminated.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nif [0] == 1:\nX [] [1]\nend\n"}}
+{"name": "rt-nb-unterminated-rr", "args": ["nb-unterminated.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"nb-unterminated.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nif [0] == 1:\nX [] [1]\nend\n"}}
+{"name": "rt-nb-unterminated-shots", "args": ["nb-unterminated.cliq"], "stdin": "run 50\nexit\n", "files": {"nb-unterminated.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nif [0] == 1:\nX [] [1]\nend\n"}}

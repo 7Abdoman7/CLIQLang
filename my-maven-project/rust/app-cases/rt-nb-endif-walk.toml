@@ -1,0 +1,5 @@
+bin.name = "cliq-1-0-0-cli"
+args = ["nb-endif.cliq"]
+status.code = 0
+fs.sandbox = true
+fs.base = "rt-nb-endif-walk.in"

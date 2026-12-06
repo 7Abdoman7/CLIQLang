@@ -1,0 +1,5 @@
+bin.name = "cliq-1-0-0-cli"
+args = ["ug-line7.cliq"]
+status.code = 1
+fs.sandbox = true
+fs.base = "rt-ug-line7-fr.in"

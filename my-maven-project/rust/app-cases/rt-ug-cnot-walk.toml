@@ -1,0 +1,5 @@
+bin.name = "cliq-1-0-0-cli"
+args = ["ug-cnot.cliq"]
+status.code = 1
+fs.sandbox = true
+fs.base = "rt-ug-cnot-walk.in"

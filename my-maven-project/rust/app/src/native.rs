@@ -841,9 +841,15 @@ fn parse_gate_line(line: &str, line_no: usize) -> Option<Op> {
             big = Some(std::rc::Rc::new(custom.elems.clone()));
             ((*gate).to_string(), None)
         }
-    } else {
-        let (label, m) = parametric(gate)?;
+    } else if let Some((label, m)) = parametric(gate) {
         (label, Some(m))
+    } else if is_unknown_gate_name(gate) {
+        PARSE_ERROR.with(|e| {
+            *e.borrow_mut() = Some(format!("Unknown gate '{gate}' on line {line_no}"));
+        });
+        return None;
+    } else {
+        return None;
     };
     if label == "SWAP" && targets.len() != 2 {
         return None;
@@ -1594,6 +1600,119 @@ thread_local! {
     static PARSE_WARNINGS: std::cell::RefCell<String> = const { std::cell::RefCell::new(String::new()) };
 }
 
+thread_local! {
+    /// A circuit error the original only hits mid-session (as a stack trace); reported up front.
+    static PARSE_ERROR: std::cell::RefCell<Option<String>> = const { std::cell::RefCell::new(None) };
+}
+
+/// A plain identifier the original's gate lookup rejects: not a built-in, not one of the names
+/// its math library owns (`I`, `U`, `V`, ... stay on the original), not a `MATRIX:` gate.
+fn is_unknown_gate_name(name: &str) -> bool {
+    let mut chars = name.chars();
+    chars
+        .next()
+        .is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
+        && chars.all(|c| c.is_ascii_alphanumeric() || c == '_')
+        && !RESERVED.contains(&name)
+}
+
+fn max_qubit(ops: &[Op]) -> Option<usize> {
+    ops.iter()
+        .flat_map(|o| {
+            let inner = o.cond.as_ref().and_then(|c| max_qubit(&c.body));
+            o.controls.iter().chain(&o.targets).copied().chain(inner)
+        })
+        .max()
+}
+
+fn has_measure(ops: &[Op]) -> bool {
+    ops.iter()
+        .any(|o| o.measure || o.cond.as_ref().is_some_and(|c| has_measure(&c.body)))
+}
+
+/// `Some(None)` for a bare `end`, `Some(Some(is_while))` for `endwhile`/`endif`.
+fn block_close(line: &str) -> Option<Option<bool>> {
+    if line.eq_ignore_ascii_case("end") {
+        Some(None)
+    } else if line.eq_ignore_ascii_case("endwhile") {
+        Some(Some(true))
+    } else if line.eq_ignore_ascii_case("endif") {
+        Some(Some(false))
+    } else {
+        None
+    }
+}
+
+/// Lines a block body cannot hold in the native port (`if` and `while` nest; `for` stays out).
+fn unsupported_in_block(line: &str) -> bool {
+    let first = line
+        .split(|c: char| !c.is_ascii_alphanumeric() && c != '_')
+        .next()
+        .map(str::to_ascii_lowercase);
+    first.as_deref() == Some("for")
+        || (unsupported_in_loop(line) && parse_block_header(line).is_none())
+}
+
+/// The ops of a block body. Lines are numbered `block line + index + 1`; a nested block's
+/// own `end` takes an index like any other line.
+fn parse_block_ops(lines: &[String], block_line: usize) -> Option<Vec<Op>> {
+    let mut ops = Vec::new();
+    let mut idx = 0;
+    while idx < lines.len() {
+        let l = &lines[idx];
+        let line_no = block_line + idx + 1;
+        if loop_control(l).is_some() {
+            idx += 1;
+            continue; // counted in the block's size, never executed
+        }
+        if let Some((cond_text, is_while)) = parse_block_header(l) {
+            let cond = parse_cond(cond_text)?;
+            let mut depth = 1usize;
+            let mut j = idx + 1;
+            while j < lines.len() {
+                if parse_block_header(&lines[j]).is_some() {
+                    depth += 1;
+                } else if block_close(&lines[j]).is_some() {
+                    depth -= 1;
+                    if depth == 0 {
+                        break;
+                    }
+                }
+                j += 1;
+            }
+            if depth != 0 {
+                return None;
+            }
+            let inner = &lines[idx + 1..j];
+            let body = parse_block_ops(inner, line_no)?;
+            ops.push(Op {
+                gate: "CONDITIONAL".into(),
+                mat: None,
+                measure: false,
+                controls_raw: "[]".into(),
+                targets_raw: "[]".into(),
+                controls: vec![],
+                targets: vec![],
+                line: line_no,
+                info: None,
+                big: None,
+                cond: Some(Box::new(CondOp {
+                    is_while,
+                    text: cond_text.to_string(),
+                    cond,
+                    body,
+                    raw_lines: inner.len(),
+                })),
+            });
+            idx = j + 1;
+            continue;
+        }
+        ops.push(parse_gate_line(l, line_no)?);
+        idx += 1;
+    }
+    Some(ops)
+}
+
 fn is_loop_control_gate(gate: &str) -> bool {
     gate == "BREAK" || gate == "CONTINUE"
 }
@@ -1628,6 +1747,7 @@ fn parse_circuit(src: &str) -> Option<Circuit> {
     let mut macros: std::collections::HashMap<String, Macro> = std::collections::HashMap::new();
     let mut prelude = String::new();
     PARSE_WARNINGS.with(|w| w.borrow_mut().clear());
+    PARSE_ERROR.with(|e| *e.borrow_mut() = None);
     let mut noise = Noise::NONE;
     // Matrices first: the original resolves gate names only when it runs, so a definition
     // may follow its use. A repeated name keeps the first one there but not in its parser.
@@ -1792,6 +1912,7 @@ fn parse_circuit(src: &str) -> Option<Circuit> {
         if let Some((cond_text, is_while)) = parse_block_header(&text) {
             let cond = parse_cond(cond_text)?;
             let mut body_lines: Vec<String> = Vec::new();
+            let mut open_blocks = vec![is_while];
             loop {
                 let raw = lines.get(i)?;
                 i += 1;
@@ -1800,30 +1921,24 @@ fn parse_circuit(src: &str) -> Option<Circuit> {
                     continue;
                 }
                 let processed = scope.apply(l)?;
-                let closer = if is_while { "endwhile" } else { "endif" };
-                if processed.eq_ignore_ascii_case("end") || processed.eq_ignore_ascii_case(closer) {
-                    break;
+                if let Some(closes) = block_close(&processed) {
+                    // `end` closes any block; `endif`/`endwhile` only their own kind
+                    if closes.is_some_and(|w| open_blocks.last() != Some(&w)) {
+                        return None;
+                    }
+                    open_blocks.pop();
+                    if open_blocks.is_empty() {
+                        break;
+                    }
+                } else if let Some((_, w)) = parse_block_header(&processed) {
+                    open_blocks.push(w);
                 }
-                let first = processed
-                    .split(|c: char| !c.is_ascii_alphanumeric() && c != '_')
-                    .next()
-                    .map(str::to_ascii_lowercase);
-                if unsupported_in_loop(&processed) || first.as_deref() == Some("for") {
+                if unsupported_in_block(&processed) {
                     return None;
                 }
                 body_lines.push(processed);
             }
-            let mut body = Vec::new();
-            for (idx, l) in body_lines.iter().enumerate() {
-                if loop_control(l).is_some() {
-                    continue; // counted in the block's size, never executed
-                }
-                let op = parse_gate_line(l, line_no + idx + 1)?;
-                if op.mat.is_some() || op.big.is_some() {
-                    return None;
-                }
-                body.push(op);
-            }
+            let body = parse_block_ops(&body_lines, line_no)?;
             ops.push(Op {
                 gate: "CONDITIONAL".into(),
                 mat: None,
@@ -1861,15 +1976,7 @@ fn parse_circuit(src: &str) -> Option<Circuit> {
             None => return None,
         }
     }
-    let qubits = ops
-        .iter()
-        .flat_map(|o| {
-            let body = o.cond.iter().flat_map(|c| c.body.iter());
-            std::iter::once(o).chain(body)
-        })
-        .flat_map(|o| o.controls.iter().chain(&o.targets))
-        .max()
-        .map_or(1, |m| m + 1);
+    let qubits = max_qubit(&ops).map_or(1, |m| m + 1);
     if qubits > MAX_QUBITS || (noise.any() && ops.iter().any(|o| o.big.is_some())) {
         return None;
     }
@@ -2182,6 +2289,27 @@ impl Drawer {
         }
     }
 
+    /// One op, blocks (nested ones too) as `IF`/`WH` ... `END` tags around their body.
+    fn op(&mut self, op: &Op) {
+        if let Some(c) = &op.cond {
+            let open = if c.is_while { "WH" } else { "IF" };
+            self.room();
+            self.tag(open, &format!("{FG_GREEN}{BOLD_ON}"));
+            self.cols_used += 1;
+            for inner in &c.body {
+                self.op(inner);
+            }
+            self.room();
+            self.tag("END", FG_GRAY);
+            self.cols_used += 1;
+            return;
+        }
+        self.room();
+        let label = if op.measure { "M" } else { op.gate.as_str() };
+        self.gate(op, label);
+        self.cols_used += 1;
+    }
+
     fn tag(&mut self, text: &str, color: &str) {
         for r in 0..self.rows.len() {
             let mut seg = dashes(COLUMN_WIDTH);
@@ -2294,34 +2422,7 @@ impl Session<'_> {
             d.init_rows();
             d.wire(start_span);
             for op in circuit.ops.iter().take(last as usize + 1) {
-                if let Some(c) = &op.cond {
-                    let (open, close) = if c.is_while {
-                        ("WH", "END")
-                    } else {
-                        ("IF", "END")
-                    };
-                    d.room();
-                    d.tag(open, &format!("{FG_GREEN}{BOLD_ON}"));
-                    d.cols_used += 1;
-                    for inner in &c.body {
-                        d.room();
-                        let label = if inner.measure {
-                            "M"
-                        } else {
-                            inner.gate.as_str()
-                        };
-                        d.gate(inner, label);
-                        d.cols_used += 1;
-                    }
-                    d.room();
-                    d.tag(close, FG_GRAY);
-                    d.cols_used += 1;
-                    continue;
-                }
-                d.room();
-                let label = if op.measure { "M" } else { op.gate.as_str() };
-                d.gate(op, label);
-                d.cols_used += 1;
+                d.op(op);
             }
             d.wire(end_span);
             d.flush();
@@ -2453,6 +2554,19 @@ struct Session<'a> {
 
 /// Gate or measurement on a bare state, recording outcomes.
 fn exec_plain(st: &mut State, meas: &mut Outcomes, op: &Op, rng: &mut Rng) {
+    if let Some(c) = &op.cond {
+        let mut iter = 0;
+        while c.cond.eval(meas) && iter < WHILE_MAX_ITER {
+            for b in &c.body {
+                exec_plain(st, meas, b, rng);
+            }
+            iter += 1;
+            if !c.is_while {
+                break;
+            }
+        }
+        return;
+    }
     if op.measure {
         for &t in &op.targets {
             let v = st.measure(t, rng);
@@ -2471,6 +2585,23 @@ impl Session<'_> {
     }
 
     fn exec_with(&mut self, op: &Op, verbose: bool, noise: bool) {
+        if let Some(c) = &op.cond {
+            // a block inside a block: runs its body while (or if) the condition holds
+            let mut iter = 0;
+            while c.cond.eval(&self.meas) && iter < WHILE_MAX_ITER {
+                for b in &c.body {
+                    if verbose {
+                        self.println(&format!("      -> {}", b.label()));
+                    }
+                    self.exec_with(b, verbose, noise);
+                }
+                iter += 1;
+                if !c.is_while {
+                    break;
+                }
+            }
+            return;
+        }
         if is_loop_control_gate(&op.gate) {
             let (word, msg) = if op.gate == "BREAK" {
                 ("break", "Breaking out of loop")
@@ -2859,11 +2990,10 @@ impl Session<'_> {
         // The original's `hasMeasurements` looks at top-level ops only; its optimized executor
         // (no top-level measurement, >10 shots, enough cores) ignores `if` blocks altogether.
         let top_measure = circuit.ops.iter().any(|o| o.measure);
-        let body_measure = circuit.ops.iter().any(|o| {
-            o.cond
-                .as_ref()
-                .is_some_and(|c| c.body.iter().any(|b| b.measure))
-        });
+        let body_measure = circuit
+            .ops
+            .iter()
+            .any(|o| o.cond.as_ref().is_some_and(|c| has_measure(&c.body)));
         let parallel = n > 5 || std::thread::available_parallelism().map_or(1, |p| p.get()) > 2;
         let optimized = shots > 10 && !top_measure && parallel;
         let has_measure = top_measure || (body_measure && !optimized);
@@ -3242,7 +3372,20 @@ pub fn try_run(args: &[OsString], leftover: &mut Option<Vec<u8>>) -> Option<Exit
     if vqe_flag == 1 {
         return try_vqe(&src, leftover);
     }
-    let circuit = parse_circuit(&src)?;
+    let Some(circuit) = parse_circuit(&src) else {
+        if let Some(msg) = PARSE_ERROR.with(|e| e.borrow_mut().take()) {
+            print!("BLAS Optimization: ENABLED\nSIMD Optimization: ENABLED\n");
+            let mut e = std::io::stderr().lock();
+            let _ = writeln!(e, "{}", paint(RED, &format!("Error: {msg}")));
+            let _ = writeln!(
+                e,
+                "{}",
+                info("  Gates: H X Y Z S T SWAP, Rx/Ry/Rz/Ph/Rph(angle), or a MATRIX: definition")
+            );
+            return Some(ExitCode::from(1));
+        }
+        return None;
+    };
     if std::io::stdin().is_terminal() {
         return None;
     }
@@ -3680,6 +3823,37 @@ mod tests {
         assert_eq!(c.ops[0].label(), "L1: WHILE [0] == 0 (2 lines)");
         assert_eq!(c.ops[0].cond.as_ref().unwrap().body.len(), 1);
         assert_eq!(c.ops[0].cond.as_ref().unwrap().body[0].line, 3);
+    }
+
+    #[test]
+    fn unknown_gate_is_a_parse_error() {
+        assert!(parse_circuit("H [] [0]\nFOO [] [1]\n").is_none());
+        let msg = PARSE_ERROR.with(|e| e.borrow().clone());
+        assert_eq!(msg.as_deref(), Some("Unknown gate 'FOO' on line 2"));
+        // names the original's math library owns stay on the original, without an error
+        assert!(parse_circuit("I [] [0]\n").is_none());
+        assert!(PARSE_ERROR.with(|e| e.borrow().is_none()));
+        // lowercase is not a gate either
+        assert!(parse_circuit("h [] [0]\n").is_none());
+        assert!(PARSE_ERROR.with(|e| e.borrow().is_some()));
+    }
+
+    #[test]
+    fn nested_blocks_and_parametric_bodies() {
+        let src = "X [] [0]\nMEASURE [0]\nif [0] == 1:\nX [] [1]\nif [0] == 1:\nRz(pi/2) [] [2]\nH [] [1]\nend\nend\n";
+        let c = parse_circuit(src).unwrap();
+        assert_eq!(c.qubits, 3);
+        let outer = c.ops[2].cond.as_ref().unwrap();
+        assert_eq!(outer.raw_lines, 5);
+        assert_eq!(outer.body.len(), 2);
+        let inner = outer.body[1].cond.as_ref().unwrap();
+        assert_eq!(outer.body[1].line, 5);
+        assert_eq!(inner.raw_lines, 2);
+        assert_eq!(inner.body[0].line, 6);
+        assert_eq!(inner.body[0].label(), "L6: Rz(π/2) C[] T[2]");
+        // `endif` closes only an `if`; a mismatch stays on the original
+        assert!(parse_circuit("while [0] == 0:\nif [0] == 1:\nX [] [0]\nendwhile\nend\n").is_none());
+        assert!(parse_circuit("if [0] == 1:\nif [0] == 1:\nX [] [0]\nend\n").is_none());
     }
 
     #[test]

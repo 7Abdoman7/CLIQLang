@@ -1,0 +1,5 @@
+bin.name = "cliq-1-0-0-cli"
+args = ["ug-macro.cliq"]
+status.code = 1
+fs.sandbox = true
+fs.base = "rt-ug-macro-shots.in"

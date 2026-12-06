@@ -1,0 +1,5 @@
+bin.name = "cliq-1-0-0-cli"
+args = ["pb-if-mix.cliq"]
+status.code = 0
+fs.sandbox = true
+fs.base = "rt-pb-if-mix-walk.in"

@@ -1,0 +1,5 @@
+while [0] == 0:
+Rx(pi) [] [0]
+MEASURE [0]
+end
+H [] [1]

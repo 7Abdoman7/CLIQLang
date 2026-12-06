@@ -1,0 +1,5 @@
+bin.name = "cliq-1-0-0-cli"
+args = ["pb-ctrl.cliq"]
+status.code = 0
+fs.sandbox = true
+fs.base = "rt-pb-ctrl-fr.in"

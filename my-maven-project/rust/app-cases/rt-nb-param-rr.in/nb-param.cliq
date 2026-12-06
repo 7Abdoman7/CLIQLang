@@ -1,0 +1,7 @@
+X [] [0]
+MEASURE [0]
+if [0] == 1:
+if [0] == 1:
+Rx(pi/2) [] [1]
+end
+end

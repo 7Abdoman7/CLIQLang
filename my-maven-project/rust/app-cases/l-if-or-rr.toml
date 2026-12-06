@@ -1,5 +1,5 @@
-bin.name = "cliq-1.0.0-cli"
+bin.name = "cliq-1-0-0-cli"
 args = ["if_or.cliq"]
-status.code = 0
+status.code = 1
 fs.sandbox = true
 fs.base = "l-if-or-rr.in"

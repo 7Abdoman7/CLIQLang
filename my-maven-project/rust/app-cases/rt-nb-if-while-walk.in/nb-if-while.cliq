@@ -1,0 +1,10 @@
+X [] [0]
+MEASURE [0]
+if [0] == 1:
+H [] [1]
+while [0] == 1:
+X [] [0]
+MEASURE [0]
+end
+end
+X [] [2]

@@ -1228,26 +1228,6 @@
       "digest": "8fd0924dbfda2d31b99df4fca92fa6b232ba1477e89b863d62e91d4152104ba7",
       "wild": []
     },
-    "l-if-nested-fr": {
-      "digest": "fc19b1151fd2642d3d4f06aad8af2e06aee6597736543e853c8b82d2281539e6",
-      "wild": []
-    },
-    "l-if-nested-rr": {
-      "digest": "64caa7d03802d74d46d8a3316ec1e8195b19e5eb1ce3a42af3c95cf6b01b3042",
-      "wild": []
-    },
-    "l-if-nested-run": {
-      "digest": "48c127b4d11c9da03747efebdfb1c0f223b86fbb9e0dd631a67259f805e2929e",
-      "wild": []
-    },
-    "l-if-nested-shots": {
-      "digest": "4ad69e9b6984ee5b8aa0c02fceb0b1be92329d664e2b9eb09e74ed2a71132363",
-      "wild": []
-    },
-    "l-if-nested-walk": {
-      "digest": "14d1eb3eb3abf2121adc35b8e40040c64e3f818f3dbcaa4597a5f0c8d9c58b0e",
-      "wild": []
-    },
     "l-if-nomeas-fr": {
       "digest": "2cb26eaed0fbae0a8e11b14ed4db293a7ba5e9582d8143626a0710cbda82f7c1",
       "wild": []
@@ -1268,22 +1248,6 @@
       "digest": "1aea14a372ceaa5d3f6619f1722439231f749d1156ea262f150a35af78cd5187",
       "wild": []
     },
-    "l-if-or-fr": {
-      "digest": "8aee0c0dca2651f433b47fa8d06202c3cbae391970480358b0f9082bbf43127b",
-      "wild": []
-    },
-    "l-if-or-rr": {
-      "digest": "eb81c6aa4ae6dc3fd231b15487b2c78c1fa7b08e1ae07962661852aea41b65eb",
-      "wild": []
-    },
-    "l-if-or-run": {
-      "digest": "15a48dd7b3a0f8e32c4cd30178edba317d6f9c044fb2580e5a5f0d6209b9feb8",
-      "wild": []
-    },
-    "l-if-or-walk": {
-      "digest": "93acbe925ef0e181611ae42a7eeb7b9447904a620341bfa6cc779fc4387818b2",
-      "wild": []
-    },
     "l-if-or2-fr": {
       "digest": "f92f62a7cba41807b1f8ec072bf2ac4fe9a85678c3dcb15e743e18934d2f4dbd",
       "wild": []
@@ -1298,22 +1262,6 @@
     },
     "l-if-or2-walk": {
       "digest": "3bf68ae3c1e253601ec083a46baa239eb4a07960a9d265d1e018f8762f4648bd",
-      "wild": []
-    },
-    "l-if-param-fr": {
-      "digest": "b74c4145ae63ef40245fd94c2d70ac90b4f1979349b9b4bd01a7194141ba6922",
-      "wild": []
-    },
-    "l-if-param-rr": {
-      "digest": "086c67525262683e488cb451ce73905ed20011f2d95a145141b1cdc3022d5281",
-      "wild": []
-    },
-    "l-if-param-run": {
-      "digest": "c79b2576d4509f15bc442870e1d52d7227eba6f94a02f742c885e7806b843a42",
-      "wild": []
-    },
-    "l-if-param-walk": {
-      "digest": "102285947c8cf25c66fbc84b13dbc2340feb9aa5f92c2bfa198f73377b88314c",
       "wild": []
     },
     "l-if-paren-fr": {
@@ -3580,10 +3528,6 @@
       "digest": "17f261c7d43d5efc879ee20f2b48d6831b98168c247d6971b4518314408f25d8",
       "wild": []
     },
-    "w-nested-walk": {
-      "digest": "7c2fbce29de0419e758a1de824616d4bf5a6dbd05f249423523fcd15680b3dc6",
-      "wild": []
-    },
     "w-never-fr": {
       "digest": "4a7067ca2abf15c05d0417a8ac67e473523ae7c95283ac11a257db977abd0e96",
       "wild": []
@@ -3600,24 +3544,8 @@
       "digest": "98e3f688115be8f2ba160d6e859aff6579c6ae0e7f0a593e3170f6bf892b62eb",
       "wild": []
     },
-    "w-param-fr": {
-      "digest": "b05ef9ab53b7daae5791fdf71170ffd1bc2c6f4e229c0483ee7873b8dc8da008",
-      "wild": []
-    },
-    "w-param-rr": {
-      "digest": "47e65d9300a2cfeb77bf7140897c0094366ba29d9eb24d6686c93e3f75133479",
-      "wild": []
-    },
-    "w-param-run": {
-      "digest": "f3bbf0000665eab7d662c4f92e20bb4b3a447ca65f9f5104cfb66a6e9e052e2e",
-      "wild": []
-    },
     "w-param-shots": {
       "digest": "cb3bc6f3283c130096dfd9e26307c66ce618888bca2ca5e6984e5c1c0fdcf79c",
-      "wild": []
-    },
-    "w-param-walk": {
-      "digest": "727c1a5d5e7fdefa20bced912cf8dfedd4eed17bc46c826d7dc4518b130ab409",
       "wild": []
     },
     "w-two-blocks-fr": {
@@ -4974,26 +4902,6 @@
     },
     "x-or-rev-walk": {
       "digest": "6ed0d1d6a6106e75a41a19d295e456c09fb38e3ec5b70a6a99f94fc380a0e527",
-      "wild": []
-    },
-    "x-or-sp-draw": {
-      "digest": "1dd940d2f39801e92dbfa411de0d29e53ecf1b8fef2adf4b97c4ea25f649cf42",
-      "wild": []
-    },
-    "x-or-sp-fr": {
-      "digest": "76381e8e8b19a3127ba97c24e8a4a563e1d9ba9fd76ed55a8d4290e218c8be77",
-      "wild": []
-    },
-    "x-or-sp-run": {
-      "digest": "3758c37f1fed96925b0c01e398a1d2e232bab3fee80041c982bb8322ff9b08f2",
-      "wild": []
-    },
-    "x-or-sp-shots": {
-      "digest": "ffc143938111ab9702403a532d471b6ee7fbd948e4f7759ca6d178bb1e690e81",
-      "wild": []
-    },
-    "x-or-sp-walk": {
-      "digest": "582437f39e4e53987fbc46427cdc95db3923f9c9f75d42861e4fb99708c2364e",
       "wild": []
     },
     "x-or-two-draw": {

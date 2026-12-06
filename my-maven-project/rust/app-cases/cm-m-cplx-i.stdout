@@ -1,0 +1,11 @@
+BLAS Optimization: ENABLED
+SIMD Optimization: ENABLED
+
+cliq> [32m--> Applying Step 1/2: [0m[36mL2: H C[] T[0][0m
+[36mNew State Vector:[0m
+  [37m|0⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+  [37m|1⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+
+cliq> [32m--> Applying Step 2/2: [0m[36mL3: CI C[] T[0][0m
+
+cliq> [32m--> Applying Step 2/2: [0m[36mL3: CI C[] T[0][0m

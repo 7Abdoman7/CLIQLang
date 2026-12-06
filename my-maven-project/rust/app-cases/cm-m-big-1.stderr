@@ -1,0 +1,1 @@
+[31mError: Matrix 'BIG' is 4x4 and acts on 2 qubit(s), but line 3 gives it 1 target(s)[0m

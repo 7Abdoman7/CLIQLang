@@ -1,0 +1,6 @@
+Failed to evaluate expression: a - a is not a valid complex number: For input string: "a"
+Failed to evaluate expression: b - b is not a valid complex number: For input string: "b"
+Failed to evaluate expression: c - c is not a valid complex number: For input string: "c"
+Failed to evaluate expression: d - d is not a valid complex number: For input string: "d"
+[..] org.jline.utils.Log logr
+WARNING: Unable to create a system terminal, creating a dumb terminal (enable debug logging for more information)

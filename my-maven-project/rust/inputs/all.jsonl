@@ -1882,3 +1882,123 @@
 {"name": "cb-b-for-comment-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\n# c\nfor [2]:\n\nX [] [1]\nend\nend\n"}}
 {"name": "cb-b-for-comment-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\n# c\nfor [2]:\n\nX [] [1]\nend\nend\n"}}
 {"name": "cb-f-wh-loop-sh-s", "args": ["c.cliq"], "stdin": "run 30\nexit\n", "files": {"c.cliq": "for [2]:\nwhile [0] == 0:\nX [] [0]\nMEASURE [0]\nend\nend\nH [] [2]\n"}}
+{"name": "cm-m-oneletter", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MATRIX: W = [0 1 1 0]\nH [] [0]\nW [] [0]\n"}}
+{"name": "cm-m-one2", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MATRIX: AB = [0 1 1 0]\nH [] [0]\nAB [] [0]\nAB [0] [1]\n"}}
+{"name": "cm-m-spaced", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MATRIX: SP = [0.5 + 0.5i 0.5 0.5 0.5]\nH [] [0]\nSP [] [0]\n"}}
+{"name": "cm-m-spaced2", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MATRIX: SP = [0.5 + 0.5i 0.5 - 0.5i 0.5 - 0.5i 0.5 + 0.5i]\nH [] [0]\nSP [] [0]\n"}}
+{"name": "cm-m-cplx", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MATRIX: CC = [0.5+0.5i 0.5-0.5i 0.5-0.5i 0.5+0.5i]\nH [] [0]\nCC [] [0]\nCC [0] [1]\n"}}
+{"name": "cm-m-cplx-i", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MATRIX: CI = [0 -i i 0]\nH [] [0]\nCI [] [0]\n"}}
+{"name": "cm-m-cplx-bi", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MATRIX: CJ = [1 0 0 2i]\nH [] [0]\nCJ [] [0]\n"}}
+{"name": "cm-m-rows", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MATRIX: Q2 = [0 1, 1 0]\nH [] [0]\nQ2 [] [1]\nQ2 [0] [1]\n"}}
+{"name": "cm-m-rows3", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MATRIX: Q3 = [0 1 0, 1 0 0, 0 0 1]\nH [] [0]\nQ3 [] [1]\n"}}
+{"name": "cm-m-rows-2x1", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MATRIX: Q4 = [1, 0]\nH [] [0]\nQ4 [] [1]\n"}}
+{"name": "cm-m-dup", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MATRIX: AA = [0 1 1 0]\nMATRIX: AA = [1 0 0 -1]\nH [] [0]\nAA [] [0]\n"}}
+{"name": "cm-m-dup2", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MATRIX: AA = [0 1 1 0]\nH [] [0]\nMATRIX: AA = [1 0 0 -1]\nAA [] [0]\n"}}
+{"name": "cm-m-res-Z", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MATRIX: Z = [0 1 1 0]\nH [] [0]\nZ [] [0]\n"}}
+{"name": "cm-m-res-X", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MATRIX: X = [1 0 0 -1]\nH [] [0]\nX [] [0]\n"}}
+{"name": "cm-m-res-H", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MATRIX: H = [1 0 0 1]\nH [] [0]\n"}}
+{"name": "cm-m-res-SW", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MATRIX: SWAP = [1 0 0 1]\nX [] [0]\nSWAP [] [0,1]\n"}}
+{"name": "cm-m-res-pi", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MATRIX: pi = [1 0 0 1]\nH [] [0]\n"}}
+{"name": "cm-m-big-1", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MATRIX: BIG = [0 1 0 0 1 0 0 0 0 0 1 0 0 0 0 1]\nH [] [0]\nBIG [] [0]\n"}}
+{"name": "cm-m-big-3", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MATRIX: BIG = [0 1 0 0 1 0 0 0 0 0 1 0 0 0 0 1]\nH [] [0]\nBIG [] [0,1,2]\n"}}
+{"name": "cm-m-small-2", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MATRIX: R3 = [0.3 0.7 0.9 0.1]\nH [] [0]\nR3 [] [0,1]\n"}}
+{"name": "cm-m-small-3", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MATRIX: R3 = [0.3 0.7 0.9 0.1]\nH [] [0]\nR3 [] [0,1,2]\n"}}
+{"name": "cm-m-small-1", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MATRIX: R3 = [0.3 0.7 0.9 0.1]\nH [] [0]\nR3 [] [1]\n"}}
+{"name": "cm-m-big-ctl", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MATRIX: BG = [0 1 0 0 1 0 0 0 0 0 1 0 0 0 0 1]\nH [] [0]\nBG [0] [1,2]\n"}}
+{"name": "cm-m-big-ctl2", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MATRIX: BG = [0 1 0 0 1 0 0 0 0 0 1 0 0 0 0 1]\nX [] [0]\nBG [0] [2,1]\n"}}
+{"name": "cm-m-e8", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MATRIX: E8 = [0 0 0 0 0 0 0 1 1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 1 0]\nH [] [0,1,2]\nE8 [] [0,1,2]\nE8 [3] [0,1,2]\n"}}
+{"name": "cm-m-e8-ctl", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MATRIX: E8 = [0 0 0 0 0 0 0 1 1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 1 0]\nH [] [0,1,2]\nE8 [3] [0,1,2]\n"}}
+{"name": "cm-m-bad3", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MATRIX: BB = [0 1 1]\nH [] [0]\n"}}
+{"name": "cm-m-bad3-use", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MATRIX: BB = [0 1 1]\nH [] [0]\nBB [] [0]\n"}}
+{"name": "cm-m-bad5", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MATRIX: B5 = [0 1 1 0 1]\nH [] [0]\n"}}
+{"name": "cm-m-bad-nonnum", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MATRIX: BN = [a b c d]\nH [] [0]\nBN [] [0]\n"}}
+{"name": "cm-m-bad-empty", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MATRIX: BE = []\nH [] [0]\n"}}
+{"name": "cm-m-sq9", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MATRIX: N9 = [1 0 0 0 1 0 0 0 1]\nH [] [0]\nN9 [] [0]\n"}}
+{"name": "cm-m-sq16-lines", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MATRIX: N16 = [1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1]\nH [] [0,1]\nN16 [] [0,1]\n"}}
+{"name": "cm-m-sq16-rev", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MATRIX: N16 = [0 1 0 0 1 0 0 0 0 0 1 0 0 0 0 1]\nX [] [1]\nN16 [] [1,0]\n"}}
+{"name": "cm-m-expr-sqrt", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MATRIX: EX = [1/sqrt2 1/sqrt2 1/sqrt2 -1/sqrt2]\nEX [] [0]\n"}}
+{"name": "cm-m-expr-pi", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MATRIX: EP = [cos(pi/4) 0 0 1]\nEP [] [0]\n"}}
+{"name": "cm-m-expr-dec", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MATRIX: ED = [0.5 .5 0.5 -0.5]\nH [] [0]\nED [] [0]\n"}}
+{"name": "cm-m-unit-sqrt", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MATRIX: UT = [0.7071 0.7071 0.7071 -0.7071]\nUT [] [0]\nUT [] [1]\n"}}
+{"name": "cm-m-lower", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MATRIX: lw = [0 1 1 0]\nlw [] [0]\n"}}
+{"name": "cm-m-under", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MATRIX: _x1 = [0 1 1 0]\n_x1 [] [0]\n"}}
+{"name": "cm-m-in-for", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MATRIX: MG = [0 1 1 0]\nfor [2]:\nMG [] [0]\nend\n"}}
+{"name": "cm-m-in-if", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nMATRIX: MG = [0 1 1 0]\nif [0] == 1:\nMG [] [1]\nend\n"}}
+{"name": "cm-m-use-before", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MG [] [0]\nMATRIX: MG = [0 1 1 0]\n"}}
+{"name": "cm-o-loop", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "for i [0,1]:\nORACLE [0,1] [2] [1]\nend\n"}}
+{"name": "cm-o-loop2", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "for [2]:\nORACLE [0,1] [2] [3]\nend\n"}}
+{"name": "cm-o-range", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "H [] [0,1]\nORACLE [0,1] [2] [range(2)]\n"}}
+{"name": "cm-o-range2", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "H [] [0,1]\nORACLE [0,1] [2] [range(1,3)]\n"}}
+{"name": "cm-o-range3", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "H [] [0,1,2]\nORACLE [0,1,2] [3] [range(0,6,2)]\n"}}
+{"name": "cm-o-arity", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "ORACLE [0,1] [2]\nH [] [0]\n"}}
+{"name": "cm-o-arity4", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "ORACLE [0,1] [2] [1] [2]\nH [] [0]\n"}}
+{"name": "cm-o-dup", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "ORACLE [0,1] [1] [1]\n"}}
+{"name": "cm-o-dup2", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "ORACLE [0,1] [0,1] [1]\n"}}
+{"name": "cm-o-multi-out", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "ORACLE [0,1] [2,3] [1]\n"}}
+{"name": "cm-o-empty", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "ORACLE [] [2] [1]\n"}}
+{"name": "cm-o-big-state", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "ORACLE [0,1] [2] [9]\n"}}
+{"name": "cm-o-bin", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "ORACLE [0,1] [2] b[01,10]\n"}}
+{"name": "cm-o-bin-bad", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "ORACLE [0,1] [2] b[012]\n"}}
+{"name": "cm-o-neg", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "ORACLE [0,1] [2] [-1]\n"}}
+{"name": "cm-o-lower", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "oracle [0,1] [2] [1]\n"}}
+{"name": "cm-o-spaces", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "ORACLE   [0,1]   [2]   [1]  \n"}}
+{"name": "cm-o-in-if", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nORACLE [0,1] [2] [1]\nend\n"}}
+{"name": "cm-o-after-use", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "H [] [0]\nORACLE [0,1] [2] [3]\nX [] [2]\n"}}
+{"name": "cm-o-macro", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MACRO OR[A]:\nORACLE [0,1] [A] [1]\nend\nOR[2]\n"}}
+{"name": "cm-o-with", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "WITH q=2:\nORACLE [0,1] [q] [1]\nend\n"}}
+{"name": "cm-o-def", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "DEFINE q = 2\nORACLE [0,1] [q] [1]\n"}}
+{"name": "cm-mt-0", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MATRIX: TT = [0.5 + 0.5i 0.5 - 0.5i 0.5 - 0.5i 0.5 + 0.5i]\nH [] [0]\nTT [] [0]\n"}}
+{"name": "cm-mt-1", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MATRIX: TT = [0.5+ 0.5i 0.5 -0.5i 0.5-0.5i 0.5+0.5i]\nH [] [0]\nTT [] [0]\n"}}
+{"name": "cm-mt-2", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MATRIX: TT = [1 0 0 0.5 + 0.5i]\nH [] [0]\nTT [] [0]\n"}}
+{"name": "cm-mt-3", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MATRIX: TT = [1 + 2i 0 0 1]\nH [] [0]\nTT [] [0]\n"}}
+{"name": "cm-mt-4", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MATRIX: TT = [1,0,0,1]\nH [] [0]\nTT [] [0]\n"}}
+{"name": "cm-mt-5", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MATRIX: TT = [1 , 0 , 0 , 1]\nH [] [0]\nTT [] [0]\n"}}
+{"name": "cm-mt-6", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MATRIX: TT = [0 1 , 1 0]\nH [] [0]\nTT [] [0]\n"}}
+{"name": "cm-mt-7", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MATRIX: TT = [-1 0 0 -1]\nH [] [0]\nTT [] [0]\n"}}
+{"name": "cm-mt-8", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MATRIX: TT = [+1 0 0 +1]\nH [] [0]\nTT [] [0]\n"}}
+{"name": "cm-mt-9", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MATRIX: TT = [0.5 +0.5i 0.5 0.5 0.5]\nH [] [0]\nTT [] [0]\n"}}
+{"name": "cm-mt-10", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MATRIX: TT = [2i 0 0 1]\nH [] [0]\nTT [] [0]\n"}}
+{"name": "cm-mt-11", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MATRIX: TT = [1 0 0 -2i]\nH [] [0]\nTT [] [0]\n"}}
+{"name": "cm-mt-12", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MATRIX: TT = [1-2i 0 0 1]\nH [] [0]\nTT [] [0]\n"}}
+{"name": "cm-mt-13", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MATRIX: TT = [0.5 - i 0 0 1]\nH [] [0]\nTT [] [0]\n"}}
+{"name": "cm-mt-14", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MATRIX: TT = [0.5 -i 0 0 1]\nH [] [0]\nTT [] [0]\n"}}
+{"name": "cm-mt-multi", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MATRIX: TT = [1 0 0 1]\nMATRIX: UU = [0 1 1 0]\nH [] [0]\nUU [] [0]\nTT [0] [1]\nUU [1] [0]\n"}}
+{"name": "cm-mt-in-macro", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MATRIX: TT = [0 1 1 0]\nMACRO M[A]:\nTT [] [A]\nend\nM[1]\n"}}
+{"name": "cm-mt-shadowH", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MATRIX: H = [0 1 1 0]\nH [] [0]\nH [] [1]\n"}}
+{"name": "cm-mt-shadowT", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MATRIX: T = [1 0 0 1]\nT [] [0]\nH [] [0]\nT [] [0]\n"}}
+{"name": "cm-mt-shadowS", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MATRIX: S = [1 0 0 1]\nH [] [0]\nS [] [0]\n"}}
+{"name": "cm-mt-shadowY", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MATRIX: Y = [1 0 0 1]\nH [] [0]\nY [] [0]\n"}}
+{"name": "cm-mt-empty2", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MATRIX: EE = [ ]\nH [] [0]\n"}}
+{"name": "cm-mt-dup3", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MATRIX: AA = [0 1 1 0]\nMATRIX: AA = [1 0 0 -1]\nMATRIX: AA = [1 0 0 1]\nH [] [0]\nAA [] [0]\nAA [0] [1]\n"}}
+{"name": "cm-mt-16-2", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MATRIX: M16 = [1 0 0 0 0 1 0 0 0 0 0 1 0 0 1 0]\nX [] [0]\nM16 [] [0,1]\n"}}
+{"name": "cm-mt-16-ctl", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MATRIX: M16 = [1 0 0 0 0 1 0 0 0 0 0 1 0 0 1 0]\nX [] [0]\nM16 [0] [1,2]\n"}}
+{"name": "cm-ob-0", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "H [] [0,1,2]\nORACLE [0, 1] [2] [3]\n"}}
+{"name": "cm-ob-1", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "H [] [0,1,2]\nORACLE [0,1] [2] [ 1 , 2 ]\n"}}
+{"name": "cm-ob-2", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "H [] [0,1,2]\nORACLE [0,1] [2] [range(1,3)]\n"}}
+{"name": "cm-ob-3", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "H [] [0,1,2]\nORACLE [0,1] [2] [range( 2 )]\n"}}
+{"name": "cm-ob-4", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "H [] [0,1,2]\nORACLE [0,1] [2] [range(0,4)]\n"}}
+{"name": "cm-ob-5", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "H [] [0,1,2]\nORACLE [0,1] [2] [range(3,1)]\n"}}
+{"name": "cm-ob-6", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "H [] [0,1,2]\nORACLE [0,1] [2] [range(0,4,2)]\n"}}
+{"name": "cm-ob-7", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "H [] [0,1,2]\nORACLE [0,1] [2] []\n"}}
+{"name": "cm-ob-8", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "H [] [0,1,2]\nORACLE [0,1] [2] [0,3]\n"}}
+{"name": "cm-ob-9", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "H [] [0,1,2]\nORACLE [0,1,2] [3] [5,6]\n"}}
+{"name": "cm-ob-10", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "H [] [0,1,2]\nORACLE [2,0] [1] [1]\n"}}
+{"name": "cm-ob-11", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "H [] [0,1,2]\nORACLE [0,1] [2] b[00,11]\n"}}
+{"name": "cm-ob-12", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "H [] [0,1,2]\nORACLE [0,1] [2] b[0,1]\n"}}
+{"name": "cm-ob-13", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "H [] [0,1,2]\nORACLE [0,1] [2] b[]\n"}}
+{"name": "cm-ob-14", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "H [] [0,1,2]\nORACLE [0,1] [2] b[2]\n"}}
+{"name": "cm-ob-15", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "H [] [0,1,2]\nORACLE [0,1] [2] b[01,x]\n"}}
+{"name": "cm-ob-16", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "H [] [0,1,2]\nORACLE [0,1] [2] b[001]\n"}}
+{"name": "cm-ob-17", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "H [] [0,1,2]\nORACLE [0,1] [2] [range(a)]\n"}}
+{"name": "cm-ob-18", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "H [] [0,1,2]\nORACLE [0,1] [2] [1] \n"}}
+{"name": "cm-ob-19", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "H [] [0,1,2]\nORACLE [0,1] [2] [1] # note\n"}}
+{"name": "cm-ob-20", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "H [] [0,1,2]\nORACLE [0] [1] [1]\n"}}
+{"name": "cm-ob-21", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "H [] [0,1,2]\nORACLE [0] [1] [0,1]\n"}}
+{"name": "cm-ol-nested", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "for i [0,1]:\nfor j [0,1]:\nORACLE [0,1] [2] [3]\nend\nend\n"}}
+{"name": "cm-ol-two", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "H [] [0,1]\nfor [2]:\nORACLE [0,1] [2] [3]\nX [] [0]\nend\n"}}
+{"name": "cm-ol-macro-loop", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "H [] [0,1]\nMACRO O[A,B]:\nORACLE [0,1] [A] [B]\nend\nO[2,3]\nO[2,1]\n"}}
+{"name": "cm-ol-with2", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "WITH q=2, m=3:\nORACLE [0,1] [q] [m]\nend\nH [] [0]\n"}}
+{"name": "cm-ol-def2", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "DEFINE n = 2\nDEFINE m = 3\nH [] [0,1]\nORACLE [0,1] [n] [m]\nORACLE [0,1] [n] [1]\n"}}
+{"name": "cm-ol-def-lists", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "DEFINE n = 2\nH [] [0,1]\nORACLE [0,1] [n] [range(2)]\n"}}
+{"name": "cm-ol-err-arity-loop", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "for [2]:\nORACLE [0,1] [2]\nend\n"}}
+{"name": "cm-ol-err-bin-loop", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "for [2]:\nORACLE [0,1] [2] b[2]\nend\n"}}

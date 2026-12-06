@@ -27,3 +27,7 @@ Suggested order (cheapest first, cumulative cases off the jar): B2 B3 B4 (7), A1
 ## Status after ADR-039 and ADR-040
 Ported or turned into clear errors: A1 (angle errors), B1, B2, B3, B4, B5, B6, C1, E3, E4. Fallback rate 11.3% (214 of 1900 recorded cases).
 Still on the jar: C2 (loop in a macro), D (WITH edge forms: clash, `endwith`, nested, in loops), E1 (for index arithmetic), E2 (nested `for` reusing a variable), F1 (MATRIX edge forms), F2 (ORACLE edge forms), `@` without `--vqe`, errors raised inside loops/macros, and the VQE and noise combinations of ADR-016/013.
+
+## Status after ADR-041
+F1 (MATRIX edge forms) and F2 (ORACLE edge forms) ported or turned into errors where the original misbehaves; fallback rate 9.3% (188 of 2020 recorded cases).
+Left on the jar: C2 (loop in a macro), D (WITH clash, `endwith`, nested, in loops), E1 (for index arithmetic), E2 (nested `for` reusing a variable), matrix entries that are expressions, one-letter and the other reserved matrix names, matrices with noise, odd ORACLE forms (ADR-041), `@` without `--vqe`, errors raised inside loops or macros, noisy `run <shots>`, VQE variants.

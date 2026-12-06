@@ -1,0 +1,6 @@
+H [] [0,1]
+MACRO O[A,B]:
+ORACLE [0,1] [A] [B]
+end
+O[2,3]
+O[2,1]

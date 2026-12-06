@@ -874,6 +874,24 @@ fn parse_gate_line(line: &str, line_no: usize) -> Option<Op> {
         // `MATRIX:` gates: a 2x2 on one target, or a 2^k square across exactly k targets.
         let k = targets.len();
         if custom.dim != 1 << k {
+            // The original applies such a gate to some of its targets, or crashes; here it is
+            // an error naming the mismatch.
+            if custom.dim > 8 {
+                return None;
+            }
+            let why = if matches!(custom.dim, 2 | 4 | 8) {
+                let qubits = custom.dim.trailing_zeros();
+                format!(
+                    "Matrix '{gate}' is {d}x{d} and acts on {qubits} qubit(s), but line {line_no} gives it {k} target(s)",
+                    d = custom.dim
+                )
+            } else {
+                format!(
+                    "Matrix '{gate}' on line {line_no} is not a 2x2, 4x4 or 8x8 square ({} elements)",
+                    custom.elems.len()
+                )
+            };
+            set_fail(format!("{}\n", paint(RED, &format!("Error: {why}"))));
             return None;
         }
         if k == 1 {
@@ -1010,27 +1028,94 @@ fn matrix_element(tok: &str) -> Option<C> {
     }
 }
 
-/// `MATRIX: name = [flat list]` with a square element count of 4, 16 or 64.
-fn parse_matrix_def(line: &str) -> Option<(String, Custom)> {
+/// Names whose `MATRIX:` definition the original never uses (the built-in gate wins).
+const SHADOWED: [&str; 9] = ["X", "Y", "Z", "H", "S", "T", "SWAP", "pi", "sqrt2"];
+
+/// `CliqParser.parseAllElements`: split the list on spaces and commas, joining the pieces of a
+/// complex number written with spaces (`0.5 + 0.5i`).
+fn matrix_tokens(body: &str) -> Vec<String> {
+    let cleaned = body.replace(',', " ");
+    let parts: Vec<&str> = cleaned.split_whitespace().collect();
+    let mut out: Vec<String> = Vec::new();
+    let mut cur = String::new();
+    for (i, part) in parts.iter().enumerate() {
+        if part.contains('i') {
+            if cur.is_empty() {
+                out.push((*part).to_string());
+            } else {
+                cur.push_str(part);
+                out.push(std::mem::take(&mut cur));
+            }
+        } else if part.starts_with(['+', '-']) {
+            if cur.is_empty() {
+                out.push((*part).to_string());
+            } else if parts.get(i + 1).is_some_and(|n| n.contains('i')) {
+                cur.push_str(part);
+            } else {
+                out.push(std::mem::take(&mut cur));
+                out.push((*part).to_string());
+            }
+        } else {
+            if !cur.is_empty() {
+                out.push(std::mem::take(&mut cur));
+            }
+            let next_is_imag = parts.get(i + 1).is_some_and(|n| {
+                n.starts_with(['+', '-'])
+                    && (n.contains('i') || parts.get(i + 2).is_some_and(|m| m.contains('i')))
+            });
+            if next_is_imag {
+                cur.push_str(part);
+            } else {
+                out.push((*part).to_string());
+            }
+        }
+    }
+    if !cur.is_empty() {
+        out.push(cur);
+    }
+    out
+}
+
+/// What a `MATRIX:` line defines. `dim` is the side of the square the elements form (0 when
+/// they form none); only 2, 4 and 8 can act on qubits, the rest is an error when used.
+enum MatrixDef {
+    /// Never takes effect (a built-in gate's name).
+    Ignored,
+    Matrix(String, Custom),
+}
+
+fn parse_matrix_def(line: &str, line_no: usize) -> Option<MatrixDef> {
     let rest = line.strip_prefix("MATRIX:")?;
     let (name, body) = rest.split_once('=')?;
     let name = name.trim();
     let body = body.trim().strip_prefix('[')?.strip_suffix(']')?;
-    if !is_ident(name) || name.len() < 2 || RESERVED.contains(&name) || body.contains(['[', ']']) {
+    if body.contains(['[', ']']) || !is_ident(name) {
         return None;
     }
-    let elems: Vec<C> = body
-        .replace(',', " ")
-        .split_whitespace()
-        .map(matrix_element)
+    if SHADOWED.contains(&name) {
+        return Some(MatrixDef::Ignored);
+    }
+    if name.len() < 2 || RESERVED.contains(&name) {
+        return None;
+    }
+    let tokens = matrix_tokens(body);
+    if tokens.is_empty() {
+        jar_error(&format!(
+            "Syntax error in matrix definition on line {line_no}: Empty matrix"
+        ));
+        return None;
+    }
+    // a bare `i` is read by the original's evaluator and then fails; leave those to it
+    if tokens.iter().any(|t| t.trim_start_matches(['+', '-']) == "i") {
+        return None;
+    }
+    let elems: Vec<C> = tokens
+        .iter()
+        .map(|t| matrix_element(t))
         .collect::<Option<_>>()?;
-    let dim = match elems.len() {
-        4 => 2,
-        16 => 4,
-        64 => 8,
-        _ => return None,
-    };
-    Some((name.to_string(), Custom { dim, elems }))
+    let side = (0..=elems.len()).find(|d| d * d >= elems.len()).unwrap_or(0);
+    let dim = if side > 1 && side * side == elems.len() { side } else { 0 };
+    Some(MatrixDef::Matrix(name.to_string(), Custom { dim, elems }))
 }
 
 fn int_list(s: &str) -> Option<Vec<usize>> {
@@ -1051,13 +1136,81 @@ fn int_list(s: &str) -> Option<Vec<usize>> {
 
 /// `ORACLE [inputs] [output] [marked]` (decimal or `b[...]` states) as the original's
 /// parse-time Reed-Muller decomposition: multi-controlled `X` gates, all on this line.
+/// The bracketed groups of an `ORACLE` line (`[..] [..] b[..]`), spaces inside them allowed.
+fn oracle_groups(rest: &str) -> Option<Vec<&str>> {
+    let mut groups = Vec::new();
+    let mut s = rest.trim();
+    while !s.is_empty() {
+        let start = usize::from(s.starts_with('b'));
+        if !s[start..].starts_with('[') {
+            return None;
+        }
+        let close = s.find(']')?;
+        groups.push(&s[..=close]);
+        s = s[close + 1..].trim_start();
+    }
+    Some(groups)
+}
+
+/// The marked states of an `ORACLE` as `parseMarkedStates` reads them: `[1,2]`, `b[01,10]`
+/// or one `range(n)` / `range(a,b)` (three arguments mark nothing there).
+fn oracle_states(marked: &str, line_no: usize) -> Option<Vec<usize>> {
+    if let Some(b) = marked.strip_prefix('b') {
+        let inner = b.strip_prefix('[')?.strip_suffix(']')?;
+        let mut states = Vec::new();
+        for p in inner.split(',').map(str::trim).filter(|p| !p.is_empty()) {
+            if !p.bytes().all(|b| b == b'0' || b == b'1') {
+                jar_error(&format!(
+                    "Error parsing ORACLE on line {line_no}: Invalid binary string in marked states: '{p}'. Only 0s and 1s are allowed."
+                ));
+                return None;
+            }
+            if p.len() > 16 {
+                return None;
+            }
+            states.push(usize::from_str_radix(p, 2).ok()?);
+        }
+        return Some(states);
+    }
+    let inner = marked.strip_prefix('[')?.strip_suffix(']')?.trim();
+    if let Some(args) = inner.strip_prefix("range(").and_then(|r| r.strip_suffix(')')) {
+        let nums: Vec<usize> = args
+            .split(',')
+            .map(|a| {
+                let a = a.trim();
+                (!a.is_empty() && a.bytes().all(|b| b.is_ascii_digit()) && a.len() <= 3)
+                    .then(|| a.parse().ok())
+                    .flatten()
+            })
+            .collect::<Option<_>>()?;
+        return match nums.as_slice() {
+            [n] => Some((0..*n).collect()),
+            [a, b] => Some((*a..*b).collect()),
+            [_, _, _] => Some(Vec::new()),
+            _ => None,
+        };
+    }
+    int_list(marked)
+}
+
 fn expand_oracle(line: &str, line_no: usize) -> Option<Vec<Op>> {
     let rest = line.strip_prefix("ORACLE")?;
     if !rest.starts_with(|c: char| c.is_ascii_whitespace()) {
         return None;
     }
-    let toks: Vec<&str> = rest.split_whitespace().collect();
-    let [inputs, output, marked] = toks.as_slice() else {
+    let groups = oracle_groups(rest)?;
+    let [inputs, output, marked] = groups.as_slice() else {
+        if groups.len() < 3 {
+            set_fail(format!(
+                "{}\n",
+                paint(
+                    RED,
+                    &format!(
+                        "Error: ORACLE on line {line_no} needs three lists: [inputs] [output] [marked states]"
+                    )
+                )
+            ));
+        }
         return None;
     };
     let inputs = int_list(inputs)?;
@@ -1069,20 +1222,7 @@ fn expand_oracle(line: &str, line_no: usize) -> Option<Vec<Op>> {
     if n == 0 || n > 16 {
         return None;
     }
-    let states: Vec<usize> = if let Some(b) = marked.strip_prefix('b') {
-        let inner = b.strip_prefix('[')?.strip_suffix(']')?;
-        inner
-            .split(',')
-            .map(|p| {
-                let p = p.trim();
-                (!p.is_empty() && p.len() <= 16 && p.bytes().all(|b| b == b'0' || b == b'1'))
-                    .then(|| usize::from_str_radix(p, 2).ok())
-                    .flatten()
-            })
-            .collect::<Option<_>>()?
-    } else {
-        int_list(marked)?
-    };
+    let states: Vec<usize> = oracle_states(marked, line_no)?;
     let size = 1usize << n;
     let mut coef = vec![0u8; size];
     for s in states {
@@ -1361,7 +1501,7 @@ fn unsupported_in_loop(line: &str) -> bool {
         .next();
     matches!(
         first.map(str::to_ascii_lowercase).as_deref(),
-        Some("if" | "while" | "with" | "macro" | "define" | "noise" | "oracle" | "matrix")
+        Some("if" | "while" | "with" | "macro" | "define" | "noise" | "matrix")
     )
 }
 
@@ -1658,6 +1798,12 @@ fn expand_body(
             let block_body = parse_block_ops(&inner, line_no)?;
             ops.push(cond_op(is_while, cond_text, cond, block_body, inner.len(), line_no));
             i = j + 1;
+            continue;
+        }
+        if processed.starts_with("ORACLE") {
+            // an oracle inside a loop, macro or WITH expands like any gate line
+            ops.extend(expand_oracle(processed, line_no)?);
+            i += 1;
             continue;
         }
         if loop_control(processed).is_some() {
@@ -2020,12 +2166,12 @@ fn parse_inner(src: &str, prelude: &mut String) -> Option<Circuit> {
     // Matrices first: the original resolves gate names only when it runs, so a definition
     // may follow its use. A repeated name keeps the first one there but not in its parser.
     let mut customs = std::collections::HashMap::new();
-    for raw in &lines {
+    for (k, raw) in lines.iter().enumerate() {
         let l = strip_comment(raw);
         if l.starts_with("MATRIX:") {
-            let (name, m) = parse_matrix_def(l)?;
-            if customs.insert(name, m).is_some() {
-                return None;
+            // the first definition of a name is the one the original keeps
+            if let MatrixDef::Matrix(name, m) = parse_matrix_def(l, k + 1)? {
+                customs.entry(name).or_insert(m);
             }
         }
     }
@@ -2039,7 +2185,16 @@ fn parse_inner(src: &str, prelude: &mut String) -> Option<Circuit> {
             continue;
         }
         if line.starts_with("ORACLE") {
-            ops.extend(expand_oracle(line, line_no)?);
+            let text = if defines.is_empty() {
+                line.to_string()
+            } else {
+                Scope {
+                    defines: &defines,
+                    macros: &macros,
+                }
+                .apply(line)?
+            };
+            ops.extend(expand_oracle(&text, line_no)?);
             continue;
         }
         if line.len() >= 5 && line.is_char_boundary(5) && line[..5].eq_ignore_ascii_case("noise") {
@@ -4019,26 +4174,65 @@ mod tests {
         assert!(ops[1].controls.is_empty());
         assert_eq!(ops[1].line, 4);
         assert!(expand_oracle("ORACLE [0,1] [1] [1]", 1).is_none());
-        assert!(expand_oracle("ORACLE [0,1] [2] [range(2)]", 1).is_none());
+        assert!(expand_oracle("ORACLE [0,1] [2] [range(2)]", 1).is_some());
     }
 
     #[test]
     fn matrix_definitions() {
-        let (name, m) = parse_matrix_def("MATRIX: WW = [0.5+0.5i 0.5-0.5i, 0.5-0.5i 0.5+0.5i]")
-            .expect("parses");
+        let Some(MatrixDef::Matrix(name, m)) =
+            parse_matrix_def("MATRIX: WW = [0.5+0.5i 0.5-0.5i, 0.5-0.5i 0.5+0.5i]", 1)
+        else {
+            panic!("parses");
+        };
         assert_eq!(name, "WW");
         assert_eq!(m.dim, 2);
         assert_eq!(m.elems[1].im, -0.5);
-        assert!(parse_matrix_def("MATRIX: Z = [0 1 1 0]").is_none());
-        assert!(parse_matrix_def("MATRIX: AB = [0 1 1]").is_none());
-        assert!(parse_matrix_def("MATRIX: AB = [1/sqrt2 0 0 1]").is_none());
+        // spaced complex numbers join into one element
+        let Some(MatrixDef::Matrix(_, m)) =
+            parse_matrix_def("MATRIX: SP = [0.5 + 0.5i 0.5 0.5 0.5]", 1)
+        else {
+            panic!("parses");
+        };
+        assert_eq!((m.dim, m.elems[0].im), (2, 0.5));
+        // a built-in gate's name is never redefined; odd sizes are kept until used
+        assert!(matches!(
+            parse_matrix_def("MATRIX: Z = [0 1 1 0]", 1),
+            Some(MatrixDef::Ignored)
+        ));
+        let Some(MatrixDef::Matrix(_, m)) = parse_matrix_def("MATRIX: AB = [0 1 1]", 1) else {
+            panic!("kept");
+        };
+        assert_eq!(m.dim, 0);
+        assert!(parse_matrix_def("MATRIX: AB = [1/sqrt2 0 0 1]", 1).is_none());
+        assert!(parse_matrix_def("MATRIX: AB = [0 -i i 0]", 1).is_none());
         let c = parse_circuit("MATRIX: BIG = [0 1 0 0 1 0 0 0 0 0 1 0 0 0 0 1]\nBIG [] [0,1]\n")
             .expect("parses");
         assert!(c.ops[0].big.is_some());
+        // a size that does not fit the targets is an error, not a guess
         assert!(
             parse_circuit("MATRIX: BIG = [0 1 0 0 1 0 0 0 0 0 1 0 0 0 0 1]\nBIG [] [0]\n")
                 .is_none()
         );
+        assert!(PARSE_ERROR.with(|e| e.borrow().is_some()));
+        // the first definition of a name wins
+        let c = parse_circuit("MATRIX: AA = [0 1 1 0]\nMATRIX: AA = [1 0 0 -1]\nAA [] [0]\n")
+            .expect("parses");
+        assert_eq!(c.ops[0].mat.unwrap()[0][1].re, 1.0);
+    }
+
+    #[test]
+    fn oracle_forms() {
+        let c = parse_circuit("H [] [0,1]\nORACLE [0,1] [2] [range(2)]\n").expect("parses");
+        assert_eq!(c.ops.len(), 3);
+        // oracles expand inside loops, one line number per call
+        let c = parse_circuit("for i [0,1]:\nORACLE [0,1] [2] [1]\nend\n").expect("parses");
+        assert!(c.ops.iter().any(|o| o.gate == "X"));
+        // two lists: an error; a bad binary state: the original's message
+        assert!(parse_circuit("ORACLE [0,1] [2]\n").is_none());
+        assert!(PARSE_ERROR.with(|e| e.borrow().is_some()));
+        assert!(parse_circuit("ORACLE [0,1] [2] b[012]\n").is_none());
+        let msg = PARSE_ERROR.with(|e| e.borrow().as_ref().map(|f| f.stderr.clone()));
+        assert!(msg.unwrap().contains("Invalid binary string in marked states: '012'"));
     }
 
     #[test]

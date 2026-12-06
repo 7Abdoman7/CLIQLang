@@ -1,0 +1,4 @@
+MATRIX: MG = [0 1 1 0]
+for [2]:
+MG [] [0]
+end

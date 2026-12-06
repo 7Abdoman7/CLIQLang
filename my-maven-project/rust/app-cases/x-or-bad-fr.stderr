@@ -1,3 +1,1 @@
-[..] org.jline.utils.Log logr
-WARNING: Unable to create a system terminal, creating a dumb terminal (enable debug logging for more information)
-Failed to initialize interactive terminal: illegal expression on r.h.s.
+[31mError: ORACLE on line 1 needs three lists: [inputs] [output] [marked states][0m

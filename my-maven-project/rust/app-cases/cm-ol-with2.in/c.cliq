@@ -1,0 +1,4 @@
+WITH q=2, m=3:
+ORACLE [0,1] [q] [m]
+end
+H [] [0]

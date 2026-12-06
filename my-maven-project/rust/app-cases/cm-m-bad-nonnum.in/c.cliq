@@ -1,0 +1,3 @@
+MATRIX: BN = [a b c d]
+H [] [0]
+BN [] [0]

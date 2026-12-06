@@ -1,0 +1,6 @@
+MATRIX: AA = [0 1 1 0]
+MATRIX: AA = [1 0 0 -1]
+MATRIX: AA = [1 0 0 1]
+H [] [0]
+AA [] [0]
+AA [0] [1]

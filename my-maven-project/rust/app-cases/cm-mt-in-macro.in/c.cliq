@@ -1,0 +1,5 @@
+MATRIX: TT = [0 1 1 0]
+MACRO M[A]:
+TT [] [A]
+end
+M[1]

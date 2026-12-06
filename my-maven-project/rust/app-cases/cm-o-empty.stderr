@@ -1,0 +1,15 @@
+java.lang.IllegalArgumentException: Number of input variables must be positive.
+	at Engine.OracleBooleanExpression.<init>(OracleBooleanExpression.java:35)
+	at CLIQ.CLI.OracleOperation.generateCNOTGates(OracleOperation.java:106)
+	at CLIQ.CLI.CliqParser.parseOperation(CliqParser.java:1247)
+	at CLIQ.CLI.CliqParser.parse(CliqParser.java:633)
+	at CLIQ.CLI.Main.compileCircuit(Main.java:111)
+	at CLIQ.CLI.Main.main(Main.java:69)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.springframework.boot.loader.MainMethodRunner.run(MainMethodRunner.java:49)
+	at org.springframework.boot.loader.Launcher.launch(Launcher.java:95)
+	at org.springframework.boot.loader.Launcher.launch(Launcher.java:58)
+	at org.springframework.boot.loader.JarLauncher.main(JarLauncher.java:65)
+[..] org.jline.utils.Log logr
+WARNING: Unable to create a system terminal, creating a dumb terminal (enable debug logging for more information)

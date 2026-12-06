@@ -1,0 +1,4 @@
+MACRO OR[A]:
+ORACLE [0,1] [A] [1]
+end
+OR[2]

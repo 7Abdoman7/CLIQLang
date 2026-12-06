@@ -1,0 +1,1 @@
+[31mError: Matrix 'R3' is 2x2 and acts on 1 qubit(s), but line 3 gives it 3 target(s)[0m

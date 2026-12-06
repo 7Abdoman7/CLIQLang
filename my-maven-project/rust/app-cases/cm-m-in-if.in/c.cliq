@@ -1,0 +1,6 @@
+X [] [0]
+MEASURE [0]
+MATRIX: MG = [0 1 1 0]
+if [0] == 1:
+MG [] [1]
+end

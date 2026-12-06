@@ -48,3 +48,8 @@
 {"name": "x-m-if-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "MATRIX: R3 = [0.6 0.8 0.8 -0.6]\nH [] [0]\nMEASURE [0]\nif c[0]==1:\n R3 [] [1]\nend\n"}}
 {"name": "x-m-if-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "MATRIX: R3 = [0.6 0.8 0.8 -0.6]\nH [] [0]\nMEASURE [0]\nif c[0]==1:\n R3 [] [1]\nend\n"}}
 {"name": "x-m-if-shots", "args": ["c.cliq"], "stdin": "run 200\nexit\n", "files": {"c.cliq": "MATRIX: R3 = [0.6 0.8 0.8 -0.6]\nH [] [0]\nMEASURE [0]\nif c[0]==1:\n R3 [] [1]\nend\n"}}
+{"name": "lc-top-multi-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nstate\nb\nstate\nexit\n", "files": {"c.cliq": "H [] [0]\nX [0] [1]\nbreak\nSWAP [] [0,1]\ncontinue\nMEASURE [0]\n"}}
+{"name": "lc-top-multi-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nexit\n", "files": {"c.cliq": "H [] [0]\nX [0] [1]\nbreak\nSWAP [] [0,1]\ncontinue\nMEASURE [0]\n"}}
+{"name": "lc-top-multi-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "H [] [0]\nX [0] [1]\nbreak\nSWAP [] [0,1]\ncontinue\nMEASURE [0]\n"}}
+{"name": "lc-top-multi-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "H [] [0]\nX [0] [1]\nbreak\nSWAP [] [0,1]\ncontinue\nMEASURE [0]\n"}}
+{"name": "lc-top-multi-rr", "args": ["c.cliq"], "stdin": "run\nrrun\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "H [] [0]\nX [0] [1]\nbreak\nSWAP [] [0,1]\ncontinue\nMEASURE [0]\n"}}

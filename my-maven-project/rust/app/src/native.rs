@@ -1310,17 +1310,7 @@ fn unsupported_in_loop(line: &str) -> bool {
         .next();
     matches!(
         first.map(str::to_ascii_lowercase).as_deref(),
-        Some(
-            "if" | "while"
-                | "with"
-                | "break"
-                | "continue"
-                | "macro"
-                | "define"
-                | "noise"
-                | "oracle"
-                | "matrix"
-        )
+        Some("if" | "while" | "with" | "macro" | "define" | "noise" | "oracle" | "matrix")
     )
 }
 
@@ -1529,6 +1519,17 @@ fn expand_body(
             expand_for(scope, line_no, var.as_deref(), &spec, &nested, locals, ops)?;
             continue;
         }
+        if loop_control(processed).is_some() {
+            // Inside a loop or macro the original does not recognise them: a warning, no op.
+            PARSE_WARNINGS.with(|w| {
+                let _ = writeln!(
+                    w.borrow_mut(),
+                    "Warning: Unrecognized syntax on line {line_no}: {processed}"
+                );
+            });
+            i += 1;
+            continue;
+        }
         if unsupported_in_loop(processed) {
             return None;
         }
@@ -1543,6 +1544,58 @@ fn expand_body(
         i += 1;
     }
     Some(())
+}
+
+/// `break` / `continue` (the original's `^break\s*$`, any case).
+/// `WITH a=1, b=2:` (the original's `^WITH\s+(.+?)\s*:\s*$`): the assignment text.
+fn parse_with_header(text: &str) -> Option<&str> {
+    let t = text.trim();
+    let head = t.get(..4)?;
+    if !head.eq_ignore_ascii_case("with") {
+        return None;
+    }
+    let rest = t[4..].strip_suffix(':')?;
+    if !rest.starts_with(|c: char| c.is_ascii_whitespace()) {
+        return None;
+    }
+    let inner = rest.trim();
+    (!inner.is_empty()).then_some(inner)
+}
+
+fn loop_control(line: &str) -> Option<&'static str> {
+    let t = line.trim();
+    if t.eq_ignore_ascii_case("break") {
+        Some("BREAK")
+    } else if t.eq_ignore_ascii_case("continue") {
+        Some("CONTINUE")
+    } else {
+        None
+    }
+}
+
+fn loop_control_op(name: &str, line: usize) -> Op {
+    Op {
+        gate: name.into(),
+        mat: None,
+        measure: false,
+        controls_raw: "[]".into(),
+        targets_raw: "[]".into(),
+        controls: vec![],
+        targets: vec![],
+        line,
+        info: None,
+        big: None,
+        cond: None,
+    }
+}
+
+thread_local! {
+    /// Warnings the loop/macro expanders raise while the file is being read.
+    static PARSE_WARNINGS: std::cell::RefCell<String> = const { std::cell::RefCell::new(String::new()) };
+}
+
+fn is_loop_control_gate(gate: &str) -> bool {
+    gate == "BREAK" || gate == "CONTINUE"
 }
 
 /// A line the original's parser cannot place anywhere: words only, no brackets or colons, and not
@@ -1574,7 +1627,7 @@ fn parse_circuit(src: &str) -> Option<Circuit> {
     let mut defines: Vec<(String, String)> = Vec::new();
     let mut macros: std::collections::HashMap<String, Macro> = std::collections::HashMap::new();
     let mut prelude = String::new();
-    let mut warnings = String::new();
+    PARSE_WARNINGS.with(|w| w.borrow_mut().clear());
     let mut noise = Noise::NONE;
     // Matrices first: the original resolves gate names only when it runs, so a definition
     // may follow its use. A repeated name keeps the first one there but not in its parser.
@@ -1667,7 +1720,59 @@ fn parse_circuit(src: &str) -> Option<Circuit> {
             defines: &defines,
             macros: &macros,
         };
+        if let Some(name) = loop_control(line) {
+            ops.push(loop_control_op(name, line_no));
+            continue;
+        }
         let text = scope.apply(line)?;
+        if let Some(assigns) = parse_with_header(&text) {
+            let mut locals: Vec<(String, String)> = Vec::new();
+            for part in assigns.split(',').map(str::trim).filter(|p| !p.is_empty()) {
+                let (k, v) = part.split_once('=')?;
+                let (k, v) = (k.trim(), v.trim());
+                if !is_ident(k) || v.is_empty() || !v.bytes().all(|b| b.is_ascii_digit()) {
+                    return None;
+                }
+                match locals.iter_mut().find(|(lk, _)| lk == k) {
+                    Some(slot) => slot.1 = v.to_string(),
+                    None => locals.push((k.to_string(), v.to_string())),
+                }
+            }
+            if locals.is_empty() {
+                return None;
+            }
+            let mut body: Vec<String> = Vec::new();
+            loop {
+                let raw = lines.get(i)?;
+                i += 1;
+                let l = strip_comment(raw);
+                if l.is_empty() {
+                    continue;
+                }
+                // The original only closes a WITH on `end` (its `endwith` pattern is never used and
+                // the block then reports a missing `end`), so `endwith` is left to it.
+                if l.eq_ignore_ascii_case("endwith") {
+                    return None;
+                }
+                if l.eq_ignore_ascii_case("end") {
+                    break;
+                }
+                // Nested blocks inside WITH stay on the original.
+                let first = l
+                    .split(|c: char| !c.is_ascii_alphanumeric() && c != '_')
+                    .next()
+                    .map(str::to_ascii_lowercase);
+                if matches!(
+                    first.as_deref(),
+                    Some("for" | "if" | "while" | "with" | "macro" | "end" | "endfor")
+                ) {
+                    return None;
+                }
+                body.push(l.to_string());
+            }
+            expand_body(&scope, &body, line_no, &locals, &mut ops)?;
+            continue;
+        }
         if let Some((var, spec)) = parse_for_header(&text) {
             let mut rest = (i..lines.len()).map(|k| strip_comment(lines[k]).to_string());
             let mut non_empty = (&mut rest).filter(|l| !l.is_empty());
@@ -1710,6 +1815,9 @@ fn parse_circuit(src: &str) -> Option<Circuit> {
             }
             let mut body = Vec::new();
             for (idx, l) in body_lines.iter().enumerate() {
+                if loop_control(l).is_some() {
+                    continue; // counted in the block's size, never executed
+                }
                 let op = parse_gate_line(l, line_no + idx + 1)?;
                 if op.mat.is_some() || op.big.is_some() {
                     return None;
@@ -1743,10 +1851,12 @@ fn parse_circuit(src: &str) -> Option<Circuit> {
         match parse_gate_line(&text, line_no) {
             Some(op) => ops.push(op),
             None if is_unrecognized(&text) => {
-                let _ = writeln!(
-                    warnings,
-                    "Warning: Unrecognized syntax on line {line_no}: {text}"
-                );
+                PARSE_WARNINGS.with(|w| {
+                    let _ = writeln!(
+                        w.borrow_mut(),
+                        "Warning: Unrecognized syntax on line {line_no}: {text}"
+                    );
+                });
             }
             None => return None,
         }
@@ -1763,6 +1873,7 @@ fn parse_circuit(src: &str) -> Option<Circuit> {
     if qubits > MAX_QUBITS || (noise.any() && ops.iter().any(|o| o.big.is_some())) {
         return None;
     }
+    let warnings = PARSE_WARNINGS.with(|w| std::mem::take(&mut *w.borrow_mut()));
     Some(Circuit {
         noise,
         ops,
@@ -2336,6 +2447,8 @@ struct Session<'a> {
     meas: Outcomes,
     /// `while` iterations done so far, by step (the original keeps one counter per step).
     while_iters: std::collections::HashMap<usize, usize>,
+    /// What the session writes to stderr (loop-control warnings).
+    err: String,
 }
 
 /// Gate or measurement on a bare state, recording outcomes.
@@ -2358,6 +2471,26 @@ impl Session<'_> {
     }
 
     fn exec_with(&mut self, op: &Op, verbose: bool, noise: bool) {
+        if is_loop_control_gate(&op.gate) {
+            let (word, msg) = if op.gate == "BREAK" {
+                ("break", "Breaking out of loop")
+            } else {
+                ("continue", "Continuing to next iteration")
+            };
+            if verbose {
+                self.println(&format!("  [{word}] {msg}"));
+            }
+            let name = if op.gate == "BREAK" {
+                "Break"
+            } else {
+                "Continue"
+            };
+            let _ = writeln!(
+                self.err,
+                "\u{26a0}\u{fe0f}  {name} statement outside of loop - ignoring"
+            );
+            return;
+        }
         if op.measure {
             for &t in &op.targets {
                 let v = self.state.measure(t, &mut self.rng);
@@ -3132,11 +3265,14 @@ pub fn try_run(args: &[OsString], leftover: &mut Option<Vec<u8>>) -> Option<Exit
         return None;
     }
 
-    if circuit.noise.any()
-        && normalized
-            .iter()
-            .any(|c| c.starts_with("run ") && !c.contains("rrun"))
-    {
+    let shots_cmd = normalized
+        .iter()
+        .any(|c| c.starts_with("run ") && !c.contains("rrun"));
+    if shots_cmd && circuit.ops.iter().any(|o| is_loop_control_gate(&o.gate)) {
+        *leftover = Some(input);
+        return None;
+    }
+    if circuit.noise.any() && shots_cmd {
         *leftover = Some(input);
         return None;
     }
@@ -3166,7 +3302,9 @@ pub fn try_run(args: &[OsString], leftover: &mut Option<Vec<u8>>) -> Option<Exit
                 noise_rng: JavaRandom::new(42),
                 meas: Outcomes::new(),
                 while_iters: std::collections::HashMap::new(),
+                err: String::new(),
             };
+            err.push_str(&legacy_jline_warning());
             while next < normalized.len() {
                 let command = &normalized[next];
                 next += 1;
@@ -3269,8 +3407,8 @@ pub fn try_run(args: &[OsString], leftover: &mut Option<Vec<u8>>) -> Option<Exit
                 }
             }
             out = s.out;
+            err.push_str(&s.err);
         }
-        err.push_str(&legacy_jline_warning());
         match restart {
             Some(fresh) => circuit = fresh,
             None => break,
@@ -3537,7 +3675,27 @@ mod tests {
         let c = parse_circuit("WHILE [0] == 0:\nX [] [0]\nMEASURE [0]\nendwhile\n").unwrap();
         assert_eq!(c.ops[0].label(), "L1: WHILE [0] == 0 (2 lines)");
         assert!(parse_circuit("while [0] == 0:\nX [] [0]\nendif\n").is_none());
-        assert!(parse_circuit("while [0] == 0:\nbreak\nend\n").is_none());
+        // `break` in a block is counted in its size and never run
+        let c = parse_circuit("while [0] == 0:\nbreak\nX [] [0]\nend\n").unwrap();
+        assert_eq!(c.ops[0].label(), "L1: WHILE [0] == 0 (2 lines)");
+        assert_eq!(c.ops[0].cond.as_ref().unwrap().body.len(), 1);
+        assert_eq!(c.ops[0].cond.as_ref().unwrap().body[0].line, 3);
+    }
+
+    #[test]
+    fn loop_control_and_with() {
+        let c = parse_circuit("H [] [0]\nbreak\nContinue\n").unwrap();
+        assert_eq!(c.ops[1].label(), "L2: BREAK C[] T[]");
+        assert_eq!(c.ops[2].label(), "L3: CONTINUE C[] T[]");
+        let c = parse_circuit("for [2]:\nH [] [0]\nbreak\nend\n").unwrap();
+        assert_eq!(
+            c.warnings,
+            "Warning: Unrecognized syntax on line 2: break\nWarning: Unrecognized syntax on line 4: break\n"
+        );
+        let c = parse_circuit("WITH q=3:\nH [] [q]\nend\n").unwrap();
+        assert_eq!(c.ops[0].label(), "L1: H C[] T[3]");
+        assert!(parse_circuit("WITH q=3:\nH [] [q]\nendwith\n").is_none());
+        assert!(parse_circuit("DEFINE a = 0\nWITH a=1:\nH [] [a]\nend\n").is_none());
     }
 
     #[test]

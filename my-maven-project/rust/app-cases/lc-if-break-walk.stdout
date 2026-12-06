@@ -1,0 +1,41 @@
+BLAS Optimization: ENABLED
+SIMD Optimization: ENABLED
+
+cliq> [32m--> Applying Step 1/3: [0m[36mL1: X C[] T[0][0m
+[36mNew State Vector:[0m
+  [37m|10⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [32m--> Applying Step 2/3: [0m[36mL2: MEASURE T[0][0m
+  Measured qubit [0] = 1
+[36mNew State Vector:[0m
+  [37m|10⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [32m--> Applying Step 3/3: [0m[36mL3: IF [0] == 1 (3 operations)[0m
+Condition met for L3: IF [0] == 1 (3 operations)
+  [if] Executing 2 operation(s) inside conditional...
+    [if] -> L4: H C[] T[1]
+    [if] -> L6: X C[] T[1]
+[36mNew State Vector:[0m
+  [37m|10⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+  [37m|11⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+
+cliq> [33mEnd of circuit reached.[0m
+
+cliq> [33mEnd of circuit reached.[0m
+
+cliq> [36mCurrent step: [0m[94m4/3[0m
+[33mAt end of circuit.[0m
+[36mState Vector:[0m
+  [37m|10⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+  [37m|11⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+
+cliq> [33m<-- Reverting Step 3: [0m[36mL3: IF [0] == 1 (3 operations)[0m
+[36mRestored State Vector:[0m
+  [37m|10⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [36mCurrent step: [0m[94m3/3[0m
+[36mNext operation: [0m[36mL3: IF [0] == 1 (3 operations)[0m
+[36mState Vector:[0m
+  [37m|10⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [36mExiting.[0m

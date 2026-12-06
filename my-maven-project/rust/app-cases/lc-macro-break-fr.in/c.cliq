@@ -1,0 +1,7 @@
+MACRO M[Q]:
+ H [] [Q]
+ break
+ X [] [Q]
+end
+M[0]
+M[1]

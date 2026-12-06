@@ -1,0 +1,4 @@
+DEFINE k = 0
+WITH q=1:
+ X [k] [q]
+end

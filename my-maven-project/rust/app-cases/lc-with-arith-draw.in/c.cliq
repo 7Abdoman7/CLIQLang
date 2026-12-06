@@ -1,0 +1,4 @@
+WITH q=1:
+ H [] [q]
+ X [q] [q+1]
+end

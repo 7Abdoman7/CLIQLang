@@ -1,0 +1,4 @@
+[..] org.jline.utils.Log logr
+WARNING: Unable to create a system terminal, creating a dumb terminal (enable debug logging for more information)
+⚠️  Continue statement outside of loop - ignoring
+⚠️  Continue statement outside of loop - ignoring

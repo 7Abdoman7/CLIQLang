@@ -1,0 +1,8 @@
+H [] [0]
+for [2]:
+ X [] [1]
+ break
+ Z [] [1]
+end
+break
+Y [] [0]

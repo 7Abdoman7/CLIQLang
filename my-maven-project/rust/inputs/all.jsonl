@@ -1162,3 +1162,173 @@
 {"name": "rc-skip-twice-rc", "args": ["--skip-config", "c.cliq", "--skip-config"], "stdin": "f\nrecompile\nstate\nexit\n", "files": {"c.cliq": "H [] [0]\nX [0] [1]\n"}}
 {"name": "rc-skip-missing", "args": ["--skip-config", "nope.cliq"], "stdin": "", "files": {}}
 {"name": "rc-skip-vqe", "args": ["--skip-config", "c.cliq", "--vqe"], "stdin": "", "files": {"c.cliq": "H [] [0]\n"}}
+{"name": "lc-top-break-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nstate\nb\nstate\nexit\n", "files": {"c.cliq": "H [] [0]\nbreak\nX [] [0]\n"}}
+{"name": "lc-top-break-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nexit\n", "files": {"c.cliq": "H [] [0]\nbreak\nX [] [0]\n"}}
+{"name": "lc-top-break-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "H [] [0]\nbreak\nX [] [0]\n"}}
+{"name": "lc-top-break-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "H [] [0]\nbreak\nX [] [0]\n"}}
+{"name": "lc-top-break-rr", "args": ["c.cliq"], "stdin": "run\nrrun\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "H [] [0]\nbreak\nX [] [0]\n"}}
+{"name": "lc-top-cont-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nstate\nb\nstate\nexit\n", "files": {"c.cliq": "H [] [0]\ncontinue\nX [] [0]\n"}}
+{"name": "lc-top-cont-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nexit\n", "files": {"c.cliq": "H [] [0]\ncontinue\nX [] [0]\n"}}
+{"name": "lc-top-cont-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "H [] [0]\ncontinue\nX [] [0]\n"}}
+{"name": "lc-top-cont-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "H [] [0]\ncontinue\nX [] [0]\n"}}
+{"name": "lc-top-cont-rr", "args": ["c.cliq"], "stdin": "run\nrrun\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "H [] [0]\ncontinue\nX [] [0]\n"}}
+{"name": "lc-top-upper-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nstate\nb\nstate\nexit\n", "files": {"c.cliq": "H [] [0]\nBREAK\nCONTINUE\nBreak\nX [] [0]\n"}}
+{"name": "lc-top-upper-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nexit\n", "files": {"c.cliq": "H [] [0]\nBREAK\nCONTINUE\nBreak\nX [] [0]\n"}}
+{"name": "lc-top-upper-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "H [] [0]\nBREAK\nCONTINUE\nBreak\nX [] [0]\n"}}
+{"name": "lc-top-upper-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "H [] [0]\nBREAK\nCONTINUE\nBreak\nX [] [0]\n"}}
+{"name": "lc-top-upper-rr", "args": ["c.cliq"], "stdin": "run\nrrun\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "H [] [0]\nBREAK\nCONTINUE\nBreak\nX [] [0]\n"}}
+{"name": "lc-top-first-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nstate\nb\nstate\nexit\n", "files": {"c.cliq": "break\nH [] [0]\n"}}
+{"name": "lc-top-first-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nexit\n", "files": {"c.cliq": "break\nH [] [0]\n"}}
+{"name": "lc-top-first-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "break\nH [] [0]\n"}}
+{"name": "lc-top-first-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "break\nH [] [0]\n"}}
+{"name": "lc-top-first-rr", "args": ["c.cliq"], "stdin": "run\nrrun\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "break\nH [] [0]\n"}}
+{"name": "lc-top-last-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nstate\nb\nstate\nexit\n", "files": {"c.cliq": "H [] [0]\nbreak\n"}}
+{"name": "lc-top-last-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nexit\n", "files": {"c.cliq": "H [] [0]\nbreak\n"}}
+{"name": "lc-top-last-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "H [] [0]\nbreak\n"}}
+{"name": "lc-top-last-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "H [] [0]\nbreak\n"}}
+{"name": "lc-top-last-rr", "args": ["c.cliq"], "stdin": "run\nrrun\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "H [] [0]\nbreak\n"}}
+{"name": "lc-top-only-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nstate\nb\nstate\nexit\n", "files": {"c.cliq": "break\n"}}
+{"name": "lc-top-only-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nexit\n", "files": {"c.cliq": "break\n"}}
+{"name": "lc-top-only-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "break\n"}}
+{"name": "lc-top-only-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "break\n"}}
+{"name": "lc-top-only-rr", "args": ["c.cliq"], "stdin": "run\nrrun\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "break\n"}}
+{"name": "lc-top-comment-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nstate\nb\nstate\nexit\n", "files": {"c.cliq": "H [] [0]\nbreak # stop\ncontinue   \nX [] [1]\n"}}
+{"name": "lc-top-comment-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nexit\n", "files": {"c.cliq": "H [] [0]\nbreak # stop\ncontinue   \nX [] [1]\n"}}
+{"name": "lc-top-comment-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "H [] [0]\nbreak # stop\ncontinue   \nX [] [1]\n"}}
+{"name": "lc-top-comment-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "H [] [0]\nbreak # stop\ncontinue   \nX [] [1]\n"}}
+{"name": "lc-top-comment-rr", "args": ["c.cliq"], "stdin": "run\nrrun\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "H [] [0]\nbreak # stop\ncontinue   \nX [] [1]\n"}}
+{"name": "lc-top-fuse-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nstate\nb\nstate\nexit\n", "files": {"c.cliq": "H [] [0]\nH [] [0]\nbreak\nX [] [0]\nX [] [0]\ncontinue\nZ [] [0]\n"}}
+{"name": "lc-top-fuse-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nexit\n", "files": {"c.cliq": "H [] [0]\nH [] [0]\nbreak\nX [] [0]\nX [] [0]\ncontinue\nZ [] [0]\n"}}
+{"name": "lc-top-fuse-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "H [] [0]\nH [] [0]\nbreak\nX [] [0]\nX [] [0]\ncontinue\nZ [] [0]\n"}}
+{"name": "lc-top-fuse-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "H [] [0]\nH [] [0]\nbreak\nX [] [0]\nX [] [0]\ncontinue\nZ [] [0]\n"}}
+{"name": "lc-top-fuse-rr", "args": ["c.cliq"], "stdin": "run\nrrun\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "H [] [0]\nH [] [0]\nbreak\nX [] [0]\nX [] [0]\ncontinue\nZ [] [0]\n"}}
+{"name": "lc-for-break-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nstate\nb\nstate\nexit\n", "files": {"c.cliq": "for i [range(3)]:\n H [] [i]\n break\nend\n"}}
+{"name": "lc-for-break-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nexit\n", "files": {"c.cliq": "for i [range(3)]:\n H [] [i]\n break\nend\n"}}
+{"name": "lc-for-break-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "for i [range(3)]:\n H [] [i]\n break\nend\n"}}
+{"name": "lc-for-break-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "for i [range(3)]:\n H [] [i]\n break\nend\n"}}
+{"name": "lc-for-break-rr", "args": ["c.cliq"], "stdin": "run\nrrun\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "for i [range(3)]:\n H [] [i]\n break\nend\n"}}
+{"name": "lc-for-cont-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nstate\nb\nstate\nexit\n", "files": {"c.cliq": "for i [range(3)]:\n H [] [i]\n continue\n X [] [i]\nend\n"}}
+{"name": "lc-for-cont-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nexit\n", "files": {"c.cliq": "for i [range(3)]:\n H [] [i]\n continue\n X [] [i]\nend\n"}}
+{"name": "lc-for-cont-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "for i [range(3)]:\n H [] [i]\n continue\n X [] [i]\nend\n"}}
+{"name": "lc-for-cont-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "for i [range(3)]:\n H [] [i]\n continue\n X [] [i]\nend\n"}}
+{"name": "lc-for-cont-rr", "args": ["c.cliq"], "stdin": "run\nrrun\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "for i [range(3)]:\n H [] [i]\n continue\n X [] [i]\nend\n"}}
+{"name": "lc-for-mid-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nstate\nb\nstate\nexit\n", "files": {"c.cliq": "H [] [0]\nfor [2]:\n X [] [1]\n break\n Z [] [1]\nend\nbreak\nY [] [0]\n"}}
+{"name": "lc-for-mid-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nexit\n", "files": {"c.cliq": "H [] [0]\nfor [2]:\n X [] [1]\n break\n Z [] [1]\nend\nbreak\nY [] [0]\n"}}
+{"name": "lc-for-mid-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "H [] [0]\nfor [2]:\n X [] [1]\n break\n Z [] [1]\nend\nbreak\nY [] [0]\n"}}
+{"name": "lc-for-mid-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "H [] [0]\nfor [2]:\n X [] [1]\n break\n Z [] [1]\nend\nbreak\nY [] [0]\n"}}
+{"name": "lc-for-mid-rr", "args": ["c.cliq"], "stdin": "run\nrrun\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "H [] [0]\nfor [2]:\n X [] [1]\n break\n Z [] [1]\nend\nbreak\nY [] [0]\n"}}
+{"name": "lc-for-upper-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nstate\nb\nstate\nexit\n", "files": {"c.cliq": "for i [range(2)]:\n Break\n H [] [i]\nend\n"}}
+{"name": "lc-for-upper-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nexit\n", "files": {"c.cliq": "for i [range(2)]:\n Break\n H [] [i]\nend\n"}}
+{"name": "lc-for-upper-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "for i [range(2)]:\n Break\n H [] [i]\nend\n"}}
+{"name": "lc-for-upper-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "for i [range(2)]:\n Break\n H [] [i]\nend\n"}}
+{"name": "lc-for-upper-rr", "args": ["c.cliq"], "stdin": "run\nrrun\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "for i [range(2)]:\n Break\n H [] [i]\nend\n"}}
+{"name": "lc-macro-break-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nstate\nb\nstate\nexit\n", "files": {"c.cliq": "MACRO M[Q]:\n H [] [Q]\n break\n X [] [Q]\nend\nM[0]\nM[1]\n"}}
+{"name": "lc-macro-break-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nexit\n", "files": {"c.cliq": "MACRO M[Q]:\n H [] [Q]\n break\n X [] [Q]\nend\nM[0]\nM[1]\n"}}
+{"name": "lc-macro-break-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "MACRO M[Q]:\n H [] [Q]\n break\n X [] [Q]\nend\nM[0]\nM[1]\n"}}
+{"name": "lc-macro-break-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "MACRO M[Q]:\n H [] [Q]\n break\n X [] [Q]\nend\nM[0]\nM[1]\n"}}
+{"name": "lc-macro-break-rr", "args": ["c.cliq"], "stdin": "run\nrrun\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "MACRO M[Q]:\n H [] [Q]\n break\n X [] [Q]\nend\nM[0]\nM[1]\n"}}
+{"name": "lc-if-break-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nstate\nb\nstate\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\n H [] [1]\n break\n X [] [1]\nend\n"}}
+{"name": "lc-if-break-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\n H [] [1]\n break\n X [] [1]\nend\n"}}
+{"name": "lc-if-break-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\n H [] [1]\n break\n X [] [1]\nend\n"}}
+{"name": "lc-if-break-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\n H [] [1]\n break\n X [] [1]\nend\n"}}
+{"name": "lc-if-break-rr", "args": ["c.cliq"], "stdin": "run\nrrun\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\n H [] [1]\n break\n X [] [1]\nend\n"}}
+{"name": "lc-if-cont-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nstate\nb\nstate\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\n continue\n H [] [1]\nend\n"}}
+{"name": "lc-if-cont-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\n continue\n H [] [1]\nend\n"}}
+{"name": "lc-if-cont-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\n continue\n H [] [1]\nend\n"}}
+{"name": "lc-if-cont-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\n continue\n H [] [1]\nend\n"}}
+{"name": "lc-if-cont-rr", "args": ["c.cliq"], "stdin": "run\nrrun\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\n continue\n H [] [1]\nend\n"}}
+{"name": "lc-if-upper-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nstate\nb\nstate\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\n H [] [1]\n BREAK\n Continue\nend\n"}}
+{"name": "lc-if-upper-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\n H [] [1]\n BREAK\n Continue\nend\n"}}
+{"name": "lc-if-upper-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\n H [] [1]\n BREAK\n Continue\nend\n"}}
+{"name": "lc-if-upper-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\n H [] [1]\n BREAK\n Continue\nend\n"}}
+{"name": "lc-if-upper-rr", "args": ["c.cliq"], "stdin": "run\nrrun\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\n H [] [1]\n BREAK\n Continue\nend\n"}}
+{"name": "lc-while-break-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nstate\nb\nstate\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nwhile [0] == 0:\n X [] [0]\nend\nX [] [1]\n"}}
+{"name": "lc-while-break-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nwhile [0] == 0:\n X [] [0]\nend\nX [] [1]\n"}}
+{"name": "lc-while-break-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nwhile [0] == 0:\n X [] [0]\nend\nX [] [1]\n"}}
+{"name": "lc-while-break-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nwhile [0] == 0:\n X [] [0]\nend\nX [] [1]\n"}}
+{"name": "lc-while-break-rr", "args": ["c.cliq"], "stdin": "run\nrrun\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nwhile [0] == 0:\n X [] [0]\nend\nX [] [1]\n"}}
+{"name": "lc-while-brk-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nstate\nb\nstate\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nwhile [0] == 1:\n X [] [0]\n break\n H [] [1]\nend\n"}}
+{"name": "lc-while-brk-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nwhile [0] == 1:\n X [] [0]\n break\n H [] [1]\nend\n"}}
+{"name": "lc-while-brk-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nwhile [0] == 1:\n X [] [0]\n break\n H [] [1]\nend\n"}}
+{"name": "lc-while-brk-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nwhile [0] == 1:\n X [] [0]\n break\n H [] [1]\nend\n"}}
+{"name": "lc-while-brk-rr", "args": ["c.cliq"], "stdin": "run\nrrun\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nwhile [0] == 1:\n X [] [0]\n break\n H [] [1]\nend\n"}}
+{"name": "lc-while-cont-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nstate\nb\nstate\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nwhile [0] == 1:\n continue\n X [] [0]\nend\n"}}
+{"name": "lc-while-cont-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nwhile [0] == 1:\n continue\n X [] [0]\nend\n"}}
+{"name": "lc-while-cont-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nwhile [0] == 1:\n continue\n X [] [0]\nend\n"}}
+{"name": "lc-while-cont-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nwhile [0] == 1:\n continue\n X [] [0]\nend\n"}}
+{"name": "lc-while-cont-rr", "args": ["c.cliq"], "stdin": "run\nrrun\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nwhile [0] == 1:\n continue\n X [] [0]\nend\n"}}
+{"name": "lc-with1-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nstate\nb\nstate\nexit\n", "files": {"c.cliq": "WITH q=1:\n H [] [q]\nend\n"}}
+{"name": "lc-with1-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nexit\n", "files": {"c.cliq": "WITH q=1:\n H [] [q]\nend\n"}}
+{"name": "lc-with1-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "WITH q=1:\n H [] [q]\nend\n"}}
+{"name": "lc-with1-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "WITH q=1:\n H [] [q]\nend\n"}}
+{"name": "lc-with1-rr", "args": ["c.cliq"], "stdin": "run\nrrun\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "WITH q=1:\n H [] [q]\nend\n"}}
+{"name": "lc-with2-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nstate\nb\nstate\nexit\n", "files": {"c.cliq": "WITH a=0, b=1:\n H [] [a]\n X [a] [b]\nendwith\n"}}
+{"name": "lc-with2-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nexit\n", "files": {"c.cliq": "WITH a=0, b=1:\n H [] [a]\n X [a] [b]\nendwith\n"}}
+{"name": "lc-with2-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "WITH a=0, b=1:\n H [] [a]\n X [a] [b]\nendwith\n"}}
+{"name": "lc-with2-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "WITH a=0, b=1:\n H [] [a]\n X [a] [b]\nendwith\n"}}
+{"name": "lc-with2-rr", "args": ["c.cliq"], "stdin": "run\nrrun\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "WITH a=0, b=1:\n H [] [a]\n X [a] [b]\nendwith\n"}}
+{"name": "lc-with-after-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nstate\nb\nstate\nexit\n", "files": {"c.cliq": "H [] [0]\nWITH q=2:\n X [] [q]\n Z [] [q]\nend\nY [] [1]\n"}}
+{"name": "lc-with-after-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nexit\n", "files": {"c.cliq": "H [] [0]\nWITH q=2:\n X [] [q]\n Z [] [q]\nend\nY [] [1]\n"}}
+{"name": "lc-with-after-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "H [] [0]\nWITH q=2:\n X [] [q]\n Z [] [q]\nend\nY [] [1]\n"}}
+{"name": "lc-with-after-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "H [] [0]\nWITH q=2:\n X [] [q]\n Z [] [q]\nend\nY [] [1]\n"}}
+{"name": "lc-with-after-rr", "args": ["c.cliq"], "stdin": "run\nrrun\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "H [] [0]\nWITH q=2:\n X [] [q]\n Z [] [q]\nend\nY [] [1]\n"}}
+{"name": "lc-with-two-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nstate\nb\nstate\nexit\n", "files": {"c.cliq": "WITH q=1:\n H [] [q]\nend\nWITH q=2:\n X [] [q]\nend\n"}}
+{"name": "lc-with-two-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nexit\n", "files": {"c.cliq": "WITH q=1:\n H [] [q]\nend\nWITH q=2:\n X [] [q]\nend\n"}}
+{"name": "lc-with-two-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "WITH q=1:\n H [] [q]\nend\nWITH q=2:\n X [] [q]\nend\n"}}
+{"name": "lc-with-two-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "WITH q=1:\n H [] [q]\nend\nWITH q=2:\n X [] [q]\nend\n"}}
+{"name": "lc-with-two-rr", "args": ["c.cliq"], "stdin": "run\nrrun\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "WITH q=1:\n H [] [q]\nend\nWITH q=2:\n X [] [q]\nend\n"}}
+{"name": "lc-with-arith-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nstate\nb\nstate\nexit\n", "files": {"c.cliq": "WITH q=1:\n H [] [q]\n X [q] [q+1]\nend\n"}}
+{"name": "lc-with-arith-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nexit\n", "files": {"c.cliq": "WITH q=1:\n H [] [q]\n X [q] [q+1]\nend\n"}}
+{"name": "lc-with-arith-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "WITH q=1:\n H [] [q]\n X [q] [q+1]\nend\n"}}
+{"name": "lc-with-arith-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "WITH q=1:\n H [] [q]\n X [q] [q+1]\nend\n"}}
+{"name": "lc-with-arith-rr", "args": ["c.cliq"], "stdin": "run\nrrun\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "WITH q=1:\n H [] [q]\n X [q] [q+1]\nend\n"}}
+{"name": "lc-with-def-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nstate\nb\nstate\nexit\n", "files": {"c.cliq": "DEFINE k = 0\nWITH q=1:\n X [k] [q]\nend\n"}}
+{"name": "lc-with-def-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nexit\n", "files": {"c.cliq": "DEFINE k = 0\nWITH q=1:\n X [k] [q]\nend\n"}}
+{"name": "lc-with-def-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "DEFINE k = 0\nWITH q=1:\n X [k] [q]\nend\n"}}
+{"name": "lc-with-def-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "DEFINE k = 0\nWITH q=1:\n X [k] [q]\nend\n"}}
+{"name": "lc-with-def-rr", "args": ["c.cliq"], "stdin": "run\nrrun\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "DEFINE k = 0\nWITH q=1:\n X [k] [q]\nend\n"}}
+{"name": "lc-with-comment-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nstate\nb\nstate\nexit\n", "files": {"c.cliq": "WITH q=1: # temp\n # note\n H [] [q]\n\n X [] [q] # go\nend\n"}}
+{"name": "lc-with-comment-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nexit\n", "files": {"c.cliq": "WITH q=1: # temp\n # note\n H [] [q]\n\n X [] [q] # go\nend\n"}}
+{"name": "lc-with-comment-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "WITH q=1: # temp\n # note\n H [] [q]\n\n X [] [q] # go\nend\n"}}
+{"name": "lc-with-comment-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "WITH q=1: # temp\n # note\n H [] [q]\n\n X [] [q] # go\nend\n"}}
+{"name": "lc-with-comment-rr", "args": ["c.cliq"], "stdin": "run\nrrun\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "WITH q=1: # temp\n # note\n H [] [q]\n\n X [] [q] # go\nend\n"}}
+{"name": "lc-with-upper-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nstate\nb\nstate\nexit\n", "files": {"c.cliq": "with q=2:\n H [] [q]\nend\n"}}
+{"name": "lc-with-upper-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nexit\n", "files": {"c.cliq": "with q=2:\n H [] [q]\nend\n"}}
+{"name": "lc-with-upper-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "with q=2:\n H [] [q]\nend\n"}}
+{"name": "lc-with-upper-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "with q=2:\n H [] [q]\nend\n"}}
+{"name": "lc-with-upper-rr", "args": ["c.cliq"], "stdin": "run\nrrun\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "with q=2:\n H [] [q]\nend\n"}}
+{"name": "lc-with-clash-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nstate\nb\nstate\nexit\n", "files": {"c.cliq": "DEFINE a = 0\nWITH a=1:\n H [] [a]\nend\n"}}
+{"name": "lc-with-clash-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nexit\n", "files": {"c.cliq": "DEFINE a = 0\nWITH a=1:\n H [] [a]\nend\n"}}
+{"name": "lc-with-clash-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "DEFINE a = 0\nWITH a=1:\n H [] [a]\nend\n"}}
+{"name": "lc-with-clash-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "DEFINE a = 0\nWITH a=1:\n H [] [a]\nend\n"}}
+{"name": "lc-with-clash-rr", "args": ["c.cliq"], "stdin": "run\nrrun\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "DEFINE a = 0\nWITH a=1:\n H [] [a]\nend\n"}}
+{"name": "lc-with-nested-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nstate\nb\nstate\nexit\n", "files": {"c.cliq": "WITH q=1:\n WITH r=2:\n  H [] [r]\n end\nend\n"}}
+{"name": "lc-with-nested-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nexit\n", "files": {"c.cliq": "WITH q=1:\n WITH r=2:\n  H [] [r]\n end\nend\n"}}
+{"name": "lc-with-nested-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "WITH q=1:\n WITH r=2:\n  H [] [r]\n end\nend\n"}}
+{"name": "lc-with-nested-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "WITH q=1:\n WITH r=2:\n  H [] [r]\n end\nend\n"}}
+{"name": "lc-with-nested-rr", "args": ["c.cliq"], "stdin": "run\nrrun\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "WITH q=1:\n WITH r=2:\n  H [] [r]\n end\nend\n"}}
+{"name": "lc-with-in-for-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nstate\nb\nstate\nexit\n", "files": {"c.cliq": "for i [range(2)]:\n WITH q=1:\n  H [] [q]\n end\nend\n"}}
+{"name": "lc-with-in-for-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nexit\n", "files": {"c.cliq": "for i [range(2)]:\n WITH q=1:\n  H [] [q]\n end\nend\n"}}
+{"name": "lc-with-in-for-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "for i [range(2)]:\n WITH q=1:\n  H [] [q]\n end\nend\n"}}
+{"name": "lc-with-in-for-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "for i [range(2)]:\n WITH q=1:\n  H [] [q]\n end\nend\n"}}
+{"name": "lc-with-in-for-rr", "args": ["c.cliq"], "stdin": "run\nrrun\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "for i [range(2)]:\n WITH q=1:\n  H [] [q]\n end\nend\n"}}
+{"name": "lc-with-loopbody-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nstate\nb\nstate\nexit\n", "files": {"c.cliq": "WITH q=1:\n for i [range(2)]:\n  H [] [i]\n end\nend\n"}}
+{"name": "lc-with-loopbody-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nexit\n", "files": {"c.cliq": "WITH q=1:\n for i [range(2)]:\n  H [] [i]\n end\nend\n"}}
+{"name": "lc-with-loopbody-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "WITH q=1:\n for i [range(2)]:\n  H [] [i]\n end\nend\n"}}
+{"name": "lc-with-loopbody-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "WITH q=1:\n for i [range(2)]:\n  H [] [i]\n end\nend\n"}}
+{"name": "lc-with-loopbody-rr", "args": ["c.cliq"], "stdin": "run\nrrun\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "WITH q=1:\n for i [range(2)]:\n  H [] [i]\n end\nend\n"}}
+{"name": "lc-with-expr-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nstate\nb\nstate\nexit\n", "files": {"c.cliq": "WITH q=range(2):\n H [] [q]\nend\n"}}
+{"name": "lc-with-expr-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nexit\n", "files": {"c.cliq": "WITH q=range(2):\n H [] [q]\nend\n"}}
+{"name": "lc-with-expr-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "WITH q=range(2):\n H [] [q]\nend\n"}}
+{"name": "lc-with-expr-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "WITH q=range(2):\n H [] [q]\nend\n"}}
+{"name": "lc-with-expr-rr", "args": ["c.cliq"], "stdin": "run\nrrun\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "WITH q=range(2):\n H [] [q]\nend\n"}}
+{"name": "lc-with-unclosed-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nstate\nb\nstate\nexit\n", "files": {"c.cliq": "WITH q=1:\n H [] [q]\n"}}
+{"name": "lc-with-unclosed-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nexit\n", "files": {"c.cliq": "WITH q=1:\n H [] [q]\n"}}
+{"name": "lc-with-unclosed-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "WITH q=1:\n H [] [q]\n"}}
+{"name": "lc-with-unclosed-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "WITH q=1:\n H [] [q]\n"}}
+{"name": "lc-with-unclosed-rr", "args": ["c.cliq"], "stdin": "run\nrrun\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "WITH q=1:\n H [] [q]\n"}}
+{"name": "lc-with-break-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nstate\nb\nstate\nexit\n", "files": {"c.cliq": "WITH q=1:\n H [] [q]\n break\n X [] [q]\nend\n"}}
+{"name": "lc-with-break-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nexit\n", "files": {"c.cliq": "WITH q=1:\n H [] [q]\n break\n X [] [q]\nend\n"}}
+{"name": "lc-with-break-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "WITH q=1:\n H [] [q]\n break\n X [] [q]\nend\n"}}
+{"name": "lc-with-break-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "WITH q=1:\n H [] [q]\n break\n X [] [q]\nend\n"}}
+{"name": "lc-with-break-rr", "args": ["c.cliq"], "stdin": "run\nrrun\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "WITH q=1:\n H [] [q]\n break\n X [] [q]\nend\n"}}

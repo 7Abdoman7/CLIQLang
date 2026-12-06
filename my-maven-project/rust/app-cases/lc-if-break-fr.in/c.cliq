@@ -1,0 +1,7 @@
+X [] [0]
+MEASURE [0]
+if [0] == 1:
+ H [] [1]
+ break
+ X [] [1]
+end

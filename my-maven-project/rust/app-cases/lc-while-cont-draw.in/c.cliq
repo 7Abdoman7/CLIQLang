@@ -1,0 +1,6 @@
+X [] [0]
+MEASURE [0]
+while [0] == 1:
+ continue
+ X [] [0]
+end

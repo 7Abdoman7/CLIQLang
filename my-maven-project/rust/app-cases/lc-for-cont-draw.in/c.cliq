@@ -1,0 +1,5 @@
+for i [range(3)]:
+ H [] [i]
+ continue
+ X [] [i]
+end

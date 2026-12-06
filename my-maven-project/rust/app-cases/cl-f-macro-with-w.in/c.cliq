@@ -1,0 +1,6 @@
+MACRO W[N]:
+ WITH q=1:
+  H [] [q]
+ end
+end
+W[0]

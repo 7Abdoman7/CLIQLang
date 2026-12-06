@@ -1,0 +1,4 @@
+DEFINE n = 3
+for q [range(n)]:
+ H [] [q*n]
+end

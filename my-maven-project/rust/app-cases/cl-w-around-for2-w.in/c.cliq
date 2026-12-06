@@ -1,0 +1,7 @@
+WITH q=1:
+ H [] [q]
+ for i [range(2)]:
+  X [q] [i]
+ end
+ Z [] [q]
+end

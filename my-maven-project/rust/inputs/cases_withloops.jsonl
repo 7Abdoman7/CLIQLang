@@ -1,0 +1,99 @@
+{"name": "cl-w-nest-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "WITH q=1:\n WITH r=2:\n  H [] [r]\n end\nend\n"}}
+{"name": "cl-w-nest-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "WITH q=1:\n WITH r=2:\n  H [] [r]\n end\nend\n"}}
+{"name": "cl-w-nest-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "WITH q=1:\n WITH r=2:\n  H [] [r]\n end\nend\n"}}
+{"name": "cl-w-nest2-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "WITH q=1:\n H [] [q]\n WITH r=2:\n  X [q] [r]\n end\n Z [] [q]\nend\n"}}
+{"name": "cl-w-nest2-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "WITH q=1:\n H [] [q]\n WITH r=2:\n  X [q] [r]\n end\n Z [] [q]\nend\n"}}
+{"name": "cl-w-nest2-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "WITH q=1:\n H [] [q]\n WITH r=2:\n  X [q] [r]\n end\n Z [] [q]\nend\n"}}
+{"name": "cl-w-nest3-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "WITH q=1:\n WITH q=2:\n  H [] [q]\n end\n H [] [q]\nend\n"}}
+{"name": "cl-w-nest3-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "WITH q=1:\n WITH q=2:\n  H [] [q]\n end\n H [] [q]\nend\n"}}
+{"name": "cl-w-nest3-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "WITH q=1:\n WITH q=2:\n  H [] [q]\n end\n H [] [q]\nend\n"}}
+{"name": "cl-w-in-for-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "for i [range(2)]:\n WITH q=1:\n  H [] [q]\n end\nend\n"}}
+{"name": "cl-w-in-for-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "for i [range(2)]:\n WITH q=1:\n  H [] [q]\n end\nend\n"}}
+{"name": "cl-w-in-for-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "for i [range(2)]:\n WITH q=1:\n  H [] [q]\n end\nend\n"}}
+{"name": "cl-w-in-for2-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "for i [range(3)]:\n H [] [i]\n WITH q=1:\n  X [i] [q]\n end\nend\n"}}
+{"name": "cl-w-in-for2-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "for i [range(3)]:\n H [] [i]\n WITH q=1:\n  X [i] [q]\n end\nend\n"}}
+{"name": "cl-w-in-for2-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "for i [range(3)]:\n H [] [i]\n WITH q=1:\n  X [i] [q]\n end\nend\n"}}
+{"name": "cl-w-around-for-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "WITH q=1:\n for i [range(2)]:\n  H [] [i]\n end\nend\n"}}
+{"name": "cl-w-around-for-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "WITH q=1:\n for i [range(2)]:\n  H [] [i]\n end\nend\n"}}
+{"name": "cl-w-around-for-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "WITH q=1:\n for i [range(2)]:\n  H [] [i]\n end\nend\n"}}
+{"name": "cl-w-around-for2-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "WITH q=1:\n H [] [q]\n for i [range(2)]:\n  X [q] [i]\n end\n Z [] [q]\nend\n"}}
+{"name": "cl-w-around-for2-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "WITH q=1:\n H [] [q]\n for i [range(2)]:\n  X [q] [i]\n end\n Z [] [q]\nend\n"}}
+{"name": "cl-w-around-for2-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "WITH q=1:\n H [] [q]\n for i [range(2)]:\n  X [q] [i]\n end\n Z [] [q]\nend\n"}}
+{"name": "cl-w-around-for-anon-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "WITH q=1:\n for [2]:\n  H [] [q]\n end\nend\n"}}
+{"name": "cl-w-around-for-anon-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "WITH q=1:\n for [2]:\n  H [] [q]\n end\nend\n"}}
+{"name": "cl-w-around-for-anon-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "WITH q=1:\n for [2]:\n  H [] [q]\n end\nend\n"}}
+{"name": "cl-w-in-for-anon-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "for [2]:\n WITH q=2:\n  H [] [q]\n end\nend\n"}}
+{"name": "cl-w-in-for-anon-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "for [2]:\n WITH q=2:\n  H [] [q]\n end\nend\n"}}
+{"name": "cl-w-in-for-anon-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "for [2]:\n WITH q=2:\n  H [] [q]\n end\nend\n"}}
+{"name": "cl-w-multi-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "WITH a=0, b=1:\n H [] [a]\n X [a] [b]\nend\nH [] [2]\n"}}
+{"name": "cl-w-multi-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "WITH a=0, b=1:\n H [] [a]\n X [a] [b]\nend\nH [] [2]\n"}}
+{"name": "cl-w-multi-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "WITH a=0, b=1:\n H [] [a]\n X [a] [b]\nend\nH [] [2]\n"}}
+{"name": "cl-w-comment-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "# c\nWITH q=1:\n # in\n H [] [q]\n\n X [] [q]\nend\nH [] [0]\n"}}
+{"name": "cl-w-comment-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "# c\nWITH q=1:\n # in\n H [] [q]\n\n X [] [q]\nend\nH [] [0]\n"}}
+{"name": "cl-w-comment-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "# c\nWITH q=1:\n # in\n H [] [q]\n\n X [] [q]\nend\nH [] [0]\n"}}
+{"name": "cl-w-after-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "WITH q=1:\n H [] [q]\nend\nX [] [q]\n"}}
+{"name": "cl-w-after-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "WITH q=1:\n H [] [q]\nend\nX [] [q]\n"}}
+{"name": "cl-w-after-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "WITH q=1:\n H [] [q]\nend\nX [] [q]\n"}}
+{"name": "cl-w-for-nested-with-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "for i [range(2)]:\n for j [range(2)]:\n  WITH q=2:\n   H [] [q]\n  end\n end\nend\n"}}
+{"name": "cl-w-for-nested-with-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "for i [range(2)]:\n for j [range(2)]:\n  WITH q=2:\n   H [] [q]\n  end\n end\nend\n"}}
+{"name": "cl-w-for-nested-with-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "for i [range(2)]:\n for j [range(2)]:\n  WITH q=2:\n   H [] [q]\n  end\n end\nend\n"}}
+{"name": "cl-f-clash-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "DEFINE a = 0\nWITH a=1:\n H [] [a]\nend\nH [] [a]\n"}}
+{"name": "cl-f-clash-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "DEFINE a = 0\nWITH a=1:\n H [] [a]\nend\nH [] [a]\n"}}
+{"name": "cl-f-clash-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "DEFINE a = 0\nWITH a=1:\n H [] [a]\nend\nH [] [a]\n"}}
+{"name": "cl-f-endwith-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "WITH a=0, b=1:\n H [] [a]\n X [a] [b]\nendwith\n"}}
+{"name": "cl-f-endwith-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "WITH a=0, b=1:\n H [] [a]\n X [a] [b]\nendwith\n"}}
+{"name": "cl-f-endwith-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "WITH a=0, b=1:\n H [] [a]\n X [a] [b]\nendwith\n"}}
+{"name": "cl-f-endwith2-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "WITH q=1:\n H [] [q]\nendwith\nX [] [q]\n"}}
+{"name": "cl-f-endwith2-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "WITH q=1:\n H [] [q]\nendwith\nX [] [q]\n"}}
+{"name": "cl-f-endwith2-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "WITH q=1:\n H [] [q]\nendwith\nX [] [q]\n"}}
+{"name": "cl-f-range-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "WITH q=range(2):\n H [] [q]\nend\n"}}
+{"name": "cl-f-range-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "WITH q=range(2):\n H [] [q]\nend\n"}}
+{"name": "cl-f-range-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "WITH q=range(2):\n H [] [q]\nend\n"}}
+{"name": "cl-f-macro-for-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MACRO L[N]:\n for i [range(2)]:\n  H [] [i]\n end\nend\nL[2]\n"}}
+{"name": "cl-f-macro-for-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "MACRO L[N]:\n for i [range(2)]:\n  H [] [i]\n end\nend\nL[2]\n"}}
+{"name": "cl-f-macro-for-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "MACRO L[N]:\n for i [range(2)]:\n  H [] [i]\n end\nend\nL[2]\n"}}
+{"name": "cl-f-macro-for2-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MACRO L[N]:\n H [] [0]\n for i [range(2)]:\n  X [0] [i]\n end\n Z [] [0]\nend\nL[2]\nH [] [1]\n"}}
+{"name": "cl-f-macro-for2-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "MACRO L[N]:\n H [] [0]\n for i [range(2)]:\n  X [0] [i]\n end\n Z [] [0]\nend\nL[2]\nH [] [1]\n"}}
+{"name": "cl-f-macro-for2-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "MACRO L[N]:\n H [] [0]\n for i [range(2)]:\n  X [0] [i]\n end\n Z [] [0]\nend\nL[2]\nH [] [1]\n"}}
+{"name": "cl-f-macro-with-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MACRO W[N]:\n WITH q=1:\n  H [] [q]\n end\nend\nW[0]\n"}}
+{"name": "cl-f-macro-with-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "MACRO W[N]:\n WITH q=1:\n  H [] [q]\n end\nend\nW[0]\n"}}
+{"name": "cl-f-macro-with-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "MACRO W[N]:\n WITH q=1:\n  H [] [q]\n end\nend\nW[0]\n"}}
+{"name": "cl-f-mul-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "for q [range(3)]:\n X [] [q*2]\nend\n"}}
+{"name": "cl-f-mul-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "for q [range(3)]:\n X [] [q*2]\nend\n"}}
+{"name": "cl-f-mul-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "for q [range(3)]:\n X [] [q*2]\nend\n"}}
+{"name": "cl-f-div-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "for q [range(2,5)]:\n H [] [q/2]\nend\n"}}
+{"name": "cl-f-div-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "for q [range(2,5)]:\n H [] [q/2]\nend\n"}}
+{"name": "cl-f-div-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "for q [range(2,5)]:\n H [] [q/2]\nend\n"}}
+{"name": "cl-f-mod-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "for q [range(4)]:\n H [] [q%2]\nend\n"}}
+{"name": "cl-f-mod-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "for q [range(4)]:\n H [] [q%2]\nend\n"}}
+{"name": "cl-f-mod-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "for q [range(4)]:\n H [] [q%2]\nend\n"}}
+{"name": "cl-f-paren-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "for q [range(2)]:\n H [] [(q+1)*2]\nend\n"}}
+{"name": "cl-f-paren-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "for q [range(2)]:\n H [] [(q+1)*2]\nend\n"}}
+{"name": "cl-f-paren-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "for q [range(2)]:\n H [] [(q+1)*2]\nend\n"}}
+{"name": "cl-f-chain-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "for q [range(2)]:\n H [] [q+1+1]\nend\n"}}
+{"name": "cl-f-chain-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "for q [range(2)]:\n H [] [q+1+1]\nend\n"}}
+{"name": "cl-f-chain-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "for q [range(2)]:\n H [] [q+1+1]\nend\n"}}
+{"name": "cl-f-neg-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "for q [range(1,3)]:\n H [] [4-q*2]\nend\n"}}
+{"name": "cl-f-neg-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "for q [range(1,3)]:\n H [] [4-q*2]\nend\n"}}
+{"name": "cl-f-neg-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "for q [range(1,3)]:\n H [] [4-q*2]\nend\n"}}
+{"name": "cl-f-range-arith-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "for q [range(1+1)]:\n H [] [q]\nend\n"}}
+{"name": "cl-f-range-arith-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "for q [range(1+1)]:\n H [] [q]\nend\n"}}
+{"name": "cl-f-range-arith-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "for q [range(1+1)]:\n H [] [q]\nend\n"}}
+{"name": "cl-f-range-arith2-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "for q [range(1,2+2)]:\n H [] [q]\nend\n"}}
+{"name": "cl-f-range-arith2-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "for q [range(1,2+2)]:\n H [] [q]\nend\n"}}
+{"name": "cl-f-range-arith2-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "for q [range(1,2+2)]:\n H [] [q]\nend\n"}}
+{"name": "cl-f-same-var-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "for q [range(2)]:\n for q [range(2)]:\n  H [] [q]\n end\nend\n"}}
+{"name": "cl-f-same-var-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "for q [range(2)]:\n for q [range(2)]:\n  H [] [q]\n end\nend\n"}}
+{"name": "cl-f-same-var-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "for q [range(2)]:\n for q [range(2)]:\n  H [] [q]\n end\nend\n"}}
+{"name": "cl-f-same-var2-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "for q [range(2)]:\n X [] [q]\n for q [range(2,4)]:\n  H [] [q]\n end\n Z [] [q]\nend\n"}}
+{"name": "cl-f-same-var2-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "for q [range(2)]:\n X [] [q]\n for q [range(2,4)]:\n  H [] [q]\n end\n Z [] [q]\nend\n"}}
+{"name": "cl-f-same-var2-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "for q [range(2)]:\n X [] [q]\n for q [range(2,4)]:\n  H [] [q]\n end\n Z [] [q]\nend\n"}}
+{"name": "cl-f-diff-var-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "for q [range(2)]:\n for r [range(2)]:\n  X [q] [r+2]\n end\nend\n"}}
+{"name": "cl-f-diff-var-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "for q [range(2)]:\n for r [range(2)]:\n  X [q] [r+2]\n end\nend\n"}}
+{"name": "cl-f-diff-var-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "for q [range(2)]:\n for r [range(2)]:\n  X [q] [r+2]\n end\nend\n"}}
+{"name": "cl-f-same-anon-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "for [2]:\n for [2]:\n  H [] [0]\n end\nend\n"}}
+{"name": "cl-f-same-anon-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "for [2]:\n for [2]:\n  H [] [0]\n end\nend\n"}}
+{"name": "cl-f-same-anon-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "for [2]:\n for [2]:\n  H [] [0]\n end\nend\n"}}
+{"name": "cl-f-def-arith-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "DEFINE n = 3\nfor q [range(n)]:\n H [] [q*n]\nend\n"}}
+{"name": "cl-f-def-arith-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "DEFINE n = 3\nfor q [range(n)]:\n H [] [q*n]\nend\n"}}
+{"name": "cl-f-def-arith-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "DEFINE n = 3\nfor q [range(n)]:\n H [] [q*n]\nend\n"}}

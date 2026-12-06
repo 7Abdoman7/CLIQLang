@@ -1,0 +1,5 @@
+for q [range(2)]:
+ for r [range(2)]:
+  X [q] [r+2]
+ end
+end

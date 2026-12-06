@@ -1,0 +1,5 @@
+DEFINE a = 0
+WITH a=1:
+ H [] [a]
+end
+H [] [a]

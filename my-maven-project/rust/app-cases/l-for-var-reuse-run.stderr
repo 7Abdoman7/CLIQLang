@@ -1,6 +1,2 @@
-Warning: Unrecognized syntax on line 1: for 0 [range(2)]:
-Warning: Unrecognized syntax on line 3: end
-Warning: Unrecognized syntax on line 4: for 1 [range(2)]:
-Warning: Unrecognized syntax on line 6: end
 [..] org.jline.utils.Log logr
 WARNING: Unable to create a system terminal, creating a dumb terminal (enable debug logging for more information)

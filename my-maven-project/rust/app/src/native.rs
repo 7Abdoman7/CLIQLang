@@ -1368,7 +1368,7 @@ fn eval_brackets(line: &str) -> Option<String> {
         };
         let inner = &rest[open + 1..open + 1 + close_rel];
         out.push_str(&rest[..open]);
-        if inner.contains(['+', '-', '*', '/']) {
+        if inner.contains(['+', '-', '*', '/', '%', '(']) {
             match simple_arith(inner.trim())? {
                 Some(v) => out.push_str(&format!("[{v}]")),
                 None => out.push_str(&format!("[{inner}]")),
@@ -1382,39 +1382,83 @@ fn eval_brackets(line: &str) -> Option<String> {
     Some(out)
 }
 
-/// `Some(Some(v))`: evaluated; `Some(None)`: Java keeps the text; `None`: unsure, fall back.
+/// Integer arithmetic in an index expression: `+ - * / %`, parentheses, unary minus.
+/// `Some(Some(v))`: evaluated; `Some(None)`: not arithmetic, the text stays; `None`: unsure
+/// (decimals, exponents, a zero divisor), fall back.
 fn simple_arith(expr: &str) -> Option<Option<i64>> {
-    let int = |t: &str| -> Option<Option<i64>> {
-        let t = t.trim();
-        let digits = t.strip_prefix('-').unwrap_or(t);
-        if !digits.is_empty() && digits.len() < 10 && digits.bytes().all(|b| b.is_ascii_digit()) {
-            return Some(t.parse::<i64>().ok());
-        }
-        // Java's parseDouble might still accept it (decimals, exponents): not reproduced.
-        if t.bytes()
-            .all(|b| b.is_ascii_digit() || b"+-.eE".contains(&b))
-            && !t.is_empty()
-        {
-            return None;
-        }
-        Some(None)
-    };
-    if let Some((l, r)) = expr.split_once('+') {
-        let (Some(a), Some(b)) = (int(l)?, int(r)?) else {
-            return Some(None);
-        };
-        return Some(Some(a + b));
+    let t = expr.trim();
+    if t.is_empty() {
+        return Some(None);
     }
-    if !expr.starts_with('-')
-        && let Some(pos) = expr.rfind('-')
-        && pos > 0
-    {
-        let (Some(a), Some(b)) = (int(&expr[..pos])?, int(&expr[pos + 1..])?) else {
-            return Some(None);
-        };
-        return Some(Some(a - b));
+    let arithmetic_chars = |c: char| c.is_ascii_digit() || " +-*/%().".contains(c);
+    if !t.chars().all(arithmetic_chars) {
+        // names or words: the text stays (decimals with exponents are unsure)
+        let numeric_like = t
+            .bytes()
+            .all(|b| b.is_ascii_digit() || b"+-.eE ".contains(&b));
+        return if numeric_like { None } else { Some(None) };
     }
-    Some(None)
+    if t.contains('.') {
+        return None;
+    }
+    let toks: Vec<char> = t.chars().filter(|c| !c.is_whitespace()).collect();
+    let mut pos = 0;
+    let v = arith_sum(&toks, &mut pos)?;
+    (pos == toks.len()).then_some(Some(v))
+}
+
+fn arith_sum(t: &[char], pos: &mut usize) -> Option<i64> {
+    let mut v = arith_product(t, pos)?;
+    while let Some(&op) = t.get(*pos) {
+        if op != '+' && op != '-' {
+            break;
+        }
+        *pos += 1;
+        let r = arith_product(t, pos)?;
+        v = if op == '+' { v.checked_add(r)? } else { v.checked_sub(r)? };
+    }
+    Some(v)
+}
+
+fn arith_product(t: &[char], pos: &mut usize) -> Option<i64> {
+    let mut v = arith_atom(t, pos)?;
+    while let Some(&op) = t.get(*pos) {
+        if !matches!(op, '*' | '/' | '%') {
+            break;
+        }
+        *pos += 1;
+        let r = arith_atom(t, pos)?;
+        v = match op {
+            '*' => v.checked_mul(r)?,
+            '/' => v.checked_div(r)?,
+            _ => v.checked_rem(r)?,
+        };
+    }
+    Some(v)
+}
+
+fn arith_atom(t: &[char], pos: &mut usize) -> Option<i64> {
+    match t.get(*pos)? {
+        '-' => {
+            *pos += 1;
+            arith_atom(t, pos)?.checked_neg()
+        }
+        '(' => {
+            *pos += 1;
+            let v = arith_sum(t, pos)?;
+            (t.get(*pos) == Some(&')')).then(|| *pos += 1)?;
+            Some(v)
+        }
+        c if c.is_ascii_digit() => {
+            let start = *pos;
+            while t.get(*pos).is_some_and(char::is_ascii_digit) {
+                *pos += 1;
+            }
+            let digits: String = t[start..*pos].iter().collect();
+            (digits.len() < 10).then(|| digits.parse().ok()).flatten()
+        }
+        _ => None,
+    }
 }
 
 /// `for [n]:` (variable `None`) or `for v [spec]:`: variable and the text between the brackets.
@@ -1447,7 +1491,12 @@ fn parse_for_header(line: &str) -> Option<(Option<String>, String)> {
 
 /// Java's `parseIterableValues` for plain integers: `range(..)`, a comma list, or one value.
 fn parse_iterable(spec: &str) -> Option<Vec<String>> {
-    let int = |t: &str| t.trim().parse::<i32>().ok();
+    let int = |t: &str| -> Option<i32> {
+        match simple_arith(t.trim())? {
+            Some(v) => i32::try_from(v).ok(),
+            None => None,
+        }
+    };
     let mut values = Vec::new();
     if let Some(inner) = spec
         .strip_prefix("range(")
@@ -1538,10 +1587,15 @@ fn collect_for_body(
             text = replace_word(&text, k, v);
         }
         let processed = scope.apply(&text)?;
-        if unsupported_in_loop(&processed) && parse_block_header(processed.trim()).is_none() {
+        if unsupported_in_loop(&processed)
+            && parse_block_header(processed.trim()).is_none()
+            && parse_with_header(raw.trim()).is_none()
+        {
             return None;
         }
-        if parse_for_header(&processed).is_some() || parse_block_header(processed.trim()).is_some()
+        if parse_for_header(raw.trim()).is_some()
+            || parse_block_header(processed.trim()).is_some()
+            || parse_with_header(raw.trim()).is_some()
         {
             depth += 1;
         } else if close_kind(processed.trim()).is_some() {
@@ -1758,14 +1812,37 @@ fn expand_body(
         for (k, v) in locals {
             text = replace_word(&text, k, v);
         }
+        // A loop header names its own variable, which an outer value of the same name must not
+        // replace: read the header before substituting, and substitute only in its range.
+        let header = parse_for_header(body[i].trim()).map(|(var, spec)| {
+            let mut spec = spec;
+            for (k, v) in locals {
+                spec = replace_word(&spec, k, v);
+            }
+            (var, spec)
+        });
         let processed = scope.apply(&text)?;
         let processed = processed.trim();
-        if let Some((var, spec)) = parse_for_header(processed) {
+        if let Some((var, spec)) = header.or_else(|| parse_for_header(processed)) {
             i += 1;
             let mut iter = body[i..].iter().cloned();
             let nested = collect_for_body(scope, &mut iter, locals)?;
             i += nested.len() + 1;
             expand_for(scope, line_no, var.as_deref(), &spec, &nested, locals, false, ops)?;
+            continue;
+        }
+        if let Some(assigns) = parse_with_header(body[i].trim()) {
+            let new = parse_with_assigns(assigns, line_no)?;
+            let end = block_end(body, i + 1)?;
+            let mut inner_locals = locals.to_vec();
+            for (k, v) in new {
+                match inner_locals.iter_mut().find(|(lk, _)| *lk == k) {
+                    Some(slot) => slot.1 = v,
+                    None => inner_locals.push((k, v)),
+                }
+            }
+            expand_body(scope, &body[i + 1..end], line_no, &inner_locals, ops)?;
+            i = end + 1;
             continue;
         }
         if ALLOW_BLOCKS.with(std::cell::Cell::get)
@@ -1999,6 +2076,7 @@ enum Blk {
     If,
     While,
     For,
+    With,
 }
 
 /// A line that closes a block: `end` closes any, the others only their own kind.
@@ -2011,9 +2089,62 @@ fn close_kind(line: &str) -> Option<Option<Blk>> {
         Some(Some(Blk::If))
     } else if line.eq_ignore_ascii_case("endfor") {
         Some(Some(Blk::For))
+    } else if line.eq_ignore_ascii_case("endwith") {
+        Some(Some(Blk::With))
     } else {
         None
     }
+}
+
+/// `WITH a=1, b=2` assignments: numbers only. A `range(...)` value is reported, the original
+/// pastes it as text.
+fn parse_with_assigns(assigns: &str, line_no: usize) -> Option<Vec<(String, String)>> {
+    let mut locals: Vec<(String, String)> = Vec::new();
+    for part in assigns.split(',').map(str::trim).filter(|p| !p.is_empty()) {
+        let (k, v) = part.split_once('=')?;
+        let (k, v) = (k.trim(), v.trim());
+        if !is_ident(k) || v.is_empty() {
+            return None;
+        }
+        if !v.bytes().all(|b| b.is_ascii_digit()) {
+            if v.starts_with("range(") {
+                set_fail(format!(
+                    "{}\n",
+                    paint(
+                        RED,
+                        &format!("Error: WITH value '{v}' on line {line_no} is not a number")
+                    )
+                ));
+            }
+            return None;
+        }
+        match locals.iter_mut().find(|(lk, _)| lk == k) {
+            Some(slot) => slot.1 = v.to_string(),
+            None => locals.push((k.to_string(), v.to_string())),
+        }
+    }
+    (!locals.is_empty()).then_some(locals)
+}
+
+/// Index of the line that closes the block opened just before `from` (`end`, or the opener's
+/// own closer), nested `for`/`if`/`while`/`WITH` blocks counted. Headers are read as written.
+fn block_end(body: &[String], from: usize) -> Option<usize> {
+    let mut depth = 1usize;
+    for (j, l) in body.iter().enumerate().skip(from) {
+        let l = l.trim();
+        if parse_for_header(l).is_some()
+            || parse_block_header(l).is_some()
+            || parse_with_header(l).is_some()
+        {
+            depth += 1;
+        } else if close_kind(l).is_some() {
+            depth -= 1;
+            if depth == 0 {
+                return Some(j);
+            }
+        }
+    }
+    None
 }
 
 fn cond_op(is_while: bool, text: &str, cond: Cond, body: Vec<Op>, raw_lines: usize, line: usize) -> Op {
@@ -2248,6 +2379,7 @@ fn parse_inner(src: &str, prelude: &mut String) -> Option<Circuit> {
         if line.starts_with("MACRO") {
             let (name, params) = parse_macro_header(line)?;
             let mut body = Vec::new();
+            let mut depth = 0usize;
             loop {
                 let Some(raw) = lines.get(i) else {
                     jar_error(&format!(
@@ -2260,8 +2392,20 @@ fn parse_inner(src: &str, prelude: &mut String) -> Option<Circuit> {
                 if l.is_empty() {
                     continue;
                 }
-                if l.eq_ignore_ascii_case("end") || l.eq_ignore_ascii_case("endmacro") {
-                    break;
+                // Loops and blocks inside the body keep their own `end` (the original cut the
+                // macro at the first one).
+                if parse_for_header(l).is_some()
+                    || parse_with_header(l).is_some()
+                    || parse_block_header(l).is_some()
+                {
+                    depth += 1;
+                } else if l.eq_ignore_ascii_case("endmacro")
+                    || close_kind(l).is_some()
+                {
+                    if depth == 0 {
+                        break;
+                    }
+                    depth -= 1;
                 }
                 body.push(l.to_string());
             }
@@ -2288,23 +2432,10 @@ fn parse_inner(src: &str, prelude: &mut String) -> Option<Circuit> {
             continue;
         }
         let text = scope.apply(line)?;
-        if let Some(assigns) = parse_with_header(&text) {
-            let mut locals: Vec<(String, String)> = Vec::new();
-            for part in assigns.split(',').map(str::trim).filter(|p| !p.is_empty()) {
-                let (k, v) = part.split_once('=')?;
-                let (k, v) = (k.trim(), v.trim());
-                if !is_ident(k) || v.is_empty() || !v.bytes().all(|b| b.is_ascii_digit()) {
-                    return None;
-                }
-                match locals.iter_mut().find(|(lk, _)| lk == k) {
-                    Some(slot) => slot.1 = v.to_string(),
-                    None => locals.push((k.to_string(), v.to_string())),
-                }
-            }
-            if locals.is_empty() {
-                return None;
-            }
+        if let Some(assigns) = parse_with_header(line) {
+            let locals = parse_with_assigns(assigns, line_no)?;
             let mut body: Vec<String> = Vec::new();
+            let mut depth = 0usize;
             loop {
                 let Some(raw) = lines.get(i) else {
                     jar_error(&format!(
@@ -2317,23 +2448,27 @@ fn parse_inner(src: &str, prelude: &mut String) -> Option<Circuit> {
                 if l.is_empty() {
                     continue;
                 }
-                // The original only closes a WITH on `end` (its `endwith` pattern is never used and
-                // the block then reports a missing `end`), so `endwith` is left to it.
-                if l.eq_ignore_ascii_case("endwith") {
-                    return None;
-                }
-                if l.eq_ignore_ascii_case("end") {
-                    break;
-                }
-                // Nested blocks inside WITH stay on the original.
-                let first = l
-                    .split(|c: char| !c.is_ascii_alphanumeric() && c != '_')
-                    .next()
-                    .map(str::to_ascii_lowercase);
-                if matches!(
-                    first.as_deref(),
-                    Some("for" | "if" | "while" | "with" | "macro" | "end" | "endfor")
-                ) {
+                if parse_for_header(l).is_some() || parse_with_header(l).is_some() {
+                    depth += 1;
+                } else if let Some(closes) = close_kind(l) {
+                    if depth == 0 {
+                        // `end` or `endwith` closes the block; the other closers do not
+                        if closes.is_none_or(|w| w == Blk::With) {
+                            break;
+                        }
+                        return None;
+                    }
+                    depth -= 1;
+                } else if parse_block_header(l).is_some()
+                    || matches!(
+                        l.split(|c: char| !c.is_ascii_alphanumeric() && c != '_')
+                            .next()
+                            .map(str::to_ascii_lowercase)
+                            .as_deref(),
+                        Some("if" | "while" | "with" | "macro")
+                    )
+                {
+                    // blocks of other kinds inside a WITH stay on the original
                     return None;
                 }
                 body.push(l.to_string());
@@ -4348,7 +4483,10 @@ mod tests {
         let c = parse_circuit("for [2]:\nX [] [0]\nend\n").unwrap();
         assert_eq!(c.ops[0].label(), "L1: [for] iteration 1/2");
         assert!(parse_circuit("for [2]:\nX [] [0]\n").is_none());
-        assert!(parse_circuit("for q [range(2)]:\nX [] [q*2]\nend\n").is_none());
+        // index arithmetic is evaluated in full
+        let c = parse_circuit("for q [range(2)]:\nX [] [q*2+1]\nend\n").unwrap();
+        assert_eq!(c.ops[1].targets, vec![1]);
+        assert_eq!(c.ops[3].targets, vec![3]);
     }
 
     #[test]
@@ -4422,8 +4560,16 @@ mod tests {
         );
         let c = parse_circuit("WITH q=3:\nH [] [q]\nend\n").unwrap();
         assert_eq!(c.ops[0].label(), "L1: H C[] T[3]");
-        assert!(parse_circuit("WITH q=3:\nH [] [q]\nendwith\n").is_none());
-        assert!(parse_circuit("DEFINE a = 0\nWITH a=1:\nH [] [a]\nend\n").is_none());
+        // `endwith` closes a block; a WITH on a defined name overrides it inside the block
+        assert!(parse_circuit("WITH q=3:\nH [] [q]\nendwith\n").is_some());
+        let c = parse_circuit("DEFINE a = 0\nWITH a=1:\nH [] [a]\nend\nH [] [a]\n").unwrap();
+        assert_eq!(c.ops[0].targets, vec![1]);
+        assert_eq!(c.ops[1].targets, vec![0]);
+        // nested WITH, and a loop inside a macro body
+        let c = parse_circuit("WITH q=1:\nWITH r=2:\nH [] [r]\nend\nend\n").unwrap();
+        assert_eq!(c.ops[0].targets, vec![2]);
+        let c = parse_circuit("MACRO L[N]:\nfor i [range(2)]:\nH [] [i]\nend\nend\nL[2]\n").unwrap();
+        assert_eq!(c.ops.iter().filter(|o| o.gate == "H").count(), 2);
     }
 
     #[test]

@@ -1,0 +1,7 @@
+WITH q=1:
+ H [] [q]
+ WITH r=2:
+  X [q] [r]
+ end
+ Z [] [q]
+end

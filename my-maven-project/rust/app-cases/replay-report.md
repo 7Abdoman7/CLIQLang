@@ -2,7 +2,7 @@
 
 Build: `java -XX:-UsePerfData -jar target/CLIQ-1.0.0-cli.jar`
 
-Passed: 909/909
+Passed: 957/957
 
 Fallback rate: not reported by this build
 

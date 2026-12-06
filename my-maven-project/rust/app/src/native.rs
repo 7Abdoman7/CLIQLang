@@ -571,60 +571,96 @@ fn is_decimal(s: &str) -> bool {
         && frac.is_none_or(|f| !f.is_empty() && f.bytes().all(|b| b.is_ascii_digit()))
 }
 
-fn is_signed_decimal(s: &str) -> bool {
-    is_decimal(s.strip_prefix(['+', '-']).unwrap_or(s))
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Tok {
+    Num(f64),
+    Sym(char),
+    Pi,
 }
 
-/// The subset of `AngleParser.parseAngle` without inner spaces; `None` sends the run to Java.
-fn parse_angle(expr: &str) -> Option<f64> {
-    if is_signed_decimal(expr) {
-        return expr.parse().ok();
-    }
-    if let Some((n, d)) = expr.split_once('/')
-        && is_signed_decimal(n)
-        && is_decimal(d)
-    {
-        let d: f64 = d.parse().ok()?;
-        return if d == 0.0 {
-            None
+/// Tokens of an angle expression; whitespace only separates, as in the original's regexes
+/// (numbers are `digits[.digits]`, so `1e3`, `.5` and `5.` do not tokenize).
+fn angle_tokens(expr: &str) -> Option<Vec<Tok>> {
+    let b = expr.as_bytes();
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < b.len() {
+        let c = b[i];
+        if c.is_ascii_whitespace() {
+            i += 1;
+        } else if c.is_ascii_digit() {
+            let start = i;
+            while i < b.len() && b[i].is_ascii_digit() {
+                i += 1;
+            }
+            if i + 1 < b.len() && b[i] == b'.' && b[i + 1].is_ascii_digit() {
+                i += 1;
+                while i < b.len() && b[i].is_ascii_digit() {
+                    i += 1;
+                }
+            }
+            if i < b.len() && (b[i] == b'.' || b[i].is_ascii_alphabetic()) {
+                return None;
+            }
+            out.push(Tok::Num(expr[start..i].parse().ok()?));
+        } else if matches!(c, b'+' | b'-' | b'*' | b'/') {
+            out.push(Tok::Sym(c as char));
+            i += 1;
+        } else if (c == b'p' || c == b'P') && i + 1 < b.len() && matches!(b[i + 1], b'i' | b'I') {
+            if i + 2 < b.len() && b[i + 2].is_ascii_alphanumeric() {
+                return None;
+            }
+            out.push(Tok::Pi);
+            i += 2;
         } else {
-            Some(n.parse::<f64>().ok()? / d)
-        };
-    }
-    // [sign] [coef '*'] pi [('*' | '/') num]
-    let (neg, rest) = match expr.strip_prefix('-') {
-        Some(r) => (true, r),
-        None => (false, expr.strip_prefix('+').unwrap_or(expr)),
-    };
-    let (coef, rest) = match rest.split_once('*') {
-        Some((c, r)) if is_decimal(c) && r.len() >= 2 && r[..2].eq_ignore_ascii_case("pi") => {
-            (Some(c.parse::<f64>().ok()?), r)
+            return None;
         }
+    }
+    Some(out)
+}
+
+/// `AngleParser.parseAngle` for the forms a gate line can carry (number, `a/b`, and the
+/// `[sign] [n*] pi [*|/ n]` and `pi*n/m` shapes); anything else, and every error, is `None`
+/// so the original reports it.
+fn parse_angle(expr: &str) -> Option<f64> {
+    let t = angle_tokens(expr)?;
+    let (neg, rest): (bool, &[Tok]) = match t.first() {
+        Some(Tok::Sym('-')) => (true, &t[1..]),
+        Some(Tok::Sym('+')) => (false, &t[1..]),
+        _ => (false, &t[..]),
+    };
+    let sgn = |v: f64| if neg { -v } else { v };
+    // The plain-number patterns glue the sign to the digits; only the pi ones allow a gap.
+    let signed = rest.len() != t.len();
+    let glued = !signed || !expr.trim_start()[1..].starts_with(|c: char| c.is_ascii_whitespace());
+    match rest {
+        [Tok::Num(n)] if glued => return Some(sgn(*n)),
+        [Tok::Num(n), Tok::Sym('/'), Tok::Num(d)] if glued && *d != 0.0 => {
+            return Some(sgn(*n) / d);
+        }
+        _ => {}
+    }
+    // [n '*'] pi [ ('*' | '/') n [ '/' m ] ]
+    let (coef, rest) = match rest {
+        [Tok::Num(c), Tok::Sym('*'), r @ ..] => (Some(*c), r),
         _ => (None, rest),
     };
-    if rest.len() < 2 || !rest[..2].eq_ignore_ascii_case("pi") {
+    let [Tok::Pi, tail @ ..] = rest else {
         return None;
-    }
-    let tail = &rest[2..];
-    let mut result = JAVA_PI;
-    if neg {
-        result = -result;
-    }
+    };
+    let mut result = sgn(JAVA_PI);
     if let Some(c) = coef {
         result *= c;
     }
-    if !tail.is_empty() {
-        let op = tail.chars().next()?;
-        let operand = &tail[1..];
-        if !is_decimal(operand) {
-            return None;
+    match tail {
+        [] => {}
+        [Tok::Sym('*'), Tok::Num(n)] => result *= n,
+        [Tok::Sym('/'), Tok::Num(n)] if *n != 0.0 => result /= n,
+        [Tok::Sym('*'), Tok::Num(n), Tok::Sym('/'), Tok::Num(m)] if *m != 0.0 => {
+            result *= n;
+            result /= m;
         }
-        let num: f64 = operand.parse().ok()?;
-        match op {
-            '*' => result *= num,
-            '/' if num != 0.0 => result /= num,
-            _ => return None,
-        }
+        _ => return None,
     }
     Some(result)
 }
@@ -764,6 +800,20 @@ fn parse_gate_line(line: &str, line_no: usize) -> Option<Op> {
             cond: None,
         });
     }
+    // `Name(expr) [c] [t]`: the expression may hold spaces, as the original's pattern allows.
+    let split;
+    let toks = if let Some(open) = line.find('(')
+        && line[..open].bytes().all(|b| b.is_ascii_alphabetic())
+        && open > 0
+        && let Some(close) = line.find(')')
+    {
+        let mut v = vec![&line[..=close]];
+        v.extend(line[close + 1..].split_whitespace());
+        split = v;
+        &split
+    } else {
+        &toks
+    };
     let [gate, ctl, tgt] = toks.as_slice() else {
         return None;
     };
@@ -3114,7 +3164,19 @@ mod tests {
         assert_eq!(parse_angle("0.5"), Some(0.5));
         assert_eq!(parse_angle("1/4"), Some(0.25));
         assert_eq!(parse_angle("pi/0"), None);
-        assert_eq!(parse_angle("pi*3/4"), None);
+        assert_eq!(parse_angle("pi / 4"), Some(JAVA_PI / 4.0));
+        assert_eq!(parse_angle(" - pi "), Some(-JAVA_PI));
+        assert_eq!(parse_angle("pi*3/4"), Some(JAVA_PI * 3.0 / 4.0));
+        assert_eq!(
+            parse_angle("2 * pi * 3 / 4"),
+            Some(JAVA_PI * 2.0 * 3.0 / 4.0)
+        );
+        assert_eq!(parse_angle("pi * 2 * 3"), None);
+        assert_eq!(parse_angle("PI*2"), Some(JAVA_PI * 2.0));
+        assert_eq!(parse_angle("- 5"), None);
+        assert_eq!(parse_angle("1e3"), None);
+        assert_eq!(parse_angle("5."), None);
+        assert_eq!(parse_angle("1 2"), None);
         assert_eq!(format_angle(JAVA_PI / 4.0), "\u{3c0}/4");
         assert_eq!(format_angle(-JAVA_PI / 2.0), "-\u{3c0}/2");
         assert_eq!(format_angle(3.0 * JAVA_PI / 4.0), "3\u{3c0}/4");

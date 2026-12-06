@@ -1,0 +1,12 @@
+BLAS Optimization: ENABLED
+SIMD Optimization: ENABLED
+
+cliq> [..]
+
+cliq> [36mCurrent step: [0m[94m3/3[0m
+[36mNext operation: [0m[36mL3: Ph(3π/2) C[] T[1][0m
+[36mState Vector:[0m
+  [37m|00⟩[0m : [94m0.8001-0.1913i[0m ([36mP = 0.676777[0m)
+  [37m|10⟩[0m : [94m-0.4619-0.3314i[0m ([36mP = 0.323223[0m)
+
+cliq> [36mExiting.[0m

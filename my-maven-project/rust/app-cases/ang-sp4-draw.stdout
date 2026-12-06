@@ -1,0 +1,19 @@
+BLAS Optimization: ENABLED
+SIMD Optimization: ENABLED
+
+cliq> [32m--> Applying Step 1/3: [0m[36mL1: Rx(0.250000) C[] T[0][0m
+[36mNew State Vector:[0m
+  [37m|00⟩[0m : [94m0.9922[0m ([36mP = 0.984456[0m)
+  [37m|10⟩[0m : [94m-0.1247i[0m ([36mP = 0.015544[0m)
+
+cliq> [32m--> Applying Step 2/3: [0m[36mL2: Ry(-1.500000) C[] T[0][0m
+[36mNew State Vector:[0m
+  [37m|00⟩[0m : [94m0.7260-0.08498i[0m ([36mP = 0.534269[0m)
+  [37m|10⟩[0m : [94m-0.6763-0.09122i[0m ([36mP = 0.465731[0m)
+
+cliq> [2mq0 [0m ────────[36m[Rx(0.250000)][0m[36m[Ry(-1.500000)][0m────
+[2mq1 [0m ─────────────────────────────────────────────
+
+[2mLegend:[0m [34m●[0m control  [36m[G][0m gate  [33m×[0m swap  [35m[M][0m measure  [32mOR[0m oracle  [37m⊕[0m cnot target
+
+cliq> [36mExiting.[0m

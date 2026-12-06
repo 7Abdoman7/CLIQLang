@@ -90,3 +90,8 @@ The Java VQE returns wrong numbers (wrong reference energy, an optimizer that st
 - Register size is `max(circuit, Hamiltonian)` qubits (the original crashed and optimised random numbers when the Hamiltonian was smaller).
 - Still on the original: `@` inside an expression (`Ry(@+1)`), mid-circuit MEASURE, noise, `if`/`while` blocks, `--multi-pass`.
 - Validation is physics, not replay: `rust/stat/vqe_check.py` (reference energy equals numpy's lowest eigenvalue; optimised energy never below it) plus unit tests.
+
+## ADR-017: angle expressions, and what stays on the original on purpose
+Status: accepted (2026-12-06)
+- `parse_angle` now follows `AngleParser`'s five patterns by token: whitespace between tokens (`Rx(pi / 4)`, `Ry( pi/2 )`), `pi*3/4`, `2*pi*3/4`, `PI` in any case, `Rx(100)`. Plain numbers and `a/b` keep the sign glued to the digits, as the regexes do. `1e3`, `5.`, `.5`, a zero divisor and the `pi*(n)/m` form (unreachable: the gate pattern forbids `)` inside) still go to the original, which reports them.
+- Left on the original because the original itself misbehaves, and a faithful port would copy the bug: parametric gates inside `if`/`while` bodies (it prints `Error evaluating condition: null` and skips the body), nested `if` (runs the inner body twice), nested `while` (hangs), noisy `run <shots>` (ADR-013). These get fixed in Rust, not mirrored, once the jar is retired.

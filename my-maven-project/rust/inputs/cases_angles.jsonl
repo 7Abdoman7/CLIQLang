@@ -1,0 +1,48 @@
+{"name": "ang-sp1-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nstate\nb\nstate\nexit\n", "files": {"c.cliq": "Rx(pi / 4) [] [0]\nRy( pi/2 ) [] [1]\nRz( - pi / 3 ) [0] [1]\n"}}
+{"name": "ang-sp1-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nexit\n", "files": {"c.cliq": "Rx(pi / 4) [] [0]\nRy( pi/2 ) [] [1]\nRz( - pi / 3 ) [0] [1]\n"}}
+{"name": "ang-sp1-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "Rx(pi / 4) [] [0]\nRy( pi/2 ) [] [1]\nRz( - pi / 3 ) [0] [1]\n"}}
+{"name": "ang-sp1-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "Rx(pi / 4) [] [0]\nRy( pi/2 ) [] [1]\nRz( - pi / 3 ) [0] [1]\n"}}
+{"name": "ang-sp2-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nstate\nb\nstate\nexit\n", "files": {"c.cliq": "Rx(pi*3/4) [] [0]\nRy(2*pi/3) [] [0]\nPh(2*pi*3/4) [] [1]\n"}}
+{"name": "ang-sp2-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nexit\n", "files": {"c.cliq": "Rx(pi*3/4) [] [0]\nRy(2*pi/3) [] [0]\nPh(2*pi*3/4) [] [1]\n"}}
+{"name": "ang-sp2-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "Rx(pi*3/4) [] [0]\nRy(2*pi/3) [] [0]\nPh(2*pi*3/4) [] [1]\n"}}
+{"name": "ang-sp2-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "Rx(pi*3/4) [] [0]\nRy(2*pi/3) [] [0]\nPh(2*pi*3/4) [] [1]\n"}}
+{"name": "ang-sp3-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nstate\nb\nstate\nexit\n", "files": {"c.cliq": "Rx(100) [] [0]\nRy(123.456) [] [0]\nRz(-2.5) [] [1]\nPh(+1.5) [0] [1]\n"}}
+{"name": "ang-sp3-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nexit\n", "files": {"c.cliq": "Rx(100) [] [0]\nRy(123.456) [] [0]\nRz(-2.5) [] [1]\nPh(+1.5) [0] [1]\n"}}
+{"name": "ang-sp3-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "Rx(100) [] [0]\nRy(123.456) [] [0]\nRz(-2.5) [] [1]\nPh(+1.5) [0] [1]\n"}}
+{"name": "ang-sp3-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "Rx(100) [] [0]\nRy(123.456) [] [0]\nRz(-2.5) [] [1]\nPh(+1.5) [0] [1]\n"}}
+{"name": "ang-sp4-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nstate\nb\nstate\nexit\n", "files": {"c.cliq": "Rx(1/4) [] [0]\nRy(-3/2) [] [0]\nRPh(7 / 8) [] [1]\n"}}
+{"name": "ang-sp4-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nexit\n", "files": {"c.cliq": "Rx(1/4) [] [0]\nRy(-3/2) [] [0]\nRPh(7 / 8) [] [1]\n"}}
+{"name": "ang-sp4-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "Rx(1/4) [] [0]\nRy(-3/2) [] [0]\nRPh(7 / 8) [] [1]\n"}}
+{"name": "ang-sp4-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "Rx(1/4) [] [0]\nRy(-3/2) [] [0]\nRPh(7 / 8) [] [1]\n"}}
+{"name": "ang-sp5-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nstate\nb\nstate\nexit\n", "files": {"c.cliq": "Rx(PI/2) [] [0]\nRy(Pi/3) [] [0]\nRz(3*PI) [] [1]\n"}}
+{"name": "ang-sp5-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nexit\n", "files": {"c.cliq": "Rx(PI/2) [] [0]\nRy(Pi/3) [] [0]\nRz(3*PI) [] [1]\n"}}
+{"name": "ang-sp5-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "Rx(PI/2) [] [0]\nRy(Pi/3) [] [0]\nRz(3*PI) [] [1]\n"}}
+{"name": "ang-sp5-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "Rx(PI/2) [] [0]\nRy(Pi/3) [] [0]\nRz(3*PI) [] [1]\n"}}
+{"name": "ang-sp6-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nstate\nb\nstate\nexit\n", "files": {"c.cliq": "Rx(pi/4)[] [0]\nRy(pi/2) []   [1]\nRz(pi)\t[0]\t[1]\n"}}
+{"name": "ang-sp6-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nexit\n", "files": {"c.cliq": "Rx(pi/4)[] [0]\nRy(pi/2) []   [1]\nRz(pi)\t[0]\t[1]\n"}}
+{"name": "ang-sp6-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "Rx(pi/4)[] [0]\nRy(pi/2) []   [1]\nRz(pi)\t[0]\t[1]\n"}}
+{"name": "ang-sp6-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "Rx(pi/4)[] [0]\nRy(pi/2) []   [1]\nRz(pi)\t[0]\t[1]\n"}}
+{"name": "ang-sp7-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nstate\nb\nstate\nexit\n", "files": {"c.cliq": "Rx(pi*2/0) [] [0]\n"}}
+{"name": "ang-sp7-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nexit\n", "files": {"c.cliq": "Rx(pi*2/0) [] [0]\n"}}
+{"name": "ang-sp7-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "Rx(pi*2/0) [] [0]\n"}}
+{"name": "ang-sp7-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "Rx(pi*2/0) [] [0]\n"}}
+{"name": "ang-sp8-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nstate\nb\nstate\nexit\n", "files": {"c.cliq": "Rx(1e3) [] [0]\n"}}
+{"name": "ang-sp8-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nexit\n", "files": {"c.cliq": "Rx(1e3) [] [0]\n"}}
+{"name": "ang-sp8-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "Rx(1e3) [] [0]\n"}}
+{"name": "ang-sp8-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "Rx(1e3) [] [0]\n"}}
+{"name": "ang-sp9-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nstate\nb\nstate\nexit\n", "files": {"c.cliq": "Rx( ) [] [0]\n"}}
+{"name": "ang-sp9-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nexit\n", "files": {"c.cliq": "Rx( ) [] [0]\n"}}
+{"name": "ang-sp9-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "Rx( ) [] [0]\n"}}
+{"name": "ang-sp9-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "Rx( ) [] [0]\n"}}
+{"name": "ang-sp10-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nstate\nb\nstate\nexit\n", "files": {"c.cliq": "Rx(pi/4) [] [0,1]\nRy(pi/3) [0] [1,2]\n"}}
+{"name": "ang-sp10-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nexit\n", "files": {"c.cliq": "Rx(pi/4) [] [0,1]\nRy(pi/3) [0] [1,2]\n"}}
+{"name": "ang-sp10-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "Rx(pi/4) [] [0,1]\nRy(pi/3) [0] [1,2]\n"}}
+{"name": "ang-sp10-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "Rx(pi/4) [] [0,1]\nRy(pi/3) [0] [1,2]\n"}}
+{"name": "ang-sp11-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nstate\nb\nstate\nexit\n", "files": {"c.cliq": "Rx(pi/4 pi) [] [0]\n"}}
+{"name": "ang-sp11-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nexit\n", "files": {"c.cliq": "Rx(pi/4 pi) [] [0]\n"}}
+{"name": "ang-sp11-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "Rx(pi/4 pi) [] [0]\n"}}
+{"name": "ang-sp11-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "Rx(pi/4 pi) [] [0]\n"}}
+{"name": "ang-sp12-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nstate\nb\nstate\nexit\n", "files": {"c.cliq": "Rx(- 5) [] [0]\nRy(pi/ 8) [] [0]\n"}}
+{"name": "ang-sp12-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nexit\n", "files": {"c.cliq": "Rx(- 5) [] [0]\nRy(pi/ 8) [] [0]\n"}}
+{"name": "ang-sp12-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "Rx(- 5) [] [0]\nRy(pi/ 8) [] [0]\n"}}
+{"name": "ang-sp12-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "Rx(- 5) [] [0]\nRy(pi/ 8) [] [0]\n"}}

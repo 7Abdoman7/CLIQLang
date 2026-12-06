@@ -184,3 +184,39 @@ Status: accepted (2026-12-06)
 Context: no recorded case exercises 34 obligations: `export:src/main/java/CLIQ/VQE/Analysis/AnalyticalSolver.java#getSolutionSummary`, `export:src/main/java/CLIQ/VQE/Analysis/AnalyticalSolver.java#solveHamiltonian`, `export:src/main/java/CLIQ/VQE/Analysis/AnalyticalSolver.java#validateResult`, `export:src/main/java/CLIQ/VQE/Core/ParameterManager.java#createInitialParameters`, `export:src/main/java/CLIQ/VQE/Core/ParameterManager.java#createVQECompatible`, `export:src/main/java/CLIQ/VQE/Core/ParameterManager.java#estimateParameterCount`, `export:src/main/java/CLIQ/VQE/Core/ParameterManager.java#extractInitialParameters`, `export:src/main/java/CLIQ/VQE/Core/ParameterManager.java#extractParameters`, `export:src/main/java/CLIQ/VQE/Core/ParameterManager.java#getParameterBounds`, `export:src/main/java/CLIQ/VQE/Core/ParameterManager.java#getParameterSummary` and 24 more, listed in rust/obligations-decisions.toml
 Decision: waived, because VQE internals replaced by the rebuilt VQE (ADR-016, VQE_AUDIT.md); the rebuilt VQE is checked by rust/stat/vqe_check.py and unit tests instead. (approved by the user)
 Consequences: `app lift` no longer stops on them, and nothing proves the lifted program reproduces them; delete the entry from the decisions file to make them block again
+
+## ADR-033: Attest 1 family: command
+Status: accepted (2026-12-06)
+Context: the ledger cannot prove these families complete (`command`: unknown, 0 listed, 0 not listed)
+Decision: attested by a person, because The `cliq` binary has no subcommands: it takes a file and flags. The interactive REPL commands (`f`/`forward`, `b`/`backward`, `state`, `r`/`reset`, `run`, `run <shots>`, `frun`, `rrun`, `draw`, `show`, `recompile`, `help`, `exit`/`quit`) are read from `CliqExecutor` and each has a recorded case (`r` and `quit` added as `cmd-r`, `cmd-quit`). (approved by the user)
+Consequences: `app lift` accepts the family as it is listed today; the attestation stops holding as soon as the ledger of the family changes, and a new one is then needed
+
+## ADR-034: Attest 1 family: flag
+Status: accepted (2026-12-06)
+Context: the ledger cannot prove these families complete (`flag`: unknown, 0 listed, 0 not listed)
+Decision: attested by a person, because The only flags are `--vqe` and `--skip-config` (read from `Main.main`); `--multi-pass` and `--advanced-compiler` were removed on purpose (ADR-023). All three outcomes have recorded cases. (approved by the user)
+Consequences: `app lift` accepts the family as it is listed today; the attestation stops holding as soon as the ledger of the family changes, and a new one is then needed
+
+## ADR-035: Attest 1 family: route
+Status: accepted (2026-12-06)
+Context: the ledger cannot prove these families complete (`route`: unknown, 0 listed, 0 not listed)
+Decision: attested by a person, because HTTP routes exist only in the Spring web application (3 mappings in `CliqController`: `/api/execute`, `/api/health`, and the `/api` base), which is deferred (ADR-002) and waived; the CLI exposes none. (approved by the user)
+Consequences: `app lift` accepts the family as it is listed today; the attestation stops holding as soon as the ledger of the family changes, and a new one is then needed
+
+## ADR-036: Attest 1 family: env
+Status: accepted (2026-12-06)
+Context: the ledger cannot prove these families complete (`env`: unknown, 0 listed, 0 not listed)
+Decision: attested by a person, because The CLI reads no environment variables and no user-set system properties; the one `System.getProperty` (`os.arch` in `BLASOptimizer`) is host detection whose obligations are waived. (approved by the user)
+Consequences: `app lift` accepts the family as it is listed today; the attestation stops holding as soon as the ledger of the family changes, and a new one is then needed
+
+## ADR-037: Attest 1 family: export
+Status: accepted (2026-12-06)
+Context: the ledger cannot prove these families complete (`export`: partial, 196 listed, 0 not listed)
+Decision: attested by a person, because The Java scan lists public static methods only. Instance methods, constructors, fields and nested types are not listed, but the product is a command-line program: its behaviour is reached through `Main.main` and the REPL, which 1531 recorded cases replay on both builds. Library-style exports are bound or waived one by one. (approved by the user)
+Consequences: `app lift` accepts the family as it is listed today; the attestation stops holding as soon as the ledger of the family changes, and a new one is then needed
+
+## ADR-038: Attest 1 family: error-path
+Status: accepted (2026-12-06)
+Context: the ledger cannot prove these families complete (`error-path`: partial, 62 listed, 0 not listed)
+Decision: attested by a person, because The Java scan reads `throw` lines in exported functions only. Errors raised elsewhere or by called code are not followed. Every error a user can reach from the CLI (usage, file not found, unrecognized syntax, angle and VQE errors, unknown gate) has a recorded case; library-internal errors were waived by group. (approved by the user)
+Consequences: `app lift` accepts the family as it is listed today; the attestation stops holding as soon as the ledger of the family changes, and a new one is then needed

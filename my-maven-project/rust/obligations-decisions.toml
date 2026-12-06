@@ -51,3 +51,63 @@ adr = "ADR-032"
 date = "2026-12-06"
 reason = "VQE internals replaced by the rebuilt VQE (ADR-016, VQE_AUDIT.md); the rebuilt VQE is checked by rust/stat/vqe_check.py and unit tests instead. (approved by the user)"
 items = ["export:src/main/java/CLIQ/VQE/Analysis/AnalyticalSolver.java#getSolutionSummary", "export:src/main/java/CLIQ/VQE/Analysis/AnalyticalSolver.java#solveHamiltonian", "export:src/main/java/CLIQ/VQE/Analysis/AnalyticalSolver.java#validateResult", "export:src/main/java/CLIQ/VQE/Core/ParameterManager.java#createInitialParameters", "export:src/main/java/CLIQ/VQE/Core/ParameterManager.java#createVQECompatible", "export:src/main/java/CLIQ/VQE/Core/ParameterManager.java#estimateParameterCount", "export:src/main/java/CLIQ/VQE/Core/ParameterManager.java#extractInitialParameters", "export:src/main/java/CLIQ/VQE/Core/ParameterManager.java#extractParameters", "export:src/main/java/CLIQ/VQE/Core/ParameterManager.java#getParameterBounds", "export:src/main/java/CLIQ/VQE/Core/ParameterManager.java#getParameterSummary", "export:src/main/java/CLIQ/VQE/Core/ParameterManager.java#substituteParameters", "export:src/main/java/CLIQ/VQE/Core/ParameterManager.java#validateParameters", "export:src/main/java/CLIQ/VQE/Core/ParameterizedGate.java#fromGateOperation", "export:src/main/java/CLIQ/VQE/Hamiltonian/Hamiltonian.java#fromString", "export:src/main/java/CLIQ/VQE/Hamiltonian/HamiltonianParser.java#getHamiltonianInfo", "export:src/main/java/CLIQ/VQE/Hamiltonian/HamiltonianParser.java#parse", "export:src/main/java/CLIQ/VQE/Hamiltonian/HamiltonianParser.java#validateHamiltonian", "export:src/main/java/CLIQ/VQE/Hamiltonian/PauliOperator.java#parseFromString", "export:src/main/java/CLIQ/VQE/Hamiltonian/QubitCalculator.java#calculateQubits", "export:src/main/java/CLIQ/VQE/Hamiltonian/QubitCalculator.java#extractQubitIndices", "export:src/main/java/CLIQ/VQE/Hamiltonian/QubitCalculator.java#validateQubitIndices", "export:src/main/java/CLIQ/VQE/Utils/AdvancedParameterCounter.java#countParameters", "export:src/main/java/CLIQ/VQE/Utils/RangeExpansionCalculator.java#calculateExpansionSize", "export:src/main/java/CLIQ/VQE/Utils/RangeExpansionCalculator.java#calculateTargetExpansionSize", "export:src/main/java/CLIQ/VQE/Utils/RangeExpansionCalculator.java#extractRangeExpressions", "export:src/main/java/CLIQ/VQE/Utils/RangeExpansionCalculator.java#main", "export:src/main/java/CLIQ/VQE/Utils/VQEConstants.java#formatConvergence", "export:src/main/java/CLIQ/VQE/Utils/VQEConstants.java#formatEnergy", "export:src/main/java/CLIQ/VQE/Utils/VQEConstants.java#formatTime", "export:src/main/java/CLIQ/VQE/Utils/VQEConstants.java#getAccuracyRating", "export:src/main/java/CLIQ/VQE/Utils/VQEConstants.java#getPerformanceCategory", "export:src/main/java/CLIQ/VQE/Validation/VQEValidator.java#main", "export:src/main/java/CLIQ/VQE/Validation/VQEValidator.java#suggestFixes", "export:src/main/java/CLIQ/VQE/Validation/VQEValidator.java#validateForVQE"]
+
+[[attest]]
+adr = "ADR-033"
+date = "2026-12-06"
+family = "command"
+reason = "The `cliq` binary has no subcommands: it takes a file and flags. The interactive REPL commands (`f`/`forward`, `b`/`backward`, `state`, `r`/`reset`, `run`, `run <shots>`, `frun`, `rrun`, `draw`, `show`, `recompile`, `help`, `exit`/`quit`) are read from `CliqExecutor` and each has a recorded case (`r` and `quit` added as `cmd-r`, `cmd-quit`). (approved by the user)"
+state = "unknown"
+obligations = 0
+unlisted = 0
+fingerprint = "7a2489e4c1982465"
+
+[[attest]]
+adr = "ADR-034"
+date = "2026-12-06"
+family = "flag"
+reason = "The only flags are `--vqe` and `--skip-config` (read from `Main.main`); `--multi-pass` and `--advanced-compiler` were removed on purpose (ADR-023). All three outcomes have recorded cases. (approved by the user)"
+state = "unknown"
+obligations = 0
+unlisted = 0
+fingerprint = "7a2489e4c1982465"
+
+[[attest]]
+adr = "ADR-035"
+date = "2026-12-06"
+family = "route"
+reason = "HTTP routes exist only in the Spring web application (3 mappings in `CliqController`: `/api/execute`, `/api/health`, and the `/api` base), which is deferred (ADR-002) and waived; the CLI exposes none. (approved by the user)"
+state = "unknown"
+obligations = 0
+unlisted = 0
+fingerprint = "7a2489e4c1982465"
+
+[[attest]]
+adr = "ADR-036"
+date = "2026-12-06"
+family = "env"
+reason = "The CLI reads no environment variables and no user-set system properties; the one `System.getProperty` (`os.arch` in `BLASOptimizer`) is host detection whose obligations are waived. (approved by the user)"
+state = "unknown"
+obligations = 0
+unlisted = 0
+fingerprint = "7a2489e4c1982465"
+
+[[attest]]
+adr = "ADR-037"
+date = "2026-12-06"
+family = "export"
+reason = "The Java scan lists public static methods only. Instance methods, constructors, fields and nested types are not listed, but the product is a command-line program: its behaviour is reached through `Main.main` and the REPL, which 1531 recorded cases replay on both builds. Library-style exports are bound or waived one by one. (approved by the user)"
+state = "partial"
+obligations = 196
+unlisted = 0
+fingerprint = "9f43a40709792ce1"
+
+[[attest]]
+adr = "ADR-038"
+date = "2026-12-06"
+family = "error-path"
+reason = "The Java scan reads `throw` lines in exported functions only. Errors raised elsewhere or by called code are not followed. Every error a user can reach from the CLI (usage, file not found, unrecognized syntax, angle and VQE errors, unknown gate) has a recorded case; library-internal errors were waived by group. (approved by the user)"
+state = "partial"
+obligations = 62
+unlisted = 0
+fingerprint = "9f3967ffae2c4a25"

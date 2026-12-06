@@ -1,0 +1,135 @@
+[[bind]]
+obligation = "error:src/main/java/CLIQ/CLI/AngleParser.java#parseAngle:throw new IllegalArgumentException(\"Division by zero in expr"
+cases = ["cli:ob-ang-frac0"]
+reason = "`Rx(1/0)` reaches the simple-fraction division by zero; recorded as ob-ang-frac0 (approved by the user)"
+
+[[bind]]
+obligation = "error:src/main/java/CLIQ/CLI/AngleParser.java#parseAngle:throw new IllegalArgumentException(\"Division by zero in expr~3"
+cases = ["cli:ob-ang-pi0"]
+reason = "`Rx(pi/0)` reaches the pi-expression division by zero; recorded as ob-ang-pi0 (approved by the user)"
+
+[[bind]]
+obligation = "error:src/main/java/CLIQ/CLI/AngleParser.java#parseAngle:throw new IllegalArgumentException(\"Division by zero in expr~4"
+cases = ["cli:ob-ang-pimul0", "cli:ob-ang-coef0"]
+reason = "`Ry(pi*2/0)` and `Rz(2*pi*3/0)` reach the pi*n/m division by zero; recorded as ob-ang-pimul0 and ob-ang-coef0 (approved by the user)"
+
+[[bind]]
+obligation = "error:src/main/java/CLIQ/CLI/AngleParser.java#parseAngle:throw new IllegalArgumentException(\"Unsupported angle expres"
+cases = ["cli:ob-ang-unsup", "cli:ob-ang-unsup2"]
+reason = "`Rx(2^3)` and `Ph(1/x)` reach the unsupported-expression error; recorded as ob-ang-unsup and ob-ang-unsup2 (approved by the user)"
+
+[[bind]]
+obligation = "error:src/main/java/CLIQ/VQE/Hamiltonian/QubitCalculator.java#calculateQubits:throw new IllegalArgumentException(\"Hamiltonian string canno"
+cases = ["cli:ob-vqe-empty"]
+reason = "an empty Hamiltonian prints this message through --vqe; recorded as ob-vqe-empty (approved by the user)"
+
+[[bind]]
+obligation = "error:src/main/java/CLIQ/VQE/Hamiltonian/QubitCalculator.java#calculateQubits:throw new IllegalArgumentException(\"No qubit indices found i"
+cases = ["cli:ob-vqe-noidx", "cli:ob-vqe-noidx2"]
+reason = "a Hamiltonian with no qubit index prints this message through --vqe; recorded as ob-vqe-noidx and ob-vqe-noidx2 (approved by the user)"
+
+[[bind]]
+obligation = "export:src/main/java/CLIQ/CLI/AngleParser.java#containsPi"
+cases = ["cli:ang-sp10-run"]
+reason = "angle expressions in gate lines go through AngleParser; ang-sp10-run exercises them (approved by the user)"
+
+[[bind]]
+obligation = "export:src/main/java/CLIQ/CLI/AngleParser.java#formatAngle"
+cases = ["cli:ang-sp10-run"]
+reason = "angle expressions in gate lines go through AngleParser; ang-sp10-run exercises them (approved by the user)"
+
+[[bind]]
+obligation = "export:src/main/java/CLIQ/CLI/AngleParser.java#isValidAngleExpression"
+cases = ["cli:ang-sp10-run"]
+reason = "angle expressions in gate lines go through AngleParser; ang-sp10-run exercises them (approved by the user)"
+
+[[bind]]
+obligation = "export:src/main/java/CLIQ/CLI/AngleParser.java#parseAngle"
+cases = ["cli:ang-sp10-run"]
+reason = "angle expressions in gate lines go through AngleParser; ang-sp10-run exercises them (approved by the user)"
+
+[[bind]]
+obligation = "export:src/main/java/CLIQ/CLI/ColorUtils.java#bold"
+cases = ["cli:bell-state"]
+reason = "every whole-app case prints through ColorUtils and runs Main.main; bell-state is one of them (approved by the user)"
+
+[[bind]]
+obligation = "export:src/main/java/CLIQ/CLI/ColorUtils.java#color"
+cases = ["cli:bell-state"]
+reason = "every whole-app case prints through ColorUtils and runs Main.main; bell-state is one of them (approved by the user)"
+
+[[bind]]
+obligation = "export:src/main/java/CLIQ/CLI/ColorUtils.java#cyan"
+cases = ["cli:bell-state"]
+reason = "every whole-app case prints through ColorUtils and runs Main.main; bell-state is one of them (approved by the user)"
+
+[[bind]]
+obligation = "export:src/main/java/CLIQ/CLI/ColorUtils.java#dim"
+cases = ["cli:bell-state"]
+reason = "every whole-app case prints through ColorUtils and runs Main.main; bell-state is one of them (approved by the user)"
+
+[[bind]]
+obligation = "export:src/main/java/CLIQ/CLI/ColorUtils.java#error"
+cases = ["cli:bell-state"]
+reason = "every whole-app case prints through ColorUtils and runs Main.main; bell-state is one of them (approved by the user)"
+
+[[bind]]
+obligation = "export:src/main/java/CLIQ/CLI/ColorUtils.java#gate"
+cases = ["cli:bell-state"]
+reason = "every whole-app case prints through ColorUtils and runs Main.main; bell-state is one of them (approved by the user)"
+
+[[bind]]
+obligation = "export:src/main/java/CLIQ/CLI/ColorUtils.java#highlight"
+cases = ["cli:bell-state"]
+reason = "every whole-app case prints through ColorUtils and runs Main.main; bell-state is one of them (approved by the user)"
+
+[[bind]]
+obligation = "export:src/main/java/CLIQ/CLI/ColorUtils.java#info"
+cases = ["cli:bell-state"]
+reason = "every whole-app case prints through ColorUtils and runs Main.main; bell-state is one of them (approved by the user)"
+
+[[bind]]
+obligation = "export:src/main/java/CLIQ/CLI/ColorUtils.java#measurement"
+cases = ["cli:bell-state"]
+reason = "every whole-app case prints through ColorUtils and runs Main.main; bell-state is one of them (approved by the user)"
+
+[[bind]]
+obligation = "export:src/main/java/CLIQ/CLI/ColorUtils.java#prompt"
+cases = ["cli:bell-state"]
+reason = "every whole-app case prints through ColorUtils and runs Main.main; bell-state is one of them (approved by the user)"
+
+[[bind]]
+obligation = "export:src/main/java/CLIQ/CLI/ColorUtils.java#quantum"
+cases = ["cli:bell-state"]
+reason = "every whole-app case prints through ColorUtils and runs Main.main; bell-state is one of them (approved by the user)"
+
+[[bind]]
+obligation = "export:src/main/java/CLIQ/CLI/ColorUtils.java#rainbow"
+cases = ["cli:bell-state"]
+reason = "every whole-app case prints through ColorUtils and runs Main.main; bell-state is one of them (approved by the user)"
+
+[[bind]]
+obligation = "export:src/main/java/CLIQ/CLI/ColorUtils.java#success"
+cases = ["cli:bell-state"]
+reason = "every whole-app case prints through ColorUtils and runs Main.main; bell-state is one of them (approved by the user)"
+
+[[bind]]
+obligation = "export:src/main/java/CLIQ/CLI/ColorUtils.java#supportsColor"
+cases = ["cli:bell-state"]
+reason = "every whole-app case prints through ColorUtils and runs Main.main; bell-state is one of them (approved by the user)"
+
+[[bind]]
+obligation = "export:src/main/java/CLIQ/CLI/ColorUtils.java#warning"
+cases = ["cli:bell-state"]
+reason = "every whole-app case prints through ColorUtils and runs Main.main; bell-state is one of them (approved by the user)"
+
+[[bind]]
+obligation = "export:src/main/java/CLIQ/CLI/ColorUtils.java#yellow"
+cases = ["cli:bell-state"]
+reason = "every whole-app case prints through ColorUtils and runs Main.main; bell-state is one of them (approved by the user)"
+
+[[bind]]
+obligation = "export:src/main/java/CLIQ/CLI/Main.java#main"
+cases = ["cli:bell-state"]
+reason = "every whole-app case prints through ColorUtils and runs Main.main; bell-state is one of them (approved by the user)"
+

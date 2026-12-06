@@ -130,3 +130,57 @@ From here the recorded expectation for these paths is the Rust behaviour, not th
 ## ADR-023: `--multi-pass` and `--advanced-compiler` removed
 Status: accepted (2026-12-06), on the user's decision (ADR-020 left it open).
 Both modes compiled to an empty circuit in the jar, so nothing depends on them. Rust now answers either flag, anywhere on the command line, with `Error: Unknown option '<flag>'` and the usage text on stderr, exit 1, before the file is read. Five `rm-*` cases pin this (written from the Rust build, as the jar still accepts the flags). The Java sources are untouched until the jar is retired as a whole.
+
+## ADR-024: Waive 4 obligations
+Status: accepted (2026-12-06)
+Context: no recorded case exercises 4 obligations: `export:scratch/EigenvalueCheck.java#main`, `export:scratch/MatrixDebug.java#main`, `export:scratch/MatrixDebug2.java#main`, `export:scratch/VQECircuitDebug.java#main`
+Decision: waived, because Scratch debug programs, not part of the product and never shipped. (approved by the user)
+Consequences: `app lift` no longer stops on them, and nothing proves the lifted program reproduces them; delete the entry from the decisions file to make them block again
+
+## ADR-025: Waive 50 obligations
+Status: accepted (2026-12-06)
+Context: no recorded case exercises 50 obligations: `export:src/main/java/CLIQ/CLI/AdvancedExpressionEvaluator.java#createContext`, `export:src/main/java/CLIQ/CLI/AdvancedExpressionEvaluator.java#createStrictContext`, `export:src/main/java/CLIQ/CLI/AdvancedExpressionEvaluator.java#extractArrayName`, `export:src/main/java/CLIQ/CLI/AdvancedExpressionEvaluator.java#extractIndexExpression`, `export:src/main/java/CLIQ/CLI/AdvancedExpressionEvaluator.java#isArrayAccess`, `export:src/main/java/CLIQ/CLI/AdvancedExpressionEvaluator.java#isRangeExpression`, `export:src/main/java/CLIQ/CLI/AdvancedFileOutputSystem.java#createBinaryConfig`, `export:src/main/java/CLIQ/CLI/AdvancedFileOutputSystem.java#createDebugConfig`, `export:src/main/java/CLIQ/CLI/AdvancedFileOutputSystem.java#createDefaultConfig`, `export:src/main/java/CLIQ/CLI/AdvancedFileOutputSystem.java#createJSONConfig` and 40 more, listed in rust/obligations-decisions.toml
+Decision: waived, because Benchmarks, demos and optimizer scaffolding not reachable from the cliq command; the removed compiler passes (ADR-023) own the Advanced* classes. (approved by the user)
+Consequences: `app lift` no longer stops on them, and nothing proves the lifted program reproduces them; delete the entry from the decisions file to make them block again
+
+## ADR-026: Waive 1 obligation
+Status: accepted (2026-12-06)
+Context: no recorded case exercises 1 obligation: `export:src/main/java/CLIQ/web/CliqWebApplication.java#main`
+Decision: waived, because The web API is deferred (ADR-002); the CLI port does not include the Spring application. (approved by the user)
+Consequences: `app lift` no longer stops on them, and nothing proves the lifted program reproduces them; delete the entry from the decisions file to make them block again
+
+## ADR-027: Waive 84 obligations
+Status: accepted (2026-12-06)
+Context: no recorded case exercises 84 obligations: `export:src/main/java/Engine/Complex.java#addArray`, `export:src/main/java/Engine/Complex.java#conjugateArray`, `export:src/main/java/Engine/Complex.java#dotProduct`, `export:src/main/java/Engine/Complex.java#getDigits`, `export:src/main/java/Engine/Complex.java#getEpsilon`, `export:src/main/java/Engine/Complex.java#getInternalDigits`, `export:src/main/java/Engine/Complex.java#magnitudeArray`, `export:src/main/java/Engine/Complex.java#multiplyArray`, `export:src/main/java/Engine/Complex.java#norm`, `export:src/main/java/Engine/Complex.java#parseComplex` and 74 more, listed in rust/obligations-decisions.toml
+Decision: waived, because Engine library internals reached only through circuit commands, which the whole-app cases cover. (approved by the user)
+Consequences: `app lift` no longer stops on them, and nothing proves the lifted program reproduces them; delete the entry from the decisions file to make them block again
+
+## ADR-028: Waive 8 obligations
+Status: accepted (2026-12-06)
+Context: no recorded case exercises 8 obligations: `error:src/main/java/CLIQ/CLI/AngleParser.java#parseAngle:throw new IllegalArgumentException("Division by zero in expr~2`, `error:src/main/java/CLIQ/CLI/AngleParser.java#parseAngle:throw new IllegalArgumentException("Empty angle expression")`, `error:src/main/java/CLIQ/CLI/AngleParser.java#parseAngle:throw new IllegalArgumentException("Invalid fraction: " + ex`, `error:src/main/java/CLIQ/CLI/AngleParser.java#parseAngle:throw new IllegalArgumentException("Invalid numeric value: "`, `error:src/main/java/CLIQ/CLI/AngleParser.java#parseAngle:throw new IllegalArgumentException("Invalid π expression: " `, `error:src/main/java/CLIQ/CLI/AngleParser.java#parseAngle:throw new IllegalArgumentException("Invalid π expression: " ~2`, `error:src/main/java/CLIQ/CLI/AngleParser.java#parseAngle:throw new IllegalArgumentException("Invalid π expression: " ~3`, `error:src/main/java/CLIQ/CLI/AngleParser.java#parseAngle:throw new IllegalArgumentException("VQE parameter expression`
+Decision: waived, because AngleParser error paths the regexes make unreachable from a gate line (empty, invalid numeric, invalid fraction, invalid pi, complex form needing parentheses). (approved by the user)
+Consequences: `app lift` no longer stops on them, and nothing proves the lifted program reproduces them; delete the entry from the decisions file to make them block again
+
+## ADR-029: Waive 9 obligations
+Status: accepted (2026-12-06)
+Context: no recorded case exercises 9 obligations: `error:src/main/java/CLIQ/VQE/Core/ParameterManager.java#createVQECompatible:throw new IllegalArgumentException("Circuit is not VQE-compa`, `error:src/main/java/CLIQ/VQE/Core/ParameterManager.java#substituteParameters:throw new IllegalArgumentException("Not enough parameter val`, `error:src/main/java/CLIQ/VQE/Core/ParameterManager.java#substituteParameters:throw new IllegalArgumentException("Not enough parameter val~2`, `error:src/main/java/CLIQ/VQE/Hamiltonian/HamiltonianParser.java#parse:throw new IllegalArgumentException("Hamiltonian string canno`, `error:src/main/java/CLIQ/VQE/Hamiltonian/HamiltonianParser.java#parse:throw new IllegalArgumentException("No valid Pauli operators`, `error:src/main/java/CLIQ/VQE/Utils/RangeExpansionCalculator.java#calculateExpansionSize:throw new IllegalArgumentException("Empty range() expression`, `error:src/main/java/CLIQ/VQE/Utils/RangeExpansionCalculator.java#calculateExpansionSize:throw new IllegalArgumentException("Invalid number in range `, `error:src/main/java/CLIQ/VQE/Utils/RangeExpansionCalculator.java#calculateExpansionSize:throw new IllegalArgumentException("Invalid range() expressi`, `error:src/main/java/CLIQ/VQE/Utils/RangeExpansionCalculator.java#calculateExpansionSize:throw new IllegalArgumentException("range() step cannot be 0`
+Decision: waived, because Error paths of VQE internals replaced by the rebuilt VQE (ADR-016) or not reachable from the CLI. (approved by the user)
+Consequences: `app lift` no longer stops on them, and nothing proves the lifted program reproduces them; delete the entry from the decisions file to make them block again
+
+## ADR-030: Waive 37 obligations
+Status: accepted (2026-12-06)
+Context: no recorded case exercises 37 obligations: `error:src/main/java/Engine/Complex.java#addArray:throw new IllegalArgumentException("Arrays must have same le`, `error:src/main/java/Engine/Complex.java#dotProduct:throw new IllegalArgumentException("Arrays must have same le`, `error:src/main/java/Engine/Complex.java#multiplyArray:throw new IllegalArgumentException("Arrays must have same le`, `error:src/main/java/Engine/Complex.java#parseComplex:throw new NumberFormatException("Invalid real part in comple`, `error:src/main/java/Engine/Complex.java#parseComplex:throw new NumberFormatException("Missing 'i' in imaginary pa`, `error:src/main/java/Engine/Complex.java#parseComplex:throw new NumberFormatException("Unexpected characters after`, `error:src/main/java/Engine/Complex.java#parseComplex:throw new NumberFormatException("Unexpected characters after~2`, `error:src/main/java/Engine/Complex.java#parseComplex:throw new NumberFormatException(originalStr + " is not a val`, `error:src/main/java/Engine/Complex.java#subtractArray:throw new IllegalArgumentException("Arrays must have same le`, `error:src/main/java/Engine/ComplexArray.java#fromColumnMajorInterleaved:throw new IllegalArgumentException("Interleaved array must h` and 27 more, listed in rust/obligations-decisions.toml
+Decision: waived, because Library parser errors not reachable from the CLI with any circuit file. (approved by the user)
+Consequences: `app lift` no longer stops on them, and nothing proves the lifted program reproduces them; delete the entry from the decisions file to make them block again
+
+## ADR-031: Waive 2 obligations
+Status: accepted (2026-12-06)
+Context: no recorded case exercises 2 obligations: `error:src/main/java/Engine/ExpressionParser.java#parseExpression:throw new IllegalArgumentException("illegal assignment or em`, `error:src/main/java/Engine/ExpressionParser.java#parseExpression:throw new IllegalArgumentException("illegal expression on r.`
+Decision: waived, because Unknown gate now a load-time error in Rust (ADR-022); the jar behaviour was retired on purpose. (approved by the user)
+Consequences: `app lift` no longer stops on them, and nothing proves the lifted program reproduces them; delete the entry from the decisions file to make them block again
+
+## ADR-032: Waive 34 obligations
+Status: accepted (2026-12-06)
+Context: no recorded case exercises 34 obligations: `export:src/main/java/CLIQ/VQE/Analysis/AnalyticalSolver.java#getSolutionSummary`, `export:src/main/java/CLIQ/VQE/Analysis/AnalyticalSolver.java#solveHamiltonian`, `export:src/main/java/CLIQ/VQE/Analysis/AnalyticalSolver.java#validateResult`, `export:src/main/java/CLIQ/VQE/Core/ParameterManager.java#createInitialParameters`, `export:src/main/java/CLIQ/VQE/Core/ParameterManager.java#createVQECompatible`, `export:src/main/java/CLIQ/VQE/Core/ParameterManager.java#estimateParameterCount`, `export:src/main/java/CLIQ/VQE/Core/ParameterManager.java#extractInitialParameters`, `export:src/main/java/CLIQ/VQE/Core/ParameterManager.java#extractParameters`, `export:src/main/java/CLIQ/VQE/Core/ParameterManager.java#getParameterBounds`, `export:src/main/java/CLIQ/VQE/Core/ParameterManager.java#getParameterSummary` and 24 more, listed in rust/obligations-decisions.toml
+Decision: waived, because VQE internals replaced by the rebuilt VQE (ADR-016, VQE_AUDIT.md); the rebuilt VQE is checked by rust/stat/vqe_check.py and unit tests instead. (approved by the user)
+Consequences: `app lift` no longer stops on them, and nothing proves the lifted program reproduces them; delete the entry from the decisions file to make them block again

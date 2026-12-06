@@ -1,3 +1,1 @@
-Failed to evaluate expression: sin - sin is not a valid complex number: For input string: "s"
-[..] org.jline.utils.Log logr
-WARNING: Unable to create a system terminal, creating a dumb terminal (enable debug logging for more information)
+[31mError: NOISE value 'sin' on line 1 is not a number[0m

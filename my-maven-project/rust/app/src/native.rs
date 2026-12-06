@@ -519,6 +519,9 @@ impl Noise {
 
 /// `Double.toString` for the values noise settings take (shortest round-trip digits).
 fn java_double(x: f64) -> String {
+    if x.is_infinite() {
+        return if x > 0.0 { "Infinity" } else { "-Infinity" }.into();
+    }
     if x == 0.0 {
         return "0.0".into();
     }
@@ -584,20 +587,16 @@ fn parse_list(tok: &str) -> Option<Vec<usize>> {
 )]
 const JAVA_PI: f64 = 3.141_592_65;
 
-/// A bare word the original's expression evaluator has no meaning for (not a constant, a
-/// function or a number spelling).
-fn is_plain_word(s: &str) -> bool {
-    const KNOWN: [&str; 26] = [
-        "inf", "nan", "infinity", "sin", "cos", "tan", "exp", "log", "ln", "abs", "sqrt", "sqr",
-        "pow", "min", "max", "rand", "real", "imag", "conj", "arg", "sinh", "cosh", "tanh", "asin",
-        "acos", "atan",
-    ];
-    // the evaluator reads `e` and `i` (and `pi`) inside a word as constants, so such words differ
-    s.len() >= 3
+/// A noise value such as `abc`, `true` or `1e-3`: letters, digits and `+-*/.` only. The
+/// original's evaluator replaces `pi` and `e` by their (float) values before reading it.
+fn noise_word(s: &str) -> Option<String> {
+    let ok = !s.is_empty()
         && s.bytes()
-            .all(|b| b.is_ascii_alphabetic() && !b"eEiIpP".contains(&b))
-        && !RESERVED.iter().any(|r| r.eq_ignore_ascii_case(s))
-        && !KNOWN.contains(&s.to_ascii_lowercase().as_str())
+            .all(|b| b.is_ascii_alphanumeric() || b"+-*/.".contains(&b));
+    if !ok || s.contains(['i', 'I']) {
+        return None;
+    }
+    Some(s.replace("pi", "3.1415927").replace('e', "2.7182817"))
 }
 
 fn is_decimal(s: &str) -> bool {
@@ -748,7 +747,21 @@ fn parametric(token: &str) -> Option<(String, Mat2)> {
     let open = token.find('(')?;
     let name = &token[..open];
     let expr = token[open + 1..].strip_suffix(')')?;
-    if name.is_empty() || !name.bytes().all(|b| b.is_ascii_alphabetic()) || expr.contains(')') {
+    if name.is_empty() || !name.bytes().all(|b| b.is_ascii_alphabetic()) {
+        return None;
+    }
+    // An expression with parentheses goes through the original's general evaluator, and the
+    // gate keeps the text as written for its label.
+    let raw_label = expr.contains(['(', ')']);
+    if raw_label
+        && (expr.contains('@')
+            || !expr
+                .bytes()
+                .all(|b| b.is_ascii_digit() || b" .+-*/()".contains(&b) || b.is_ascii_alphabetic()))
+    {
+        return None;
+    }
+    if expr.contains(')') && !raw_label {
         return None;
     }
     if expr.contains('@') && VQE_MODE.with(std::cell::Cell::get) {
@@ -770,7 +783,22 @@ fn parametric(token: &str) -> Option<(String, Mat2)> {
             (format!("{name}({expr})"), identity)
         });
     }
-    let angle = parse_angle(expr)?;
+    let angle = if raw_label {
+        let text: String = expr.chars().filter(|c| !c.is_whitespace()).collect();
+        let chars: Vec<char> = text.chars().collect();
+        let mut pos = 0;
+        let v = ex_sum(&chars, &mut pos)?;
+        // only what the original's evaluator reads: numbers, `pi`, `+ - * /`, cos, sin, sqrt
+        let known = text
+            .split(|c: char| !c.is_ascii_alphabetic())
+            .all(|w| matches!(w, "" | "pi" | "cos" | "sin" | "sqrt"));
+        if pos != chars.len() || !known || v.1.abs() > 1e-12 || !v.0.is_finite() {
+            return None;
+        }
+        v.0
+    } else {
+        parse_angle(expr)?
+    };
     let c = |re: f32, im: f32| C { re, im };
     let zero = C::ZERO;
     let (cos, sin) = (angle.cos() as f32, angle.sin() as f32);
@@ -789,7 +817,12 @@ fn parametric(token: &str) -> Option<(String, Mat2)> {
         }
         _ => return None,
     };
-    Some((format!("{name}({})", format_angle(angle)), m))
+    let label = if raw_label {
+        format!("{name}({expr})")
+    } else {
+        format!("{name}({})", format_angle(angle))
+    };
+    Some((label, m))
 }
 
 fn is_ident(s: &str) -> bool {
@@ -829,6 +862,17 @@ fn strip_comment(raw: &str) -> &str {
 }
 
 /// One gate line in the ported format (`GATE [controls] [targets]`) with its label and matrix.
+/// The `)` that ends a gate's angle in `Name(expr) [c] [t]`: the first one followed by the
+/// control list (the expression may hold parentheses, the lists may hold `range(..)`).
+fn angle_close(line: &str, open: usize) -> Option<usize> {
+    line.char_indices()
+        .filter(|&(i, c)| i > open && c == ')')
+        .map(|(i, _)| i)
+        .find(|&i| {
+            line[i + 1..].trim_start().starts_with('[')
+        })
+}
+
 fn parse_gate_line(line: &str, line_no: usize) -> Option<Op> {
     let toks: Vec<&str> = line.split_whitespace().collect();
     if let [kw, list] = toks.as_slice()
@@ -859,7 +903,7 @@ fn parse_gate_line(line: &str, line_no: usize) -> Option<Op> {
     let toks = if let Some(open) = line.find('(')
         && line[..open].bytes().all(|b| b.is_ascii_alphabetic())
         && open > 0
-        && let Some(close) = line.find(')')
+        && let Some(close) = angle_close(line, open)
     {
         let mut v = vec![&line[..=close]];
         v.extend(line[close + 1..].split_whitespace());
@@ -873,9 +917,6 @@ fn parse_gate_line(line: &str, line_no: usize) -> Option<Op> {
     };
     let controls = parse_list(ctl)?;
     let targets = parse_list(tgt)?;
-    if targets.is_empty() {
-        return None;
-    }
     let mut big = None;
     let (label, mat) = if matches!(*gate, "H" | "X" | "Y" | "Z" | "S" | "T" | "SWAP") {
         ((*gate).to_string(), None)
@@ -935,11 +976,26 @@ fn parse_gate_line(line: &str, line_no: usize) -> Option<Op> {
         return None;
     };
     if label == "SWAP" && targets.len() != 2 {
+        set_fail(format!(
+            "{}\n",
+            paint(
+                RED,
+                &format!("Error: SWAP on line {line_no} needs exactly two targets")
+            )
+        ));
         return None;
     }
     let mut all: Vec<usize> = controls.iter().chain(&targets).copied().collect();
     all.sort_unstable();
-    if all.windows(2).any(|w| w[0] == w[1]) {
+    if let Some(w) = all.windows(2).find(|w| w[0] == w[1]) {
+        // the original builds a gate whose control is also its target
+        set_fail(format!(
+            "{}\n",
+            paint(
+                RED,
+                &format!("Error: Gate on line {line_no} uses qubit {} more than once", w[0])
+            )
+        ));
         return None;
     }
     Some(Op {
@@ -1930,8 +1986,10 @@ fn expand_for(
 thread_local! {
     /// Set when a block collector ran out of lines (a missing `end`).
     static EOF_HIT: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
-    /// `if`/`while` blocks may appear in the body being expanded (a `for` body, not a macro's).
+    /// `if`/`while` blocks may appear in the body being expanded (a `for` or macro body).
     static ALLOW_BLOCKS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    /// The loop being expanded sits inside an `if`/`while` body (one line number per iteration).
+    static IN_BLOCK: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
 thread_local! {
@@ -1965,6 +2023,14 @@ fn macro_bindings(m: &Macro, args: &str, line: Option<usize>) -> Option<Vec<(Str
                 return None;
             };
             let (k, v) = (k.trim(), v.trim());
+            if k.is_empty() || v.is_empty() {
+                if let Some(line) = line {
+                    jar_error(&format!(
+                        "Invalid assignment '{part}' at line {line}. Expected NAME=VALUE"
+                    ));
+                }
+                return None;
+            }
             if !is_ident(k) || !macro_value_ok(v) {
                 return None;
             }
@@ -2033,7 +2099,7 @@ fn expand_macro(
     if depth >= 16 {
         return None;
     }
-    let bindings = macro_bindings(m, args, (depth == 0 && locals.is_empty()).then_some(base))?;
+    let bindings = macro_bindings(m, args, Some(base))?;
     let body: Vec<String> = m
         .body
         .iter()
@@ -2044,7 +2110,7 @@ fn expand_macro(
         })
         .collect();
     MACRO_DEPTH.with(|d| d.set(depth + 1));
-    let outer = ALLOW_BLOCKS.with(|a| a.replace(false));
+    let outer = ALLOW_BLOCKS.with(|a| a.replace(true));
     let done = expand_body(scope, &body, base, locals, ops);
     ALLOW_BLOCKS.with(|a| a.set(outer));
     MACRO_DEPTH.with(|d| d.set(depth));
@@ -2081,7 +2147,16 @@ fn expand_body(
             let mut iter = body[i..].iter().cloned();
             let nested = collect_for_body(scope, &mut iter, locals)?;
             i += nested.len() + 1;
-            expand_for(scope, line_no, var.as_deref(), &spec, &nested, locals, false, ops)?;
+            expand_for(
+                scope,
+                line_no,
+                var.as_deref(),
+                &spec,
+                &nested,
+                locals,
+                IN_BLOCK.with(std::cell::Cell::get),
+                ops,
+            )?;
             continue;
         }
         if let Some(assigns) = parse_with_header(body[i].trim()) {
@@ -2249,41 +2324,59 @@ fn jar_error(msg: &str) {
 /// its math library owns (`I`, `U`, `V`, ... stay on the original), not a `MATRIX:` gate.
 fn is_unknown_gate_name(name: &str) -> bool {
     // The original's gate pattern takes any run of characters before the two lists.
+    // constants and functions of the original's library are not gates; `I`, `U`, `V` and the
+    // gate-like names stay with the original
+    const NOT_GATES: [&str; 11] = [
+        "pi", "sqrt2", "DEBUGLEVEL", "DIGITS", "SIMPLE", "one", "exp", "sin", "cos", "sqrt",
+        "norm",
+    ];
     !name.is_empty()
         && !name.contains(['[', ']', '(', ')', '#', ',', '='])
-        && !RESERVED.contains(&name)
+        && (!RESERVED.contains(&name) || NOT_GATES.contains(&name))
 }
 
 /// Why a top-level gate line the port could not read is an error in the original, if it is:
 /// an angle it rejects, or a qubit that is a name instead of a number.
 fn explain_bad_gate_line(text: &str, line_no: usize) {
-    if let (Some(open), Some(close)) = (text.find('('), text.find(')'))
+    if let Some(open) = text.find('(')
+        && let Some(close) = angle_close(text, open)
         && open > 0
-        && open < close
         && text[..open].bytes().all(|b| b.is_ascii_alphabetic())
     {
         let name = &text[..open];
         let rest: Vec<&str> = text[close + 1..].split_whitespace().collect();
-        let lists_ok = matches!(rest.as_slice(), [c, t]
-            if parse_list(c).is_some() && parse_list(t).is_some_and(|t| !t.is_empty()));
-        if lists_ok
-            && matches!(
-                name.to_ascii_uppercase().as_str(),
-                "PH" | "RPH" | "RX" | "RY" | "RZ"
-            )
-        {
+        let bracketed = |l: &&str| l.starts_with('[') && l.ends_with(']');
+        let lists_ok = matches!(rest.as_slice(), [c, t] if bracketed(c) && bracketed(t));
+        if lists_ok {
             let expr = text[open + 1..close].trim();
             let why = if text[open + 1..close].is_empty() {
-                return; // `Rx()` is not an angle gate to the original's pattern
+                // `Rx()` is not an angle gate to the original's pattern: an unknown gate
+                set_fail(format!(
+                    "{}\n{}\n",
+                    paint(RED, &format!("Error: Unknown gate '{name}()' on line {line_no}")),
+                    info("  Gates: H X Y Z S T SWAP, Rx/Ry/Rz/Ph/Rph(angle), or a MATRIX: definition")
+                ));
+                return;
             } else if expr.is_empty() {
                 "Empty angle expression".to_string()
-            } else if expr.starts_with('@') {
-                return;
+            } else if expr.starts_with('@') || expr.starts_with('(') {
+                return; // `@` is the VQE counter's; a parenthesised angle the original reads
             } else {
                 match angle_result(expr) {
                     Err(true) => format!("Division by zero in expression: {expr}"),
                     Err(false) => format!("Unsupported angle expression: {expr}"),
-                    Ok(_) => return,
+                    Ok(_) => {
+                        // a good angle on a name that is no parametric gate
+                        if !matches!(
+                            name.to_ascii_uppercase().as_str(),
+                            "PH" | "RPH" | "RX" | "RY" | "RZ"
+                        ) {
+                            jar_error(&format!(
+                                "Unsupported parametric gate: {name} on line {line_no}"
+                            ));
+                        }
+                        return;
+                    }
                 }
             };
             jar_error(&format!(
@@ -2299,11 +2392,12 @@ fn explain_bad_gate_line(text: &str, line_no: usize) {
             let Some(inner) = list.strip_prefix('[').and_then(|l| l.strip_suffix(']')) else {
                 return;
             };
+            if inner.trim().is_empty() {
+                continue;
+            }
             for item in inner.split(',').map(str::trim) {
-                let word = item.bytes().all(|b| b.is_ascii_alphabetic() || b == b'_')
-                    && !item.is_empty()
-                    && !item.starts_with("range");
-                if word {
+                let number = !item.is_empty() && item.bytes().all(|b| b.is_ascii_digit());
+                if !number && !item.starts_with("range") {
                     set_fail(format!(
                         "{}\n",
                         paint(
@@ -2445,7 +2539,7 @@ fn parse_block_ops(lines: &[String], block_line: usize) -> Option<Vec<Op>> {
     while idx < lines.len() {
         let l = &lines[idx];
         let line_no = block_line + idx + 1;
-        if loop_control(l).is_some() {
+        if loop_control(l).is_some() || close_kind(l).is_some() {
             idx += 1;
             continue; // counted in the block's size, never executed
         }
@@ -2471,20 +2565,15 @@ fn parse_block_ops(lines: &[String], block_line: usize) -> Option<Vec<Op>> {
             }
             let inner = &lines[idx + 1..j];
             if let Some((var, spec)) = for_header {
-                // The original does not expand a named loop variable inside a block.
-                if var.is_some() {
-                    return None;
-                }
                 let macros = std::collections::HashMap::new();
                 let scope = Scope {
                     defines: &[],
                     macros: &macros,
                 };
-                // a loop inside the loop inside a block: its line numbers are not ported
-                if inner.iter().any(|l| parse_for_header(l).is_some()) {
-                    return None;
-                }
-                expand_for(&scope, line_no, None, &spec, inner, &[], true, &mut ops)?;
+                let outer = IN_BLOCK.with(|b| b.replace(true));
+                let done = expand_for(&scope, line_no, var.as_deref(), &spec, inner, &[], true, &mut ops);
+                IN_BLOCK.with(|b| b.set(outer));
+                done?;
             } else if let Some((cond_text, is_while)) = block_header {
                 let cond = cond_or_never(cond_text)?;
                 let body = parse_block_ops(inner, line_no)?;
@@ -2525,6 +2614,30 @@ fn is_unrecognized(text: &str) -> bool {
         && !KEYWORDS.contains(&first.to_ascii_lowercase().as_str())
 }
 
+/// `name [..] [..]`: what the original's gate pattern takes (anything else is a line it does
+/// not recognize).
+fn gate_shaped(line: &str) -> bool {
+    // the name may hold spaces inside parentheses (`Rx(pi / 2)`)
+    let first_space = line.find(char::is_whitespace);
+    let close = line.find('(').and_then(|o| angle_close(line, o));
+    let (name, rest) = match (line.find('('), close, first_space) {
+        (Some(o), Some(c), Some(sp)) if o < sp && c > o => (&line[..=c], &line[c + 1..]),
+        (_, _, Some(sp)) => (&line[..sp], &line[sp..]),
+        _ => return false,
+    };
+    let rest = rest.trim();
+    if name.is_empty() || !rest.starts_with('[') || !rest.ends_with(']') {
+        return false;
+    }
+    // two bracket groups with whitespace between them
+    let bytes = rest.as_bytes();
+    (1..bytes.len().saturating_sub(1)).any(|i| {
+        bytes[i] == b']'
+            && rest[i + 1..].starts_with(char::is_whitespace)
+            && rest[i + 1..].trim_start().starts_with('[')
+    })
+}
+
 /// Non-ASCII text is fine inside comments (they are dropped before anything reads the line).
 fn ascii_outside_comments(src: &str) -> bool {
     src.lines().all(|l| {
@@ -2534,6 +2647,7 @@ fn ascii_outside_comments(src: &str) -> bool {
             || code
                 .split_once(char::is_whitespace)
                 .is_some_and(|(_, rest)| rest.is_ascii())
+            || gate_shaped(code.trim())
     })
 }
 
@@ -2606,29 +2720,65 @@ fn parse_inner(src: &str, prelude: &mut String) -> Option<Circuit> {
             continue;
         }
         if line.len() >= 5 && line.is_char_boundary(5) && line[..5].eq_ignore_ascii_case("noise") {
-            let (key, value) = line.split_once('=')?;
+            // A line the original's NOISE pattern does not take is an unrecognized line.
+            let unrecognized = |warnings: &str| {
+                PARSE_WARNINGS.with(|w| w.borrow_mut().push_str(warnings));
+            };
+            let skip = format!("Warning: Unrecognized syntax on line {line_no}: {line}\n");
+            let Some((key, value)) = line.split_once('=') else {
+                unrecognized(&skip);
+                continue;
+            };
             let mut kw = key.split_whitespace();
             let (Some(word), Some(kind), None) = (kw.next(), kw.next(), kw.next()) else {
-                return None;
+                unrecognized(&skip);
+                continue;
             };
             if !word.eq_ignore_ascii_case("noise") {
-                return None;
+                unrecognized(&skip);
+                continue;
             }
             let kind = kind.to_ascii_uppercase();
+            if !["DEP", "FID", "DAMP", "PHASEFLIP", "BITFLIP", "MEAS_ERROR"].contains(&kind.as_str()) {
+                unrecognized(&skip);
+                continue;
+            }
             let value = value.trim();
+            #[allow(clippy::question_mark)]
             let v = if is_decimal(value) {
                 f64::from(value.parse::<f32>().ok()?)
-            } else if is_plain_word(value) {
-                // The original evaluates the value as an expression, reports the failure on
-                // stderr and sets 0.
-                PARSE_WARNINGS.with(|w| {
-                    let _ = writeln!(
-                        w.borrow_mut(),
-                        "Failed to evaluate expression: {value} - {value} is not a valid complex number: For input string: \"{value}\""
-                    );
-                });
-                0.0
+            } else if value == "Infinity" || value == "-Infinity" {
+                if value.starts_with('-') {
+                    f64::NEG_INFINITY
+                } else {
+                    f64::INFINITY
+                }
+            } else if let Some(text) = noise_word(value) {
+                // The original evaluates the value as an expression (with `e` and `pi` read as
+                // numbers): a value, or a failure on stderr and 0.
+                let numeric = text.bytes().all(|b| b.is_ascii_digit() || b".+-*/".contains(&b));
+                match eval_entry(&text).filter(|c| numeric && c.im == 0.0) {
+                    Some(c) => f64::from(c.re),
+                    None => {
+                        PARSE_WARNINGS.with(|w| {
+                            let _ = writeln!(
+                                w.borrow_mut(),
+                                "Failed to evaluate expression: {text} - {text} is not a valid complex number: For input string: \"{text}\""
+                            );
+                        });
+                        0.0
+                    }
+                }
             } else {
+                // `NaN`, `i`, `sin`, ...: the original prints a value it never uses or
+                // evaluates a constant; here they are refused
+                set_fail(format!(
+                    "{}\n",
+                    paint(
+                        RED,
+                        &format!("Error: NOISE value '{value}' on line {line_no} is not a number")
+                    )
+                ));
                 return None;
             };
             let (slot, label) = match kind.as_str() {
@@ -2637,8 +2787,7 @@ fn parse_inner(src: &str, prelude: &mut String) -> Option<Circuit> {
                 "DAMP" => (&mut noise.damp, "Damping probability"),
                 "PHASEFLIP" => (&mut noise.phase, "Phase flip probability"),
                 "BITFLIP" => (&mut noise.bit, "Bit flip probability"),
-                "MEAS_ERROR" => (&mut noise.meas, "Measurement error"),
-                _ => return None,
+                _ => (&mut noise.meas, "Measurement error"),
             };
             *slot = v;
             prelude.push_str(&format!("{label} set to: {}\n", java_double(v)));
@@ -2781,7 +2930,6 @@ fn parse_inner(src: &str, prelude: &mut String) -> Option<Circuit> {
             let cond = cond_or_never(cond_text)?;
             let mut body_lines: Vec<String> = Vec::new();
             let mut open_blocks = vec![if is_while { Blk::While } else { Blk::If }];
-            let mut stray_closer = false;
             loop {
                 let Some(raw) = lines.get(i) else {
                     let kind = if is_while { "While loop" } else { "Conditional" };
@@ -2799,17 +2947,14 @@ fn parse_inner(src: &str, prelude: &mut String) -> Option<Circuit> {
                 if let Some(closes) = close_kind(&processed) {
                     let top = *open_blocks.last()?;
                     if closes == Some(Blk::For) {
-                        // the original rejects `endfor` inside an `if`/`while` body
-                        return None;
+                        // `endfor` does not close anything inside an `if`/`while` body (a loop
+                        // there needs `end`): an ordinary line to the original
+                        body_lines.push(processed);
+                        continue;
                     }
                     if closes.is_none_or(|w| w == top) {
                         open_blocks.pop();
                         if open_blocks.is_empty() {
-                            // an unmatched closer met earlier: the original's body is not what
-                            // was read here
-                            if stray_closer {
-                                return None;
-                            }
                             break;
                         }
                     } else if open_blocks.len() > 1 {
@@ -2824,7 +2969,7 @@ fn parse_inner(src: &str, prelude: &mut String) -> Option<Circuit> {
                         return None;
                     } else {
                         // a stray closer of another kind is an ordinary line to the original
-                        stray_closer = true;
+                        body_lines.push(processed);
                         continue;
                     }
                 } else if let Some((_, w)) = parse_block_header(&processed) {
@@ -2846,7 +2991,7 @@ fn parse_inner(src: &str, prelude: &mut String) -> Option<Circuit> {
         }
         match parse_gate_line(&text, line_no) {
             Some(op) => ops.push(op),
-            None if is_unrecognized(&text) => {
+            None if is_unrecognized(&text) || !gate_shaped(&text) => {
                 PARSE_WARNINGS.with(|w| {
                     let _ = writeln!(
                         w.borrow_mut(),
@@ -2863,8 +3008,19 @@ fn parse_inner(src: &str, prelude: &mut String) -> Option<Circuit> {
         }
     }
     let qubits = max_qubit(&ops).map_or(1, |m| m + 1);
-    // amplitude damping after a multi-target matrix draws differently in the original
-    if qubits > MAX_QUBITS || (noise.damp > 0.0 && ops.iter().any(|o| o.big.is_some())) {
+    if qubits > MAX_QUBITS {
+        return None;
+    }
+    // The original's amplitude damping after a multi-target matrix draws differently from every
+    // other gate; rather than guess, the combination is refused.
+    if noise.damp > 0.0 && ops.iter().any(|o| o.big.is_some()) {
+        set_fail(format!(
+            "{}\n",
+            paint(
+                RED,
+                "Error: NOISE DAMP cannot be combined with a MATRIX gate on several qubits"
+            )
+        ));
         return None;
     }
     let warnings = PARSE_WARNINGS.with(|w| std::mem::take(&mut *w.borrow_mut()));
@@ -4272,36 +4428,30 @@ fn report_parse_failure() -> Option<ExitCode> {
     Some(ExitCode::from(1))
 }
 
-/// A circuit with `@` parameters run without `--vqe`: the original counts them by simulating
-/// loops and macros. Only the plain case is decided here (no block of any kind in the file and
-/// every `@` inside a parametric gate's parentheses); anything else is left to the original.
-fn unflagged_parameters(src: &str) -> bool {
-    let mut found = false;
-    for raw in src.lines() {
-        let l = raw.trim();
-        if l.is_empty() || l.starts_with('#') {
-            continue;
-        }
-        let first = l
-            .split(|c: char| !c.is_ascii_alphanumeric() && c != '_')
-            .next()
-            .map(str::to_ascii_lowercase);
-        if matches!(
-            first.as_deref(),
-            Some("for" | "while" | "if" | "macro" | "with" | "define")
-        ) {
-            return false;
-        }
-        if l.contains('@') {
-            let upper = l.to_ascii_uppercase();
-            let named = ["RX", "RY", "RZ", "PH", "RPH"].iter().any(|g| upper.contains(g));
-            match (l.find('('), l.find('@'), l.rfind(')')) {
-                (Some(o), Some(a), Some(c)) if named && o < a && a < c => found = true,
-                _ => return false,
-            }
-        }
+/// A circuit with `@` parameters run without `--vqe`: the original counts the `@` gates left
+/// after loops, macros and defines are expanded, and refuses when there is one. The circuit is
+/// expanded here the same way (as a VQE circuit would be) and its `@` gates counted.
+/// `None`: the circuit does not expand (left to the original).
+fn unflagged_parameters(src: &str) -> Option<bool> {
+    if !src.contains('@') {
+        return Some(false);
     }
-    found
+    if src.contains('\r') || !ascii_outside_comments(src) {
+        return None;
+    }
+    VQE_MODE.with(|m| m.set(true));
+    let parsed = parse_circuit(src);
+    VQE_MODE.with(|m| m.set(false));
+    let _ = PARSE_ERROR.with(|e| e.borrow_mut().take());
+    let Some(circuit) = parsed else {
+        return Some(false);
+    };
+    fn has_at(ops: &[Op]) -> bool {
+        ops.iter().any(|o| {
+            o.gate.contains('@') || o.cond.as_ref().is_some_and(|c| has_at(&c.body))
+        })
+    }
+    Some(has_at(&circuit.ops))
 }
 
 pub fn try_run(args: &[OsString], leftover: &mut Option<Vec<u8>>) -> Option<ExitCode> {
@@ -4379,7 +4529,7 @@ pub fn try_run(args: &[OsString], leftover: &mut Option<Vec<u8>>) -> Option<Exit
     if vqe_flag == 1 {
         return try_vqe(&src, leftover);
     }
-    if unflagged_parameters(&src) {
+    if unflagged_parameters(&src)? {
         let mut e = std::io::stderr().lock();
         let _ = writeln!(
             e,
@@ -4618,7 +4768,9 @@ mod tests {
     #[test]
     fn parses_subset_only() {
         assert!(parse_circuit("H [] [0]\nX [0] [1]  # c\n").is_some());
-        assert!(parse_circuit("H [0\n").is_none());
+        // a line the gate pattern does not take is a warning, not a failure
+        let c = parse_circuit("H [] [0\nX [] [1]\n").unwrap();
+        assert_eq!(c.warnings, "Warning: Unrecognized syntax on line 1: H [] [0\n");
         assert!(parse_circuit("T [] [0]\n").is_some());
         assert!(parse_circuit("U [] [0]\n").is_none());
         assert!(parse_circuit("h [] [0]\n").is_none());
@@ -4766,7 +4918,9 @@ mod tests {
         ));
         // a non-ASCII gate name is an unknown gate; non-ASCII anywhere else is left to the original
         assert!(ascii_outside_comments("\u{c9} [] [0]\n"));
-        assert!(!ascii_outside_comments("H [] [\u{c9}]\n"));
+        // a gate line with a non-ASCII qubit is reported as such; other lines stay on the original
+        assert!(ascii_outside_comments("H [] [\u{c9}]\n"));
+        assert!(!ascii_outside_comments("DEFINE x = \u{c9}\n"));
         assert!(parse_circuit("# \u{1f600}\nH [] [0]\n").is_some());
     }
 

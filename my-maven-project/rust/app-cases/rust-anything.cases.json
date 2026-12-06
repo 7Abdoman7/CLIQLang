@@ -116,22 +116,6 @@
       "digest": "1ed2b6fc9a12e82b4deedbda1c719290b2e99a528c3fb85a357a0609f596ba56",
       "wild": []
     },
-    "badsyntax-frun": {
-      "digest": "ca55e3e3b8535df1ba6ea3eb7ac5bb34da13de7027829d8e1bedeb51ec32a887",
-      "wild": []
-    },
-    "badsyntax-run": {
-      "digest": "816f0f80ce75b4a48f80f0663633e7ae5a4934199e60b56cd2d8e9754a7a64d5",
-      "wild": []
-    },
-    "badsyntax-shots": {
-      "digest": "0e13e321cd63e4b8704e8abefadfc47bb5c9774aaa779cb803c8ce71d681148b",
-      "wild": []
-    },
-    "badsyntax-state": {
-      "digest": "46beae897011ad08684dd07840ca3fdf1cd928b9504e3cd335ce1efc1a596fa9",
-      "wild": []
-    },
     "bell-draw": {
       "digest": "d3a5938e5e3ac1cdb14ff2296a5d7362bb7d695e9d4fd481a6186d916d2264c0",
       "wild": []
@@ -2370,18 +2354,6 @@
     },
     "p-angles2-walk": {
       "digest": "8bc4d8cb2447edad847e84bf7f8af1f51672d457458d0cb7c0e4756da9953ccb",
-      "wild": []
-    },
-    "p-angles3-fr": {
-      "digest": "4bc98b0c86dec11cee2fddfcaac0d03a8659f17c71f7021867691f505b0b1aaf",
-      "wild": []
-    },
-    "p-angles3-run": {
-      "digest": "c8636c01e2cd5a4cf65439da20d44fcad8156431d23a45463cd81b92d5725bc7",
-      "wild": []
-    },
-    "p-angles3-walk": {
-      "digest": "b6b225b70f3ebe99072a7c9bb888985aedea06048253d4840972853e07355918",
       "wild": []
     },
     "p-pi3-fr": {

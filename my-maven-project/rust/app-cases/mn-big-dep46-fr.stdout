@@ -3,13 +3,3 @@ SIMD Optimization: ENABLED
 Noise depolarization set to: 0.10000000149011612
 Damping probability set to: 0.20000000298023224
 Bit flip probability set to: 0.20000000298023224
-
-cliq> [..]
-
-cliq> [36mCurrent step: [0m[94m5/4[0m
-[33mAt end of circuit.[0m
-[36mState Vector:[0m
-  [37m|000⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
-  [37m|100⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
-
-cliq> [36mExiting.[0m

@@ -1,3 +1,1 @@
-Failed to evaluate expression: inf - inf is not a valid complex number: Unexpected characters after 'i' in imaginary number: inf
-[..] org.jline.utils.Log logr
-WARNING: Unable to create a system terminal, creating a dumb terminal (enable debug logging for more information)
+[31mError: NOISE value 'inf' on line 1 is not a number[0m

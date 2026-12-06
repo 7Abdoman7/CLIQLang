@@ -1,3 +1,18 @@
 BLAS Optimization: ENABLED
 SIMD Optimization: ENABLED
 Defined Macro: M
+
+cliq> [36mRunning from step [0m[94m1 to end...[0m
+[32m--> Applying Step 1/1: [0m[36mL6: IF [0] == 1 (1 operations)[0m
+Condition not met for L6: IF [0] == 1 (1 operations)
+[36mNew State Vector:[0m
+  [37m|00⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+[32mFinal State Vector:[0m
+  [37m|00⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [36mCurrent step: [0m[94m2/1[0m
+[33mAt end of circuit.[0m
+[36mState Vector:[0m
+  [37m|00⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [36mExiting.[0m

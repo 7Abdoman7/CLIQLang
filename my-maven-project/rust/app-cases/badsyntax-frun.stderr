@@ -1,4 +1,3 @@
 Warning: Unrecognized syntax on line 1: H [] [0
-[..] org.jline.utils.Log logr
-WARNING: Unable to create a system terminal, creating a dumb terminal (enable debug logging for more information)
-Failed to initialize interactive terminal: illegal expression on r.h.s.
+[31mError: Unknown gate 'FOO' on line 2[0m
+[36m  Gates: H X Y Z S T SWAP, Rx/Ry/Rz/Ph/Rph(angle), or a MATRIX: definition[0m

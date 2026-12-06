@@ -1,0 +1,38 @@
+{"name": "b3-o-dup", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "ORACLE [0,1] [1] [1]\n"}}
+{"name": "b3-o-dup2", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "ORACLE [0,1] [0,1] [1]\n"}}
+{"name": "b3-o-multi", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "ORACLE [0,1] [2,3] [1]\n"}}
+{"name": "b3-o-empty", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "ORACLE [] [2] [1]\n"}}
+{"name": "b3-o-neg", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "ORACLE [0,1] [2] [-1]\n"}}
+{"name": "b3-o-lower", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "oracle [0,1] [2] [1]\n"}}
+{"name": "b3-o-four", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "ORACLE [0,1] [2] [1] [2]\n"}}
+{"name": "b3-o-ifbody", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nORACLE [0,1] [2] [1]\nend\n"}}
+{"name": "b3-o-ifbody2", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "X [] [0]\nX [] [1]\nMEASURE [0,1]\nif [0] == 1:\nORACLE [0,1] [2] [3]\nH [] [0]\nend\nH [] [2]\n"}}
+{"name": "b3-o-whbody", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nwhile [0] == 0:\nX [] [0]\nMEASURE [0]\nORACLE [0,1] [2] [1]\nend\n"}}
+{"name": "b3-o-range-bad", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "ORACLE [0,1] [2] [range(a)]\n"}}
+{"name": "b3-o-marked-empty", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "H [] [0,1]\nORACLE [0,1] [2] []\n"}}
+{"name": "b3-o-marked-word", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "ORACLE [0,1] [2] [x]\n"}}
+{"name": "b3-o-marked-two", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "H [] [0,1]\nORACLE [0,1] [2] [1,x]\n"}}
+{"name": "b3-o-range-two-bad", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "ORACLE [0,1] [2] [range(1,x)]\n"}}
+{"name": "b3-a-plain", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "Rx(@) [] [0]\n"}}
+{"name": "b3-a-two", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "H [] [0]\nRy(@) [] [0]\nRz(@) [] [1]\n"}}
+{"name": "b3-a-comment", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "# note\nRx(@) [] [0] # c\n"}}
+{"name": "b3-a-expr", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "Rx(@+1) [] [0]\n"}}
+{"name": "b3-a-ph", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "Ph(@) [] [0]\n"}}
+{"name": "b3-a-rph", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "Rph(@) [] [0]\n"}}
+{"name": "b3-a-loop", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "for [2]:\nRx(@) [] [0]\nend\n"}}
+{"name": "b3-a-macro", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MACRO M[A]:\nRx(@) [] [A]\nend\nM[0]\n"}}
+{"name": "b3-a-noparam", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "H [] [0]\nRx(pi/2) [] [0]\n"}}
+{"name": "b3-a-in-comment", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "H [] [0]\n# Rx(@)\n"}}
+{"name": "b3-a-wrong", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "H [] [@]\n"}}
+{"name": "b3-e-loop-ang", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "H [] [0]\nfor [2]:\nH [] [0]\nRx(1/0) [] [0]\nend\n"}}
+{"name": "b3-e-loop-var", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "for q [range(2)]:\nH [] [q]\nRx(pi/0) [] [q]\nend\n"}}
+{"name": "b3-e-macro-ang", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "H [] [0]\nMACRO M[A]:\nH [] [A]\nRx(1/0) [] [A]\nend\nM[0]\n"}}
+{"name": "b3-e-macro-ang2", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "H [] [0]\nH [] [1]\nMACRO M[A]:\nH [] [A]\nRx(1/0) [] [A]\nend\nM[0]\nM[1]\n"}}
+{"name": "b3-e-with-ang", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "WITH q=1:\nH [] [q]\nRx(1/0) [] [q]\nend\n"}}
+{"name": "b3-e-loop-unsup", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "for [2]:\nRx(2^3) [] [0]\nend\n"}}
+{"name": "b3-e-loop-empty", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "for [2]:\nRx( ) [] [0]\nend\n"}}
+{"name": "b3-e-nested-loop", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "for i [range(2)]:\nfor j [range(2)]:\nRx(1/0) [] [j]\nend\nend\n"}}
+{"name": "b3-e-loop-later", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "for i [range(3)]:\nH [] [i]\nend\nRx(1/0) [] [0]\n"}}
+{"name": "b3-e-loop-zero", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "for i [range(0)]:\nRx(1/0) [] [0]\nend\nH [] [0]\n"}}
+{"name": "b3-e-loop-bq", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "for [2]:\nH [] [abc]\nend\n"}}
+{"name": "b3-e-macro-bq", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MACRO M[A]:\nH [] [abc]\nend\nM[0]\n"}}

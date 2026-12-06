@@ -1,0 +1,4 @@
+for q [range(2)]:
+H [] [q]
+Rx(pi/0) [] [q]
+end

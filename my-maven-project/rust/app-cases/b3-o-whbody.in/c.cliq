@@ -1,0 +1,7 @@
+X [] [0]
+MEASURE [0]
+while [0] == 0:
+X [] [0]
+MEASURE [0]
+ORACLE [0,1] [2] [1]
+end

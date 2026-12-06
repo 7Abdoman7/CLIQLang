@@ -1301,6 +1301,14 @@ fn parse_matrix_def(line: &str, line_no: usize) -> Option<MatrixDef> {
     Some(MatrixDef::Matrix(name.to_string(), Custom { dim, elems, bad }))
 }
 
+/// `int_list` that also accepts `[]` (as an empty list).
+fn int_list_or_empty(s: &str) -> Option<Vec<usize>> {
+    if s.strip_prefix('[')?.strip_suffix(']')?.trim().is_empty() {
+        return Some(Vec::new());
+    }
+    int_list(s)
+}
+
 fn int_list(s: &str) -> Option<Vec<usize>> {
     let inner = s.strip_prefix('[')?.strip_suffix(']')?;
     if inner.contains(['[', ']']) || inner.trim().is_empty() {
@@ -1356,16 +1364,20 @@ fn oracle_states(marked: &str, line_no: usize) -> Option<Vec<usize>> {
         return Some(states);
     }
     let inner = marked.strip_prefix('[')?.strip_suffix(']')?.trim();
+    if inner.is_empty() {
+        return Some(Vec::new());
+    }
     if let Some(args) = inner.strip_prefix("range(").and_then(|r| r.strip_suffix(')')) {
-        let nums: Vec<usize> = args
-            .split(',')
-            .map(|a| {
-                let a = a.trim();
-                (!a.is_empty() && a.bytes().all(|b| b.is_ascii_digit()) && a.len() <= 3)
-                    .then(|| a.parse().ok())
-                    .flatten()
-            })
-            .collect::<Option<_>>()?;
+        let mut nums: Vec<usize> = Vec::new();
+        for a in args.split(',').map(str::trim) {
+            if a.is_empty() || !a.bytes().all(|b| b.is_ascii_digit()) || a.len() > 3 {
+                jar_error(&format!(
+                    "Error parsing ORACLE on line {line_no}: Invalid range format in marked states: {inner}"
+                ));
+                return None;
+            }
+            nums.push(a.parse().ok()?);
+        }
         return match nums.as_slice() {
             [n] => Some((0..*n).collect()),
             [a, b] => Some((*a..*b).collect()),
@@ -1373,7 +1385,24 @@ fn oracle_states(marked: &str, line_no: usize) -> Option<Vec<usize>> {
             _ => None,
         };
     }
+    for item in inner.split(',').map(str::trim) {
+        if item.is_empty() || !item.bytes().all(|b| b.is_ascii_digit()) {
+            jar_error(&format!(
+                "Error parsing ORACLE on line {line_no}: Invalid state index in marked states: {item}"
+            ));
+            return None;
+        }
+    }
     int_list(marked)
+}
+
+/// `oracle [..]` in any case but the original's: the original ignores the line.
+fn lowercase_oracle(line: &str) -> bool {
+    line.len() > 6
+        && line.is_char_boundary(6)
+        && line[..6].eq_ignore_ascii_case("oracle")
+        && !line.starts_with("ORACLE")
+        && line[6..].starts_with(|c: char| c.is_ascii_whitespace())
 }
 
 fn expand_oracle(line: &str, line_no: usize) -> Option<Vec<Op>> {
@@ -1382,27 +1411,36 @@ fn expand_oracle(line: &str, line_no: usize) -> Option<Vec<Op>> {
         return None;
     }
     let groups = oracle_groups(rest)?;
+    let oracle_error = |why: &str| {
+        set_fail(format!(
+            "{}\n",
+            paint(RED, &format!("Error: ORACLE on line {line_no} {why}"))
+        ));
+    };
     let [inputs, output, marked] = groups.as_slice() else {
         if groups.len() < 3 {
-            set_fail(format!(
-                "{}\n",
-                paint(
-                    RED,
-                    &format!(
-                        "Error: ORACLE on line {line_no} needs three lists: [inputs] [output] [marked states]"
-                    )
-                )
-            ));
+            oracle_error("needs three lists: [inputs] [output] [marked states]");
+        } else {
+            oracle_error("takes exactly three lists: [inputs] [output] [marked states]");
         }
         return None;
     };
-    let inputs = int_list(inputs)?;
-    let output = int_list(output)?;
+    let inputs = int_list_or_empty(inputs)?;
+    let output = int_list_or_empty(output)?;
+    let n = inputs.len();
+    if n == 0 {
+        oracle_error("needs at least one input qubit");
+        return None;
+    }
     let [out] = output.as_slice() else {
+        oracle_error("needs exactly one output qubit");
         return None;
     };
-    let n = inputs.len();
-    if n == 0 || n > 16 {
+    if inputs.contains(out) {
+        oracle_error(&format!("uses qubit {out} as both an input and the output"));
+        return None;
+    }
+    if n > 16 {
         return None;
     }
     let states: Vec<usize> = oracle_states(marked, line_no)?;
@@ -2087,7 +2125,15 @@ fn expand_body(
             i += 1;
             continue;
         }
-        ops.push(parse_gate_line(processed, line_no)?);
+        let Some(op) = parse_gate_line(processed, line_no) else {
+            // an angle or qubit the original rejects: the same message as at top level, on the
+            // loop's own line number
+            if PARSE_ERROR.with(|e| e.borrow().is_none()) {
+                explain_bad_gate_line(processed, line_no);
+            }
+            return None;
+        };
+        ops.push(op);
         i += 1;
     }
     Some(())
@@ -2415,6 +2461,12 @@ fn parse_block_ops(lines: &[String], block_line: usize) -> Option<Vec<Op>> {
             idx = j + 1;
             continue;
         }
+        if l.starts_with("ORACLE") {
+            // the original ignores an oracle in an `if`/`while` body; here it runs
+            ops.extend(expand_oracle(l, line_no)?);
+            idx += 1;
+            continue;
+        }
         ops.push(parse_gate_line(l, line_no)?);
         idx += 1;
     }
@@ -2497,6 +2549,16 @@ fn parse_inner(src: &str, prelude: &mut String) -> Option<Circuit> {
         i += 1;
         if line.is_empty() || line.starts_with("MATRIX:") {
             continue;
+        }
+        if lowercase_oracle(line) {
+            set_fail(format!(
+                "{}\n",
+                paint(
+                    RED,
+                    &format!("Error: ORACLE on line {line_no} must be written in capitals")
+                )
+            ));
+            return None;
         }
         if line.starts_with("ORACLE") {
             let text = if defines.is_empty() {
@@ -3233,6 +3295,9 @@ impl Session<'_> {
 // ---- Randomness and shots ---------------------------------------------------------------------
 
 /// xorshift64*; seeded from the clock, or from `CLIQ_SEED` when set (tests).
+/// Seed of the noisy `run <shots>` sampler.
+const NOISY_SHOTS_SEED: u64 = 0x00c0_ffee_5eed_0042;
+
 struct Rng(u64);
 
 impl Rng {
@@ -3859,7 +3924,30 @@ impl Session<'_> {
                 }
             }
         };
-        if has_measure {
+        if circuit.noise.any() {
+            // Noisy shots: every shot runs the whole circuit with its noise events. The
+            // original's optimized path fails here and its legacy path draws from an unseeded
+            // generator; this one is seeded, so the table is the same on every run.
+            let mut sampler = Rng(NOISY_SHOTS_SEED);
+            let saved_rng = std::mem::replace(&mut self.rng, Rng(NOISY_SHOTS_SEED ^ 0x9e37_79b9));
+            let saved_noise = std::mem::replace(&mut self.noise_rng, JavaRandom::new(42));
+            let saved_java = std::mem::replace(&mut self.java_rng, JavaRandom::new(42));
+            let saved_state = std::mem::replace(&mut self.state, State::zero(n));
+            let saved_meas = std::mem::take(&mut self.meas);
+            for _ in 0..shots {
+                self.state = State::zero(n);
+                self.meas.clear();
+                for op in &circuit.ops {
+                    self.exec_with(op, false, true);
+                }
+                bump(sample(&self.state, &mut sampler));
+            }
+            self.rng = saved_rng;
+            self.noise_rng = saved_noise;
+            self.java_rng = saved_java;
+            self.state = saved_state;
+            self.meas = saved_meas;
+        } else if has_measure {
             for _ in 0..shots {
                 let st = run_once(&mut self.rng);
                 bump(sample(&st, &mut self.rng));
@@ -4137,6 +4225,38 @@ fn try_vqe(src: &str, leftover: &mut Option<Vec<u8>>) -> Option<ExitCode> {
     code
 }
 
+/// A circuit with `@` parameters run without `--vqe`: the original counts them by simulating
+/// loops and macros. Only the plain case is decided here (no block of any kind in the file and
+/// every `@` inside a parametric gate's parentheses); anything else is left to the original.
+fn unflagged_parameters(src: &str) -> bool {
+    let mut found = false;
+    for raw in src.lines() {
+        let l = raw.trim();
+        if l.is_empty() || l.starts_with('#') {
+            continue;
+        }
+        let first = l
+            .split(|c: char| !c.is_ascii_alphanumeric() && c != '_')
+            .next()
+            .map(str::to_ascii_lowercase);
+        if matches!(
+            first.as_deref(),
+            Some("for" | "while" | "if" | "macro" | "with" | "define")
+        ) {
+            return false;
+        }
+        if l.contains('@') {
+            let upper = l.to_ascii_uppercase();
+            let named = ["RX", "RY", "RZ", "PH", "RPH"].iter().any(|g| upper.contains(g));
+            match (l.find('('), l.find('@'), l.rfind(')')) {
+                (Some(o), Some(a), Some(c)) if named && o < a && a < c => found = true,
+                _ => return false,
+            }
+        }
+    }
+    found
+}
+
 pub fn try_run(args: &[OsString], leftover: &mut Option<Vec<u8>>) -> Option<ExitCode> {
     if std::env::var_os("RUST_ANYTHING_UNIT_REPL").is_some_and(|v| v == "original") {
         return None;
@@ -4212,6 +4332,23 @@ pub fn try_run(args: &[OsString], leftover: &mut Option<Vec<u8>>) -> Option<Exit
     if vqe_flag == 1 {
         return try_vqe(&src, leftover);
     }
+    if unflagged_parameters(&src) {
+        let mut e = std::io::stderr().lock();
+        let _ = writeln!(
+            e,
+            "{}",
+            paint(
+                RED,
+                "Error: Circuit contains parameterized gates ('@') but --vqe flag is not used."
+            )
+        );
+        let _ = writeln!(
+            e,
+            "{}",
+            info("Please run with '--vqe' to enable Variational Quantum Eigensolver mode.")
+        );
+        return Some(ExitCode::from(1));
+    }
     let Some(circuit) = parse_circuit(&src) else {
         if let Some(fail) = PARSE_ERROR.with(|e| e.borrow_mut().take()) {
             print!(
@@ -4251,10 +4388,6 @@ pub fn try_run(args: &[OsString], leftover: &mut Option<Vec<u8>>) -> Option<Exit
         .iter()
         .any(|c| c.starts_with("run ") && !c.contains("rrun"));
     if shots_cmd && circuit.ops.iter().any(|o| is_loop_control_gate(&o.gate)) {
-        *leftover = Some(input);
-        return None;
-    }
-    if circuit.noise.any() && shots_cmd {
         *leftover = Some(input);
         return None;
     }

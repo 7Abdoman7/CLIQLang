@@ -1,0 +1,5 @@
+for i [range(2)]:
+for j [range(2)]:
+Rx(1/0) [] [j]
+end
+end

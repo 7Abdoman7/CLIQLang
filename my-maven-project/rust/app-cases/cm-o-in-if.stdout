@@ -12,8 +12,9 @@ cliq> [32m--> Applying Step 2/3: [0m[36mL2: MEASURE T[0][0m
 
 cliq> [32m--> Applying Step 3/3: [0m[36mL3: IF [0] == 1 (1 operations)[0m
 Condition met for L3: IF [0] == 1 (1 operations)
-  [if] Executing 1 operation(s) inside conditional...
-    [if] -> L4: ORACLE C[0,1] T[2] [1]
+  [if] Executing 2 operation(s) inside conditional...
+    [if] -> L4: X C[1] T[2]
+    [if] -> L4: X C[0,1] T[2]
 [36mNew State Vector:[0m
   [37m|100⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
 

@@ -1,0 +1,46 @@
+BLAS Optimization: ENABLED
+SIMD Optimization: ENABLED
+
+cliq> [32m--> Applying Step 1/5: [0m[36mL1: X C[] T[0][0m
+[36mNew State Vector:[0m
+  [37m|100⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [32m--> Applying Step 2/5: [0m[36mL2: X C[] T[1][0m
+[36mNew State Vector:[0m
+  [37m|110⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [32m--> Applying Step 3/5: [0m[36mL3: MEASURE T[0,1][0m
+  Measured qubit [0] = 1
+  Measured qubit [1] = 1
+[36mNew State Vector:[0m
+  [37m|110⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [32m--> Applying Step 4/5: [0m[36mL4: IF [0] == 1 (2 operations)[0m
+Condition met for L4: IF [0] == 1 (2 operations)
+  [if] Executing 2 operation(s) inside conditional...
+    [if] -> L5: X C[0,1] T[2]
+    [if] -> L6: H C[] T[0]
+[36mNew State Vector:[0m
+  [37m|011⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+  [37m|111⟩[0m : [94m-0.7071[0m ([36mP = 0.500000[0m)
+
+cliq> [36mCurrent step: [0m[94m5/5[0m
+[36mNext operation: [0m[36mL8: H C[] T[2][0m
+[36mState Vector:[0m
+  [37m|011⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+  [37m|111⟩[0m : [94m-0.7071[0m ([36mP = 0.500000[0m)
+
+cliq> [36mRunning from step [0m[94m5 to end...[0m
+[32m--> Applying Step 5/5: [0m[36mL8: H C[] T[2][0m
+[36mNew State Vector:[0m
+  [37m|010⟩[0m : [94m0.5000[0m ([36mP = 0.250000[0m)
+  [37m|011⟩[0m : [94m-0.5000[0m ([36mP = 0.250000[0m)
+  [37m|110⟩[0m : [94m-0.5000[0m ([36mP = 0.250000[0m)
+  [37m|111⟩[0m : [94m0.5000[0m ([36mP = 0.250000[0m)
+[32mFinal State Vector:[0m
+  [37m|010⟩[0m : [94m0.5000[0m ([36mP = 0.250000[0m)
+  [37m|011⟩[0m : [94m-0.5000[0m ([36mP = 0.250000[0m)
+  [37m|110⟩[0m : [94m-0.5000[0m ([36mP = 0.250000[0m)
+  [37m|111⟩[0m : [94m0.5000[0m ([36mP = 0.250000[0m)
+
+cliq> [36mExiting.[0m

@@ -1,0 +1,4 @@
+MACRO M[A]:
+Rx(@) [] [A]
+end
+M[0]

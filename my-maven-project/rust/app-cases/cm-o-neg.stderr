@@ -1,2 +1,1 @@
-[..] org.jline.utils.Log logr
-WARNING: Unable to create a system terminal, creating a dumb terminal (enable debug logging for more information)
+[31mAn error occurred: Error parsing ORACLE on line 1: Invalid state index in marked states: -1[0m

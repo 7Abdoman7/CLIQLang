@@ -1,0 +1,4 @@
+MACRO M[A]:
+H [] [abc]
+end
+M[0]

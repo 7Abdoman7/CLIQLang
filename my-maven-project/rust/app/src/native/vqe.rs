@@ -292,7 +292,7 @@ fn split_terms(s: &str) -> Vec<String> {
 
 fn parse_hamiltonian(text: &str) -> Result<Hamiltonian, String> {
     if text.trim().is_empty() {
-        return Err("Hamiltonian string cannot be empty".into());
+        return Err("Hamiltonian string cannot be null or empty".into());
     }
     // The original's qubit count comes from `[XYZ]<digits>` anywhere in the text.
     let has_index = text

@@ -1533,6 +1533,16 @@
     "rm-adv-file",
     "rm-multipass-only",
     "rm-adv-first",
-    "rm-adv-vqe"
+    "rm-adv-vqe",
+    "ob-ang-at",
+    "ob-ang-coef0",
+    "ob-ang-frac0",
+    "ob-ang-pi0",
+    "ob-ang-pimul0",
+    "ob-ang-unsup",
+    "ob-ang-unsup2",
+    "ob-vqe-empty",
+    "ob-vqe-noidx",
+    "ob-vqe-noidx2"
   ]
 }

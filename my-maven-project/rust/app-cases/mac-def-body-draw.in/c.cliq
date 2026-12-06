@@ -1,0 +1,6 @@
+DEFINE k = 2
+MACRO D[Q]:
+  X [Q] [k]
+end
+D[0]
+D[1]

@@ -1,0 +1,6 @@
+MACRO L[N]:
+ for i [range(2)]:
+  H [] [i]
+ end
+end
+L[2]

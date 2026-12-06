@@ -1,0 +1,5 @@
+MACRO P[Q]:
+  X [] [Q]
+  X [Q] [1]
+end
+P[0]

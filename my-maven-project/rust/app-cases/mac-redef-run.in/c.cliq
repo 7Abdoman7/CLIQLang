@@ -1,0 +1,7 @@
+MACRO N[C]:
+  H [] [C]
+end
+MACRO N[C]:
+  X [] [C]
+end
+N[0]

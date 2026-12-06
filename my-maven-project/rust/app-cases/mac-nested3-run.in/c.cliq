@@ -1,0 +1,12 @@
+MACRO A[Q]:
+  H [] [Q]
+end
+MACRO B[Q]:
+  A[Q]
+  X [] [Q]
+end
+MACRO C3[Q]:
+  B[Q]
+  Z [] [Q]
+end
+C3[0]

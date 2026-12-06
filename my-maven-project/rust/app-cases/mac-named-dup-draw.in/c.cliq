@@ -1,0 +1,5 @@
+MACRO BELL[C, T]:
+  H [] [C]
+  X [C] [T]
+end
+BELL[C=0, C=1, T=2]

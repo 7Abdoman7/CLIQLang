@@ -1,0 +1,10 @@
+MACRO N[C]:
+  H [] [C]
+end
+MACRO O[C, D]:
+  N[C]
+  N[D]
+  X [C] [D]
+end
+O[0, 1]
+O[2, 3]

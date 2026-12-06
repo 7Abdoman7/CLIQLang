@@ -1,0 +1,5 @@
+MACRO RX[Q]:
+  Rx(pi/2) [] [Q]
+end
+RX[0]
+RX[1]

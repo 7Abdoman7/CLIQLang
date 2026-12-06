@@ -955,3 +955,91 @@
 {"name": "ang-sp12-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nexit\n", "files": {"c.cliq": "Rx(- 5) [] [0]\nRy(pi/ 8) [] [0]\n"}}
 {"name": "ang-sp12-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "Rx(- 5) [] [0]\nRy(pi/ 8) [] [0]\n"}}
 {"name": "ang-sp12-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "Rx(- 5) [] [0]\nRy(pi/ 8) [] [0]\n"}}
+{"name": "mac-pos-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"c.cliq": "MACRO BELL[C, T]:\n  H [] [C]\n  X [C] [T]\nend\nBELL[0, 1]\nBELL[1, 2]\n"}}
+{"name": "mac-pos-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nexit\n", "files": {"c.cliq": "MACRO BELL[C, T]:\n  H [] [C]\n  X [C] [T]\nend\nBELL[0, 1]\nBELL[1, 2]\n"}}
+{"name": "mac-pos-draw", "args": ["c.cliq"], "stdin": "f\ndraw\nexit\n", "files": {"c.cliq": "MACRO BELL[C, T]:\n  H [] [C]\n  X [C] [T]\nend\nBELL[0, 1]\nBELL[1, 2]\n"}}
+{"name": "mac-pos-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "MACRO BELL[C, T]:\n  H [] [C]\n  X [C] [T]\nend\nBELL[0, 1]\nBELL[1, 2]\n"}}
+{"name": "mac-named-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"c.cliq": "MACRO BELL[C, T]:\n  H [] [C]\n  X [C] [T]\nend\nBELL[C=0, T=1]\nBELL[T=2, C=1]\n"}}
+{"name": "mac-named-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nexit\n", "files": {"c.cliq": "MACRO BELL[C, T]:\n  H [] [C]\n  X [C] [T]\nend\nBELL[C=0, T=1]\nBELL[T=2, C=1]\n"}}
+{"name": "mac-named-draw", "args": ["c.cliq"], "stdin": "f\ndraw\nexit\n", "files": {"c.cliq": "MACRO BELL[C, T]:\n  H [] [C]\n  X [C] [T]\nend\nBELL[C=0, T=1]\nBELL[T=2, C=1]\n"}}
+{"name": "mac-named-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "MACRO BELL[C, T]:\n  H [] [C]\n  X [C] [T]\nend\nBELL[C=0, T=1]\nBELL[T=2, C=1]\n"}}
+{"name": "mac-named-dup-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"c.cliq": "MACRO BELL[C, T]:\n  H [] [C]\n  X [C] [T]\nend\nBELL[C=0, C=1, T=2]\n"}}
+{"name": "mac-named-dup-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nexit\n", "files": {"c.cliq": "MACRO BELL[C, T]:\n  H [] [C]\n  X [C] [T]\nend\nBELL[C=0, C=1, T=2]\n"}}
+{"name": "mac-named-dup-draw", "args": ["c.cliq"], "stdin": "f\ndraw\nexit\n", "files": {"c.cliq": "MACRO BELL[C, T]:\n  H [] [C]\n  X [C] [T]\nend\nBELL[C=0, C=1, T=2]\n"}}
+{"name": "mac-named-dup-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "MACRO BELL[C, T]:\n  H [] [C]\n  X [C] [T]\nend\nBELL[C=0, C=1, T=2]\n"}}
+{"name": "mac-named-miss-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"c.cliq": "MACRO BELL[C, T]:\n  H [] [C]\n  X [C] [T]\nend\nBELL[C=0]\n"}}
+{"name": "mac-named-miss-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nexit\n", "files": {"c.cliq": "MACRO BELL[C, T]:\n  H [] [C]\n  X [C] [T]\nend\nBELL[C=0]\n"}}
+{"name": "mac-named-miss-draw", "args": ["c.cliq"], "stdin": "f\ndraw\nexit\n", "files": {"c.cliq": "MACRO BELL[C, T]:\n  H [] [C]\n  X [C] [T]\nend\nBELL[C=0]\n"}}
+{"name": "mac-named-miss-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "MACRO BELL[C, T]:\n  H [] [C]\n  X [C] [T]\nend\nBELL[C=0]\n"}}
+{"name": "mac-named-unk-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"c.cliq": "MACRO BELL[C, T]:\n  H [] [C]\n  X [C] [T]\nend\nBELL[C=0, T=1, Z=2]\n"}}
+{"name": "mac-named-unk-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nexit\n", "files": {"c.cliq": "MACRO BELL[C, T]:\n  H [] [C]\n  X [C] [T]\nend\nBELL[C=0, T=1, Z=2]\n"}}
+{"name": "mac-named-unk-draw", "args": ["c.cliq"], "stdin": "f\ndraw\nexit\n", "files": {"c.cliq": "MACRO BELL[C, T]:\n  H [] [C]\n  X [C] [T]\nend\nBELL[C=0, T=1, Z=2]\n"}}
+{"name": "mac-named-unk-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "MACRO BELL[C, T]:\n  H [] [C]\n  X [C] [T]\nend\nBELL[C=0, T=1, Z=2]\n"}}
+{"name": "mac-cnt-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"c.cliq": "MACRO BELL[C, T]:\n  H [] [C]\n  X [C] [T]\nend\nBELL[0]\n"}}
+{"name": "mac-cnt-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nexit\n", "files": {"c.cliq": "MACRO BELL[C, T]:\n  H [] [C]\n  X [C] [T]\nend\nBELL[0]\n"}}
+{"name": "mac-cnt-draw", "args": ["c.cliq"], "stdin": "f\ndraw\nexit\n", "files": {"c.cliq": "MACRO BELL[C, T]:\n  H [] [C]\n  X [C] [T]\nend\nBELL[0]\n"}}
+{"name": "mac-cnt-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "MACRO BELL[C, T]:\n  H [] [C]\n  X [C] [T]\nend\nBELL[0]\n"}}
+{"name": "mac-cnt2-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"c.cliq": "MACRO BELL[C, T]:\n  H [] [C]\n  X [C] [T]\nend\nBELL[0,1,2]\n"}}
+{"name": "mac-cnt2-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nexit\n", "files": {"c.cliq": "MACRO BELL[C, T]:\n  H [] [C]\n  X [C] [T]\nend\nBELL[0,1,2]\n"}}
+{"name": "mac-cnt2-draw", "args": ["c.cliq"], "stdin": "f\ndraw\nexit\n", "files": {"c.cliq": "MACRO BELL[C, T]:\n  H [] [C]\n  X [C] [T]\nend\nBELL[0,1,2]\n"}}
+{"name": "mac-cnt2-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "MACRO BELL[C, T]:\n  H [] [C]\n  X [C] [T]\nend\nBELL[0,1,2]\n"}}
+{"name": "mac-nested-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"c.cliq": "MACRO N[C]:\n  H [] [C]\nend\nMACRO O[C, D]:\n  N[C]\n  N[D]\n  X [C] [D]\nend\nO[0, 1]\nO[2, 3]\n"}}
+{"name": "mac-nested-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nexit\n", "files": {"c.cliq": "MACRO N[C]:\n  H [] [C]\nend\nMACRO O[C, D]:\n  N[C]\n  N[D]\n  X [C] [D]\nend\nO[0, 1]\nO[2, 3]\n"}}
+{"name": "mac-nested-draw", "args": ["c.cliq"], "stdin": "f\ndraw\nexit\n", "files": {"c.cliq": "MACRO N[C]:\n  H [] [C]\nend\nMACRO O[C, D]:\n  N[C]\n  N[D]\n  X [C] [D]\nend\nO[0, 1]\nO[2, 3]\n"}}
+{"name": "mac-nested-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "MACRO N[C]:\n  H [] [C]\nend\nMACRO O[C, D]:\n  N[C]\n  N[D]\n  X [C] [D]\nend\nO[0, 1]\nO[2, 3]\n"}}
+{"name": "mac-nested3-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"c.cliq": "MACRO A[Q]:\n  H [] [Q]\nend\nMACRO B[Q]:\n  A[Q]\n  X [] [Q]\nend\nMACRO C3[Q]:\n  B[Q]\n  Z [] [Q]\nend\nC3[0]\n"}}
+{"name": "mac-nested3-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nexit\n", "files": {"c.cliq": "MACRO A[Q]:\n  H [] [Q]\nend\nMACRO B[Q]:\n  A[Q]\n  X [] [Q]\nend\nMACRO C3[Q]:\n  B[Q]\n  Z [] [Q]\nend\nC3[0]\n"}}
+{"name": "mac-nested3-draw", "args": ["c.cliq"], "stdin": "f\ndraw\nexit\n", "files": {"c.cliq": "MACRO A[Q]:\n  H [] [Q]\nend\nMACRO B[Q]:\n  A[Q]\n  X [] [Q]\nend\nMACRO C3[Q]:\n  B[Q]\n  Z [] [Q]\nend\nC3[0]\n"}}
+{"name": "mac-nested3-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "MACRO A[Q]:\n  H [] [Q]\nend\nMACRO B[Q]:\n  A[Q]\n  X [] [Q]\nend\nMACRO C3[Q]:\n  B[Q]\n  Z [] [Q]\nend\nC3[0]\n"}}
+{"name": "mac-inloop-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"c.cliq": "MACRO BELL[C, T]:\n  H [] [C]\n  X [C] [T]\nend\nfor q [range(2)]:\n  BELL[q, 2]\nend\n"}}
+{"name": "mac-inloop-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nexit\n", "files": {"c.cliq": "MACRO BELL[C, T]:\n  H [] [C]\n  X [C] [T]\nend\nfor q [range(2)]:\n  BELL[q, 2]\nend\n"}}
+{"name": "mac-inloop-draw", "args": ["c.cliq"], "stdin": "f\ndraw\nexit\n", "files": {"c.cliq": "MACRO BELL[C, T]:\n  H [] [C]\n  X [C] [T]\nend\nfor q [range(2)]:\n  BELL[q, 2]\nend\n"}}
+{"name": "mac-inloop-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "MACRO BELL[C, T]:\n  H [] [C]\n  X [C] [T]\nend\nfor q [range(2)]:\n  BELL[q, 2]\nend\n"}}
+{"name": "mac-inloop-sp-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"c.cliq": "MACRO bell[a,b]:\n H [] [a]\n X [a] [b]\nend\nfor q [range(1)]:\n bell [q, 1]\nend\n"}}
+{"name": "mac-inloop-sp-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nexit\n", "files": {"c.cliq": "MACRO bell[a,b]:\n H [] [a]\n X [a] [b]\nend\nfor q [range(1)]:\n bell [q, 1]\nend\n"}}
+{"name": "mac-inloop-sp-draw", "args": ["c.cliq"], "stdin": "f\ndraw\nexit\n", "files": {"c.cliq": "MACRO bell[a,b]:\n H [] [a]\n X [a] [b]\nend\nfor q [range(1)]:\n bell [q, 1]\nend\n"}}
+{"name": "mac-inloop-sp-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "MACRO bell[a,b]:\n H [] [a]\n X [a] [b]\nend\nfor q [range(1)]:\n bell [q, 1]\nend\n"}}
+{"name": "mac-inloop-named-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"c.cliq": "MACRO BELL[C, T]:\n  H [] [C]\n  X [C] [T]\nend\nfor q [0,1]:\n  BELL[C=q, T=2]\nend\n"}}
+{"name": "mac-inloop-named-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nexit\n", "files": {"c.cliq": "MACRO BELL[C, T]:\n  H [] [C]\n  X [C] [T]\nend\nfor q [0,1]:\n  BELL[C=q, T=2]\nend\n"}}
+{"name": "mac-inloop-named-draw", "args": ["c.cliq"], "stdin": "f\ndraw\nexit\n", "files": {"c.cliq": "MACRO BELL[C, T]:\n  H [] [C]\n  X [C] [T]\nend\nfor q [0,1]:\n  BELL[C=q, T=2]\nend\n"}}
+{"name": "mac-inloop-named-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "MACRO BELL[C, T]:\n  H [] [C]\n  X [C] [T]\nend\nfor q [0,1]:\n  BELL[C=q, T=2]\nend\n"}}
+{"name": "mac-loop-in-macro-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"c.cliq": "MACRO L[N]:\n for i [range(2)]:\n  H [] [i]\n end\nend\nL[2]\n"}}
+{"name": "mac-loop-in-macro-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nexit\n", "files": {"c.cliq": "MACRO L[N]:\n for i [range(2)]:\n  H [] [i]\n end\nend\nL[2]\n"}}
+{"name": "mac-loop-in-macro-draw", "args": ["c.cliq"], "stdin": "f\ndraw\nexit\n", "files": {"c.cliq": "MACRO L[N]:\n for i [range(2)]:\n  H [] [i]\n end\nend\nL[2]\n"}}
+{"name": "mac-loop-in-macro-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "MACRO L[N]:\n for i [range(2)]:\n  H [] [i]\n end\nend\nL[2]\n"}}
+{"name": "mac-def-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"c.cliq": "DEFINE a = 0\nDEFINE b = 1\nMACRO BELL[C, T]:\n  H [] [C]\n  X [C] [T]\nend\nBELL[a, b]\nBELL[b, a]\n"}}
+{"name": "mac-def-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nexit\n", "files": {"c.cliq": "DEFINE a = 0\nDEFINE b = 1\nMACRO BELL[C, T]:\n  H [] [C]\n  X [C] [T]\nend\nBELL[a, b]\nBELL[b, a]\n"}}
+{"name": "mac-def-draw", "args": ["c.cliq"], "stdin": "f\ndraw\nexit\n", "files": {"c.cliq": "DEFINE a = 0\nDEFINE b = 1\nMACRO BELL[C, T]:\n  H [] [C]\n  X [C] [T]\nend\nBELL[a, b]\nBELL[b, a]\n"}}
+{"name": "mac-def-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "DEFINE a = 0\nDEFINE b = 1\nMACRO BELL[C, T]:\n  H [] [C]\n  X [C] [T]\nend\nBELL[a, b]\nBELL[b, a]\n"}}
+{"name": "mac-def-body-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"c.cliq": "DEFINE k = 2\nMACRO D[Q]:\n  X [Q] [k]\nend\nD[0]\nD[1]\n"}}
+{"name": "mac-def-body-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nexit\n", "files": {"c.cliq": "DEFINE k = 2\nMACRO D[Q]:\n  X [Q] [k]\nend\nD[0]\nD[1]\n"}}
+{"name": "mac-def-body-draw", "args": ["c.cliq"], "stdin": "f\ndraw\nexit\n", "files": {"c.cliq": "DEFINE k = 2\nMACRO D[Q]:\n  X [Q] [k]\nend\nD[0]\nD[1]\n"}}
+{"name": "mac-def-body-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "DEFINE k = 2\nMACRO D[Q]:\n  X [Q] [k]\nend\nD[0]\nD[1]\n"}}
+{"name": "mac-paramname-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"c.cliq": "MACRO P[H1]:\n  H [] [H1]\nend\nP[0]\nP[3]\n"}}
+{"name": "mac-paramname-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nexit\n", "files": {"c.cliq": "MACRO P[H1]:\n  H [] [H1]\nend\nP[0]\nP[3]\n"}}
+{"name": "mac-paramname-draw", "args": ["c.cliq"], "stdin": "f\ndraw\nexit\n", "files": {"c.cliq": "MACRO P[H1]:\n  H [] [H1]\nend\nP[0]\nP[3]\n"}}
+{"name": "mac-paramname-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "MACRO P[H1]:\n  H [] [H1]\nend\nP[0]\nP[3]\n"}}
+{"name": "mac-samename-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"c.cliq": "MACRO P[Q]:\n  X [] [Q]\n  X [Q] [1]\nend\nP[0]\n"}}
+{"name": "mac-samename-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nexit\n", "files": {"c.cliq": "MACRO P[Q]:\n  X [] [Q]\n  X [Q] [1]\nend\nP[0]\n"}}
+{"name": "mac-samename-draw", "args": ["c.cliq"], "stdin": "f\ndraw\nexit\n", "files": {"c.cliq": "MACRO P[Q]:\n  X [] [Q]\n  X [Q] [1]\nend\nP[0]\n"}}
+{"name": "mac-samename-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "MACRO P[Q]:\n  X [] [Q]\n  X [Q] [1]\nend\nP[0]\n"}}
+{"name": "mac-nest-loop-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"c.cliq": "MACRO N[C]:\n  H [] [C]\nend\nfor q [range(2)]:\n  for r [range(2)]:\n    N[r]\n  end\nend\n"}}
+{"name": "mac-nest-loop-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nexit\n", "files": {"c.cliq": "MACRO N[C]:\n  H [] [C]\nend\nfor q [range(2)]:\n  for r [range(2)]:\n    N[r]\n  end\nend\n"}}
+{"name": "mac-nest-loop-draw", "args": ["c.cliq"], "stdin": "f\ndraw\nexit\n", "files": {"c.cliq": "MACRO N[C]:\n  H [] [C]\nend\nfor q [range(2)]:\n  for r [range(2)]:\n    N[r]\n  end\nend\n"}}
+{"name": "mac-nest-loop-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "MACRO N[C]:\n  H [] [C]\nend\nfor q [range(2)]:\n  for r [range(2)]:\n    N[r]\n  end\nend\n"}}
+{"name": "mac-empty-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"c.cliq": "MACRO E[]:\n  H [] [0]\nend\nE[]\nE[ ]\n"}}
+{"name": "mac-empty-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nexit\n", "files": {"c.cliq": "MACRO E[]:\n  H [] [0]\nend\nE[]\nE[ ]\n"}}
+{"name": "mac-empty-draw", "args": ["c.cliq"], "stdin": "f\ndraw\nexit\n", "files": {"c.cliq": "MACRO E[]:\n  H [] [0]\nend\nE[]\nE[ ]\n"}}
+{"name": "mac-empty-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "MACRO E[]:\n  H [] [0]\nend\nE[]\nE[ ]\n"}}
+{"name": "mac-param-macro-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"c.cliq": "MACRO RX[Q]:\n  Rx(pi/2) [] [Q]\nend\nRX[0]\nRX[1]\n"}}
+{"name": "mac-param-macro-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nexit\n", "files": {"c.cliq": "MACRO RX[Q]:\n  Rx(pi/2) [] [Q]\nend\nRX[0]\nRX[1]\n"}}
+{"name": "mac-param-macro-draw", "args": ["c.cliq"], "stdin": "f\ndraw\nexit\n", "files": {"c.cliq": "MACRO RX[Q]:\n  Rx(pi/2) [] [Q]\nend\nRX[0]\nRX[1]\n"}}
+{"name": "mac-param-macro-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "MACRO RX[Q]:\n  Rx(pi/2) [] [Q]\nend\nRX[0]\nRX[1]\n"}}
+{"name": "mac-mac-later-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"c.cliq": "MACRO N[C]:\n  H [] [C]\nend\nN[0]\nMACRO M2[C]:\n  X [] [C]\nend\nM2[0]\n"}}
+{"name": "mac-mac-later-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nexit\n", "files": {"c.cliq": "MACRO N[C]:\n  H [] [C]\nend\nN[0]\nMACRO M2[C]:\n  X [] [C]\nend\nM2[0]\n"}}
+{"name": "mac-mac-later-draw", "args": ["c.cliq"], "stdin": "f\ndraw\nexit\n", "files": {"c.cliq": "MACRO N[C]:\n  H [] [C]\nend\nN[0]\nMACRO M2[C]:\n  X [] [C]\nend\nM2[0]\n"}}
+{"name": "mac-mac-later-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "MACRO N[C]:\n  H [] [C]\nend\nN[0]\nMACRO M2[C]:\n  X [] [C]\nend\nM2[0]\n"}}
+{"name": "mac-redef-walk", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nexit\n", "files": {"c.cliq": "MACRO N[C]:\n  H [] [C]\nend\nMACRO N[C]:\n  X [] [C]\nend\nN[0]\n"}}
+{"name": "mac-redef-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nexit\n", "files": {"c.cliq": "MACRO N[C]:\n  H [] [C]\nend\nMACRO N[C]:\n  X [] [C]\nend\nN[0]\n"}}
+{"name": "mac-redef-draw", "args": ["c.cliq"], "stdin": "f\ndraw\nexit\n", "files": {"c.cliq": "MACRO N[C]:\n  H [] [C]\nend\nMACRO N[C]:\n  X [] [C]\nend\nN[0]\n"}}
+{"name": "mac-redef-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "MACRO N[C]:\n  H [] [C]\nend\nMACRO N[C]:\n  X [] [C]\nend\nN[0]\n"}}

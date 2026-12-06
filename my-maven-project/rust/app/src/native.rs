@@ -1421,6 +1421,87 @@ fn expand_for(
     Some(())
 }
 
+thread_local! {
+    /// Depth of macro calls being expanded (a macro that calls itself would never end).
+    static MACRO_DEPTH: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+fn macro_value_ok(v: &str) -> bool {
+    is_ident(v) || (!v.is_empty() && v.bytes().all(|b| b.is_ascii_digit()))
+}
+
+/// `parseMacroArguments`: parameter -> value, positional or `NAME=VALUE` (all parameters,
+/// no unknown names). Values are identifiers or integers; anything else is left to the original.
+fn macro_bindings(m: &Macro, args: &str) -> Option<Vec<(String, String)>> {
+    if args.contains('=') {
+        let mut given: Vec<(String, String)> = Vec::new();
+        for part in args.split(',').map(str::trim).filter(|p| !p.is_empty()) {
+            let (k, v) = part.split_once('=')?;
+            let (k, v) = (k.trim(), v.trim());
+            if !is_ident(k) || !macro_value_ok(v) {
+                return None;
+            }
+            match given.iter_mut().find(|(gk, _)| gk == k) {
+                Some(slot) => slot.1 = v.to_string(),
+                None => given.push((k.to_string(), v.to_string())),
+            }
+        }
+        if given.iter().any(|(k, _)| !m.params.contains(k)) {
+            return None;
+        }
+        return m
+            .params
+            .iter()
+            .map(|p| given.iter().find(|(k, _)| k == p).cloned())
+            .collect();
+    }
+    let actuals: Vec<&str> = args
+        .split(',')
+        .map(str::trim)
+        .filter(|a| !a.is_empty())
+        .collect();
+    if actuals.len() != m.params.len() || !actuals.iter().all(|a| macro_value_ok(a)) {
+        return None;
+    }
+    Some(
+        m.params
+            .iter()
+            .cloned()
+            .zip(actuals.iter().map(|a| (*a).to_string()))
+            .collect(),
+    )
+}
+
+/// One macro call: parameters substituted into the body, which is then expanded like a loop
+/// body starting at the call's line (so nested calls, loops and defines all work inside it).
+fn expand_macro(
+    scope: &Scope,
+    m: &Macro,
+    args: &str,
+    base: usize,
+    locals: &[(String, String)],
+    ops: &mut Vec<Op>,
+) -> Option<()> {
+    let depth = MACRO_DEPTH.with(std::cell::Cell::get);
+    if depth >= 16 {
+        return None;
+    }
+    let bindings = macro_bindings(m, args)?;
+    let body: Vec<String> = m
+        .body
+        .iter()
+        .map(|line| {
+            bindings
+                .iter()
+                .fold(line.clone(), |text, (p, a)| replace_word(&text, p, a))
+        })
+        .collect();
+    MACRO_DEPTH.with(|d| d.set(depth + 1));
+    let done = expand_body(scope, &body, base, locals, ops);
+    MACRO_DEPTH.with(|d| d.set(depth));
+    done
+}
+
 fn expand_body(
     scope: &Scope,
     body: &[String],
@@ -1448,10 +1529,12 @@ fn expand_body(
         if unsupported_in_loop(processed) {
             return None;
         }
-        if let Some((name, _)) = split_invocation(processed)
-            && scope.macros.contains_key(name)
+        if let Some((name, args)) = split_invocation(processed)
+            && let Some(m) = scope.macros.get(name)
         {
-            return None;
+            expand_macro(scope, m, args, line_no, locals, ops)?;
+            i += 1;
+            continue;
         }
         ops.push(parse_gate_line(processed, line_no)?);
         i += 1;
@@ -1549,37 +1632,11 @@ fn parse_circuit(src: &str) -> Option<Circuit> {
         if let Some((name, args)) = split_invocation(line)
             && let Some(m) = macros.get(name)
         {
-            if args.contains('=') {
-                return None;
-            }
-            let actuals: Vec<&str> = args
-                .split(',')
-                .map(str::trim)
-                .filter(|a| !a.is_empty())
-                .collect();
-            if actuals.len() != m.params.len()
-                || !actuals
-                    .iter()
-                    .all(|a| is_ident(a) || a.bytes().all(|b| b.is_ascii_digit()))
-            {
-                return None;
-            }
-            for (idx, body_line) in m.body.iter().enumerate() {
-                let mut text = body_line.clone();
-                for (p, a) in m.params.iter().zip(&actuals) {
-                    text = replace_word(&text, p, a);
-                }
-                let scope = Scope {
-                    defines: &defines,
-                    macros: &std::collections::HashMap::new(),
-                };
-                let text = scope.apply(&text)?;
-                let text = strip_comment(&text);
-                if text.is_empty() {
-                    continue;
-                }
-                ops.push(parse_gate_line(text, line_no + idx)?);
-            }
+            let scope = Scope {
+                defines: &defines,
+                macros: &macros,
+            };
+            expand_macro(&scope, m, args, line_no, &[], &mut ops)?;
             continue;
         }
         let scope = Scope {

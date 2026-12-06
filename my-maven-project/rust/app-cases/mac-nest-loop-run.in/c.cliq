@@ -1,0 +1,8 @@
+MACRO N[C]:
+  H [] [C]
+end
+for q [range(2)]:
+  for r [range(2)]:
+    N[r]
+  end
+end

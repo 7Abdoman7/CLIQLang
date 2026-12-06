@@ -1,0 +1,7 @@
+MACRO bell[a,b]:
+ H [] [a]
+ X [a] [b]
+end
+for q [range(1)]:
+ bell [q, 1]
+end

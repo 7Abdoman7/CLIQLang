@@ -1,0 +1,73 @@
+{"name": "rc-plain-mid", "args": ["c.cliq"], "stdin": "f\nrecompile\nstate\nf\nf\nexit\n", "files": {"c.cliq": "H [] [0]\nX [0] [1]\n"}}
+{"name": "rc-plain-first", "args": ["c.cliq"], "stdin": "recompile\nf\nf\nstate\nexit\n", "files": {"c.cliq": "H [] [0]\nX [0] [1]\n"}}
+{"name": "rc-plain-twice", "args": ["c.cliq"], "stdin": "f\nrecompile\nf\nrecompile\nstate\nexit\n", "files": {"c.cliq": "H [] [0]\nX [0] [1]\n"}}
+{"name": "rc-plain-last", "args": ["c.cliq"], "stdin": "f\nrecompile\n", "files": {"c.cliq": "H [] [0]\nX [0] [1]\n"}}
+{"name": "rc-plain-back", "args": ["c.cliq"], "stdin": "f\nf\nrecompile\nb\nstate\nexit\n", "files": {"c.cliq": "H [] [0]\nX [0] [1]\n"}}
+{"name": "rc-plain-run", "args": ["c.cliq"], "stdin": "run\nrecompile\nrun\nexit\n", "files": {"c.cliq": "H [] [0]\nX [0] [1]\n"}}
+{"name": "rc-plain-frun", "args": ["c.cliq"], "stdin": "frun\nrecompile\nstate\nfrun\nstate\nexit\n", "files": {"c.cliq": "H [] [0]\nX [0] [1]\n"}}
+{"name": "rc-plain-draw", "args": ["c.cliq"], "stdin": "f\nrecompile\ndraw\nexit\n", "files": {"c.cliq": "H [] [0]\nX [0] [1]\n"}}
+{"name": "rc-plain-upper", "args": ["c.cliq"], "stdin": "f\nRECOMPILE\nstate\nexit\n", "files": {"c.cliq": "H [] [0]\nX [0] [1]\n"}}
+{"name": "rc-defs-mid", "args": ["c.cliq"], "stdin": "f\nrecompile\nstate\nf\nf\nexit\n", "files": {"c.cliq": "DEFINE a = 0\nDEFINE b = 1\nH [] [a]\nX [a] [b]\n"}}
+{"name": "rc-defs-first", "args": ["c.cliq"], "stdin": "recompile\nf\nf\nstate\nexit\n", "files": {"c.cliq": "DEFINE a = 0\nDEFINE b = 1\nH [] [a]\nX [a] [b]\n"}}
+{"name": "rc-defs-twice", "args": ["c.cliq"], "stdin": "f\nrecompile\nf\nrecompile\nstate\nexit\n", "files": {"c.cliq": "DEFINE a = 0\nDEFINE b = 1\nH [] [a]\nX [a] [b]\n"}}
+{"name": "rc-defs-last", "args": ["c.cliq"], "stdin": "f\nrecompile\n", "files": {"c.cliq": "DEFINE a = 0\nDEFINE b = 1\nH [] [a]\nX [a] [b]\n"}}
+{"name": "rc-defs-back", "args": ["c.cliq"], "stdin": "f\nf\nrecompile\nb\nstate\nexit\n", "files": {"c.cliq": "DEFINE a = 0\nDEFINE b = 1\nH [] [a]\nX [a] [b]\n"}}
+{"name": "rc-defs-run", "args": ["c.cliq"], "stdin": "run\nrecompile\nrun\nexit\n", "files": {"c.cliq": "DEFINE a = 0\nDEFINE b = 1\nH [] [a]\nX [a] [b]\n"}}
+{"name": "rc-defs-frun", "args": ["c.cliq"], "stdin": "frun\nrecompile\nstate\nfrun\nstate\nexit\n", "files": {"c.cliq": "DEFINE a = 0\nDEFINE b = 1\nH [] [a]\nX [a] [b]\n"}}
+{"name": "rc-defs-draw", "args": ["c.cliq"], "stdin": "f\nrecompile\ndraw\nexit\n", "files": {"c.cliq": "DEFINE a = 0\nDEFINE b = 1\nH [] [a]\nX [a] [b]\n"}}
+{"name": "rc-defs-upper", "args": ["c.cliq"], "stdin": "f\nRECOMPILE\nstate\nexit\n", "files": {"c.cliq": "DEFINE a = 0\nDEFINE b = 1\nH [] [a]\nX [a] [b]\n"}}
+{"name": "rc-noise-mid", "args": ["c.cliq"], "stdin": "f\nrecompile\nstate\nf\nf\nexit\n", "files": {"c.cliq": "NOISE DEP = 0.2\nH [] [0]\nX [0] [1]\n"}}
+{"name": "rc-noise-first", "args": ["c.cliq"], "stdin": "recompile\nf\nf\nstate\nexit\n", "files": {"c.cliq": "NOISE DEP = 0.2\nH [] [0]\nX [0] [1]\n"}}
+{"name": "rc-noise-twice", "args": ["c.cliq"], "stdin": "f\nrecompile\nf\nrecompile\nstate\nexit\n", "files": {"c.cliq": "NOISE DEP = 0.2\nH [] [0]\nX [0] [1]\n"}}
+{"name": "rc-noise-last", "args": ["c.cliq"], "stdin": "f\nrecompile\n", "files": {"c.cliq": "NOISE DEP = 0.2\nH [] [0]\nX [0] [1]\n"}}
+{"name": "rc-noise-back", "args": ["c.cliq"], "stdin": "f\nf\nrecompile\nb\nstate\nexit\n", "files": {"c.cliq": "NOISE DEP = 0.2\nH [] [0]\nX [0] [1]\n"}}
+{"name": "rc-noise-run", "args": ["c.cliq"], "stdin": "run\nrecompile\nrun\nexit\n", "files": {"c.cliq": "NOISE DEP = 0.2\nH [] [0]\nX [0] [1]\n"}}
+{"name": "rc-noise-frun", "args": ["c.cliq"], "stdin": "frun\nrecompile\nstate\nfrun\nstate\nexit\n", "files": {"c.cliq": "NOISE DEP = 0.2\nH [] [0]\nX [0] [1]\n"}}
+{"name": "rc-noise-draw", "args": ["c.cliq"], "stdin": "f\nrecompile\ndraw\nexit\n", "files": {"c.cliq": "NOISE DEP = 0.2\nH [] [0]\nX [0] [1]\n"}}
+{"name": "rc-noise-upper", "args": ["c.cliq"], "stdin": "f\nRECOMPILE\nstate\nexit\n", "files": {"c.cliq": "NOISE DEP = 0.2\nH [] [0]\nX [0] [1]\n"}}
+{"name": "rc-warn-mid", "args": ["c.cliq"], "stdin": "f\nrecompile\nstate\nf\nf\nexit\n", "files": {"c.cliq": "H [] [0]\nfoo bar\nX [0] [1]\n"}}
+{"name": "rc-warn-first", "args": ["c.cliq"], "stdin": "recompile\nf\nf\nstate\nexit\n", "files": {"c.cliq": "H [] [0]\nfoo bar\nX [0] [1]\n"}}
+{"name": "rc-warn-twice", "args": ["c.cliq"], "stdin": "f\nrecompile\nf\nrecompile\nstate\nexit\n", "files": {"c.cliq": "H [] [0]\nfoo bar\nX [0] [1]\n"}}
+{"name": "rc-warn-last", "args": ["c.cliq"], "stdin": "f\nrecompile\n", "files": {"c.cliq": "H [] [0]\nfoo bar\nX [0] [1]\n"}}
+{"name": "rc-warn-back", "args": ["c.cliq"], "stdin": "f\nf\nrecompile\nb\nstate\nexit\n", "files": {"c.cliq": "H [] [0]\nfoo bar\nX [0] [1]\n"}}
+{"name": "rc-warn-run", "args": ["c.cliq"], "stdin": "run\nrecompile\nrun\nexit\n", "files": {"c.cliq": "H [] [0]\nfoo bar\nX [0] [1]\n"}}
+{"name": "rc-warn-frun", "args": ["c.cliq"], "stdin": "frun\nrecompile\nstate\nfrun\nstate\nexit\n", "files": {"c.cliq": "H [] [0]\nfoo bar\nX [0] [1]\n"}}
+{"name": "rc-warn-draw", "args": ["c.cliq"], "stdin": "f\nrecompile\ndraw\nexit\n", "files": {"c.cliq": "H [] [0]\nfoo bar\nX [0] [1]\n"}}
+{"name": "rc-warn-upper", "args": ["c.cliq"], "stdin": "f\nRECOMPILE\nstate\nexit\n", "files": {"c.cliq": "H [] [0]\nfoo bar\nX [0] [1]\n"}}
+{"name": "rc-macro-mid", "args": ["c.cliq"], "stdin": "f\nrecompile\nstate\nf\nf\nexit\n", "files": {"c.cliq": "MACRO B[C,T]:\n H [] [C]\n X [C] [T]\nend\nB[0,1]\n"}}
+{"name": "rc-macro-first", "args": ["c.cliq"], "stdin": "recompile\nf\nf\nstate\nexit\n", "files": {"c.cliq": "MACRO B[C,T]:\n H [] [C]\n X [C] [T]\nend\nB[0,1]\n"}}
+{"name": "rc-macro-twice", "args": ["c.cliq"], "stdin": "f\nrecompile\nf\nrecompile\nstate\nexit\n", "files": {"c.cliq": "MACRO B[C,T]:\n H [] [C]\n X [C] [T]\nend\nB[0,1]\n"}}
+{"name": "rc-macro-last", "args": ["c.cliq"], "stdin": "f\nrecompile\n", "files": {"c.cliq": "MACRO B[C,T]:\n H [] [C]\n X [C] [T]\nend\nB[0,1]\n"}}
+{"name": "rc-macro-back", "args": ["c.cliq"], "stdin": "f\nf\nrecompile\nb\nstate\nexit\n", "files": {"c.cliq": "MACRO B[C,T]:\n H [] [C]\n X [C] [T]\nend\nB[0,1]\n"}}
+{"name": "rc-macro-run", "args": ["c.cliq"], "stdin": "run\nrecompile\nrun\nexit\n", "files": {"c.cliq": "MACRO B[C,T]:\n H [] [C]\n X [C] [T]\nend\nB[0,1]\n"}}
+{"name": "rc-macro-frun", "args": ["c.cliq"], "stdin": "frun\nrecompile\nstate\nfrun\nstate\nexit\n", "files": {"c.cliq": "MACRO B[C,T]:\n H [] [C]\n X [C] [T]\nend\nB[0,1]\n"}}
+{"name": "rc-macro-draw", "args": ["c.cliq"], "stdin": "f\nrecompile\ndraw\nexit\n", "files": {"c.cliq": "MACRO B[C,T]:\n H [] [C]\n X [C] [T]\nend\nB[0,1]\n"}}
+{"name": "rc-macro-upper", "args": ["c.cliq"], "stdin": "f\nRECOMPILE\nstate\nexit\n", "files": {"c.cliq": "MACRO B[C,T]:\n H [] [C]\n X [C] [T]\nend\nB[0,1]\n"}}
+{"name": "rc-loop-mid", "args": ["c.cliq"], "stdin": "f\nrecompile\nstate\nf\nf\nexit\n", "files": {"c.cliq": "for i [range(2)]:\n H [] [i]\nend\n"}}
+{"name": "rc-loop-first", "args": ["c.cliq"], "stdin": "recompile\nf\nf\nstate\nexit\n", "files": {"c.cliq": "for i [range(2)]:\n H [] [i]\nend\n"}}
+{"name": "rc-loop-twice", "args": ["c.cliq"], "stdin": "f\nrecompile\nf\nrecompile\nstate\nexit\n", "files": {"c.cliq": "for i [range(2)]:\n H [] [i]\nend\n"}}
+{"name": "rc-loop-last", "args": ["c.cliq"], "stdin": "f\nrecompile\n", "files": {"c.cliq": "for i [range(2)]:\n H [] [i]\nend\n"}}
+{"name": "rc-loop-back", "args": ["c.cliq"], "stdin": "f\nf\nrecompile\nb\nstate\nexit\n", "files": {"c.cliq": "for i [range(2)]:\n H [] [i]\nend\n"}}
+{"name": "rc-loop-run", "args": ["c.cliq"], "stdin": "run\nrecompile\nrun\nexit\n", "files": {"c.cliq": "for i [range(2)]:\n H [] [i]\nend\n"}}
+{"name": "rc-loop-frun", "args": ["c.cliq"], "stdin": "frun\nrecompile\nstate\nfrun\nstate\nexit\n", "files": {"c.cliq": "for i [range(2)]:\n H [] [i]\nend\n"}}
+{"name": "rc-loop-draw", "args": ["c.cliq"], "stdin": "f\nrecompile\ndraw\nexit\n", "files": {"c.cliq": "for i [range(2)]:\n H [] [i]\nend\n"}}
+{"name": "rc-loop-upper", "args": ["c.cliq"], "stdin": "f\nRECOMPILE\nstate\nexit\n", "files": {"c.cliq": "for i [range(2)]:\n H [] [i]\nend\n"}}
+{"name": "rc-empty-mid", "args": ["c.cliq"], "stdin": "f\nrecompile\nstate\nf\nf\nexit\n", "files": {"c.cliq": ""}}
+{"name": "rc-empty-first", "args": ["c.cliq"], "stdin": "recompile\nf\nf\nstate\nexit\n", "files": {"c.cliq": ""}}
+{"name": "rc-empty-twice", "args": ["c.cliq"], "stdin": "f\nrecompile\nf\nrecompile\nstate\nexit\n", "files": {"c.cliq": ""}}
+{"name": "rc-empty-last", "args": ["c.cliq"], "stdin": "f\nrecompile\n", "files": {"c.cliq": ""}}
+{"name": "rc-empty-back", "args": ["c.cliq"], "stdin": "f\nf\nrecompile\nb\nstate\nexit\n", "files": {"c.cliq": ""}}
+{"name": "rc-empty-run", "args": ["c.cliq"], "stdin": "run\nrecompile\nrun\nexit\n", "files": {"c.cliq": ""}}
+{"name": "rc-empty-frun", "args": ["c.cliq"], "stdin": "frun\nrecompile\nstate\nfrun\nstate\nexit\n", "files": {"c.cliq": ""}}
+{"name": "rc-empty-draw", "args": ["c.cliq"], "stdin": "f\nrecompile\ndraw\nexit\n", "files": {"c.cliq": ""}}
+{"name": "rc-empty-upper", "args": ["c.cliq"], "stdin": "f\nRECOMPILE\nstate\nexit\n", "files": {"c.cliq": ""}}
+{"name": "rc-skip-before-walk", "args": ["--skip-config", "c.cliq"], "stdin": "f\nf\nstate\nexit\n", "files": {"c.cliq": "H [] [0]\nX [0] [1]\n"}}
+{"name": "rc-skip-before-rc", "args": ["--skip-config", "c.cliq"], "stdin": "f\nrecompile\nstate\nexit\n", "files": {"c.cliq": "H [] [0]\nX [0] [1]\n"}}
+{"name": "rc-skip-after-walk", "args": ["c.cliq", "--skip-config"], "stdin": "f\nf\nstate\nexit\n", "files": {"c.cliq": "H [] [0]\nX [0] [1]\n"}}
+{"name": "rc-skip-after-rc", "args": ["c.cliq", "--skip-config"], "stdin": "f\nrecompile\nstate\nexit\n", "files": {"c.cliq": "H [] [0]\nX [0] [1]\n"}}
+{"name": "rc-skip-only-walk", "args": ["--skip-config"], "stdin": "f\nf\nstate\nexit\n", "files": {"c.cliq": "H [] [0]\nX [0] [1]\n"}}
+{"name": "rc-skip-only-rc", "args": ["--skip-config"], "stdin": "f\nrecompile\nstate\nexit\n", "files": {"c.cliq": "H [] [0]\nX [0] [1]\n"}}
+{"name": "rc-skip-twice-walk", "args": ["--skip-config", "c.cliq", "--skip-config"], "stdin": "f\nf\nstate\nexit\n", "files": {"c.cliq": "H [] [0]\nX [0] [1]\n"}}
+{"name": "rc-skip-twice-rc", "args": ["--skip-config", "c.cliq", "--skip-config"], "stdin": "f\nrecompile\nstate\nexit\n", "files": {"c.cliq": "H [] [0]\nX [0] [1]\n"}}
+{"name": "rc-skip-missing", "args": ["--skip-config", "nope.cliq"], "stdin": "", "files": {}}
+{"name": "rc-skip-vqe", "args": ["--skip-config", "c.cliq", "--vqe"], "stdin": "", "files": {"c.cliq": "H [] [0]\n"}}

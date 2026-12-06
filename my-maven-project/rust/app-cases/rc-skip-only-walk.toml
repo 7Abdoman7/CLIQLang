@@ -1,0 +1,5 @@
+bin.name = "cliq-1.0.0-cli"
+args = ["--skip-config"]
+status.code = 1
+fs.sandbox = true
+fs.base = "rc-skip-only-walk.in"

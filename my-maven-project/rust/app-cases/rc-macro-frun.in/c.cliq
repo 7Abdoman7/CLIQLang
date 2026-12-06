@@ -1,0 +1,5 @@
+MACRO B[C,T]:
+ H [] [C]
+ X [C] [T]
+end
+B[0,1]

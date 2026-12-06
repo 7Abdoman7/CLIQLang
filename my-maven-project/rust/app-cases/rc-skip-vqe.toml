@@ -1,0 +1,5 @@
+bin.name = "cliq-1.0.0-cli"
+args = ["--skip-config", "c.cliq", "--vqe"]
+status.code = 1
+fs.sandbox = true
+fs.base = "rc-skip-vqe.in"

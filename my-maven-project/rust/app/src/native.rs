@@ -2986,9 +2986,6 @@ impl Session<'_> {
 
 /// Commands the native path cannot run yet (checked before anything is printed).
 fn unsupported(command: &str) -> bool {
-    if command == "recompile" {
-        return true;
-    }
     if command.starts_with("run ") {
         let parts: Vec<&str> = command.split_whitespace().collect();
         if parts.len() == 2 {
@@ -3081,7 +3078,10 @@ pub fn try_run(args: &[OsString], leftover: &mut Option<Vec<u8>>) -> Option<Exit
         return Some(ExitCode::from(1));
     }
     let vqe_flag = args.iter().filter(|a| *a == "--vqe").count();
-    let files: Vec<&OsString> = args.iter().filter(|a| *a != "--vqe").collect();
+    let files: Vec<&OsString> = args
+        .iter()
+        .filter(|a| *a != "--vqe" && *a != "--skip-config")
+        .collect();
     let [file] = files.as_slice() else {
         return None;
     };
@@ -3140,93 +3140,150 @@ pub fn try_run(args: &[OsString], leftover: &mut Option<Vec<u8>>) -> Option<Exit
         *leftover = Some(input);
         return None;
     }
-    let mut s = Session {
-        circuit: &circuit,
-        state: State::zero(circuit.qubits),
-        step: 0,
-        history: Vec::new(),
-        out: String::new(),
-        rng: Rng::new(),
-        java_rng: JavaRandom::new(42),
-        noise_rng: JavaRandom::new(42),
-        meas: Outcomes::new(),
-        while_iters: std::collections::HashMap::new(),
+    let abs_path = if file.starts_with('/') {
+        file.to_string()
+    } else {
+        format!("{}/{file}", std::env::current_dir().ok()?.display())
     };
-    s.println("BLAS Optimization: ENABLED");
-    s.println("SIMD Optimization: ENABLED");
-    s.out.push_str(&circuit.prelude);
+    let mut circuit = circuit;
+    let mut out = String::from("BLAS Optimization: ENABLED\nSIMD Optimization: ENABLED\n");
+    let mut err = String::new();
+    let mut next = 0;
     let mut exited = false;
-    for command in &normalized {
-        s.out.push_str("\ncliq> ");
-        if command.is_empty() {
-            continue;
-        }
-        if let Some(rest) = command.strip_prefix("run ") {
-            let parts: Vec<&str> = command.split_whitespace().collect();
-            if parts.len() == 2 {
-                match parts[1].parse::<i32>() {
-                    Ok(n) if n > 0 => s.run_shots(n as usize),
-                    Ok(_) => s.println(&warning("Shots must be a positive integer.")),
-                    Err(_) => s.println(&warning("Invalid shots number. Usage: run <shots>")),
+    loop {
+        out.push_str(&circuit.prelude);
+        err.push_str(&circuit.warnings);
+        let mut restart: Option<Circuit> = None;
+        {
+            let mut s = Session {
+                circuit: &circuit,
+                state: State::zero(circuit.qubits),
+                step: 0,
+                history: Vec::new(),
+                out: std::mem::take(&mut out),
+                rng: Rng::new(),
+                java_rng: JavaRandom::new(42),
+                noise_rng: JavaRandom::new(42),
+                meas: Outcomes::new(),
+                while_iters: std::collections::HashMap::new(),
+            };
+            while next < normalized.len() {
+                let command = &normalized[next];
+                next += 1;
+                s.out.push_str("\ncliq> ");
+                if command.is_empty() {
+                    continue;
                 }
-                continue;
+                if let Some(rest) = command.strip_prefix("run ") {
+                    let parts: Vec<&str> = command.split_whitespace().collect();
+                    if parts.len() == 2 {
+                        match parts[1].parse::<i32>() {
+                            Ok(n) if n > 0 => s.run_shots(n as usize),
+                            Ok(_) => s.println(&warning("Shots must be a positive integer.")),
+                            Err(_) => {
+                                s.println(&warning("Invalid shots number. Usage: run <shots>"));
+                            }
+                        }
+                        continue;
+                    }
+                    let _ = rest;
+                }
+                if let Some(rest) = command.strip_prefix("show ") {
+                    s.show(rest.trim());
+                    continue;
+                }
+                match command.as_str() {
+                    "f" | "forward" => s.step_forward(),
+                    "b" | "backward" => s.step_backward(),
+                    "state" => s.print_current(),
+                    "r" | "reset" => {
+                        s.reset();
+                        s.println(&success("Circuit reset to initial state."));
+                        s.print_state();
+                    }
+                    "run" => s.run_all(),
+                    "frun" => {
+                        let t = std::time::Instant::now();
+                        s.frun_all(0.0);
+                        // Replace the placeholder timing line with the measured one.
+                        let measured = t.elapsed().as_secs_f64() * 1000.0;
+                        let line = format!(
+                            "Time elapsed: {} ms ({} s)\n",
+                            fmt_f(measured, 3),
+                            fmt_f(measured / 1000.0, 3)
+                        );
+                        let cut = s.out.rfind("Time elapsed:").unwrap_or(s.out.len());
+                        s.out.truncate(cut);
+                        s.out.push_str(&line);
+                    }
+                    "rrun" => {
+                        s.reset();
+                        s.run_all();
+                    }
+                    "recompile" => {
+                        if !std::path::Path::new(&abs_path).exists() {
+                            let _ = writeln!(
+                                err,
+                                "\u{274c} Cannot recompile: original file no longer exists at {abs_path}"
+                            );
+                            continue;
+                        }
+                        // Reload now: if the new file is outside the ported subset nothing has
+                        // been written yet, so the whole run can still go to the original.
+                        let reloaded = std::fs::read(&abs_path)
+                            .ok()
+                            .and_then(|b| String::from_utf8(b).ok())
+                            .and_then(|t| parse_circuit(&t));
+                        let Some(fresh) = reloaded else {
+                            *leftover = Some(input);
+                            return None;
+                        };
+                        if fresh.noise.any()
+                            && normalized[next..]
+                                .iter()
+                                .any(|c| c.starts_with("run ") && !c.contains("rrun"))
+                        {
+                            *leftover = Some(input);
+                            return None;
+                        }
+                        s.println(&info("\u{1f504} Recompiling and restarting CLIQ..."));
+                        s.println(&format!(
+                            "{}{}",
+                            info("\u{1f4c1} File: "),
+                            highlight(&abs_path)
+                        ));
+                        s.println(&info("\n\u{1f504} Restarting CLIQ with updated file...\n"));
+                        restart = Some(fresh);
+                        break;
+                    }
+                    "exit" | "quit" => {
+                        s.println(&info("Exiting."));
+                        exited = true;
+                        break;
+                    }
+                    "help" => s.help(),
+                    "draw" => s.draw(),
+                    _ => s.println(&warning(
+                        "Unknown command. Type 'help' for a list of commands.",
+                    )),
+                }
             }
-            let _ = rest;
+            out = s.out;
         }
-        if let Some(rest) = command.strip_prefix("show ") {
-            s.show(rest.trim());
-            continue;
-        }
-        match command.as_str() {
-            "f" | "forward" => s.step_forward(),
-            "b" | "backward" => s.step_backward(),
-            "state" => s.print_current(),
-            "r" | "reset" => {
-                s.reset();
-                s.println(&success("Circuit reset to initial state."));
-                s.print_state();
-            }
-            "run" => s.run_all(),
-            "frun" => {
-                let t = std::time::Instant::now();
-                s.frun_all(0.0);
-                // Replace the placeholder timing line with the measured one.
-                let measured = t.elapsed().as_secs_f64() * 1000.0;
-                let line = format!(
-                    "Time elapsed: {} ms ({} s)\n",
-                    fmt_f(measured, 3),
-                    fmt_f(measured / 1000.0, 3)
-                );
-                let cut = s.out.rfind("Time elapsed:").unwrap_or(s.out.len());
-                s.out.truncate(cut);
-                s.out.push_str(&line);
-            }
-            "rrun" => {
-                s.reset();
-                s.run_all();
-            }
-            "exit" | "quit" => {
-                s.println(&info("Exiting."));
-                exited = true;
-                break;
-            }
-            "help" => s.help(),
-            "draw" => s.draw(),
-            _ => s.println(&warning(
-                "Unknown command. Type 'help' for a list of commands.",
-            )),
+        err.push_str(&legacy_jline_warning());
+        match restart {
+            Some(fresh) => circuit = fresh,
+            None => break,
         }
     }
     if !exited {
-        s.out.push_str("\ncliq> ");
-        s.out.push_str(&info("\nExiting."));
-        s.out.push('\n');
+        out.push_str("\ncliq> ");
+        out.push_str(&info("\nExiting."));
+        out.push('\n');
     }
-    let stderr = std::io::stderr();
-    let _ = stderr.lock().write_all(circuit.warnings.as_bytes());
-    let _ = stderr.lock().write_all(legacy_jline_warning().as_bytes());
+    let _ = std::io::stderr().lock().write_all(err.as_bytes());
     let stdout = std::io::stdout();
-    let _ = stdout.lock().write_all(s.out.as_bytes());
+    let _ = stdout.lock().write_all(out.as_bytes());
     let _ = stdout.lock().flush();
     Some(ExitCode::SUCCESS)
 }

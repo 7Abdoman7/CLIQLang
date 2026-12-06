@@ -1,0 +1,27 @@
+BLAS Optimization: ENABLED
+SIMD Optimization: ENABLED
+Defined Macro: B
+
+cliq> [..]
+
+cliq> [36m🔄 Recompiling and restarting CLIQ...[0m
+[36m📁 File: [0m[94m[CWD]/c.cliq[0m
+[36m
+🔄 Restarting CLIQ with updated file...
+[0m
+Defined Macro: B
+
+cliq> [36mCurrent step: [0m[94m1/2[0m
+[36mNext operation: [0m[36mL5: H C[] T[0][0m
+[36mState Vector:[0m
+  [37m|00⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [..]
+
+cliq> [36mCurrent step: [0m[94m3/2[0m
+[33mAt end of circuit.[0m
+[36mState Vector:[0m
+  [37m|00⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+  [37m|11⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+
+cliq> [36mExiting.[0m

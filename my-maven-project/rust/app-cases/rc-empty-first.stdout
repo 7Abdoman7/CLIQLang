@@ -1,0 +1,19 @@
+BLAS Optimization: ENABLED
+SIMD Optimization: ENABLED
+
+cliq> [36m🔄 Recompiling and restarting CLIQ...[0m
+[36m📁 File: [0m[94m[CWD]/c.cliq[0m
+[36m
+🔄 Restarting CLIQ with updated file...
+[0m
+
+cliq> [33mEnd of circuit reached.[0m
+
+cliq> [33mEnd of circuit reached.[0m
+
+cliq> [36mCurrent step: [0m[94m1/0[0m
+[33mAt end of circuit.[0m
+[36mState Vector:[0m
+  [37m|0⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [36mExiting.[0m

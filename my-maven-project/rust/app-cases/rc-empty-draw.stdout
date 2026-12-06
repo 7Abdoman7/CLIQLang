@@ -1,0 +1,14 @@
+BLAS Optimization: ENABLED
+SIMD Optimization: ENABLED
+
+cliq> [33mEnd of circuit reached.[0m
+
+cliq> [36m🔄 Recompiling and restarting CLIQ...[0m
+[36m📁 File: [0m[94m[CWD]/c.cliq[0m
+[36m
+🔄 Restarting CLIQ with updated file...
+[0m
+
+cliq> No operations in circuit.
+
+cliq> [36mExiting.[0m

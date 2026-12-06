@@ -1,0 +1,8 @@
+MACRO M[A]:
+for [2]:
+if [0] == 1:
+X [] [A]
+end
+end
+end
+M[1]

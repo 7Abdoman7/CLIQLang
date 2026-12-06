@@ -7,7 +7,8 @@ cliq> [32m--> Applying Step 1/2: [0m[36mL1: WHILE [0] == 0 (5 lines)[0m
     [while] -> L3: MEASURE T[0]
   Measured qubit [0] = 1
     [while] -> L4: IF [0] == 1 (1 operations)
-      -> L5: X C[] T[1]
+  [if] Executing 1 operation(s) inside conditional...
+    [if] -> L5: X C[] T[1]
 [36mNew State Vector:[0m
   [37m|110⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
 

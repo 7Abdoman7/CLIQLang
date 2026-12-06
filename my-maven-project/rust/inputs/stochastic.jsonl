@@ -62,3 +62,6 @@
 {"name": "rt-nb-if-while-shots", "args": ["nb-if-while.cliq"], "stdin": "run 50\nexit\n", "files": {"nb-if-while.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nH [] [1]\nwhile [0] == 1:\nX [] [0]\nMEASURE [0]\nend\nend\nX [] [2]\n"}}
 {"name": "rt-nb-after-shots", "args": ["nb-after.cliq"], "stdin": "run 50\nexit\n", "files": {"nb-after.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nif [0] == 1:\nX [] [1]\nend\nZ [] [1]\nend\nH [] [1]\n"}}
 {"name": "rt-nb-param-shots", "args": ["nb-param.cliq"], "stdin": "run 50\nexit\n", "files": {"nb-param.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nif [0] == 1:\nRx(pi/2) [] [1]\nend\nend\n"}}
+{"name": "cb-f-if-met-sh-s", "args": ["c.cliq"], "stdin": "run 30\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nfor [2]:\nif [0] == 1:\nX [] [1]\nZ [] [1]\nend\nend\nH [] [2]\n"}}
+{"name": "cb-b-for-sh-s", "args": ["c.cliq"], "stdin": "run 30\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nfor [2]:\nX [] [1]\nend\nend\nH [] [2]\n"}}
+{"name": "cb-b-for-2-sh-s", "args": ["c.cliq"], "stdin": "run 30\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nfor [3]:\nX [] [1]\nend\nend\nH [] [2]\n"}}

@@ -1,0 +1,14 @@
+Warning: Unrecognized syntax on line 5: end
+[31mAn error occurred: Conditional starting at line 6 within loop is missing 'end' statement[0m
+java.lang.Exception: Conditional starting at line 6 within loop is missing 'end' statement
+	at CLIQ.CLI.CliqParser.expandLoopBodyWithLocals(CliqParser.java:1560)
+	at CLIQ.CLI.CliqParser.expandLoopBody(CliqParser.java:1395)
+	at CLIQ.CLI.CliqParser.parse(CliqParser.java:606)
+	at CLIQ.CLI.Main.compileCircuit(Main.java:111)
+	at CLIQ.CLI.Main.main(Main.java:69)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.springframework.boot.loader.MainMethodRunner.run(MainMethodRunner.java:49)
+	at org.springframework.boot.loader.Launcher.launch(Launcher.java:95)
+	at org.springframework.boot.loader.Launcher.launch(Launcher.java:58)
+	at org.springframework.boot.loader.JarLauncher.main(JarLauncher.java:65)

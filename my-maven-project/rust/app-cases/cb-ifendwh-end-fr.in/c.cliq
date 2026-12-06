@@ -1,0 +1,6 @@
+MEASURE [0]
+if [0] == 1:
+X [] [0]
+endwhile
+H [] [0]
+end

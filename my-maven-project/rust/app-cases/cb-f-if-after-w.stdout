@@ -1,0 +1,74 @@
+BLAS Optimization: ENABLED
+SIMD Optimization: ENABLED
+
+cliq> [32m--> Applying Step 1/15: [0m[36mL1: X C[] T[0][0m
+[36mNew State Vector:[0m
+  [37m|100⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [32m--> Applying Step 2/15: [0m[36mL2: MEASURE T[0][0m
+  Measured qubit [0] = 1
+[36mNew State Vector:[0m
+  [37m|100⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [32m--> Applying Step 3/15: [0m[36mL3: [for] iteration 1/3[0m
+  [for] iteration 1/3
+[36mNew State Vector:[0m
+  [37m|100⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [32m--> Applying Step 4/15: [0m[36mL3: H C[] T[1][0m
+[36mNew State Vector:[0m
+  [37m|100⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+  [37m|110⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+
+cliq> [32m--> Applying Step 5/15: [0m[36mL4: IF [0] == 1 (1 operations)[0m
+Condition met for L4: IF [0] == 1 (1 operations)
+  [if] Executing 1 operation(s) inside conditional...
+    [if] -> L5: X C[] T[1]
+[36mNew State Vector:[0m
+  [37m|100⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+  [37m|110⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+
+cliq> [32m--> Applying Step 6/15: [0m[36mL7: Z C[] T[1][0m
+[36mNew State Vector:[0m
+  [37m|100⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+  [37m|110⟩[0m : [94m-0.7071[0m ([36mP = 0.500000[0m)
+
+cliq> [32m--> Applying Step 7/15: [0m[36mL4: [for] iteration 2/3[0m
+  [for] iteration 2/3
+[36mNew State Vector:[0m
+  [37m|100⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+  [37m|110⟩[0m : [94m-0.7071[0m ([36mP = 0.500000[0m)
+
+cliq> [32m--> Applying Step 8/15: [0m[36mL8: H C[] T[1][0m
+[36mNew State Vector:[0m
+  [37m|110⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [36mCurrent step: [0m[94m9/15[0m
+[36mNext operation: [0m[36mL9: IF [0] == 1 (1 operations)[0m
+[36mState Vector:[0m
+  [37m|110⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [33m<-- Reverting Step 8: [0m[36mL8: H C[] T[1][0m
+[36mRestored State Vector:[0m
+  [37m|100⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+  [37m|110⟩[0m : [94m-0.7071[0m ([36mP = 0.500000[0m)
+
+cliq> [33m<-- Reverting Step 7: [0m[36mL4: [for] iteration 2/3[0m
+[36mRestored State Vector:[0m
+  [37m|100⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+  [37m|110⟩[0m : [94m-0.7071[0m ([36mP = 0.500000[0m)
+
+cliq> [36mCurrent step: [0m[94m7/15[0m
+[36mNext operation: [0m[36mL4: [for] iteration 2/3[0m
+[36mState Vector:[0m
+  [37m|100⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+  [37m|110⟩[0m : [94m-0.7071[0m ([36mP = 0.500000[0m)
+
+cliq> [32mCircuit reset to initial state.[0m
+  [37m|000⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [32m--> Applying Step 1/15: [0m[36mL1: X C[] T[0][0m
+[36mNew State Vector:[0m
+  [37m|100⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [36mExiting.[0m

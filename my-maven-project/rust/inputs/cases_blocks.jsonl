@@ -1,0 +1,213 @@
+{"name": "cb-for1-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "H [] [0]\nfor [2]:\nX [] [0]\n"}}
+{"name": "cb-for1-r", "args": ["c.cliq"], "stdin": "run\nstate\nexit\n", "files": {"c.cliq": "H [] [0]\nfor [2]:\nX [] [0]\n"}}
+{"name": "cb-for1-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "H [] [0]\nfor [2]:\nX [] [0]\n"}}
+{"name": "cb-for1-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "H [] [0]\nfor [2]:\nX [] [0]\n"}}
+{"name": "cb-for2-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "for [2]:\nfor [2]:\nX [] [0]\nend\n"}}
+{"name": "cb-for2-r", "args": ["c.cliq"], "stdin": "run\nstate\nexit\n", "files": {"c.cliq": "for [2]:\nfor [2]:\nX [] [0]\nend\n"}}
+{"name": "cb-for2-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "for [2]:\nfor [2]:\nX [] [0]\nend\n"}}
+{"name": "cb-for2-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "for [2]:\nfor [2]:\nX [] [0]\nend\n"}}
+{"name": "cb-for3-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "H [] [0]\nfor [2]:\nH [] [0]\nif [0] == 1:\nX [] [0]\nend\n"}}
+{"name": "cb-for3-r", "args": ["c.cliq"], "stdin": "run\nstate\nexit\n", "files": {"c.cliq": "H [] [0]\nfor [2]:\nH [] [0]\nif [0] == 1:\nX [] [0]\nend\n"}}
+{"name": "cb-for3-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "H [] [0]\nfor [2]:\nH [] [0]\nif [0] == 1:\nX [] [0]\nend\n"}}
+{"name": "cb-for3-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "H [] [0]\nfor [2]:\nH [] [0]\nif [0] == 1:\nX [] [0]\nend\n"}}
+{"name": "cb-forvar-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "for q [range(2)]:\nH [] [q]\n"}}
+{"name": "cb-forvar-r", "args": ["c.cliq"], "stdin": "run\nstate\nexit\n", "files": {"c.cliq": "for q [range(2)]:\nH [] [q]\n"}}
+{"name": "cb-forvar-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "for q [range(2)]:\nH [] [q]\n"}}
+{"name": "cb-forvar-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "for q [range(2)]:\nH [] [q]\n"}}
+{"name": "cb-for-comment-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "# top\nfor [2]:\n# c\nX [] [0]\n"}}
+{"name": "cb-for-comment-r", "args": ["c.cliq"], "stdin": "run\nstate\nexit\n", "files": {"c.cliq": "# top\nfor [2]:\n# c\nX [] [0]\n"}}
+{"name": "cb-for-comment-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "# top\nfor [2]:\n# c\nX [] [0]\n"}}
+{"name": "cb-for-comment-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "# top\nfor [2]:\n# c\nX [] [0]\n"}}
+{"name": "cb-wh1-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "H [] [0]\n\nwhile [0] == 0:\nX [] [0]\n"}}
+{"name": "cb-wh1-r", "args": ["c.cliq"], "stdin": "run\nstate\nexit\n", "files": {"c.cliq": "H [] [0]\n\nwhile [0] == 0:\nX [] [0]\n"}}
+{"name": "cb-wh1-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "H [] [0]\n\nwhile [0] == 0:\nX [] [0]\n"}}
+{"name": "cb-wh1-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "H [] [0]\n\nwhile [0] == 0:\nX [] [0]\n"}}
+{"name": "cb-if1-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "H [] [0]\nif [0] == 1:\nX [] [0]\n"}}
+{"name": "cb-if1-r", "args": ["c.cliq"], "stdin": "run\nstate\nexit\n", "files": {"c.cliq": "H [] [0]\nif [0] == 1:\nX [] [0]\n"}}
+{"name": "cb-if1-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "H [] [0]\nif [0] == 1:\nX [] [0]\n"}}
+{"name": "cb-if1-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "H [] [0]\nif [0] == 1:\nX [] [0]\n"}}
+{"name": "cb-if2-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "MEASURE [0]\nif [0] == 1:\nwhile [0] == 0:\nX [] [0]\nend\n"}}
+{"name": "cb-if2-r", "args": ["c.cliq"], "stdin": "run\nstate\nexit\n", "files": {"c.cliq": "MEASURE [0]\nif [0] == 1:\nwhile [0] == 0:\nX [] [0]\nend\n"}}
+{"name": "cb-if2-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "MEASURE [0]\nif [0] == 1:\nwhile [0] == 0:\nX [] [0]\nend\n"}}
+{"name": "cb-if2-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "MEASURE [0]\nif [0] == 1:\nwhile [0] == 0:\nX [] [0]\nend\n"}}
+{"name": "cb-ii-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "if [0] == 1:\nif [0] == 1:\nX [] [0]\nend\n"}}
+{"name": "cb-ii-r", "args": ["c.cliq"], "stdin": "run\nstate\nexit\n", "files": {"c.cliq": "if [0] == 1:\nif [0] == 1:\nX [] [0]\nend\n"}}
+{"name": "cb-ii-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "if [0] == 1:\nif [0] == 1:\nX [] [0]\nend\n"}}
+{"name": "cb-ii-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "if [0] == 1:\nif [0] == 1:\nX [] [0]\nend\n"}}
+{"name": "cb-ww-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "while [0] == 0:\nwhile [0] == 0:\nX [] [0]\n"}}
+{"name": "cb-ww-r", "args": ["c.cliq"], "stdin": "run\nstate\nexit\n", "files": {"c.cliq": "while [0] == 0:\nwhile [0] == 0:\nX [] [0]\n"}}
+{"name": "cb-ww-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "while [0] == 0:\nwhile [0] == 0:\nX [] [0]\n"}}
+{"name": "cb-ww-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "while [0] == 0:\nwhile [0] == 0:\nX [] [0]\n"}}
+{"name": "cb-wi-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "while [0] == 0:\nif [0] == 1:\nX [] [0]\nend\n"}}
+{"name": "cb-wi-r", "args": ["c.cliq"], "stdin": "run\nstate\nexit\n", "files": {"c.cliq": "while [0] == 0:\nif [0] == 1:\nX [] [0]\nend\n"}}
+{"name": "cb-wi-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "while [0] == 0:\nif [0] == 1:\nX [] [0]\nend\n"}}
+{"name": "cb-wi-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "while [0] == 0:\nif [0] == 1:\nX [] [0]\nend\n"}}
+{"name": "cb-wf-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "while [0] == 0:\nfor [2]:\nX [] [0]\nend\n"}}
+{"name": "cb-wf-r", "args": ["c.cliq"], "stdin": "run\nstate\nexit\n", "files": {"c.cliq": "while [0] == 0:\nfor [2]:\nX [] [0]\nend\n"}}
+{"name": "cb-wf-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "while [0] == 0:\nfor [2]:\nX [] [0]\nend\n"}}
+{"name": "cb-wf-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "while [0] == 0:\nfor [2]:\nX [] [0]\nend\n"}}
+{"name": "cb-if-for-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "if [0] == 1:\nfor [2]:\nX [] [0]\nend\n"}}
+{"name": "cb-if-for-r", "args": ["c.cliq"], "stdin": "run\nstate\nexit\n", "files": {"c.cliq": "if [0] == 1:\nfor [2]:\nX [] [0]\nend\n"}}
+{"name": "cb-if-for-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "if [0] == 1:\nfor [2]:\nX [] [0]\nend\n"}}
+{"name": "cb-if-for-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "if [0] == 1:\nfor [2]:\nX [] [0]\nend\n"}}
+{"name": "cb-with1-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "H [] [0]\nWITH q=1:\nH [] [q]\n"}}
+{"name": "cb-with1-r", "args": ["c.cliq"], "stdin": "run\nstate\nexit\n", "files": {"c.cliq": "H [] [0]\nWITH q=1:\nH [] [q]\n"}}
+{"name": "cb-with1-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "H [] [0]\nWITH q=1:\nH [] [q]\n"}}
+{"name": "cb-with1-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "H [] [0]\nWITH q=1:\nH [] [q]\n"}}
+{"name": "cb-with-nest-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "WITH q=1:\nWITH r=2:\nH [] [q]\nend\n"}}
+{"name": "cb-with-nest-r", "args": ["c.cliq"], "stdin": "run\nstate\nexit\n", "files": {"c.cliq": "WITH q=1:\nWITH r=2:\nH [] [q]\nend\n"}}
+{"name": "cb-with-nest-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "WITH q=1:\nWITH r=2:\nH [] [q]\nend\n"}}
+{"name": "cb-with-nest-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "WITH q=1:\nWITH r=2:\nH [] [q]\nend\n"}}
+{"name": "cb-warn-for-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "foo bar\nfor [2]:\nX [] [0]\n"}}
+{"name": "cb-warn-for-r", "args": ["c.cliq"], "stdin": "run\nstate\nexit\n", "files": {"c.cliq": "foo bar\nfor [2]:\nX [] [0]\n"}}
+{"name": "cb-warn-for-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "foo bar\nfor [2]:\nX [] [0]\n"}}
+{"name": "cb-warn-for-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "foo bar\nfor [2]:\nX [] [0]\n"}}
+{"name": "cb-mdef-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "MACRO A[B]:\nH [] [B]\n"}}
+{"name": "cb-mdef-r", "args": ["c.cliq"], "stdin": "run\nstate\nexit\n", "files": {"c.cliq": "MACRO A[B]:\nH [] [B]\n"}}
+{"name": "cb-mdef-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "MACRO A[B]:\nH [] [B]\n"}}
+{"name": "cb-mdef-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "MACRO A[B]:\nH [] [B]\n"}}
+{"name": "cb-mdef2-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "H [] [0]\nMACRO A[B]:\nH [] [B]\nX [] [1]\n"}}
+{"name": "cb-mdef2-r", "args": ["c.cliq"], "stdin": "run\nstate\nexit\n", "files": {"c.cliq": "H [] [0]\nMACRO A[B]:\nH [] [B]\nX [] [1]\n"}}
+{"name": "cb-mdef2-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "H [] [0]\nMACRO A[B]:\nH [] [B]\nX [] [1]\n"}}
+{"name": "cb-mdef2-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "H [] [0]\nMACRO A[B]:\nH [] [B]\nX [] [1]\n"}}
+{"name": "cb-mixed-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "MEASURE [0]\nif [0] == 1:\nwhile [0] == 0:\nX [] [1]\nendif\nend\n"}}
+{"name": "cb-mixed-r", "args": ["c.cliq"], "stdin": "run\nstate\nexit\n", "files": {"c.cliq": "MEASURE [0]\nif [0] == 1:\nwhile [0] == 0:\nX [] [1]\nendif\nend\n"}}
+{"name": "cb-mixed-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "MEASURE [0]\nif [0] == 1:\nwhile [0] == 0:\nX [] [1]\nendif\nend\n"}}
+{"name": "cb-mixed-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "MEASURE [0]\nif [0] == 1:\nwhile [0] == 0:\nX [] [1]\nendif\nend\n"}}
+{"name": "cb-mixed3-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "while [0] == 0:\nif [0] == 1:\nX [] [1]\nendwhile\nend\n"}}
+{"name": "cb-mixed3-r", "args": ["c.cliq"], "stdin": "run\nstate\nexit\n", "files": {"c.cliq": "while [0] == 0:\nif [0] == 1:\nX [] [1]\nendwhile\nend\n"}}
+{"name": "cb-mixed3-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "while [0] == 0:\nif [0] == 1:\nX [] [1]\nendwhile\nend\n"}}
+{"name": "cb-mixed3-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "while [0] == 0:\nif [0] == 1:\nX [] [1]\nendwhile\nend\n"}}
+{"name": "cb-ifendwh-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "MEASURE [0]\nif [0] == 1:\nX [] [0]\nendwhile\n"}}
+{"name": "cb-ifendwh-r", "args": ["c.cliq"], "stdin": "run\nstate\nexit\n", "files": {"c.cliq": "MEASURE [0]\nif [0] == 1:\nX [] [0]\nendwhile\n"}}
+{"name": "cb-ifendwh-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "MEASURE [0]\nif [0] == 1:\nX [] [0]\nendwhile\n"}}
+{"name": "cb-ifendwh-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "MEASURE [0]\nif [0] == 1:\nX [] [0]\nendwhile\n"}}
+{"name": "cb-wendfor-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "while [0] == 0:\nX [] [0]\nendfor\n"}}
+{"name": "cb-wendfor-r", "args": ["c.cliq"], "stdin": "run\nstate\nexit\n", "files": {"c.cliq": "while [0] == 0:\nX [] [0]\nendfor\n"}}
+{"name": "cb-wendfor-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "while [0] == 0:\nX [] [0]\nendfor\n"}}
+{"name": "cb-wendfor-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "while [0] == 0:\nX [] [0]\nendfor\n"}}
+{"name": "cb-forendif-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "for [2]:\nX [] [0]\nendif\n"}}
+{"name": "cb-forendif-r", "args": ["c.cliq"], "stdin": "run\nstate\nexit\n", "files": {"c.cliq": "for [2]:\nX [] [0]\nendif\n"}}
+{"name": "cb-forendif-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "for [2]:\nX [] [0]\nendif\n"}}
+{"name": "cb-forendif-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "for [2]:\nX [] [0]\nendif\n"}}
+{"name": "cb-ifendwh-end-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "MEASURE [0]\nif [0] == 1:\nX [] [0]\nendwhile\nH [] [0]\nend\n"}}
+{"name": "cb-ifendwh-end-r", "args": ["c.cliq"], "stdin": "run\nstate\nexit\n", "files": {"c.cliq": "MEASURE [0]\nif [0] == 1:\nX [] [0]\nendwhile\nH [] [0]\nend\n"}}
+{"name": "cb-ifendwh-end-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "MEASURE [0]\nif [0] == 1:\nX [] [0]\nendwhile\nH [] [0]\nend\n"}}
+{"name": "cb-ifendwh-end-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "MEASURE [0]\nif [0] == 1:\nX [] [0]\nendwhile\nH [] [0]\nend\n"}}
+{"name": "cb-endwhile-ok-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "while [0] == 0:\nX [] [0]\nendwhile\nH [] [1]\n"}}
+{"name": "cb-endwhile-ok-r", "args": ["c.cliq"], "stdin": "run\nstate\nexit\n", "files": {"c.cliq": "while [0] == 0:\nX [] [0]\nendwhile\nH [] [1]\n"}}
+{"name": "cb-endwhile-ok-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "while [0] == 0:\nX [] [0]\nendwhile\nH [] [1]\n"}}
+{"name": "cb-endwhile-ok-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "while [0] == 0:\nX [] [0]\nendwhile\nH [] [1]\n"}}
+{"name": "cb-endif-ok-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "MEASURE [0]\nif [0] == 1:\nX [] [0]\nendif\nH [] [1]\n"}}
+{"name": "cb-endif-ok-r", "args": ["c.cliq"], "stdin": "run\nstate\nexit\n", "files": {"c.cliq": "MEASURE [0]\nif [0] == 1:\nX [] [0]\nendif\nH [] [1]\n"}}
+{"name": "cb-endif-ok-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "MEASURE [0]\nif [0] == 1:\nX [] [0]\nendif\nH [] [1]\n"}}
+{"name": "cb-endif-ok-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "MEASURE [0]\nif [0] == 1:\nX [] [0]\nendif\nH [] [1]\n"}}
+{"name": "cb-endfor-ok-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "for [2]:\nX [] [0]\nendfor\nH [] [1]\n"}}
+{"name": "cb-endfor-ok-r", "args": ["c.cliq"], "stdin": "run\nstate\nexit\n", "files": {"c.cliq": "for [2]:\nX [] [0]\nendfor\nH [] [1]\n"}}
+{"name": "cb-endfor-ok-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "for [2]:\nX [] [0]\nendfor\nH [] [1]\n"}}
+{"name": "cb-endfor-ok-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "for [2]:\nX [] [0]\nendfor\nH [] [1]\n"}}
+{"name": "cb-eq-if-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "MEASURE [0]\nif [0] = 1:\nX [] [1]\nend\nH [] [1]\n"}}
+{"name": "cb-eq-if-r", "args": ["c.cliq"], "stdin": "run\nstate\nexit\n", "files": {"c.cliq": "MEASURE [0]\nif [0] = 1:\nX [] [1]\nend\nH [] [1]\n"}}
+{"name": "cb-eq-if-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "MEASURE [0]\nif [0] = 1:\nX [] [1]\nend\nH [] [1]\n"}}
+{"name": "cb-eq-if-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "MEASURE [0]\nif [0] = 1:\nX [] [1]\nend\nH [] [1]\n"}}
+{"name": "cb-eq-wh-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "while [0] = 0:\nX [] [0]\nend\nH [] [1]\n"}}
+{"name": "cb-eq-wh-r", "args": ["c.cliq"], "stdin": "run\nstate\nexit\n", "files": {"c.cliq": "while [0] = 0:\nX [] [0]\nend\nH [] [1]\n"}}
+{"name": "cb-eq-wh-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "while [0] = 0:\nX [] [0]\nend\nH [] [1]\n"}}
+{"name": "cb-eq-wh-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "while [0] = 0:\nX [] [0]\nend\nH [] [1]\n"}}
+{"name": "cb-eq-if2-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nif [0] = 1:\nX [] [1]\nend\nH [] [1]\n"}}
+{"name": "cb-eq-if2-r", "args": ["c.cliq"], "stdin": "run\nstate\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nif [0] = 1:\nX [] [1]\nend\nH [] [1]\n"}}
+{"name": "cb-eq-if2-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nif [0] = 1:\nX [] [1]\nend\nH [] [1]\n"}}
+{"name": "cb-eq-if2-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nif [0] = 1:\nX [] [1]\nend\nH [] [1]\n"}}
+{"name": "cb-eq-sp-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nif [0]=1:\nX [] [1]\nend\n"}}
+{"name": "cb-eq-sp-r", "args": ["c.cliq"], "stdin": "run\nstate\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nif [0]=1:\nX [] [1]\nend\n"}}
+{"name": "cb-eq-sp-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nif [0]=1:\nX [] [1]\nend\n"}}
+{"name": "cb-eq-sp-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nif [0]=1:\nX [] [1]\nend\n"}}
+{"name": "cb-f-if-met-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nfor [2]:\nif [0] == 1:\nX [] [1]\nZ [] [1]\nend\nend\n"}}
+{"name": "cb-f-if-met-r", "args": ["c.cliq"], "stdin": "run\nstate\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nfor [2]:\nif [0] == 1:\nX [] [1]\nZ [] [1]\nend\nend\n"}}
+{"name": "cb-f-if-met-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nfor [2]:\nif [0] == 1:\nX [] [1]\nZ [] [1]\nend\nend\n"}}
+{"name": "cb-f-if-met-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nfor [2]:\nif [0] == 1:\nX [] [1]\nZ [] [1]\nend\nend\n"}}
+{"name": "cb-f-if-not-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "for [2]:\nH [] [0]\nif [0] == 1:\nX [] [1]\nend\nend\n"}}
+{"name": "cb-f-if-not-r", "args": ["c.cliq"], "stdin": "run\nstate\nexit\n", "files": {"c.cliq": "for [2]:\nH [] [0]\nif [0] == 1:\nX [] [1]\nend\nend\n"}}
+{"name": "cb-f-if-not-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "for [2]:\nH [] [0]\nif [0] == 1:\nX [] [1]\nend\nend\n"}}
+{"name": "cb-f-if-not-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "for [2]:\nH [] [0]\nif [0] == 1:\nX [] [1]\nend\nend\n"}}
+{"name": "cb-f-wh-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nfor [2]:\nwhile [0] == 0:\nX [] [1]\nend\nend\n"}}
+{"name": "cb-f-wh-r", "args": ["c.cliq"], "stdin": "run\nstate\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nfor [2]:\nwhile [0] == 0:\nX [] [1]\nend\nend\n"}}
+{"name": "cb-f-wh-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nfor [2]:\nwhile [0] == 0:\nX [] [1]\nend\nend\n"}}
+{"name": "cb-f-wh-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nfor [2]:\nwhile [0] == 0:\nX [] [1]\nend\nend\n"}}
+{"name": "cb-f-wh-loop-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "for [2]:\nwhile [0] == 0:\nX [] [0]\nMEASURE [0]\nend\nend\n"}}
+{"name": "cb-f-wh-loop-r", "args": ["c.cliq"], "stdin": "run\nstate\nexit\n", "files": {"c.cliq": "for [2]:\nwhile [0] == 0:\nX [] [0]\nMEASURE [0]\nend\nend\n"}}
+{"name": "cb-f-wh-loop-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "for [2]:\nwhile [0] == 0:\nX [] [0]\nMEASURE [0]\nend\nend\n"}}
+{"name": "cb-f-wh-loop-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "for [2]:\nwhile [0] == 0:\nX [] [0]\nMEASURE [0]\nend\nend\n"}}
+{"name": "cb-f-if-var-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nfor q [range(2)]:\nif [0] == 1:\nX [] [q]\nend\nend\n"}}
+{"name": "cb-f-if-var-r", "args": ["c.cliq"], "stdin": "run\nstate\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nfor q [range(2)]:\nif [0] == 1:\nX [] [q]\nend\nend\n"}}
+{"name": "cb-f-if-var-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nfor q [range(2)]:\nif [0] == 1:\nX [] [q]\nend\nend\n"}}
+{"name": "cb-f-if-var-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nfor q [range(2)]:\nif [0] == 1:\nX [] [q]\nend\nend\n"}}
+{"name": "cb-f-if-after-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nfor [3]:\nH [] [1]\nif [0] == 1:\nX [] [1]\nend\nZ [] [1]\nend\nH [] [2]\n"}}
+{"name": "cb-f-if-after-r", "args": ["c.cliq"], "stdin": "run\nstate\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nfor [3]:\nH [] [1]\nif [0] == 1:\nX [] [1]\nend\nZ [] [1]\nend\nH [] [2]\n"}}
+{"name": "cb-f-if-after-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nfor [3]:\nH [] [1]\nif [0] == 1:\nX [] [1]\nend\nZ [] [1]\nend\nH [] [2]\n"}}
+{"name": "cb-f-if-after-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nfor [3]:\nH [] [1]\nif [0] == 1:\nX [] [1]\nend\nZ [] [1]\nend\nH [] [2]\n"}}
+{"name": "cb-f-if-3-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nfor [2]:\nif [0] == 1:\nif [0] == 1:\nX [] [1]\nend\nend\nend\n"}}
+{"name": "cb-f-if-3-r", "args": ["c.cliq"], "stdin": "run\nstate\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nfor [2]:\nif [0] == 1:\nif [0] == 1:\nX [] [1]\nend\nend\nend\n"}}
+{"name": "cb-f-if-3-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nfor [2]:\nif [0] == 1:\nif [0] == 1:\nX [] [1]\nend\nend\nend\n"}}
+{"name": "cb-f-if-3-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nfor [2]:\nif [0] == 1:\nif [0] == 1:\nX [] [1]\nend\nend\nend\n"}}
+{"name": "cb-f-for-if-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nfor [2]:\nfor [2]:\nif [0] == 1:\nX [] [1]\nend\nend\nend\n"}}
+{"name": "cb-f-for-if-r", "args": ["c.cliq"], "stdin": "run\nstate\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nfor [2]:\nfor [2]:\nif [0] == 1:\nX [] [1]\nend\nend\nend\n"}}
+{"name": "cb-f-for-if-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nfor [2]:\nfor [2]:\nif [0] == 1:\nX [] [1]\nend\nend\nend\n"}}
+{"name": "cb-f-for-if-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nfor [2]:\nfor [2]:\nif [0] == 1:\nX [] [1]\nend\nend\nend\n"}}
+{"name": "cb-f-unclosed-if-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "for [2]:\nif [0] == 1:\nX [] [0]\nend\n"}}
+{"name": "cb-f-unclosed-if-r", "args": ["c.cliq"], "stdin": "run\nstate\nexit\n", "files": {"c.cliq": "for [2]:\nif [0] == 1:\nX [] [0]\nend\n"}}
+{"name": "cb-f-unclosed-if-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "for [2]:\nif [0] == 1:\nX [] [0]\nend\n"}}
+{"name": "cb-f-unclosed-if-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "for [2]:\nif [0] == 1:\nX [] [0]\nend\n"}}
+{"name": "cb-f-if-eq-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "for [2]:\nif [0] = 1:\nX [] [0]\nend\nend\n"}}
+{"name": "cb-f-if-eq-r", "args": ["c.cliq"], "stdin": "run\nstate\nexit\n", "files": {"c.cliq": "for [2]:\nif [0] = 1:\nX [] [0]\nend\nend\n"}}
+{"name": "cb-f-if-eq-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "for [2]:\nif [0] = 1:\nX [] [0]\nend\nend\n"}}
+{"name": "cb-f-if-eq-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "for [2]:\nif [0] = 1:\nX [] [0]\nend\nend\n"}}
+{"name": "cb-f-if-in-macro-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "MACRO M[A]:\nif [0] == 1:\nX [] [A]\nend\nend\nM[1]\n"}}
+{"name": "cb-f-if-in-macro-r", "args": ["c.cliq"], "stdin": "run\nstate\nexit\n", "files": {"c.cliq": "MACRO M[A]:\nif [0] == 1:\nX [] [A]\nend\nend\nM[1]\n"}}
+{"name": "cb-f-if-in-macro-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "MACRO M[A]:\nif [0] == 1:\nX [] [A]\nend\nend\nM[1]\n"}}
+{"name": "cb-f-if-in-macro-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "MACRO M[A]:\nif [0] == 1:\nX [] [A]\nend\nend\nM[1]\n"}}
+{"name": "cb-f-in-macro-for-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "MACRO M[A]:\nfor [2]:\nif [0] == 1:\nX [] [A]\nend\nend\nend\nM[1]\n"}}
+{"name": "cb-f-in-macro-for-r", "args": ["c.cliq"], "stdin": "run\nstate\nexit\n", "files": {"c.cliq": "MACRO M[A]:\nfor [2]:\nif [0] == 1:\nX [] [A]\nend\nend\nend\nM[1]\n"}}
+{"name": "cb-f-in-macro-for-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "MACRO M[A]:\nfor [2]:\nif [0] == 1:\nX [] [A]\nend\nend\nend\nM[1]\n"}}
+{"name": "cb-f-in-macro-for-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "MACRO M[A]:\nfor [2]:\nif [0] == 1:\nX [] [A]\nend\nend\nend\nM[1]\n"}}
+{"name": "cb-b-for-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nfor [2]:\nX [] [1]\nend\nend\n"}}
+{"name": "cb-b-for-r", "args": ["c.cliq"], "stdin": "run\nstate\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nfor [2]:\nX [] [1]\nend\nend\n"}}
+{"name": "cb-b-for-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nfor [2]:\nX [] [1]\nend\nend\n"}}
+{"name": "cb-b-for-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nfor [2]:\nX [] [1]\nend\nend\n"}}
+{"name": "cb-b-for-2-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nfor [3]:\nX [] [1]\nZ [] [2]\nend\nH [] [0]\nend\n"}}
+{"name": "cb-b-for-2-r", "args": ["c.cliq"], "stdin": "run\nstate\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nfor [3]:\nX [] [1]\nZ [] [2]\nend\nH [] [0]\nend\n"}}
+{"name": "cb-b-for-2-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nfor [3]:\nX [] [1]\nZ [] [2]\nend\nH [] [0]\nend\n"}}
+{"name": "cb-b-for-2-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nfor [3]:\nX [] [1]\nZ [] [2]\nend\nH [] [0]\nend\n"}}
+{"name": "cb-b-for-wh-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nwhile [0] == 1:\nfor [2]:\nX [] [1]\nend\nX [] [0]\nMEASURE [0]\nend\n"}}
+{"name": "cb-b-for-wh-r", "args": ["c.cliq"], "stdin": "run\nstate\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nwhile [0] == 1:\nfor [2]:\nX [] [1]\nend\nX [] [0]\nMEASURE [0]\nend\n"}}
+{"name": "cb-b-for-wh-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nwhile [0] == 1:\nfor [2]:\nX [] [1]\nend\nX [] [0]\nMEASURE [0]\nend\n"}}
+{"name": "cb-b-for-wh-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nwhile [0] == 1:\nfor [2]:\nX [] [1]\nend\nX [] [0]\nMEASURE [0]\nend\n"}}
+{"name": "cb-b-for-nested-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nfor [2]:\nfor [2]:\nX [] [1]\nend\nend\nend\n"}}
+{"name": "cb-b-for-nested-r", "args": ["c.cliq"], "stdin": "run\nstate\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nfor [2]:\nfor [2]:\nX [] [1]\nend\nend\nend\n"}}
+{"name": "cb-b-for-nested-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nfor [2]:\nfor [2]:\nX [] [1]\nend\nend\nend\n"}}
+{"name": "cb-b-for-nested-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nfor [2]:\nfor [2]:\nX [] [1]\nend\nend\nend\n"}}
+{"name": "cb-b-for-var-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nfor i [2]:\nX [] [i]\nend\nend\n"}}
+{"name": "cb-b-for-var-r", "args": ["c.cliq"], "stdin": "run\nstate\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nfor i [2]:\nX [] [i]\nend\nend\n"}}
+{"name": "cb-b-for-var-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nfor i [2]:\nX [] [i]\nend\nend\n"}}
+{"name": "cb-b-for-var-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nfor i [2]:\nX [] [i]\nend\nend\n"}}
+{"name": "cb-b-for-skip-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "MEASURE [0]\nif [0] == 1:\nfor [2]:\nX [] [1]\nend\nend\nH [] [1]\n"}}
+{"name": "cb-b-for-skip-r", "args": ["c.cliq"], "stdin": "run\nstate\nexit\n", "files": {"c.cliq": "MEASURE [0]\nif [0] == 1:\nfor [2]:\nX [] [1]\nend\nend\nH [] [1]\n"}}
+{"name": "cb-b-for-skip-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "MEASURE [0]\nif [0] == 1:\nfor [2]:\nX [] [1]\nend\nend\nH [] [1]\n"}}
+{"name": "cb-b-for-skip-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "MEASURE [0]\nif [0] == 1:\nfor [2]:\nX [] [1]\nend\nend\nH [] [1]\n"}}
+{"name": "cb-b-for-if-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nfor [2]:\nif [0] == 1:\nX [] [1]\nend\nend\nend\n"}}
+{"name": "cb-b-for-if-r", "args": ["c.cliq"], "stdin": "run\nstate\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nfor [2]:\nif [0] == 1:\nX [] [1]\nend\nend\nend\n"}}
+{"name": "cb-b-for-if-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nfor [2]:\nif [0] == 1:\nX [] [1]\nend\nend\nend\n"}}
+{"name": "cb-b-for-if-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nfor [2]:\nif [0] == 1:\nX [] [1]\nend\nend\nend\n"}}
+{"name": "cb-b-for-unclosed-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nfor [2]:\nX [] [1]\nend\n"}}
+{"name": "cb-b-for-unclosed-r", "args": ["c.cliq"], "stdin": "run\nstate\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nfor [2]:\nX [] [1]\nend\n"}}
+{"name": "cb-b-for-unclosed-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nfor [2]:\nX [] [1]\nend\n"}}
+{"name": "cb-b-for-unclosed-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nfor [2]:\nX [] [1]\nend\n"}}
+{"name": "cb-b-for-endfor-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nfor [2]:\nX [] [1]\nendfor\nend\n"}}
+{"name": "cb-b-for-endfor-r", "args": ["c.cliq"], "stdin": "run\nstate\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nfor [2]:\nX [] [1]\nendfor\nend\n"}}
+{"name": "cb-b-for-endfor-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nfor [2]:\nX [] [1]\nendfor\nend\n"}}
+{"name": "cb-b-for-endfor-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nfor [2]:\nX [] [1]\nendfor\nend\n"}}
+{"name": "cb-b-for-comment-w", "args": ["c.cliq"], "stdin": "f\nf\nf\nf\nf\nf\nf\nf\nstate\nb\nb\nstate\nreset\nf\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\n# c\nfor [2]:\n\nX [] [1]\nend\nend\n"}}
+{"name": "cb-b-for-comment-r", "args": ["c.cliq"], "stdin": "run\nstate\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\n# c\nfor [2]:\n\nX [] [1]\nend\nend\n"}}
+{"name": "cb-b-for-comment-fr", "args": ["c.cliq"], "stdin": "frun\nstate\nshow 0\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\n# c\nfor [2]:\n\nX [] [1]\nend\nend\n"}}
+{"name": "cb-b-for-comment-d", "args": ["c.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"c.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\n# c\nfor [2]:\n\nX [] [1]\nend\nend\n"}}
+{"name": "cb-f-wh-loop-sh-s", "args": ["c.cliq"], "stdin": "run 30\nexit\n", "files": {"c.cliq": "for [2]:\nwhile [0] == 0:\nX [] [0]\nMEASURE [0]\nend\nend\nH [] [2]\n"}}

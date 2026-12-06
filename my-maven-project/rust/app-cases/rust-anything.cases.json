@@ -872,26 +872,6 @@
       "digest": "d078521bbe52513b60de404e4d0b6f7ee01cdf50cd6636d7457f0d1d3145011b",
       "wild": []
     },
-    "l-for-unclosed-fr": {
-      "digest": "4d96f7fa4049e6191d97286c2e3f4000fe12a1270966ba3c3982e1e03d429939",
-      "wild": []
-    },
-    "l-for-unclosed-rr": {
-      "digest": "ff78c1ac0cc47a2413c531e6622276cc4daa30824c6e7c76a347fe7f80ae6522",
-      "wild": []
-    },
-    "l-for-unclosed-run": {
-      "digest": "25a5f6f9c83cdc9f463336c790f0a588409c5b855ccd99aaebd5f68115d5a172",
-      "wild": []
-    },
-    "l-for-unclosed-shots": {
-      "digest": "30605cfe2a34aed6c00c5d447485dc3c1112f74f4fea64dc59997a76ae2807ea",
-      "wild": []
-    },
-    "l-for-unclosed-walk": {
-      "digest": "d6e0cbbf531fb2d55dbfb3947b4498514927a447bb83d70f09e4ade695213453",
-      "wild": []
-    },
     "l-for-var-fr": {
       "digest": "f9be274668562de479607d9d2c10fd6a8949d9494262b1b80800cc45bc6ce226",
       "wild": []
@@ -1210,26 +1190,6 @@
     },
     "l-if-twice-walk": {
       "digest": "6d50491e29c2b6749438f6b7aa0f5eb69c33498ce652cb4d179b4593f24efbca",
-      "wild": []
-    },
-    "l-if-unclosed-fr": {
-      "digest": "aa87253b6766dda6f8d60e82aafc7bc51d9813bfe9c618860bb1f8970ae240b0",
-      "wild": []
-    },
-    "l-if-unclosed-rr": {
-      "digest": "d678b3dfad41ace1ecea5b1f1373a09408ad15e4935eb3fbad72f3842ede898e",
-      "wild": []
-    },
-    "l-if-unclosed-run": {
-      "digest": "a6be681603e6fd8836e66319990478237baf2c5d0bb045048639225e636f80af",
-      "wild": []
-    },
-    "l-if-unclosed-shots": {
-      "digest": "c659fc855ef7e89a009a38473f5f2ac471d30f8ef10253c72150699fa915e06a",
-      "wild": []
-    },
-    "l-if-unclosed-walk": {
-      "digest": "138acd464ed498d255883852e9210f3bdedef05419e5c18fe581880c2f4f5d92",
       "wild": []
     },
     "lc-for-break-draw": {
@@ -1830,26 +1790,6 @@
     },
     "lc-with-two-walk": {
       "digest": "7aec302fab01c2dd9636b489d967b8fa97a78119eeddfa7c130231f064056ac6",
-      "wild": []
-    },
-    "lc-with-unclosed-draw": {
-      "digest": "8c6159db7552e20e19c5421008965787c401fd58d944cbad0be160d6acb7386f",
-      "wild": []
-    },
-    "lc-with-unclosed-fr": {
-      "digest": "0fdb7e5b8ec56549941bd6cfe2d3bc03472d2e9736c611b72f319f4a33f52e0e",
-      "wild": []
-    },
-    "lc-with-unclosed-rr": {
-      "digest": "c5ed4f0280f12035ecad019d7939c3d4f8aee31f2f26b1a04770fe97a56e032e",
-      "wild": []
-    },
-    "lc-with-unclosed-run": {
-      "digest": "d0b611f0280c061adf95a200cd42cb96580342ce027f3ab7ff82aed0aacfc11c",
-      "wild": []
-    },
-    "lc-with-unclosed-walk": {
-      "digest": "8c062264243f933ada3bca2d93939f487e4440fb57c5db7f7ba89fd645a1f347",
       "wild": []
     },
     "lc-with-upper-draw": {
@@ -3374,26 +3314,6 @@
     },
     "w-two-blocks-walk": {
       "digest": "6cbde757696f388c907240f6823a6ad3a489a6cbd8204216006c3889f9b4f1f8",
-      "wild": []
-    },
-    "w-unclosed-fr": {
-      "digest": "3510bd91640af5991d50fa3f02513f507a14baf70bcddeb08b4ef76e771f4663",
-      "wild": []
-    },
-    "w-unclosed-rr": {
-      "digest": "2b9c907e0a2440051891b9260fbc7ebba7ac236c235e8d600a445e0a281756ee",
-      "wild": []
-    },
-    "w-unclosed-run": {
-      "digest": "fc1a5161b8d7b8ecfe6e57eeba48e09d70114b976fd02767911ef8a4702d9beb",
-      "wild": []
-    },
-    "w-unclosed-shots": {
-      "digest": "cdfac532fab73acbc119c0c80bbca3156a02e6265db0090e3868b2c67ef071d1",
-      "wild": []
-    },
-    "w-unclosed-walk": {
-      "digest": "dec3b0b9a35ed4a7ec2d84e063f0885eadfa5a555bcb7891ad546d784942a07c",
       "wild": []
     },
     "w-upper-fr": {

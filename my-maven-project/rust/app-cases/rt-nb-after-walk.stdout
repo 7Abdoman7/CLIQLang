@@ -14,7 +14,8 @@ cliq> [32m--> Applying Step 3/4: [0m[36mL3: IF [0] == 1 (4 operations)[0m
 Condition met for L3: IF [0] == 1 (4 operations)
   [if] Executing 2 operation(s) inside conditional...
     [if] -> L4: IF [0] == 1 (1 operations)
-      -> L5: X C[] T[1]
+  [if] Executing 1 operation(s) inside conditional...
+    [if] -> L5: X C[] T[1]
     [if] -> L7: Z C[] T[1]
 [36mNew State Vector:[0m
   [37m|11⟩[0m : [94m-1.000[0m ([36mP = 1.000000[0m)

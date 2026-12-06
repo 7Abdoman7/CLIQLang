@@ -23,3 +23,7 @@ Made with `rust/stat/fallback_causes.py` (lists the cases the Rust build hands o
 | F2 | `ORACLE` edge forms: bad arity, duplicate output, inside `for`, with `range()` | 20 | bad arity crashes; the others expand | Error for arity; Port the rest | medium |
 
 Suggested order (cheapest first, cumulative cases off the jar): B2 B3 B4 (7), A1 (38), B1 B6 C1 (72), B5 (109), E2 E3 E4 (125), C2 D E1 (174), F2 (194), F1 (265).
+
+## Status after ADR-039 and ADR-040
+Ported or turned into clear errors: A1 (angle errors), B1, B2, B3, B4, B5, B6, C1, E3, E4. Fallback rate 11.3% (214 of 1900 recorded cases).
+Still on the jar: C2 (loop in a macro), D (WITH edge forms: clash, `endwith`, nested, in loops), E1 (for index arithmetic), E2 (nested `for` reusing a variable), F1 (MATRIX edge forms), F2 (ORACLE edge forms), `@` without `--vqe`, errors raised inside loops/macros, and the VQE and noise combinations of ADR-016/013.

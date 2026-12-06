@@ -1,0 +1,9 @@
+X [] [0]
+MEASURE [0]
+if [0] == 1:
+# c
+for [2]:
+
+X [] [1]
+end
+end

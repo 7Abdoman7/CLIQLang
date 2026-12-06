@@ -308,6 +308,8 @@ struct Op {
 type Outcomes = std::collections::HashMap<usize, u8>;
 
 enum Cond {
+    /// A header the original accepts but can never satisfy (`[0] = 1`, one `=`).
+    Never,
     Term(usize, bool, u32),
     And(Box<Cond>, Box<Cond>),
     Or(Box<Cond>, Box<Cond>),
@@ -316,6 +318,7 @@ enum Cond {
 impl Cond {
     fn eval(&self, m: &Outcomes) -> bool {
         match self {
+            Cond::Never => false,
             Cond::Term(q, eq, v) => (u32::from(m.get(q).copied().unwrap_or(0)) == *v) == *eq,
             Cond::And(a, b) => a.eval(m) && b.eval(m),
             Cond::Or(a, b) => a.eval(m) || b.eval(m),
@@ -429,6 +432,20 @@ fn parse_cond(text: &str) -> Option<Cond> {
     let c = p.or()?;
     p.ws();
     (p.pos == text.len()).then_some(c)
+}
+
+/// `[q] = v` with a single `=`: no pattern of the original reads it, so the block runs never.
+fn never_cond(text: &str) -> Option<Cond> {
+    let t = text.trim();
+    let inner = t.strip_prefix('[')?;
+    let (q, rest) = inner.split_once(']')?;
+    let v = rest.trim().strip_prefix('=')?.trim();
+    let digits = |x: &str| !x.is_empty() && x.trim().bytes().all(|b| b.is_ascii_digit());
+    (digits(q) && digits(v)).then_some(Cond::Never)
+}
+
+fn cond_or_never(text: &str) -> Option<Cond> {
+    parse_cond(text).or_else(|| never_cond(text))
 }
 
 /// `if <cond>:` or `while <cond>:` header: the condition text and whether it is a `while`.
@@ -1372,29 +1389,37 @@ fn collect_for_body(
     let mut body = Vec::new();
     let mut depth = 0;
     loop {
-        let raw = lines.next()?;
+        let Some(raw) = lines.next() else {
+            EOF_HIT.with(|e| e.set(true));
+            return None;
+        };
         let mut text = raw.clone();
         for (k, v) in locals {
             text = replace_word(&text, k, v);
         }
         let processed = scope.apply(&text)?;
-        if unsupported_in_loop(&processed) {
+        if unsupported_in_loop(&processed) && parse_block_header(processed.trim()).is_none() {
             return None;
         }
-        if parse_for_header(&processed).is_some() {
+        if parse_for_header(&processed).is_some() || parse_block_header(processed.trim()).is_some()
+        {
             depth += 1;
-        }
-        if is_end(&processed) {
+        } else if close_kind(processed.trim()).is_some() {
             if depth == 0 {
-                return Some(body);
+                // only the loop's own `end`/`endfor` closes it
+                if is_end(processed.trim()) {
+                    return Some(body);
+                }
+            } else {
+                depth -= 1;
             }
-            depth -= 1;
         }
         body.push(raw);
     }
 }
 
 /// Expand one `for` into info lines and gate ops, as the original's `expandLoopBodyWithLocals`.
+#[allow(clippy::too_many_arguments)]
 fn expand_for(
     scope: &Scope,
     header_line: usize,
@@ -1402,6 +1427,7 @@ fn expand_for(
     spec: &str,
     body: &[String],
     locals: &[(String, String)],
+    in_block: bool,
     ops: &mut Vec<Op>,
 ) -> Option<()> {
     let values: Vec<String> = match var {
@@ -1440,12 +1466,25 @@ fn expand_for(
                 None => scoped.push((v.to_string(), value.clone())),
             }
         }
-        expand_body(scope, body, header_line + idx * body.len(), &scoped, ops)?;
+        let outer = ALLOW_BLOCKS.with(|a| a.replace(true));
+        // Top level: each iteration starts a body's length further on. Inside a block the
+        // original only moves one line per iteration.
+        let stride = if in_block { 1 } else { body.len() };
+        let done = expand_body(scope, body, header_line + idx * stride, &scoped, ops);
+        ALLOW_BLOCKS.with(|a| a.set(outer));
+        done?;
         if ops.len() > 200_000 {
             return None;
         }
     }
     Some(())
+}
+
+thread_local! {
+    /// Set when a block collector ran out of lines (a missing `end`).
+    static EOF_HIT: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    /// `if`/`while` blocks may appear in the body being expanded (a `for` body, not a macro's).
+    static ALLOW_BLOCKS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
 thread_local! {
@@ -1558,7 +1597,9 @@ fn expand_macro(
         })
         .collect();
     MACRO_DEPTH.with(|d| d.set(depth + 1));
+    let outer = ALLOW_BLOCKS.with(|a| a.replace(false));
     let done = expand_body(scope, &body, base, locals, ops);
+    ALLOW_BLOCKS.with(|a| a.set(outer));
     MACRO_DEPTH.with(|d| d.set(depth));
     done
 }
@@ -1584,7 +1625,39 @@ fn expand_body(
             let mut iter = body[i..].iter().cloned();
             let nested = collect_for_body(scope, &mut iter, locals)?;
             i += nested.len() + 1;
-            expand_for(scope, line_no, var.as_deref(), &spec, &nested, locals, ops)?;
+            expand_for(scope, line_no, var.as_deref(), &spec, &nested, locals, false, ops)?;
+            continue;
+        }
+        if ALLOW_BLOCKS.with(std::cell::Cell::get)
+            && let Some((cond_text, is_while)) = parse_block_header(processed)
+        {
+            let mut depth = 1usize;
+            let mut j = i + 1;
+            let mut inner: Vec<String> = Vec::new();
+            while j < body.len() {
+                let mut t = body[j].clone();
+                for (k, v) in locals {
+                    t = replace_word(&t, k, v);
+                }
+                let p = scope.apply(&t)?.trim().to_string();
+                if parse_block_header(&p).is_some() || parse_for_header(&p).is_some() {
+                    depth += 1;
+                } else if close_kind(&p).is_some() {
+                    depth -= 1;
+                    if depth == 0 {
+                        break;
+                    }
+                }
+                inner.push(p);
+                j += 1;
+            }
+            if depth != 0 {
+                return None;
+            }
+            let cond = cond_or_never(cond_text)?;
+            let block_body = parse_block_ops(&inner, line_no)?;
+            ops.push(cond_op(is_while, cond_text, cond, block_body, inner.len(), line_no));
+            i = j + 1;
             continue;
         }
         if loop_control(processed).is_some() {
@@ -1775,27 +1848,55 @@ fn has_measure(ops: &[Op]) -> bool {
         .any(|o| o.measure || o.cond.as_ref().is_some_and(|c| has_measure(&c.body)))
 }
 
-/// `Some(None)` for a bare `end`, `Some(Some(is_while))` for `endwhile`/`endif`.
-fn block_close(line: &str) -> Option<Option<bool>> {
+#[derive(Clone, Copy, PartialEq)]
+enum Blk {
+    If,
+    While,
+    For,
+}
+
+/// A line that closes a block: `end` closes any, the others only their own kind.
+fn close_kind(line: &str) -> Option<Option<Blk>> {
     if line.eq_ignore_ascii_case("end") {
         Some(None)
     } else if line.eq_ignore_ascii_case("endwhile") {
-        Some(Some(true))
+        Some(Some(Blk::While))
     } else if line.eq_ignore_ascii_case("endif") {
-        Some(Some(false))
+        Some(Some(Blk::If))
+    } else if line.eq_ignore_ascii_case("endfor") {
+        Some(Some(Blk::For))
     } else {
         None
     }
 }
 
-/// Lines a block body cannot hold in the native port (`if` and `while` nest; `for` stays out).
+fn cond_op(is_while: bool, text: &str, cond: Cond, body: Vec<Op>, raw_lines: usize, line: usize) -> Op {
+    Op {
+        gate: "CONDITIONAL".into(),
+        mat: None,
+        measure: false,
+        controls_raw: "[]".into(),
+        targets_raw: "[]".into(),
+        controls: vec![],
+        targets: vec![],
+        line,
+        info: None,
+        big: None,
+        cond: Some(Box::new(CondOp {
+            is_while,
+            text: text.to_string(),
+            cond,
+            body,
+            raw_lines,
+        })),
+    }
+}
+
+/// Lines a block body cannot hold in the native port (`if`, `while` and `for` nest).
 fn unsupported_in_block(line: &str) -> bool {
-    let first = line
-        .split(|c: char| !c.is_ascii_alphanumeric() && c != '_')
-        .next()
-        .map(str::to_ascii_lowercase);
-    first.as_deref() == Some("for")
-        || (unsupported_in_loop(line) && parse_block_header(line).is_none())
+    unsupported_in_loop(line)
+        && parse_block_header(line).is_none()
+        && parse_for_header(line).is_none()
 }
 
 /// The ops of a block body. Lines are numbered `block line + index + 1`; a nested block's
@@ -1810,14 +1911,16 @@ fn parse_block_ops(lines: &[String], block_line: usize) -> Option<Vec<Op>> {
             idx += 1;
             continue; // counted in the block's size, never executed
         }
-        if let Some((cond_text, is_while)) = parse_block_header(l) {
-            let cond = parse_cond(cond_text)?;
+        let for_header = parse_for_header(l);
+        let block_header = parse_block_header(l);
+        if for_header.is_some() || block_header.is_some() {
             let mut depth = 1usize;
             let mut j = idx + 1;
             while j < lines.len() {
-                if parse_block_header(&lines[j]).is_some() {
+                if parse_block_header(&lines[j]).is_some() || parse_for_header(&lines[j]).is_some()
+                {
                     depth += 1;
-                } else if block_close(&lines[j]).is_some() {
+                } else if close_kind(&lines[j]).is_some() {
                     depth -= 1;
                     if depth == 0 {
                         break;
@@ -1829,26 +1932,26 @@ fn parse_block_ops(lines: &[String], block_line: usize) -> Option<Vec<Op>> {
                 return None;
             }
             let inner = &lines[idx + 1..j];
-            let body = parse_block_ops(inner, line_no)?;
-            ops.push(Op {
-                gate: "CONDITIONAL".into(),
-                mat: None,
-                measure: false,
-                controls_raw: "[]".into(),
-                targets_raw: "[]".into(),
-                controls: vec![],
-                targets: vec![],
-                line: line_no,
-                info: None,
-                big: None,
-                cond: Some(Box::new(CondOp {
-                    is_while,
-                    text: cond_text.to_string(),
-                    cond,
-                    body,
-                    raw_lines: inner.len(),
-                })),
-            });
+            if let Some((var, spec)) = for_header {
+                // The original does not expand a named loop variable inside a block.
+                if var.is_some() {
+                    return None;
+                }
+                let macros = std::collections::HashMap::new();
+                let scope = Scope {
+                    defines: &[],
+                    macros: &macros,
+                };
+                // a loop inside the loop inside a block: its line numbers are not ported
+                if inner.iter().any(|l| parse_for_header(l).is_some()) {
+                    return None;
+                }
+                expand_for(&scope, line_no, None, &spec, inner, &[], true, &mut ops)?;
+            } else if let Some((cond_text, is_while)) = block_header {
+                let cond = cond_or_never(cond_text)?;
+                let body = parse_block_ops(inner, line_no)?;
+                ops.push(cond_op(is_while, cond_text, cond, body, inner.len(), line_no));
+            }
             idx = j + 1;
             continue;
         }
@@ -1991,7 +2094,12 @@ fn parse_inner(src: &str, prelude: &mut String) -> Option<Circuit> {
             let (name, params) = parse_macro_header(line)?;
             let mut body = Vec::new();
             loop {
-                let raw = lines.get(i)?;
+                let Some(raw) = lines.get(i) else {
+                    jar_error(&format!(
+                        "Macro definition '{name}' starting at line {line_no} is missing 'end' statement"
+                    ));
+                    return None;
+                };
                 i += 1;
                 let l = strip_comment(raw);
                 if l.is_empty() {
@@ -2043,7 +2151,12 @@ fn parse_inner(src: &str, prelude: &mut String) -> Option<Circuit> {
             }
             let mut body: Vec<String> = Vec::new();
             loop {
-                let raw = lines.get(i)?;
+                let Some(raw) = lines.get(i) else {
+                    jar_error(&format!(
+                        "WITH block starting at line {line_no} is missing 'end' statement"
+                    ));
+                    return None;
+                };
                 i += 1;
                 let l = strip_comment(raw);
                 if l.is_empty() {
@@ -2076,7 +2189,15 @@ fn parse_inner(src: &str, prelude: &mut String) -> Option<Circuit> {
         if let Some((var, spec)) = parse_for_header(&text) {
             let mut rest = (i..lines.len()).map(|k| strip_comment(lines[k]).to_string());
             let mut non_empty = (&mut rest).filter(|l| !l.is_empty());
-            let body = collect_for_body(&scope, &mut non_empty, &[])?;
+            EOF_HIT.with(|e| e.set(false));
+            let Some(body) = collect_for_body(&scope, &mut non_empty, &[]) else {
+                if EOF_HIT.with(std::cell::Cell::get) {
+                    jar_error(&format!(
+                        "For loop starting at line {line_no} is missing 'end' statement"
+                    ));
+                }
+                return None;
+            };
             // lines consumed: the body plus its `end`, and any blanks/comments between them
             let consumed_non_empty = body.len() + 1;
             let mut seen = 0;
@@ -2086,32 +2207,63 @@ fn parse_inner(src: &str, prelude: &mut String) -> Option<Circuit> {
                 }
                 i += 1;
             }
-            expand_for(&scope, line_no, var.as_deref(), &spec, &body, &[], &mut ops)?;
+            expand_for(&scope, line_no, var.as_deref(), &spec, &body, &[], false, &mut ops)?;
             continue;
         }
         if let Some((cond_text, is_while)) = parse_block_header(&text) {
-            let cond = parse_cond(cond_text)?;
+            let cond = cond_or_never(cond_text)?;
             let mut body_lines: Vec<String> = Vec::new();
-            let mut open_blocks = vec![is_while];
+            let mut open_blocks = vec![if is_while { Blk::While } else { Blk::If }];
+            let mut stray_closer = false;
             loop {
-                let raw = lines.get(i)?;
+                let Some(raw) = lines.get(i) else {
+                    let kind = if is_while { "While loop" } else { "Conditional" };
+                    jar_error(&format!(
+                        "{kind} starting at line {line_no} is missing 'end' statement"
+                    ));
+                    return None;
+                };
                 i += 1;
                 let l = strip_comment(raw);
                 if l.is_empty() {
                     continue;
                 }
                 let processed = scope.apply(l)?;
-                if let Some(closes) = block_close(&processed) {
-                    // `end` closes any block; `endif`/`endwhile` only their own kind
-                    if closes.is_some_and(|w| open_blocks.last() != Some(&w)) {
+                if let Some(closes) = close_kind(&processed) {
+                    let top = *open_blocks.last()?;
+                    if closes == Some(Blk::For) {
+                        // the original rejects `endfor` inside an `if`/`while` body
                         return None;
                     }
-                    open_blocks.pop();
-                    if open_blocks.is_empty() {
-                        break;
+                    if closes.is_none_or(|w| w == top) {
+                        open_blocks.pop();
+                        if open_blocks.is_empty() {
+                            // an unmatched closer met earlier: the original's body is not what
+                            // was read here
+                            if stray_closer {
+                                return None;
+                            }
+                            break;
+                        }
+                    } else if open_blocks.len() > 1 {
+                        // an inner block closed by the wrong word
+                        if open_blocks.contains(&Blk::For) {
+                            return None;
+                        }
+                        let kind = if is_while { "while" } else { "conditional" };
+                        jar_error(&format!(
+                            "Invalid syntax within the {kind} block starting at line {line_no}"
+                        ));
+                        return None;
+                    } else {
+                        // a stray closer of another kind is an ordinary line to the original
+                        stray_closer = true;
+                        continue;
                     }
                 } else if let Some((_, w)) = parse_block_header(&processed) {
-                    open_blocks.push(w);
+                    open_blocks.push(if w { Blk::While } else { Blk::If });
+                } else if parse_for_header(&processed).is_some() {
+                    open_blocks.push(Blk::For);
                 }
                 if unsupported_in_block(&processed) {
                     return None;
@@ -2119,25 +2271,7 @@ fn parse_inner(src: &str, prelude: &mut String) -> Option<Circuit> {
                 body_lines.push(processed);
             }
             let body = parse_block_ops(&body_lines, line_no)?;
-            ops.push(Op {
-                gate: "CONDITIONAL".into(),
-                mat: None,
-                measure: false,
-                controls_raw: "[]".into(),
-                targets_raw: "[]".into(),
-                controls: vec![],
-                targets: vec![],
-                line: line_no,
-                info: None,
-                big: None,
-                cond: Some(Box::new(CondOp {
-                    is_while,
-                    text: cond_text.to_string(),
-                    cond,
-                    body,
-                    raw_lines: body_lines.len(),
-                })),
-            });
+            ops.push(cond_op(is_while, cond_text, cond, body, body_lines.len(), line_no));
             continue;
         }
         if unsupported_in_loop(&text) {
@@ -2739,6 +2873,9 @@ struct Session<'a> {
 
 /// Gate or measurement on a bare state, recording outcomes.
 fn exec_plain(st: &mut State, meas: &mut Outcomes, op: &Op, rng: &mut Rng) {
+    if op.info.is_some() {
+        return;
+    }
     if let Some(c) = &op.cond {
         let mut iter = 0;
         while c.cond.eval(meas) && iter < WHILE_MAX_ITER {
@@ -2770,13 +2907,27 @@ impl Session<'_> {
     }
 
     fn exec_with(&mut self, op: &Op, verbose: bool, noise: bool) {
+        if let Some(msg) = &op.info {
+            if verbose {
+                self.println(&format!("  {msg}"));
+            }
+            return;
+        }
         if let Some(c) = &op.cond {
-            // a block inside a block: runs its body while (or if) the condition holds
+            // a block inside a block: runs its body while (or if) the condition holds; an `if`
+            // announces its body the way the original does
             let mut iter = 0;
             while c.cond.eval(&self.meas) && iter < WHILE_MAX_ITER {
+                if verbose && !c.is_while {
+                    self.println(&format!(
+                        "  [if] Executing {} operation(s) inside conditional...",
+                        c.body.len()
+                    ));
+                }
                 for b in &c.body {
                     if verbose {
-                        self.println(&format!("      -> {}", b.label()));
+                        let arrow = if c.is_while { "      ->" } else { "    [if] ->" };
+                        self.println(&format!("{arrow} {}", b.label()));
                     }
                     self.exec_with(b, verbose, noise);
                 }

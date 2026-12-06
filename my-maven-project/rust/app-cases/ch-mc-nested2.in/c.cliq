@@ -1,0 +1,7 @@
+MACRO IN[A]:
+ H [] [A]
+end
+MACRO OUT[B]:
+ IN[B,1]
+end
+OUT[0,1]

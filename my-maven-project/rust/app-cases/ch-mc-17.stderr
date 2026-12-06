@@ -1,0 +1,13 @@
+[31mAn error occurred: Invalid assignment '=0' at line 6. Expected NAME=VALUE[0m
+java.lang.Exception: Invalid assignment '=0' at line 6. Expected NAME=VALUE
+	at CLIQ.CLI.CliqParser.parseAssignments(CliqParser.java:1066)
+	at CLIQ.CLI.CliqParser.parseMacroArguments(CliqParser.java:1123)
+	at CLIQ.CLI.CliqParser.parse(CliqParser.java:594)
+	at CLIQ.CLI.Main.compileCircuit(Main.java:111)
+	at CLIQ.CLI.Main.main(Main.java:69)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.springframework.boot.loader.MainMethodRunner.run(MainMethodRunner.java:49)
+	at org.springframework.boot.loader.Launcher.launch(Launcher.java:95)
+	at org.springframework.boot.loader.Launcher.launch(Launcher.java:58)
+	at org.springframework.boot.loader.JarLauncher.main(JarLauncher.java:65)

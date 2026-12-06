@@ -1,0 +1,2 @@
+[31mError: Unknown gate '$g' on line 2[0m
+[36m  Gates: H X Y Z S T SWAP, Rx/Ry/Rz/Ph/Rph(angle), or a MATRIX: definition[0m

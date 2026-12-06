@@ -1,0 +1,3 @@
+NOISE phaseflip = 0.1
+H [] [0]
+X [0] [1]

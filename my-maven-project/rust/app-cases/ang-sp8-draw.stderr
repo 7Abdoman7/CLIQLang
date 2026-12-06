@@ -1,12 +1,1 @@
 [31mAn error occurred: Invalid angle expression in Rx on line 1: Unsupported angle expression: 1e3[0m
-java.lang.Exception: Invalid angle expression in Rx on line 1: Unsupported angle expression: 1e3
-	at CLIQ.CLI.CliqParser.parseOperation(CliqParser.java:1307)
-	at CLIQ.CLI.CliqParser.parse(CliqParser.java:633)
-	at CLIQ.CLI.Main.compileCircuit(Main.java:111)
-	at CLIQ.CLI.Main.main(Main.java:69)
-	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
-	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
-	at org.springframework.boot.loader.MainMethodRunner.run(MainMethodRunner.java:49)
-	at org.springframework.boot.loader.Launcher.launch(Launcher.java:95)
-	at org.springframework.boot.loader.Launcher.launch(Launcher.java:58)
-	at org.springframework.boot.loader.JarLauncher.main(JarLauncher.java:65)

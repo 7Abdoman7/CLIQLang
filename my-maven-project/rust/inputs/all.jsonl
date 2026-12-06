@@ -1515,3 +1515,157 @@
 {"name": "rt-nb-unterminated-draw", "args": ["nb-unterminated.cliq"], "stdin": "f\nf\nf\ndraw\nexit\n", "files": {"nb-unterminated.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nif [0] == 1:\nX [] [1]\nend\n"}}
 {"name": "rt-nb-unterminated-rr", "args": ["nb-unterminated.cliq"], "stdin": "rrun\nstate\nexit\n", "files": {"nb-unterminated.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nif [0] == 1:\nX [] [1]\nend\n"}}
 {"name": "rt-nb-unterminated-shots", "args": ["nb-unterminated.cliq"], "stdin": "run 50\nexit\n", "files": {"nb-unterminated.cliq": "X [] [0]\nMEASURE [0]\nif [0] == 1:\nif [0] == 1:\nX [] [1]\nend\n"}}
+{"name": "ch-dir", "args": ["."], "stdin": "exit\n", "files": {"x.cliq": "H [] [0]\n"}}
+{"name": "ch-stray-0", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "H [] [0]\nend\nX [] [1]\n"}}
+{"name": "ch-stray-1", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "H [] [0]\nendfor\nX [] [1]\n"}}
+{"name": "ch-stray-2", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "H [] [0]\nendif\nX [] [1]\n"}}
+{"name": "ch-stray-3", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "H [] [0]\nendwhile\nX [] [1]\n"}}
+{"name": "ch-stray-4", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "H [] [0]\nendmacro\nX [] [1]\n"}}
+{"name": "ch-stray-5", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "H [] [0]\nelse\nX [] [1]\n"}}
+{"name": "ch-stray-6", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "H [] [0]\nelif\nX [] [1]\n"}}
+{"name": "ch-stray-7", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "H [] [0]\nEND\nX [] [1]\n"}}
+{"name": "ch-stray-8", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "H [] [0]\nend x\nX [] [1]\n"}}
+{"name": "ch-stray-9", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "H [] [0]\nElse\nX [] [1]\n"}}
+{"name": "ch-stray-10", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "H [] [0]\nEndIf\nX [] [1]\n"}}
+{"name": "ch-ang-0", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "Rx(1/0) [] [0]\n"}}
+{"name": "ch-ang-1", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "Rx(pi/0) [] [0]\n"}}
+{"name": "ch-ang-2", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "Rx(pi*2/0) [] [0]\n"}}
+{"name": "ch-ang-3", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "Rx(2*pi*3/0) [] [0]\n"}}
+{"name": "ch-ang-4", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "Rx(-pi/0) [] [0]\n"}}
+{"name": "ch-ang-5", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "Rx(0/0) [] [0]\n"}}
+{"name": "ch-ang-6", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "Rx(1e3) [] [0]\n"}}
+{"name": "ch-ang-7", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "Rx() [] [0]\n"}}
+{"name": "ch-ang-8", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "Rx(  ) [] [0]\n"}}
+{"name": "ch-ang-9", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "Rx(pi/4 pi) [] [0]\n"}}
+{"name": "ch-ang-10", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "Rx(- 5) [] [0]\n"}}
+{"name": "ch-ang-11", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "Rx(pi/ 8) [] [0]\n"}}
+{"name": "ch-ang-12", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "Rx(abc) [] [0]\n"}}
+{"name": "ch-ang-13", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "Rx(2^3) [] [0]\n"}}
+{"name": "ch-ang-14", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "Rx(1/x) [] [0]\n"}}
+{"name": "ch-ang-15", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "Rx(pi*x) [] [0]\n"}}
+{"name": "ch-ang-16", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "Rx((pi)) [] [0]\n"}}
+{"name": "ch-ang-17", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "Rx(pi+1) [] [0]\n"}}
+{"name": "ch-ang-18", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "Rx(3.5/0) [] [0]\n"}}
+{"name": "ch-ang-19", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "Rx(pi*0/0) [] [0]\n"}}
+{"name": "ch-ang-20", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "Rx(2*pi/0) [] [0]\n"}}
+{"name": "ch-ang-21", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "Rx(- pi/0) [] [0]\n"}}
+{"name": "ch-ang-22", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "Rx(+1/0) [] [0]\n"}}
+{"name": "ch-ang-23", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "Rx(1 / 0) [] [0]\n"}}
+{"name": "ch-ang-24", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "Rx(pi * 2 / 0) [] [0]\n"}}
+{"name": "ch-ang-25", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "Rx(1.5) [] [0]\n"}}
+{"name": "ch-ang-26", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "Rx(-0.5/0) [] [0]\n"}}
+{"name": "ch-ang-27", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "Rx(PI/0) [] [0]\n"}}
+{"name": "ch-ang-28", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "Rx(Pi*2/0) [] [0]\n"}}
+{"name": "ch-ang-29", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "Rx(1/0.0) [] [0]\n"}}
+{"name": "ch-ang-30", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "Rx(pi/00) [] [0]\n"}}
+{"name": "ch-ang-31", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "Rx(5/) [] [0]\n"}}
+{"name": "ch-ang-32", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "Rx(/5) [] [0]\n"}}
+{"name": "ch-ang-33", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "Rx(pi**2) [] [0]\n"}}
+{"name": "ch-ang-34", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "Rx(pi/-2) [] [0]\n"}}
+{"name": "ch-ang-35", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "Rx(-) [] [0]\n"}}
+{"name": "ch-ang-36", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "Rx(x) [] [0]\n"}}
+{"name": "ch-ang-37", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "Rx(1,2) [] [0]\n"}}
+{"name": "ch-ang-38", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "Rx(0x10) [] [0]\n"}}
+{"name": "ch-angg-Ry", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "H [] [0]\nRy(pi/0) [] [0]\n"}}
+{"name": "ch-angg-Rz", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "H [] [0]\nRz(pi/0) [] [0]\n"}}
+{"name": "ch-angg-Ph", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "H [] [0]\nPh(pi/0) [] [0]\n"}}
+{"name": "ch-angg-Rph", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "H [] [0]\nRph(pi/0) [] [0]\n"}}
+{"name": "ch-angg-rx", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "H [] [0]\nrx(pi/0) [] [0]\n"}}
+{"name": "ch-angg-RX", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "H [] [0]\nRX(pi/0) [] [0]\n"}}
+{"name": "ch-angg-Rphase", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "H [] [0]\nRphase(pi/0) [] [0]\n"}}
+{"name": "ch-ang-line3", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "H [] [0]\n# c\n\nRx(1/0) [] [0]\n"}}
+{"name": "ch-ang-ctl", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "H [] [0]\nRx(1/0) [0] [1]\n"}}
+{"name": "ch-ang-badlist", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "H [] [0]\nRx(1/0) [abc] [1]\n"}}
+{"name": "ch-bq-0", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "X [] [0]\nH [] [abc]\n"}}
+{"name": "ch-bq-1", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "X [] [0]\nH [abc] [0]\n"}}
+{"name": "ch-bq-2", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "X [] [0]\nH [] [a,b]\n"}}
+{"name": "ch-bq-3", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "X [] [0]\nX [] [0,abc]\n"}}
+{"name": "ch-bq-4", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "X [] [0]\nH [] [_x]\n"}}
+{"name": "ch-bq-5", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "X [] [0]\nH [] [abc1]\n"}}
+{"name": "ch-bq-6", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "X [] [0]\nFOO [] [abc]\n"}}
+{"name": "ch-bq-7", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "X [] [0]\nH [] [range(2)]\n"}}
+{"name": "ch-bq-8", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "X [] [0]\nH [] [-1]\n"}}
+{"name": "ch-bq-9", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "X [] [0]\nH [] [1.5]\n"}}
+{"name": "ch-bq-10", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "X [] [0]\nH [] []\n"}}
+{"name": "ch-bq-11", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "X [] [0]\nH [] [Q]\n"}}
+{"name": "ch-ug-0", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "H [] [0]\n\u00c9 [] [1]\n"}}
+{"name": "ch-ug-1", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "H [] [0]\n\u03a9 [] [1]\n"}}
+{"name": "ch-ug-2", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "H [] [0]\n\u65e5\u672c [] [1]\n"}}
+{"name": "ch-ug-3", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "H [] [0]\n\u00c92 [] [1]\n"}}
+{"name": "ch-ug-4", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "H [] [0]\na-b [] [1]\n"}}
+{"name": "ch-ug-5", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "H [] [0]\na.b [] [1]\n"}}
+{"name": "ch-ug-6", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "H [] [0]\nx@y [] [1]\n"}}
+{"name": "ch-ug-7", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "H [] [0]\n1abc [] [1]\n"}}
+{"name": "ch-ug-8", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "H [] [0]\na'b [] [1]\n"}}
+{"name": "ch-ug-9", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "H [] [0]\nCX [] [1]\n"}}
+{"name": "ch-ug-10", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "H [] [0]\nh [] [1]\n"}}
+{"name": "ch-ug-11", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "H [] [0]\nhadamard [] [1]\n"}}
+{"name": "ch-ug-12", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "H [] [0]\nH2 [] [1]\n"}}
+{"name": "ch-ug-13", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "H [] [0]\n$g [] [1]\n"}}
+{"name": "ch-ug-14", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "H [] [0]\nH; [] [1]\n"}}
+{"name": "ch-ug-uni-arg", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "H [] [0]\nH [] [\u00c9]\n"}}
+{"name": "ch-ug-uni-after", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "H [] [0]\n\u00c9 [] [1] x\n"}}
+{"name": "ch-nz-0", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "NOISE DEP = abc\nH [] [0]\n"}}
+{"name": "ch-nz-1", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "NOISE DEP = foo\nH [] [0]\n"}}
+{"name": "ch-nz-2", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "NOISE DEP = xyz\nH [] [0]\n"}}
+{"name": "ch-nz-3", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "NOISE DEP = sin\nH [] [0]\n"}}
+{"name": "ch-nz-4", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "NOISE DEP = e\nH [] [0]\n"}}
+{"name": "ch-nz-5", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "NOISE DEP = pi\nH [] [0]\n"}}
+{"name": "ch-nz-6", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "NOISE DEP = inf\nH [] [0]\n"}}
+{"name": "ch-nz-7", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "NOISE DEP = nan\nH [] [0]\n"}}
+{"name": "ch-nz-8", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "NOISE DEP = true\nH [] [0]\n"}}
+{"name": "ch-nz-9", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "NOISE DEP = null\nH [] [0]\n"}}
+{"name": "ch-nz-10", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "NOISE DEP = x\nH [] [0]\n"}}
+{"name": "ch-nz-11", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "NOISE DEP = ab\nH [] [0]\n"}}
+{"name": "ch-nz-12", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "NOISE DEP = Infinity\nH [] [0]\n"}}
+{"name": "ch-nz-13", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "NOISE DEP = NaN\nH [] [0]\n"}}
+{"name": "ch-nz-14", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "NOISE DEP = sqrt\nH [] [0]\n"}}
+{"name": "ch-nz-15", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "NOISE DEP = i\nH [] [0]\n"}}
+{"name": "ch-nz-16", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "NOISE DEP = ans\nH [] [0]\n"}}
+{"name": "ch-nz-17", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "NOISE DEP = hello\nH [] [0]\n"}}
+{"name": "ch-nz-18", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "NOISE DEP = cos\nH [] [0]\n"}}
+{"name": "ch-nz-19", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "NOISE DEP = exp\nH [] [0]\n"}}
+{"name": "ch-nz-20", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "NOISE DEP = log\nH [] [0]\n"}}
+{"name": "ch-nz-21", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "NOISE DEP = sqrt2\nH [] [0]\n"}}
+{"name": "ch-nz-22", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "NOISE DEP = DEBUGLEVEL\nH [] [0]\n"}}
+{"name": "ch-nz-23", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "NOISE DEP = Math\nH [] [0]\n"}}
+{"name": "ch-nz-24", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "NOISE DEP = abcd\nH [] [0]\n"}}
+{"name": "ch-nc-0", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "noise DEP = 0.5\nH [] [0]\nX [0] [1]\n"}}
+{"name": "ch-nc-1", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "Noise FID = 0.9\nH [] [0]\nX [0] [1]\n"}}
+{"name": "ch-nc-2", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "NOISE dep = 0.5\nH [] [0]\nX [0] [1]\n"}}
+{"name": "ch-nc-3", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "nOiSe dEp = 0.5\nH [] [0]\nX [0] [1]\n"}}
+{"name": "ch-nc-4", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "noise damp = 0.25\nH [] [0]\nX [0] [1]\n"}}
+{"name": "ch-nc-5", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "NOISE meas_error = 0.1\nH [] [0]\nX [0] [1]\n"}}
+{"name": "ch-nc-6", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "NOISE phaseflip = 0.1\nH [] [0]\nX [0] [1]\n"}}
+{"name": "ch-nc-7", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "NOISE BitFlip = 0.1\nH [] [0]\nX [0] [1]\n"}}
+{"name": "ch-nc-8", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "noise FOO = 0.5\nH [] [0]\nX [0] [1]\n"}}
+{"name": "ch-nc-9", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "noise DEP\nH [] [0]\nX [0] [1]\n"}}
+{"name": "ch-nc-10", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "NOISEDEP = 0.5\nH [] [0]\nX [0] [1]\n"}}
+{"name": "ch-nc-11", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "NOISE  DEP  =  0.5\nH [] [0]\nX [0] [1]\n"}}
+{"name": "ch-nc-12", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "noise DEP = abc\nH [] [0]\nX [0] [1]\n"}}
+{"name": "ch-mc-0", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MACRO BELL[C, T]:\n  H [] [C]\n  X [C] [T]\nend\nH [] [3]\nBELL[Z=2]\n"}}
+{"name": "ch-mc-1", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MACRO BELL[C, T]:\n  H [] [C]\n  X [C] [T]\nend\nH [] [3]\nBELL[C=0,Z=2]\n"}}
+{"name": "ch-mc-2", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MACRO BELL[C, T]:\n  H [] [C]\n  X [C] [T]\nend\nH [] [3]\nBELL[T=1]\n"}}
+{"name": "ch-mc-3", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MACRO BELL[C, T]:\n  H [] [C]\n  X [C] [T]\nend\nH [] [3]\nBELL[]\n"}}
+{"name": "ch-mc-4", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MACRO BELL[C, T]:\n  H [] [C]\n  X [C] [T]\nend\nH [] [3]\nBELL[0,1,2,3]\n"}}
+{"name": "ch-mc-5", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MACRO BELL[C, T]:\n  H [] [C]\n  X [C] [T]\nend\nH [] [3]\nBELL[C=0,C=1]\n"}}
+{"name": "ch-mc-6", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MACRO BELL[C, T]:\n  H [] [C]\n  X [C] [T]\nend\nH [] [3]\nBELL[0,T=1]\n"}}
+{"name": "ch-mc-7", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MACRO BELL[C, T]:\n  H [] [C]\n  X [C] [T]\nend\nH [] [3]\nBELL[C=0]\n"}}
+{"name": "ch-mc-8", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MACRO BELL[C, T]:\n  H [] [C]\n  X [C] [T]\nend\nH [] [3]\nBELL[C=0,T=1,Z=2]\n"}}
+{"name": "ch-mc-9", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MACRO BELL[C, T]:\n  H [] [C]\n  X [C] [T]\nend\nH [] [3]\nBELL[0]\n"}}
+{"name": "ch-mc-10", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MACRO BELL[C, T]:\n  H [] [C]\n  X [C] [T]\nend\nH [] [3]\nBELL[0,1,2]\n"}}
+{"name": "ch-mc-11", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MACRO BELL[C, T]:\n  H [] [C]\n  X [C] [T]\nend\nH [] [3]\nBELL[C=0,T=1]\n"}}
+{"name": "ch-mc-12", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MACRO BELL[C, T]:\n  H [] [C]\n  X [C] [T]\nend\nH [] [3]\nBELL[ C = 0 , T = 1 ]\n"}}
+{"name": "ch-mc-13", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MACRO BELL[C, T]:\n  H [] [C]\n  X [C] [T]\nend\nH [] [3]\nBELL[C=0, T=a]\n"}}
+{"name": "ch-mc-14", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MACRO BELL[C, T]:\n  H [] [C]\n  X [C] [T]\nend\nH [] [3]\nBELL[a]\n"}}
+{"name": "ch-mc-15", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MACRO BELL[C, T]:\n  H [] [C]\n  X [C] [T]\nend\nH [] [3]\nBELL[0,b]\n"}}
+{"name": "ch-mc-16", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MACRO BELL[C, T]:\n  H [] [C]\n  X [C] [T]\nend\nH [] [3]\nBELL[C=,T=1]\n"}}
+{"name": "ch-mc-17", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MACRO BELL[C, T]:\n  H [] [C]\n  X [C] [T]\nend\nH [] [3]\nBELL[=0]\n"}}
+{"name": "ch-mc-18", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MACRO BELL[C, T]:\n  H [] [C]\n  X [C] [T]\nend\nH [] [3]\nBELL[C=0,]\n"}}
+{"name": "ch-mc-19", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MACRO BELL[C, T]:\n  H [] [C]\n  X [C] [T]\nend\nH [] [3]\nBELL[,0,1]\n"}}
+{"name": "ch-mc-for", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MACRO BELL[C, T]:\n  H [] [C]\n  X [C] [T]\nend\nfor [2]:\nBELL[0]\nend\n"}}
+{"name": "ch-mc-nested", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MACRO IN[A]:\n H [] [A]\nend\nMACRO OUT[B]:\n IN[B,1]\nend\nOUT[0]\n"}}
+{"name": "ch-mc-nested2", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MACRO IN[A]:\n H [] [A]\nend\nMACRO OUT[B]:\n IN[B,1]\nend\nOUT[0,1]\n"}}
+{"name": "ch-mc-twice", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MACRO BELL[C, T]:\n  H [] [C]\n  X [C] [T]\nend\nBELL[0,1]\nBELL[0]\n"}}
+{"name": "ch-mc-def", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "DEFINE a = 1\nMACRO BELL[C, T]:\n  H [] [C]\n  X [C] [T]\nend\nBELL[a]\n"}}
+{"name": "ch-mc-warn", "args": ["c.cliq"], "stdin": "f\nf\nstate\nrun\nexit\n", "files": {"c.cliq": "MACRO BELL[C, T]:\n  H [] [C]\n  X [C] [T]\nend\nfoo bar\nBELL[0]\n"}}

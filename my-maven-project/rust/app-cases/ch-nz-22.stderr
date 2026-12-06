@@ -1,0 +1,3 @@
+Failed to evaluate expression: DEBUGLEVEL - DEBUGLEVEL is not a valid complex number: For input string: "DEBUGLEVEL"
+[..] org.jline.utils.Log logr
+WARNING: Unable to create a system terminal, creating a dumb terminal (enable debug logging for more information)

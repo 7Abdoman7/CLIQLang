@@ -1,0 +1,3 @@
+Warning: Unrecognized syntax on line 1: noise FOO = 0.5
+[..] org.jline.utils.Log logr
+WARNING: Unable to create a system terminal, creating a dumb terminal (enable debug logging for more information)

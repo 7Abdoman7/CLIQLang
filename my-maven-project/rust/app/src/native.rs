@@ -567,6 +567,22 @@ fn parse_list(tok: &str) -> Option<Vec<usize>> {
 )]
 const JAVA_PI: f64 = 3.141_592_65;
 
+/// A bare word the original's expression evaluator has no meaning for (not a constant, a
+/// function or a number spelling).
+fn is_plain_word(s: &str) -> bool {
+    const KNOWN: [&str; 26] = [
+        "inf", "nan", "infinity", "sin", "cos", "tan", "exp", "log", "ln", "abs", "sqrt", "sqr",
+        "pow", "min", "max", "rand", "real", "imag", "conj", "arg", "sinh", "cosh", "tanh", "asin",
+        "acos", "atan",
+    ];
+    // the evaluator reads `e` and `i` (and `pi`) inside a word as constants, so such words differ
+    s.len() >= 3
+        && s.bytes()
+            .all(|b| b.is_ascii_alphabetic() && !b"eEiIpP".contains(&b))
+        && !RESERVED.iter().any(|r| r.eq_ignore_ascii_case(s))
+        && !KNOWN.contains(&s.to_ascii_lowercase().as_str())
+}
+
 fn is_decimal(s: &str) -> bool {
     let (int, frac) = s.split_once('.').map_or((s, None), |(i, f)| (i, Some(f)));
     !int.is_empty()
@@ -626,7 +642,12 @@ fn angle_tokens(expr: &str) -> Option<Vec<Tok>> {
 /// `[sign] [n*] pi [*|/ n]` and `pi*n/m` shapes); anything else, and every error, is `None`
 /// so the original reports it.
 fn parse_angle(expr: &str) -> Option<f64> {
-    let t = angle_tokens(expr)?;
+    angle_result(expr).ok()
+}
+
+/// `Err(true)`: a zero divisor; `Err(false)`: a form the original's patterns do not accept.
+fn angle_result(expr: &str) -> Result<f64, bool> {
+    let t = angle_tokens(expr).ok_or(false)?;
     let (neg, rest): (bool, &[Tok]) = match t.first() {
         Some(Tok::Sym('-')) => (true, &t[1..]),
         Some(Tok::Sym('+')) => (false, &t[1..]),
@@ -637,10 +658,11 @@ fn parse_angle(expr: &str) -> Option<f64> {
     let signed = rest.len() != t.len();
     let glued = !signed || !expr.trim_start()[1..].starts_with(|c: char| c.is_ascii_whitespace());
     match rest {
-        [Tok::Num(n)] if glued => return Some(sgn(*n)),
+        [Tok::Num(n)] if glued => return Ok(sgn(*n)),
         [Tok::Num(n), Tok::Sym('/'), Tok::Num(d)] if glued && *d != 0.0 => {
-            return Some(sgn(*n) / d);
+            return Ok(sgn(*n) / d);
         }
+        [Tok::Num(_), Tok::Sym('/'), Tok::Num(_)] if glued => return Err(true),
         _ => {}
     }
     // [n '*'] pi [ ('*' | '/') n [ '/' m ] ]
@@ -649,7 +671,7 @@ fn parse_angle(expr: &str) -> Option<f64> {
         _ => (None, rest),
     };
     let [Tok::Pi, tail @ ..] = rest else {
-        return None;
+        return Err(false);
     };
     let mut result = sgn(JAVA_PI);
     if let Some(c) = coef {
@@ -663,9 +685,12 @@ fn parse_angle(expr: &str) -> Option<f64> {
             result *= n;
             result /= m;
         }
-        _ => return None,
+        [Tok::Sym('/'), Tok::Num(_)] | [Tok::Sym('*'), Tok::Num(_), Tok::Sym('/'), Tok::Num(_)] => {
+            return Err(true);
+        }
+        _ => return Err(false),
     }
-    Some(result)
+    Ok(result)
 }
 
 /// Java `Math.round` (half up) as an integer-valued f64.
@@ -844,9 +869,11 @@ fn parse_gate_line(line: &str, line_no: usize) -> Option<Op> {
     } else if let Some((label, m)) = parametric(gate) {
         (label, Some(m))
     } else if is_unknown_gate_name(gate) {
-        PARSE_ERROR.with(|e| {
-            *e.borrow_mut() = Some(format!("Unknown gate '{gate}' on line {line_no}"));
-        });
+        set_fail(format!(
+            "{}\n{}\n",
+            paint(RED, &format!("Error: Unknown gate '{gate}' on line {line_no}")),
+            info("  Gates: H X Y Z S T SWAP, Rx/Ry/Rz/Ph/Rph(angle), or a MATRIX: definition")
+        ));
         return None;
     } else {
         return None;
@@ -1138,6 +1165,7 @@ fn split_invocation(line: &str) -> Option<(&str, &str)> {
 }
 
 struct Macro {
+    name: String,
     params: Vec<String>,
     body: Vec<String>,
 }
@@ -1431,11 +1459,25 @@ fn macro_value_ok(v: &str) -> bool {
 
 /// `parseMacroArguments`: parameter -> value, positional or `NAME=VALUE` (all parameters,
 /// no unknown names). Values are identifiers or integers; anything else is left to the original.
-fn macro_bindings(m: &Macro, args: &str) -> Option<Vec<(String, String)>> {
+fn macro_bindings(m: &Macro, args: &str, line: Option<usize>) -> Option<Vec<(String, String)>> {
+    // The original's messages; only a call at top level reports them (inside loops and other
+    // macros its line numbers follow the quirks of those expanders).
+    let fail = |msg: String| {
+        if let Some(line) = line {
+            jar_error(&format!("{msg} at line {line}"));
+        }
+    };
     if args.contains('=') {
         let mut given: Vec<(String, String)> = Vec::new();
         for part in args.split(',').map(str::trim).filter(|p| !p.is_empty()) {
-            let (k, v) = part.split_once('=')?;
+            let Some((k, v)) = part.split_once('=') else {
+                if let Some(line) = line {
+                    jar_error(&format!(
+                        "Invalid assignment '{part}' at line {line}. Expected NAME=VALUE"
+                    ));
+                }
+                return None;
+            };
             let (k, v) = (k.trim(), v.trim());
             if !is_ident(k) || !macro_value_ok(v) {
                 return None;
@@ -1445,7 +1487,18 @@ fn macro_bindings(m: &Macro, args: &str) -> Option<Vec<(String, String)>> {
                 None => given.push((k.to_string(), v.to_string())),
             }
         }
-        if given.iter().any(|(k, _)| !m.params.contains(k)) {
+        if let Some(missing) = m.params.iter().find(|p| !given.iter().any(|(k, _)| k == *p)) {
+            fail(format!(
+                "Missing required named argument '{missing}' for macro '{}'",
+                m.name
+            ));
+            return None;
+        }
+        if let Some((unknown, _)) = given.iter().find(|(k, _)| !m.params.contains(k)) {
+            fail(format!(
+                "Unknown argument name '{unknown}' for macro '{}'",
+                m.name
+            ));
             return None;
         }
         return m
@@ -1459,7 +1512,16 @@ fn macro_bindings(m: &Macro, args: &str) -> Option<Vec<(String, String)>> {
         .map(str::trim)
         .filter(|a| !a.is_empty())
         .collect();
-    if actuals.len() != m.params.len() || !actuals.iter().all(|a| macro_value_ok(a)) {
+    if !actuals.iter().all(|a| macro_value_ok(a)) {
+        return None;
+    }
+    if actuals.len() != m.params.len() {
+        fail(format!(
+            "Macro '{}' expects {} args but got {}",
+            m.name,
+            m.params.len(),
+            actuals.len()
+        ));
         return None;
     }
     Some(
@@ -1485,7 +1547,7 @@ fn expand_macro(
     if depth >= 16 {
         return None;
     }
-    let bindings = macro_bindings(m, args)?;
+    let bindings = macro_bindings(m, args, (depth == 0 && locals.is_empty()).then_some(base))?;
     let body: Vec<String> = m
         .body
         .iter()
@@ -1602,18 +1664,101 @@ thread_local! {
 
 thread_local! {
     /// A circuit error the original only hits mid-session (as a stack trace); reported up front.
-    static PARSE_ERROR: std::cell::RefCell<Option<String>> = const { std::cell::RefCell::new(None) };
+    static PARSE_ERROR: std::cell::RefCell<Option<ParseFail>> = const { std::cell::RefCell::new(None) };
+}
+
+/// A load-time failure: what to write to stderr (the original's text without its stack trace)
+/// and the stdout lines printed before it (`Defined: ...`, noise settings).
+struct ParseFail {
+    stderr: String,
+    stdout: String,
+}
+
+fn set_fail(stderr: String) {
+    PARSE_ERROR.with(|e| {
+        *e.borrow_mut() = Some(ParseFail {
+            stderr,
+            stdout: String::new(),
+        });
+    });
+}
+
+/// The original's `An error occurred: <message>` (red).
+fn jar_error(msg: &str) {
+    set_fail(format!("{}\n", paint(RED, &format!("An error occurred: {msg}"))));
 }
 
 /// A plain identifier the original's gate lookup rejects: not a built-in, not one of the names
 /// its math library owns (`I`, `U`, `V`, ... stay on the original), not a `MATRIX:` gate.
 fn is_unknown_gate_name(name: &str) -> bool {
-    let mut chars = name.chars();
-    chars
-        .next()
-        .is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
-        && chars.all(|c| c.is_ascii_alphanumeric() || c == '_')
+    // The original's gate pattern takes any run of characters before the two lists.
+    !name.is_empty()
+        && !name.contains(['[', ']', '(', ')', '#', ',', '='])
         && !RESERVED.contains(&name)
+}
+
+/// Why a top-level gate line the port could not read is an error in the original, if it is:
+/// an angle it rejects, or a qubit that is a name instead of a number.
+fn explain_bad_gate_line(text: &str, line_no: usize) {
+    if let (Some(open), Some(close)) = (text.find('('), text.find(')'))
+        && open > 0
+        && open < close
+        && text[..open].bytes().all(|b| b.is_ascii_alphabetic())
+    {
+        let name = &text[..open];
+        let rest: Vec<&str> = text[close + 1..].split_whitespace().collect();
+        let lists_ok = matches!(rest.as_slice(), [c, t]
+            if parse_list(c).is_some() && parse_list(t).is_some_and(|t| !t.is_empty()));
+        if lists_ok
+            && matches!(
+                name.to_ascii_uppercase().as_str(),
+                "PH" | "RPH" | "RX" | "RY" | "RZ"
+            )
+        {
+            let expr = text[open + 1..close].trim();
+            let why = if text[open + 1..close].is_empty() {
+                return; // `Rx()` is not an angle gate to the original's pattern
+            } else if expr.is_empty() {
+                "Empty angle expression".to_string()
+            } else if expr.starts_with('@') {
+                return;
+            } else {
+                match angle_result(expr) {
+                    Err(true) => format!("Division by zero in expression: {expr}"),
+                    Err(false) => format!("Unsupported angle expression: {expr}"),
+                    Ok(_) => return,
+                }
+            };
+            jar_error(&format!(
+                "Invalid angle expression in {name} on line {line_no}: {why}"
+            ));
+        }
+        return;
+    }
+    // `H [] [abc]`: a name where a qubit number belongs
+    let toks: Vec<&str> = text.split_whitespace().collect();
+    if let [_, ctl, tgt] = toks.as_slice() {
+        for list in [ctl, tgt] {
+            let Some(inner) = list.strip_prefix('[').and_then(|l| l.strip_suffix(']')) else {
+                return;
+            };
+            for item in inner.split(',').map(str::trim) {
+                let word = item.bytes().all(|b| b.is_ascii_alphabetic() || b == b'_')
+                    && !item.is_empty()
+                    && !item.starts_with("range");
+                if word {
+                    set_fail(format!(
+                        "{}\n",
+                        paint(
+                            RED,
+                            &format!("Error: Invalid qubit '{item}' on line {line_no}")
+                        )
+                    ));
+                    return;
+                }
+            }
+        }
+    }
 }
 
 fn max_qubit(ops: &[Op]) -> Option<usize> {
@@ -1720,9 +1865,11 @@ fn is_loop_control_gate(gate: &str) -> bool {
 /// A line the original's parser cannot place anywhere: words only, no brackets or colons, and not
 /// the start of any construct. It prints a warning and goes on without it.
 fn is_unrecognized(text: &str) -> bool {
-    const KEYWORDS: [&str; 19] = [
-        "for", "if", "while", "with", "end", "endfor", "endwhile", "endif", "endmacro", "else",
-        "elif", "break", "continue", "define", "macro", "noise", "matrix", "oracle", "measure",
+    // `end`, `endfor`, `else`, ... left over at top level are warned about like any other line;
+    // the opening keywords carry block syntax of their own and stay with their parsers.
+    const KEYWORDS: [&str; 12] = [
+        "for", "if", "while", "with", "break", "continue", "define", "macro", "noise", "matrix",
+        "oracle", "measure",
     ];
     let word_chars = |c: char| c.is_ascii_alphanumeric() || c == '_' || c == ' ';
     let first = text.split_whitespace().next().unwrap_or("");
@@ -1733,11 +1880,30 @@ fn is_unrecognized(text: &str) -> bool {
 
 /// Non-ASCII text is fine inside comments (they are dropped before anything reads the line).
 fn ascii_outside_comments(src: &str) -> bool {
-    src.lines()
-        .all(|l| l.split('#').next().is_none_or(str::is_ascii))
+    src.lines().all(|l| {
+        let code = l.split('#').next().unwrap_or("");
+        // a non-ASCII gate name is fine (it is an unknown gate); anywhere else it is not ported
+        code.is_ascii()
+            || code
+                .split_once(char::is_whitespace)
+                .is_some_and(|(_, rest)| rest.is_ascii())
+    })
 }
 
 fn parse_circuit(src: &str) -> Option<Circuit> {
+    let mut prelude = String::new();
+    let circuit = parse_inner(src, &mut prelude);
+    if circuit.is_none() {
+        PARSE_ERROR.with(|e| {
+            if let Some(f) = e.borrow_mut().as_mut() {
+                f.stdout = prelude;
+            }
+        });
+    }
+    circuit
+}
+
+fn parse_inner(src: &str, prelude: &mut String) -> Option<Circuit> {
     if src.contains('\r') || !ascii_outside_comments(src) {
         return None;
     }
@@ -1745,7 +1911,6 @@ fn parse_circuit(src: &str) -> Option<Circuit> {
     let mut ops = Vec::new();
     let mut defines: Vec<(String, String)> = Vec::new();
     let mut macros: std::collections::HashMap<String, Macro> = std::collections::HashMap::new();
-    let mut prelude = String::new();
     PARSE_WARNINGS.with(|w| w.borrow_mut().clear());
     PARSE_ERROR.with(|e| *e.borrow_mut() = None);
     let mut noise = Noise::NONE;
@@ -1774,18 +1939,33 @@ fn parse_circuit(src: &str) -> Option<Circuit> {
             ops.extend(expand_oracle(line, line_no)?);
             continue;
         }
-        if line.starts_with("NOISE") {
+        if line.len() >= 5 && line.is_char_boundary(5) && line[..5].eq_ignore_ascii_case("noise") {
             let (key, value) = line.split_once('=')?;
             let mut kw = key.split_whitespace();
-            let (Some("NOISE"), Some(kind), None) = (kw.next(), kw.next(), kw.next()) else {
+            let (Some(word), Some(kind), None) = (kw.next(), kw.next(), kw.next()) else {
                 return None;
             };
-            let value = value.trim();
-            if !is_decimal(value) {
+            if !word.eq_ignore_ascii_case("noise") {
                 return None;
             }
-            let v = f64::from(value.parse::<f32>().ok()?);
-            let (slot, label) = match kind {
+            let kind = kind.to_ascii_uppercase();
+            let value = value.trim();
+            let v = if is_decimal(value) {
+                f64::from(value.parse::<f32>().ok()?)
+            } else if is_plain_word(value) {
+                // The original evaluates the value as an expression, reports the failure on
+                // stderr and sets 0.
+                PARSE_WARNINGS.with(|w| {
+                    let _ = writeln!(
+                        w.borrow_mut(),
+                        "Failed to evaluate expression: {value} - {value} is not a valid complex number: For input string: \"{value}\""
+                    );
+                });
+                0.0
+            } else {
+                return None;
+            };
+            let (slot, label) = match kind.as_str() {
                 "DEP" => (&mut noise.dep, "Noise depolarization"),
                 "FID" => (&mut noise.fid, "Gate fidelity"),
                 "DAMP" => (&mut noise.damp, "Damping probability"),
@@ -1823,7 +2003,7 @@ fn parse_circuit(src: &str) -> Option<Circuit> {
                 body.push(l.to_string());
             }
             prelude.push_str(&format!("Defined Macro: {name}\n"));
-            macros.insert(name, Macro { params, body });
+            macros.insert(name.clone(), Macro { name, params, body });
             continue;
         }
         if let Some((name, args)) = split_invocation(line)
@@ -1973,7 +2153,12 @@ fn parse_circuit(src: &str) -> Option<Circuit> {
                     );
                 });
             }
-            None => return None,
+            None => {
+                if PARSE_ERROR.with(|e| e.borrow().is_none()) {
+                    explain_bad_gate_line(&text, line_no);
+                }
+                return None;
+            }
         }
     }
     let qubits = max_qubit(&ops).map_or(1, |m| m + 1);
@@ -1985,7 +2170,7 @@ fn parse_circuit(src: &str) -> Option<Circuit> {
         noise,
         ops,
         qubits,
-        prelude,
+        prelude: std::mem::take(prelude),
         warnings,
     })
 }
@@ -3381,21 +3566,29 @@ pub fn try_run(args: &[OsString], leftover: &mut Option<Vec<u8>>) -> Option<Exit
         );
         return Some(ExitCode::from(1));
     }
+    if std::path::Path::new(file).is_dir() {
+        let mut e = std::io::stderr().lock();
+        let _ = writeln!(
+            e,
+            "{}",
+            paint(RED, "Error reading circuit file: Is a directory")
+        );
+        return Some(ExitCode::from(1));
+    }
     let src = std::fs::read(file).ok()?;
     let src = String::from_utf8(src).ok()?;
     if vqe_flag == 1 {
         return try_vqe(&src, leftover);
     }
     let Some(circuit) = parse_circuit(&src) else {
-        if let Some(msg) = PARSE_ERROR.with(|e| e.borrow_mut().take()) {
-            print!("BLAS Optimization: ENABLED\nSIMD Optimization: ENABLED\n");
-            let mut e = std::io::stderr().lock();
-            let _ = writeln!(e, "{}", paint(RED, &format!("Error: {msg}")));
-            let _ = writeln!(
-                e,
-                "{}",
-                info("  Gates: H X Y Z S T SWAP, Rx/Ry/Rz/Ph/Rph(angle), or a MATRIX: definition")
+        if let Some(fail) = PARSE_ERROR.with(|e| e.borrow_mut().take()) {
+            print!(
+                "BLAS Optimization: ENABLED\nSIMD Optimization: ENABLED\n{}",
+                fail.stdout
             );
+            let warnings = PARSE_WARNINGS.with(|w| std::mem::take(&mut *w.borrow_mut()));
+            let mut e = std::io::stderr().lock();
+            let _ = write!(e, "{warnings}{}", fail.stderr);
             return Some(ExitCode::from(1));
         }
         return None;
@@ -3701,7 +3894,7 @@ mod tests {
     fn unplaceable_lines_warn() {
         assert!(is_unrecognized("foo bar"));
         assert!(is_unrecognized("H"));
-        assert!(!is_unrecognized("end"));
+        assert!(is_unrecognized("end"));
         assert!(!is_unrecognized("FOR"));
         assert!(!is_unrecognized("H [] [0"));
         let c = parse_circuit("H [] [0]\nfoo bar\nX [] [1]\n").expect("parses");
@@ -3717,7 +3910,9 @@ mod tests {
         assert!(ascii_outside_comments(
             "H [] [0] # h\u{e9}llo\n# \u{65e5}\u{672c}\n"
         ));
-        assert!(!ascii_outside_comments("\u{c9} [] [0]\n"));
+        // a non-ASCII gate name is an unknown gate; non-ASCII anywhere else is left to the original
+        assert!(ascii_outside_comments("\u{c9} [] [0]\n"));
+        assert!(!ascii_outside_comments("H [] [\u{c9}]\n"));
         assert!(parse_circuit("# \u{1f600}\nH [] [0]\n").is_some());
     }
 
@@ -3842,8 +4037,8 @@ mod tests {
     #[test]
     fn unknown_gate_is_a_parse_error() {
         assert!(parse_circuit("H [] [0]\nFOO [] [1]\n").is_none());
-        let msg = PARSE_ERROR.with(|e| e.borrow().clone());
-        assert_eq!(msg.as_deref(), Some("Unknown gate 'FOO' on line 2"));
+        let msg = PARSE_ERROR.with(|e| e.borrow().as_ref().map(|f| f.stderr.clone()));
+        assert!(msg.unwrap().contains("Unknown gate 'FOO' on line 2"));
         // names the original's math library owns stay on the original, without an error
         assert!(parse_circuit("I [] [0]\n").is_none());
         assert!(PARSE_ERROR.with(|e| e.borrow().is_none()));
@@ -3908,8 +4103,8 @@ mod tests {
         let c = parse_circuit("NOISE DEP = 0.5\nNOISE FID = 0.9\nH [] [0]\n").unwrap();
         assert!(c.noise.any());
         assert!(c.prelude.starts_with("Noise depolarization set to: 0.5\n"));
-        assert!(parse_circuit("NOISE DEP = abc\nH [] [0]\n").is_none());
-        assert!(parse_circuit("noise DEP = 0.5\nH [] [0]\n").is_none());
+        assert!(parse_circuit("NOISE DEP = abc\nH [] [0]\n").is_some());
+        assert!(parse_circuit("noise dep = 0.5\nH [] [0]\n").is_some());
     }
 
     #[test]

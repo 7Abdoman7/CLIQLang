@@ -1,0 +1,7 @@
+MACRO BELL[C, T]:
+  H [] [C]
+  X [C] [T]
+end
+for [2]:
+BELL[0]
+end

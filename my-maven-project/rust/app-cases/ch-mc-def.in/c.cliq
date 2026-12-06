@@ -1,0 +1,6 @@
+DEFINE a = 1
+MACRO BELL[C, T]:
+  H [] [C]
+  X [C] [T]
+end
+BELL[a]

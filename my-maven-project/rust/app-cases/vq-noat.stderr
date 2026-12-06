@@ -1,0 +1,2 @@
+[31mError: --vqe flag is used but no parameterized gates ('@') were found in the circuit.[0m
+[36mVQE mode requires at least one parameterized gate (e.g., Rx(@)).[0m

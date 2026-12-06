@@ -1,0 +1,10 @@
+BLAS Optimization: ENABLED
+SIMD Optimization: ENABLED
+[36m=== VQE Mode ===[0m
+[36mCircuit Analysis:[0m
+  Number of qubits: [94m2[0m
+  Number of parameters (@): [94m3[0m
+  Measurements found: [32m✓ No[0m
+
+[92mEnter Hamiltonian (e.g., "Z0 Z1 + 0.5*X0 X1"):[0m
+[92m> [0m

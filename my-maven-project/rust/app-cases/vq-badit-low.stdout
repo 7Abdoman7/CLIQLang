@@ -1,0 +1,13 @@
+BLAS Optimization: ENABLED
+SIMD Optimization: ENABLED
+[36m=== VQE Mode ===[0m
+[36mCircuit Analysis:[0m
+  Number of qubits: [94m1[0m
+  Number of parameters (@): [94m1[0m
+  Measurements found: [32m✓ No[0m
+
+[92mEnter Hamiltonian (e.g., "Z0 Z1 + 0.5*X0 X1"):[0m
+[92m> [0m[92mNumber of iterations:[0m
+[92m> [0m[92mNumber of shots:[0m
+[92m> [0m[92mOutput JSON file:[0m
+[92m> [0m[33m⚠️  iterations must be between 1 and 10000[0m

@@ -8,6 +8,13 @@ use std::fmt::Write as _;
 use std::io::{IsTerminal, Read, Write};
 use std::process::ExitCode;
 
+mod vqe;
+
+thread_local! {
+    /// VQE mode: `@` is accepted as an angle and kept as a parameter slot.
+    static VQE_MODE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
 // ---- ANSI helpers (ColorUtils.java) ----------------------------------------------------------
 const RESET: &str = "\u{1b}[0m";
 const GREEN: &str = "\u{1b}[32m";
@@ -662,6 +669,16 @@ fn parametric(token: &str) -> Option<(String, Mat2)> {
     let expr = token[open + 1..].strip_suffix(')')?;
     if name.is_empty() || !name.bytes().all(|b| b.is_ascii_alphabetic()) || expr.contains(')') {
         return None;
+    }
+    if expr == "@" && VQE_MODE.with(std::cell::Cell::get) {
+        let ok = matches!(
+            name.to_ascii_uppercase().as_str(),
+            "PH" | "RPH" | "RX" | "RY" | "RZ"
+        );
+        return ok.then(|| {
+            let identity = [[C::ONE, C::ZERO], [C::ZERO, C::ONE]];
+            (format!("{name}(@)"), identity)
+        });
     }
     let angle = parse_angle(expr)?;
     let c = |re: f32, im: f32| C { re, im };
@@ -2878,17 +2895,48 @@ fn legacy_jline_warning() -> String {
 
 /// Runs the session natively, or returns `None` (nothing written, stdin untouched or handed back
 /// through `leftover`) when the original must answer.
+/// `--vqe`: the whole run, or `None` (stdin kept for the original) when outside the subset.
+fn try_vqe(src: &str, leftover: &mut Option<Vec<u8>>) -> Option<ExitCode> {
+    if src.contains('\r') || !src.is_ascii() {
+        return None;
+    }
+    if std::io::stdin().is_terminal() {
+        return None;
+    }
+    let mut input = Vec::new();
+    std::io::stdin().read_to_end(&mut input).ok()?;
+    let text = match std::str::from_utf8(&input) {
+        Ok(t) if !t.contains('\r') => t.to_owned(),
+        _ => {
+            *leftover = Some(input);
+            return None;
+        }
+    };
+    let code = vqe::run(src, &text);
+    if code.is_none() {
+        *leftover = Some(input);
+    }
+    code
+}
+
 pub fn try_run(args: &[OsString], leftover: &mut Option<Vec<u8>>) -> Option<ExitCode> {
     if std::env::var_os("RUST_ANYTHING_UNIT_REPL").is_some_and(|v| v == "original") {
         return None;
     }
-    let [file] = args else { return None };
+    let vqe_flag = args.iter().filter(|a| *a == "--vqe").count();
+    let files: Vec<&OsString> = args.iter().filter(|a| *a != "--vqe").collect();
+    let [file] = files.as_slice() else {
+        return None;
+    };
     let file = file.to_str()?;
-    if file.starts_with('-') {
+    if file.starts_with('-') || vqe_flag > 1 {
         return None;
     }
     let src = std::fs::read(file).ok()?;
     let src = String::from_utf8(src).ok()?;
+    if vqe_flag == 1 {
+        return try_vqe(&src, leftover);
+    }
     let circuit = parse_circuit(&src)?;
     if std::io::stdin().is_terminal() {
         return None;

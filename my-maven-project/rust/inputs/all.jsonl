@@ -883,3 +883,27 @@
 {"name": "x-m-sw-run", "args": ["c.cliq"], "stdin": "run\nexit\n", "files": {"c.cliq": "MATRIX: PP = [1 0 0 0 0 0 1 0 0 1 0 0 0 0 0 1]\nH [] [0]\nX [] [1]\nPP [] [1,0]\nPP [] [0,1]\nSWAP [] [0,1]\n"}}
 {"name": "x-m-sw-draw", "args": ["c.cliq"], "stdin": "f\nf\ndraw\nexit\n", "files": {"c.cliq": "MATRIX: PP = [1 0 0 0 0 0 1 0 0 1 0 0 0 0 0 1]\nH [] [0]\nX [] [1]\nPP [] [1,0]\nPP [] [0,1]\nSWAP [] [0,1]\n"}}
 {"name": "x-m-sw-shots", "args": ["c.cliq"], "stdin": "run 200\nexit\n", "files": {"c.cliq": "MATRIX: PP = [1 0 0 0 0 0 1 0 0 1 0 0 0 0 0 1]\nH [] [0]\nX [] [1]\nPP [] [1,0]\nPP [] [0,1]\nSWAP [] [0,1]\n"}}
+{"name": "vq-noat", "args": ["c.cliq", "--vqe"], "stdin": "Z0\n5\n10\no.json\n", "files": {"c.cliq": "H [] [0]\n"}}
+{"name": "vq-noat-def", "args": ["c.cliq", "--vqe"], "stdin": "", "files": {"c.cliq": "DEFINE a = 0\nH [] [a]\n"}}
+{"name": "vq-eof0", "args": ["c.cliq", "--vqe"], "stdin": "", "files": {"c.cliq": "Ry(@) [] [0]\n"}}
+{"name": "vq-eof1", "args": ["c.cliq", "--vqe"], "stdin": "Z0\n", "files": {"c.cliq": "Ry(@) [] [0]\n"}}
+{"name": "vq-eof2", "args": ["c.cliq", "--vqe"], "stdin": "Z0\n5\n", "files": {"c.cliq": "Ry(@) [] [0]\n"}}
+{"name": "vq-eof3", "args": ["c.cliq", "--vqe"], "stdin": "Z0\n5\n10\n", "files": {"c.cliq": "Ry(@) [] [0]\n"}}
+{"name": "vq-badit", "args": ["c.cliq", "--vqe"], "stdin": "Z0\nabc\n10\no.json\n", "files": {"c.cliq": "Ry(@) [] [0]\n"}}
+{"name": "vq-badit-low", "args": ["c.cliq", "--vqe"], "stdin": "Z0\n0\n10\no.json\n", "files": {"c.cliq": "Ry(@) [] [0]\n"}}
+{"name": "vq-badit-high", "args": ["c.cliq", "--vqe"], "stdin": "Z0\n10001\n10\no.json\n", "files": {"c.cliq": "Ry(@) [] [0]\n"}}
+{"name": "vq-badsh", "args": ["c.cliq", "--vqe"], "stdin": "Z0\n5\nxyz\no.json\n", "files": {"c.cliq": "Ry(@) [] [0]\n"}}
+{"name": "vq-badsh-low", "args": ["c.cliq", "--vqe"], "stdin": "Z0\n5\n0\no.json\n", "files": {"c.cliq": "Ry(@) [] [0]\n"}}
+{"name": "vq-badsh-high", "args": ["c.cliq", "--vqe"], "stdin": "Z0\n5\n100001\no.json\n", "files": {"c.cliq": "Ry(@) [] [0]\n"}}
+{"name": "vq-bad-both", "args": ["c.cliq", "--vqe"], "stdin": "Z0\n-1\n1.5\no.json\n", "files": {"c.cliq": "Ry(@) [] [0]\n"}}
+{"name": "vq-badham", "args": ["c.cliq", "--vqe"], "stdin": "W0\n5\n10\no.json\n", "files": {"c.cliq": "Ry(@) [] [0]\n"}}
+{"name": "vq-badham2", "args": ["c.cliq", "--vqe"], "stdin": "hello\n5\n10\no.json\n", "files": {"c.cliq": "Ry(@) [] [0]\n"}}
+{"name": "vq-badham-i", "args": ["c.cliq", "--vqe"], "stdin": "5*I\n5\n10\no.json\n", "files": {"c.cliq": "Ry(@) [] [0]\n"}}
+{"name": "vq-hdr2", "args": ["c.cliq", "--vqe"], "stdin": "", "files": {"c.cliq": "Ry(@) [] [0]\nRy(@) [] [1]\nX [0] [1]\nRy(@) [] [0]\n"}}
+{"name": "vq-hdr-def", "args": ["c.cliq", "--vqe"], "stdin": "", "files": {"c.cliq": "DEFINE a = 0\nRy(@) [] [a]\n"}}
+{"name": "vq-hdr-loop", "args": ["c.cliq", "--vqe"], "stdin": "", "files": {"c.cliq": "for i [0,1,2]:\n Ry(@) [] [i]\nend\n"}}
+{"name": "vq-hdr-macro", "args": ["c.cliq", "--vqe"], "stdin": "", "files": {"c.cliq": "MACRO A[Q]:\n Rx(@) [] [Q]\nend\nA[0]\nA[1]\n"}}
+{"name": "vq-hdr-multi", "args": ["c.cliq", "--vqe"], "stdin": "", "files": {"c.cliq": "Ry(@) [] [0,1]\n"}}
+{"name": "vq-hdr-ctl", "args": ["c.cliq", "--vqe"], "stdin": "", "files": {"c.cliq": "H [] [0]\nRy(@) [0] [1]\nPh(@) [] [0]\nRPh(@) [] [1]\n"}}
+{"name": "vq-at-novqe", "args": ["c.cliq"], "stdin": "Z0\n5\n10\no.json\n", "files": {"c.cliq": "Ry(@) [] [0]\n"}}
+{"name": "vq-vqe-first", "args": ["--vqe", "c.cliq"], "stdin": "", "files": {"c.cliq": "Ry(@) [] [0]\n"}}

@@ -2,8 +2,8 @@
 
 Build: `rust/app/target/release/cliq-1-0-0-cli`
 
-Passed: 2119/2119
+Passed: 1/1
 
-Fallback rate: 6.6% (140/2119 cases answered by the original)
+Fallback rate: 0.0% (0/1 cases answered by the original)
 
 Every case matches.

@@ -1,0 +1,3 @@
+MATRIX: EE = [cos(pi/4) cos(pi/4) cos(pi/4) -cos(pi/4)]
+H [] [0]
+EE [] [0]

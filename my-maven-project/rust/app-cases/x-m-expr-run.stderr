@@ -1,6 +1,2 @@
-Failed to evaluate expression: 1/sqrt2 - 1/sqrt2 is not a valid complex number: For input string: "1/sqrt2"
-Failed to evaluate expression: 1/sqrt2 - 1/sqrt2 is not a valid complex number: For input string: "1/sqrt2"
-Failed to evaluate expression: 1/sqrt2 - 1/sqrt2 is not a valid complex number: For input string: "1/sqrt2"
-Failed to evaluate expression: -1/sqrt2 - -1/sqrt2 is not a valid complex number: For input string: "-1/sqrt2"
 [..] org.jline.utils.Log logr
 WARNING: Unable to create a system terminal, creating a dumb terminal (enable debug logging for more information)

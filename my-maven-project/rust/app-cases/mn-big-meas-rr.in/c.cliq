@@ -1,0 +1,5 @@
+NOISE BITFLIP = 0.5
+MATRIX: BIG = [0 1 0 0 1 0 0 0 0 0 1 0 0 0 0 1]
+X [] [0]
+BIG [] [0,1]
+MEASURE [0,1]

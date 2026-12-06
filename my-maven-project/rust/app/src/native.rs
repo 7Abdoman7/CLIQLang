@@ -873,6 +873,18 @@ fn parse_gate_line(line: &str, line_no: usize) -> Option<Op> {
     } else if let Some(custom) = CUSTOM.with(|c| c.borrow().get(*gate).cloned()) {
         // `MATRIX:` gates: a 2x2 on one target, or a 2^k square across exactly k targets.
         let k = targets.len();
+        if let Some(entry) = &custom.bad {
+            set_fail(format!(
+                "{}\n",
+                paint(
+                    RED,
+                    &format!(
+                        "Error: Matrix '{gate}' used on line {line_no} has an entry that is not a number or a supported expression: '{entry}'"
+                    )
+                )
+            ));
+            return None;
+        }
         if custom.dim != 1 << k {
             // The original applies such a gate to some of its targets, or crashes; here it is
             // an error naming the mismatch.
@@ -942,6 +954,9 @@ fn parse_gate_line(line: &str, line_no: usize) -> Option<Op> {
 struct Custom {
     dim: usize,
     elems: Vec<C>,
+    /// The first entry that is not a number or an expression this port can evaluate; an error
+    /// when the matrix is used.
+    bad: Option<String>,
 }
 
 thread_local! {
@@ -1031,6 +1046,165 @@ fn matrix_element(tok: &str) -> Option<C> {
 /// Names whose `MATRIX:` definition the original never uses (the built-in gate wins).
 const SHADOWED: [&str; 9] = ["X", "Y", "Z", "H", "S", "T", "SWAP", "pi", "sqrt2"];
 
+/// A matrix entry written as an expression: numbers, `pi`, `sqrt2`, `i`, `+ - * / ^`,
+/// parentheses and `sqrt`, `cos`, `sin`, `exp` of complex values. (The original's evaluator
+/// fails on `sqrt2`, `exp` and any `i` inside an expression; here they evaluate.)
+fn eval_entry(tok: &str) -> Option<C> {
+    let t: Vec<char> = tok.chars().collect();
+    let mut pos = 0;
+    let v = ex_sum(&t, &mut pos)?;
+    (pos == t.len() && v.0.is_finite() && v.1.is_finite()).then_some(C {
+        re: v.0 as f32,
+        im: v.1 as f32,
+    })
+}
+
+type Cx = (f64, f64);
+
+fn cx_mul(a: Cx, b: Cx) -> Cx {
+    (a.0 * b.0 - a.1 * b.1, a.0 * b.1 + a.1 * b.0)
+}
+
+fn cx_div(a: Cx, b: Cx) -> Option<Cx> {
+    let d = b.0 * b.0 + b.1 * b.1;
+    (d != 0.0).then(|| ((a.0 * b.0 + a.1 * b.1) / d, (a.1 * b.0 - a.0 * b.1) / d))
+}
+
+fn cx_exp(a: Cx) -> Cx {
+    let m = a.0.exp();
+    (m * a.1.cos(), m * a.1.sin())
+}
+
+fn cx_ln(a: Cx) -> Option<Cx> {
+    let m = a.0.hypot(a.1);
+    (m != 0.0).then(|| (m.ln(), a.1.atan2(a.0)))
+}
+
+fn ex_sum(t: &[char], pos: &mut usize) -> Option<Cx> {
+    let mut v = ex_product(t, pos)?;
+    while let Some(&op) = t.get(*pos) {
+        if op != '+' && op != '-' {
+            break;
+        }
+        *pos += 1;
+        let r = ex_product(t, pos)?;
+        v = if op == '+' {
+            (v.0 + r.0, v.1 + r.1)
+        } else {
+            (v.0 - r.0, v.1 - r.1)
+        };
+    }
+    Some(v)
+}
+
+fn ex_product(t: &[char], pos: &mut usize) -> Option<Cx> {
+    let mut v = ex_unary(t, pos)?;
+    while let Some(&op) = t.get(*pos) {
+        if op != '*' && op != '/' {
+            break;
+        }
+        *pos += 1;
+        let r = ex_unary(t, pos)?;
+        v = if op == '*' { cx_mul(v, r) } else { cx_div(v, r)? };
+    }
+    Some(v)
+}
+
+fn ex_unary(t: &[char], pos: &mut usize) -> Option<Cx> {
+    match t.get(*pos)? {
+        '-' => {
+            *pos += 1;
+            let v = ex_unary(t, pos)?;
+            Some((-v.0, -v.1))
+        }
+        '+' => {
+            *pos += 1;
+            ex_unary(t, pos)
+        }
+        _ => ex_power(t, pos),
+    }
+}
+
+fn ex_power(t: &[char], pos: &mut usize) -> Option<Cx> {
+    let base = ex_atom(t, pos)?;
+    if t.get(*pos) == Some(&'^') {
+        *pos += 1;
+        let exp = ex_unary(t, pos)?;
+        if base == (0.0, 0.0) {
+            return (exp.0 > 0.0).then_some((0.0, 0.0));
+        }
+        let l = cx_ln(base)?;
+        return Some(cx_exp(cx_mul(exp, l)));
+    }
+    Some(base)
+}
+
+fn ex_atom(t: &[char], pos: &mut usize) -> Option<Cx> {
+    let c = *t.get(*pos)?;
+    if c == '(' {
+        *pos += 1;
+        let v = ex_sum(t, pos)?;
+        (t.get(*pos) == Some(&')')).then(|| *pos += 1)?;
+        return Some(v);
+    }
+    if c.is_ascii_digit() || c == '.' {
+        let start = *pos;
+        while t.get(*pos).is_some_and(|c| c.is_ascii_digit() || *c == '.') {
+            *pos += 1;
+        }
+        let text: String = t[start..*pos].iter().collect();
+        let v: f64 = text.parse().ok()?;
+        // `0.5i`: an imaginary literal
+        if t.get(*pos) == Some(&'i') && !t.get(*pos + 1).is_some_and(|c| c.is_alphanumeric()) {
+            *pos += 1;
+            return Some((0.0, v));
+        }
+        return Some((v, 0.0));
+    }
+    if c.is_ascii_alphabetic() {
+        let start = *pos;
+        while t.get(*pos).is_some_and(|c| c.is_ascii_alphanumeric()) {
+            *pos += 1;
+        }
+        let word: String = t[start..*pos].iter().collect();
+        match word.as_str() {
+            "pi" => return Some((std::f64::consts::PI, 0.0)),
+            "sqrt2" => return Some((std::f64::consts::SQRT_2, 0.0)),
+            "i" => return Some((0.0, 1.0)),
+            _ => {}
+        }
+        if t.get(*pos) != Some(&'(') {
+            return None;
+        }
+        *pos += 1;
+        let a = ex_sum(t, pos)?;
+        (t.get(*pos) == Some(&')')).then(|| *pos += 1)?;
+        return match word.as_str() {
+            "sqrt" => {
+                if a == (0.0, 0.0) {
+                    return Some(a);
+                }
+                let l = cx_ln(a)?;
+                Some(cx_exp((l.0 / 2.0, l.1 / 2.0)))
+            }
+            "exp" => Some(cx_exp(a)),
+            // cos(z) = (e^{iz} + e^{-iz}) / 2, sin(z) = (e^{iz} - e^{-iz}) / 2i
+            "cos" => {
+                let p = cx_exp((-a.1, a.0));
+                let m = cx_exp((a.1, -a.0));
+                Some(((p.0 + m.0) / 2.0, (p.1 + m.1) / 2.0))
+            }
+            "sin" => {
+                let p = cx_exp((-a.1, a.0));
+                let m = cx_exp((a.1, -a.0));
+                cx_div((p.0 - m.0, p.1 - m.1), (0.0, 2.0))
+            }
+            _ => None,
+        };
+    }
+    None
+}
+
 /// `CliqParser.parseAllElements`: split the list on spaces and commas, joining the pieces of a
 /// complex number written with spaces (`0.5 + 0.5i`).
 fn matrix_tokens(body: &str) -> Vec<String> {
@@ -1095,7 +1269,14 @@ fn parse_matrix_def(line: &str, line_no: usize) -> Option<MatrixDef> {
     if SHADOWED.contains(&name) {
         return Some(MatrixDef::Ignored);
     }
-    if name.len() < 2 || RESERVED.contains(&name) {
+    if RESERVED.contains(&name) {
+        set_fail(format!(
+            "{}\n",
+            paint(
+                RED,
+                &format!("Error: MATRIX name '{name}' on line {line_no} is taken by a built-in gate or constant")
+            )
+        ));
         return None;
     }
     let tokens = matrix_tokens(body);
@@ -1105,17 +1286,19 @@ fn parse_matrix_def(line: &str, line_no: usize) -> Option<MatrixDef> {
         ));
         return None;
     }
-    // a bare `i` is read by the original's evaluator and then fails; leave those to it
-    if tokens.iter().any(|t| t.trim_start_matches(['+', '-']) == "i") {
-        return None;
-    }
+    let mut bad = None;
     let elems: Vec<C> = tokens
         .iter()
-        .map(|t| matrix_element(t))
-        .collect::<Option<_>>()?;
+        .map(|t| {
+            matrix_element(t).or_else(|| eval_entry(t)).unwrap_or_else(|| {
+                bad.get_or_insert_with(|| t.clone());
+                C { re: 0.0, im: 0.0 }
+            })
+        })
+        .collect();
     let side = (0..=elems.len()).find(|d| d * d >= elems.len()).unwrap_or(0);
     let dim = if side > 1 && side * side == elems.len() { side } else { 0 };
-    Some(MatrixDef::Matrix(name.to_string(), Custom { dim, elems }))
+    Some(MatrixDef::Matrix(name.to_string(), Custom { dim, elems, bad }))
 }
 
 fn int_list(s: &str) -> Option<Vec<usize>> {
@@ -2586,7 +2769,8 @@ fn parse_inner(src: &str, prelude: &mut String) -> Option<Circuit> {
         }
     }
     let qubits = max_qubit(&ops).map_or(1, |m| m + 1);
-    if qubits > MAX_QUBITS || (noise.any() && ops.iter().any(|o| o.big.is_some())) {
+    // amplitude damping after a multi-target matrix draws differently in the original
+    if qubits > MAX_QUBITS || (noise.damp > 0.0 && ops.iter().any(|o| o.big.is_some())) {
         return None;
     }
     let warnings = PARSE_WARNINGS.with(|w| std::mem::take(&mut *w.borrow_mut()));
@@ -3271,7 +3455,14 @@ impl Session<'_> {
             return;
         }
         if op.big.is_some() {
+            // one matrix across all targets, then each target's noise in turn
             self.state.apply(op);
+            if noise {
+                let ts = op.targets.clone();
+                for t in ts {
+                    self.noise_after(t, verbose);
+                }
+            }
             return;
         }
         for &t in &op.targets {
@@ -4338,8 +4529,21 @@ mod tests {
             panic!("kept");
         };
         assert_eq!(m.dim, 0);
-        assert!(parse_matrix_def("MATRIX: AB = [1/sqrt2 0 0 1]", 1).is_none());
-        assert!(parse_matrix_def("MATRIX: AB = [0 -i i 0]", 1).is_none());
+        // expressions evaluate; what does not is kept and reported when the matrix is used
+        let Some(MatrixDef::Matrix(_, m)) = parse_matrix_def("MATRIX: AB = [1/sqrt2 0 0 1]", 1)
+        else {
+            panic!("kept");
+        };
+        assert!((m.elems[0].re - 0.707_106_8).abs() < 1e-6 && m.bad.is_none());
+        let Some(MatrixDef::Matrix(_, m)) = parse_matrix_def("MATRIX: AB = [abc 0 0 1]", 1) else {
+            panic!("kept");
+        };
+        assert_eq!(m.bad.as_deref(), Some("abc"));
+        // `0 -i` reads as one entry, as in the original: three entries, no square
+        let Some(MatrixDef::Matrix(_, m)) = parse_matrix_def("MATRIX: AB = [0 -i i 0]", 1) else {
+            panic!("kept");
+        };
+        assert_eq!(m.dim, 0);
         let c = parse_circuit("MATRIX: BIG = [0 1 0 0 1 0 0 0 0 0 1 0 0 0 0 1]\nBIG [] [0,1]\n")
             .expect("parses");
         assert!(c.ops[0].big.is_some());

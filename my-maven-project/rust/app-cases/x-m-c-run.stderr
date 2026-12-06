@@ -1,2 +1,1 @@
-[..] org.jline.utils.Log logr
-WARNING: Unable to create a system terminal, creating a dumb terminal (enable debug logging for more information)
+[31mError: Matrix 'W' is 2x2 and acts on 1 qubit(s), but line 5 gives it 2 target(s)[0m

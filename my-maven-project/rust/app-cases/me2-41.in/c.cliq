@@ -1,0 +1,3 @@
+MATRIX: EE = [i*i i*i i*i -i*i]
+H [] [0]
+EE [] [0]

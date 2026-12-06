@@ -1,0 +1,3 @@
+MATRIX: EE = [e^(i*pi/4) e^(i*pi/4) e^(i*pi/4) -e^(i*pi/4)]
+H [] [0]
+EE [] [0]

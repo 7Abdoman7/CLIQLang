@@ -1,0 +1,4 @@
+NOISE BITFLIP = 0.5
+MATRIX: BIG = [0 1 0 0 1 0 0 0 0 0 1 0 0 0 0 1]
+H [] [0,1,2]
+BIG [0] [1,2]

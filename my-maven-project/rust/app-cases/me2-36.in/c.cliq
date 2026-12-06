@@ -1,0 +1,3 @@
+MATRIX: EE = [pi pi pi pi pi pi -pi pi]
+H [] [0]
+EE [] [0]

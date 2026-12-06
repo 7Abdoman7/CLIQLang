@@ -1,0 +1,8 @@
+NOISE DEP = 0.1
+NOISE DAMP = 0.2
+NOISE BITFLIP = 0.2
+MATRIX: BIG = [0 1 0 0 1 0 0 0 0 0 1 0 0 0 0 1]
+H [] [0]
+BIG [] [0,1]
+BIG [] [1,0]
+X [] [2]

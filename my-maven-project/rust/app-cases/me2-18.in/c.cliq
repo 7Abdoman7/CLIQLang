@@ -1,0 +1,3 @@
+MATRIX: EE = [cos(0) cos(0) cos(0) -cos(0)]
+H [] [0]
+EE [] [0]

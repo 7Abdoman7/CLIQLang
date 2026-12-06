@@ -1,0 +1,3 @@
+MATRIX: HH = [1/sqrt2 1/sqrt2 1/sqrt2 -1/sqrt2]
+HH [] [0]
+HH [] [1]

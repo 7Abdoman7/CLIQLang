@@ -28,7 +28,7 @@ for n in $(ls $S | grep '\.toml$' | grep -v '^rust-anything' | sed 's/\.toml//')
   rm -rf $ROOT/rust/app-cases/$n.in $ROOT/rust/app-cases/$n.stdin $ROOT/rust/app-cases/$n.stdout $ROOT/rust/app-cases/$n.stderr $ROOT/rust/app-cases/$n.toml
   cp -r $S/$n.* $ROOT/rust/app-cases/
   sed -i -E 's/^cliq> Time elapsed: .* ms \(.* s\)$/cliq> [..]/' $ROOT/rust/app-cases/$n.stdout
-  sed -i -E 's/^[A-Z][a-z]{2} [0-9]{2}, [0-9]{4} [0-9]{1,2}:[0-9]{2}:?[^ ]* [AP]M org\.jline/[..] org.jline/' $ROOT/rust/app-cases/$n.stderr
+  sed -i -E 's/^[A-Z][a-z]{2} [0-9]{2}, [0-9]{4} .* [AP]M org\.jline/[..] org.jline/' $ROOT/rust/app-cases/$n.stderr
   sed -i 's/^bin.name = "cliq-1-0-0-cli"/bin.name = "cliq-1.0.0-cli"/' $ROOT/rust/app-cases/$n.toml
 done
 python3 - "$ROOT" "$FAIL" "$NEW" <<'PY'

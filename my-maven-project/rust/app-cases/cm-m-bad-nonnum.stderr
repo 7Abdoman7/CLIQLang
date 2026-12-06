@@ -1,6 +1,1 @@
-Failed to evaluate expression: a - a is not a valid complex number: For input string: "a"
-Failed to evaluate expression: b - b is not a valid complex number: For input string: "b"
-Failed to evaluate expression: c - c is not a valid complex number: For input string: "c"
-Failed to evaluate expression: d - d is not a valid complex number: For input string: "d"
-[..] org.jline.utils.Log logr
-WARNING: Unable to create a system terminal, creating a dumb terminal (enable debug logging for more information)
+[31mError: Matrix 'BN' used on line 3 has an entry that is not a number or a supported expression: 'a'[0m

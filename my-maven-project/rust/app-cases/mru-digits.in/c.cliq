@@ -1,0 +1,3 @@
+MATRIX: DIGITS = [0 1 1 0]
+H [] [0]
+DIGITS [] [0]

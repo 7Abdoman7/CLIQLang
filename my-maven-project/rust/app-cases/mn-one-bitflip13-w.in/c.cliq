@@ -1,0 +1,6 @@
+NOISE BITFLIP = 0.5
+MATRIX: MM = [0 1 1 0]
+H [] [0]
+MM [] [0]
+MM [0] [1]
+H [] [1]

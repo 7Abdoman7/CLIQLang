@@ -1,0 +1,4 @@
+DEFINE N = 4
+for q [N]:
+    H [q]
+endfor

@@ -2298,7 +2298,9 @@ fn expand_for(
     in_block: bool,
     ops: &mut Vec<Op>,
 ) -> Option<()> {
-    let values: Vec<String> = match var {
+    // `for i [n]:` counts like `for [n]:` (0 to n-1); the original ran it once with i = n
+    let counted = var.is_none() || (!spec.is_empty() && spec.bytes().all(|b| b.is_ascii_digit()));
+    let values: Vec<String> = match var.filter(|_| !counted) {
         None => {
             // `Integer.parseInt`: a count of zero or below runs the body never
             let Ok(n) = spec.parse::<i32>() else {
@@ -5846,6 +5848,18 @@ mod tests {
         // break in the inner loop leaves only the inner loop
         let p = final_probs("for [2]:\nfor [3]:\nX [] [0]\nbreak\nendfor\nX [] [1]\nendfor\n");
         assert!((p[0] - 1.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn for_variable_with_a_count() {
+        // `for i [3]:` counts 0, 1, 2 like `for [3]:`; a list with a comma is a list
+        let c = parse_circuit("for i [3]:\nX [] [i]\nendfor\n").unwrap();
+        let targets: Vec<_> = c.ops.iter().filter(|o| o.info.is_none()).map(|o| o.targets[0]).collect();
+        assert_eq!(targets, vec![0, 1, 2]);
+        let c = parse_circuit("for i [3,]:\nX [] [i]\nendfor\n").unwrap();
+        assert_eq!(c.ops[1].targets, vec![3]);
+        let c = parse_circuit("H [] [0]\nfor i [0]:\nX [] [i]\nendfor\n").unwrap();
+        assert_eq!(c.ops.len(), 1);
     }
 
     #[test]

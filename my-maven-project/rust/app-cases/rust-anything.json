@@ -2454,6 +2454,16 @@
     "bc-macro-in-loop-run",
     "bc-macro-in-loop-walk",
     "bc-macro-in-loop-fr",
-    "bc-macro-in-loop-draw"
+    "bc-macro-in-loop-draw",
+    "fv-count3-run",
+    "fv-count3-fr",
+    "fv-zero-run",
+    "fv-zero-fr",
+    "fv-one-item-run",
+    "fv-one-item-fr",
+    "fv-define-run",
+    "fv-define-fr",
+    "fv-nested-run",
+    "fv-nested-fr"
   ]
 }

@@ -313,7 +313,7 @@ fn split_terms(s: &str) -> Vec<String> {
             && i > 0
             && matches!(chars[i - 1], 'e' | 'E')
             && i > 1
-            && chars[i - 2].is_ascii_digit()
+            && (chars[i - 2].is_ascii_digit() || chars[i - 2] == '.')
             && chars.get(i + 1).is_some_and(char::is_ascii_digit);
         if (c == '+' || c == '-')
             && !exponent
@@ -376,6 +376,9 @@ fn parse_hamiltonian(text: &str) -> Result<Hamiltonian, String> {
             num.parse::<f64>()
                 .map_err(|_| format!("Invalid coefficient: {num}"))?
         };
+        if !coeff.is_finite() {
+            return Err(format!("Coefficient out of range: {num}"));
+        }
         let rest = rest.trim_start().trim_start_matches('*').trim();
         let mut ops: Vec<(char, usize)> = Vec::new();
         for factor in rest.split(|c: char| c == '*' || c.is_whitespace()) {
@@ -388,6 +391,12 @@ fn parse_hamiltonian(text: &str) -> Result<Hamiltonian, String> {
             let mut chars = factor.chars();
             let p = chars.next().unwrap_or(' ');
             let idx = chars.as_str();
+            if factor.starts_with('(') || factor.contains(['i', 'j']) {
+                return Err(format!(
+                    "Complex coefficients are not supported ('{}'): a Pauli-sum Hamiltonian needs real coefficients to be Hermitian",
+                    raw.trim()
+                ));
+            }
             if !matches!(p, 'X' | 'Y' | 'Z' | 'I')
                 || idx.is_empty()
                 || !idx.bytes().all(|b| b.is_ascii_digit())
@@ -416,6 +425,9 @@ fn parse_hamiltonian(text: &str) -> Result<Hamiltonian, String> {
         return Err(format!(
             "No valid Pauli operators found in Hamiltonian: {text}"
         ));
+    }
+    if !terms.iter().map(|(c, _)| c.abs()).sum::<f64>().is_finite() {
+        return Err("Hamiltonian coefficients are too large: their sum overflows".into());
     }
     Ok(Hamiltonian {
         qubits: highest.map_or(1, |h| h + 1),
@@ -1163,6 +1175,31 @@ mod tests {
         );
         assert!(parse_hamiltonian("Z0*Z0").is_err());
         assert!(parse_hamiltonian("5*I").is_err());
+    }
+
+    #[test]
+    fn hamiltonian_edge_cases() {
+        // `1.e-3` is one number, not `1.e` minus `3`
+        let h = parse_hamiltonian("1.e-3*Z0 + 2.E+1 X1").unwrap();
+        assert_eq!(h.terms[0].0, 1e-3);
+        assert_eq!(h.terms[1].0, 20.0);
+        // a coefficient that overflows f64 used to give NaN energies and an exit code of 0
+        assert!(
+            parse_hamiltonian("1e400*Z0")
+                .unwrap_err()
+                .starts_with("Coefficient out of range")
+        );
+        assert!(parse_hamiltonian("1e308*Z0 + 1e308*Z1").is_err());
+        // complex coefficients get a message that says why
+        for h in ["(0.5+1i)*Z0", "1i*Z0", "2j*X0"] {
+            assert!(
+                parse_hamiltonian(h).unwrap_err().starts_with("Complex coefficients"),
+                "{h}"
+            );
+        }
+        // identity, signs, repeated terms
+        let h = parse_hamiltonian("-3*I - -Z0 + Z0").unwrap();
+        assert_eq!(h.terms, vec![(-3.0, vec![]), (1.0, vec![('Z', 0)]), (1.0, vec![('Z', 0)])]);
     }
 
     #[test]

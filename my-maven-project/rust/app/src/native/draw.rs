@@ -199,9 +199,11 @@ impl Builder {
             return;
         };
         let name = if op.measure { "M" } else { op.gate.as_str() };
-        let is_swap = op.gate.eq_ignore_ascii_case("SWAP") && targets.len() == 2;
-        let is_not = !op.measure && op.gate == "X" && !controls.is_empty();
         let joint = op.big.is_some() && targets.len() > 1;
+        // A `MATRIX:` gate spanning several targets is always drawn as one box, even when its
+        // name is `swap` (custom names are matched case-insensitively here but not by the parser).
+        let is_swap = !joint && op.gate.eq_ignore_ascii_case("SWAP") && targets.len() == 2;
+        let is_not = !joint && !op.measure && op.gate == "X" && !controls.is_empty();
         let style = if op.measure {
             St::Measure
         } else {
@@ -213,7 +215,9 @@ impl Builder {
         let mut col = self.blank(w);
         col.ruler = ruler;
         let x = w / 2;
-        let box_x = (w - (label_w + 2)) / 2;
+        // left edge of the `┤name├` box, one wire cell in; only boxed gates use it (a swap or
+        // NOT column is 5 wide, narrower than `┤SWAP├`, so there is no box offset to compute)
+        let box_x = 1;
         let wire = |q: usize| 2 * q;
 
         // vertical link through every row between the outermost qubits
@@ -825,6 +829,16 @@ mod tests {
         assert!(rows[0].contains("┤CN├"));
         assert!(rows[1].contains("│  │"), "{}", rows[1]);
         assert!(rows[2].contains("┤  ├"));
+    }
+
+    #[test]
+    fn a_matrix_named_swap_is_still_one_box() {
+        let src = "MATRIX: swap = [1 0 0 0, 0 0 1 0, 0 1 0 0, 0 0 0 1]\nswap [] [0,1]\n";
+        let out = picture(src, 1, &plain(80));
+        let rows: Vec<&str> = out.lines().filter(|l| l.starts_with('q')).collect();
+        assert!(rows[0].contains("┤swap├"), "{out}");
+        assert!(rows[1].contains("┤    ├"), "{out}");
+        assert!(!out.contains('×'), "{out}");
     }
 
     #[test]

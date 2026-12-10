@@ -1,0 +1,8 @@
+for i [range(3)]:
+    X [i]
+    MEASURE [i]
+    if [1] == 1:
+        continue
+    end
+    Z [i]
+endfor

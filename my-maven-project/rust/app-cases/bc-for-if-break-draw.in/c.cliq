@@ -1,0 +1,8 @@
+for i [range(4)]:
+    X [i]
+    MEASURE [i]
+    if [2] == 1:
+        break
+    end
+endfor
+H [3]

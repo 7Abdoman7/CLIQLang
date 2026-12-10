@@ -1,0 +1,45 @@
+BLAS Optimization: ENABLED
+SIMD Optimization: ENABLED
+
+cliq> [32m--> Applying Step 1/17: [0m[36mL1: [for] i=0 (iteration 1/4)[0m
+  [for] i=0 (iteration 1/4)
+[36mNew State Vector:[0m
+  [37m|0000⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [32m--> Applying Step 2/17: [0m[36mL1: X C[] T[0][0m
+[36mNew State Vector:[0m
+  [37m|1000⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [32m--> Applying Step 3/17: [0m[36mL2: MEASURE T[0][0m
+  Measured qubit [0] = 1
+[36mNew State Vector:[0m
+  [37m|1000⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [32m--> Applying Step 4/17: [0m[36mL3: IF [2] == 1 (1 operations)[0m
+Condition not met for L3: IF [2] == 1 (1 operations)
+[36mNew State Vector:[0m
+  [37m|1000⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [32m--> Applying Step 5/17: [0m[36mL2: [for] i=1 (iteration 2/4)[0m
+  [for] i=1 (iteration 2/4)
+[36mNew State Vector:[0m
+  [37m|1000⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [32m--> Applying Step 6/17: [0m[36mL6: X C[] T[1][0m
+[36mNew State Vector:[0m
+  [37m|1100⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [33m<-- Reverting Step 6: [0m[36mL6: X C[] T[1][0m
+[36mRestored State Vector:[0m
+  [37m|1000⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [33m<-- Reverting Step 5: [0m[36mL2: [for] i=1 (iteration 2/4)[0m
+[36mRestored State Vector:[0m
+  [37m|1000⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [36mCurrent step: [0m[94m5/17[0m
+[36mNext operation: [0m[36mL2: [for] i=1 (iteration 2/4)[0m
+[36mState Vector:[0m
+  [37m|1000⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [36mExiting.[0m

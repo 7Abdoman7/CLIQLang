@@ -311,6 +311,10 @@ struct Op {
     cond: Option<Box<CondOp>>,
     /// Row-major `2^k x 2^k` custom matrix applied across all `k` targets at once.
     big: Option<std::rc::Rc<Vec<C>>>,
+    /// `BREAK`/`CONTINUE`: the loop it leaves or continues (`None` outside any loop: a no-op).
+    loop_id: Option<u32>,
+    /// The unrolled `for` iterations this op belongs to, as `(loop id, iteration)`.
+    loops: Vec<(u32, u32)>,
 }
 
 /// Measurement outcomes seen so far, by qubit.
@@ -343,6 +347,8 @@ struct CondOp {
     body: Vec<Op>,
     /// Lines in the block, as the original counts them for the label.
     raw_lines: usize,
+    /// A `while` loop's id, which `break`/`continue` in its body name.
+    loop_id: Option<u32>,
 }
 
 struct CondParser<'a> {
@@ -937,6 +943,8 @@ fn parse_gate_line(line: &str, line_no: usize) -> Option<Op> {
             info: None,
             big: None,
             cond: None,
+            loop_id: None,
+            loops: Vec::new(),
         });
     }
     // `Name(expr) [c] [t]`: the expression may hold spaces, as the original's pattern allows.
@@ -1051,6 +1059,8 @@ fn parse_gate_line(line: &str, line_no: usize) -> Option<Op> {
         info: None,
         big,
         cond: None,
+        loop_id: None,
+        loops: Vec::new(),
     })
 }
 
@@ -1638,6 +1648,8 @@ fn oracle_x(controls: &[usize], target: usize, line: usize) -> Option<Op> {
         info: None,
         big: None,
         cond: None,
+        loop_id: None,
+        loops: Vec::new(),
     })
 }
 
@@ -2311,8 +2323,30 @@ fn expand_for(
         }
         Some(_) => parse_iterable(spec)?,
     };
+    let id = next_loop_id();
+    LOOP_STACK.with(|s| s.borrow_mut().push(id));
+    let done = expand_iterations(scope, header_line, var, &values, body, locals, in_block, id, ops);
+    LOOP_STACK.with(|s| s.borrow_mut().pop());
+    done
+}
+
+/// The iterations of one `for` (loop `id`), each op tagged with its iteration so that
+/// `break`/`continue` can find where the iteration and the loop end.
+#[allow(clippy::too_many_arguments)]
+fn expand_iterations(
+    scope: &Scope,
+    header_line: usize,
+    var: Option<&str>,
+    values: &[String],
+    body: &[String],
+    locals: &[(String, String)],
+    in_block: bool,
+    id: u32,
+    ops: &mut Vec<Op>,
+) -> Option<()> {
     let total = values.len();
     for (idx, value) in values.iter().enumerate() {
+        let first = ops.len();
         let message = match var {
             None => format!("[for] iteration {}/{total}", idx + 1),
             Some(v) => format!("[for] {v}={value} (iteration {}/{total})", idx + 1),
@@ -2329,6 +2363,8 @@ fn expand_for(
             info: Some(message),
             big: None,
             cond: None,
+            loop_id: None,
+            loops: Vec::new(),
         });
         let mut scoped = locals.to_vec();
         if let Some(v) = var {
@@ -2344,6 +2380,10 @@ fn expand_for(
         let done = expand_body(scope, body, header_line + idx * stride, &scoped, ops);
         ALLOW_BLOCKS.with(|a| a.set(outer));
         done?;
+        let iteration = u32::try_from(idx).ok()?;
+        for op in &mut ops[first..] {
+            op.loops.push((id, iteration));
+        }
         if ops.len() > 200_000 {
             return None;
         }
@@ -2358,6 +2398,25 @@ thread_local! {
     static ALLOW_BLOCKS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     /// The loop being expanded sits inside an `if`/`while` body (one line number per iteration).
     static IN_BLOCK: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+thread_local! {
+    /// Ids of the loops (`for`, `while`) whose bodies are being read, innermost last: the loop a
+    /// `break`/`continue` refers to.
+    static LOOP_STACK: std::cell::RefCell<Vec<u32>> = const { std::cell::RefCell::new(Vec::new()) };
+    static NEXT_LOOP_ID: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+}
+
+fn next_loop_id() -> u32 {
+    NEXT_LOOP_ID.with(|n| {
+        let id = n.get();
+        n.set(id.wrapping_add(1));
+        id
+    })
+}
+
+fn innermost_loop() -> Option<u32> {
+    LOOP_STACK.with(|s| s.borrow().last().copied())
 }
 
 thread_local! {
@@ -2568,8 +2627,7 @@ fn expand_body(
                 return None;
             }
             let cond = cond_or_never(cond_text)?;
-            let block_body = parse_block_ops(&inner, line_no)?;
-            ops.push(cond_op(is_while, cond_text, cond, block_body, inner.len(), line_no));
+            ops.push(block_op(is_while, cond_text, cond, &inner, line_no)?);
             i = j + 1;
             continue;
         }
@@ -2579,8 +2637,18 @@ fn expand_body(
             i += 1;
             continue;
         }
+        if let Some(name) = loop_control(processed)
+            && let Some(id) = innermost_loop()
+        {
+            // leaves (or continues) the innermost loop around this line
+            let mut op = loop_control_op(name, line_no);
+            op.loop_id = Some(id);
+            ops.push(op);
+            i += 1;
+            continue;
+        }
         if loop_control(processed).is_some() {
-            // Inside a loop or macro the original does not recognise them: a warning, no op.
+            // In a macro called outside any loop: the original's warning, no op.
             PARSE_WARNINGS.with(|w| {
                 let _ = writeln!(
                     w.borrow_mut(),
@@ -2657,6 +2725,8 @@ fn loop_control_op(name: &str, line: usize) -> Op {
         info: None,
         big: None,
         cond: None,
+        loop_id: None,
+        loops: Vec::new(),
     }
 }
 
@@ -2927,7 +2997,29 @@ fn block_end(body: &[String], from: usize) -> Option<usize> {
     None
 }
 
-fn cond_op(is_while: bool, text: &str, cond: Cond, body: Vec<Op>, raw_lines: usize, line: usize) -> Op {
+/// An `if`/`while` op whose body is `lines` (numbered from `line`); a `while` is a loop that
+/// `break`/`continue` in its body refer to.
+fn block_op(is_while: bool, text: &str, cond: Cond, lines: &[String], line: usize) -> Option<Op> {
+    let id = is_while.then(next_loop_id);
+    if let Some(id) = id {
+        LOOP_STACK.with(|s| s.borrow_mut().push(id));
+    }
+    let body = parse_block_ops(lines, line);
+    if id.is_some() {
+        LOOP_STACK.with(|s| s.borrow_mut().pop());
+    }
+    Some(cond_op(is_while, text, cond, body?, lines.len(), line, id))
+}
+
+fn cond_op(
+    is_while: bool,
+    text: &str,
+    cond: Cond,
+    body: Vec<Op>,
+    raw_lines: usize,
+    line: usize,
+    loop_id: Option<u32>,
+) -> Op {
     Op {
         gate: "CONDITIONAL".into(),
         mat: None,
@@ -2945,7 +3037,10 @@ fn cond_op(is_while: bool, text: &str, cond: Cond, body: Vec<Op>, raw_lines: usi
             cond,
             body,
             raw_lines,
+            loop_id,
         })),
+        loop_id: None,
+        loops: Vec::new(),
     }
 }
 
@@ -2964,9 +3059,18 @@ fn parse_block_ops(lines: &[String], block_line: usize) -> Option<Vec<Op>> {
     while idx < lines.len() {
         let l = &lines[idx];
         let line_no = block_line + idx + 1;
+        if let Some(name) = loop_control(l)
+            && let Some(id) = innermost_loop()
+        {
+            let mut op = loop_control_op(name, line_no);
+            op.loop_id = Some(id);
+            ops.push(op);
+            idx += 1;
+            continue;
+        }
         if loop_control(l).is_some() || close_kind(l).is_some() {
             idx += 1;
-            continue; // counted in the block's size, never executed
+            continue; // counted in the block's size, never executed (no loop to leave)
         }
         let for_header = parse_for_header(l);
         let block_header = parse_block_header(l);
@@ -3001,8 +3105,7 @@ fn parse_block_ops(lines: &[String], block_line: usize) -> Option<Vec<Op>> {
                 done?;
             } else if let Some((cond_text, is_while)) = block_header {
                 let cond = cond_or_never(cond_text)?;
-                let body = parse_block_ops(inner, line_no)?;
-                ops.push(cond_op(is_while, cond_text, cond, body, inner.len(), line_no));
+                ops.push(block_op(is_while, cond_text, cond, inner, line_no)?);
             }
             idx = j + 1;
             continue;
@@ -3099,6 +3202,7 @@ fn unix_lines(src: &str) -> String {
 
 fn parse_circuit(src: &str) -> Option<Circuit> {
     let mut prelude = String::new();
+    LOOP_STACK.with(|s| s.borrow_mut().clear());
     let circuit = parse_inner(src, &mut prelude);
     if circuit.is_none() {
         PARSE_ERROR.with(|e| {
@@ -3455,8 +3559,7 @@ fn parse_inner(src: &str, prelude: &mut String) -> Option<Circuit> {
                 }
                 body_lines.push(processed);
             }
-            let body = parse_block_ops(&body_lines, line_no)?;
-            ops.push(cond_op(is_while, cond_text, cond, body, body_lines.len(), line_no));
+            ops.push(block_op(is_while, cond_text, cond, &body_lines, line_no)?);
             continue;
         }
         if unsupported_in_loop(&text) {
@@ -4082,27 +4185,124 @@ struct Session<'a> {
     meas: Outcomes,
     /// `while` iterations done so far, by step (the original keeps one counter per step).
     while_iters: std::collections::HashMap<usize, usize>,
+    /// Forward steps that jumped (`break`/`continue`): the history length after the step and
+    /// the step it started from, so `backward` returns there.
+    jumps: Vec<(usize, usize)>,
     /// What the session writes to stderr (loop-control warnings).
     err: String,
 }
 
+/// What a `break`/`continue` hands to the code running its loop.
+#[derive(Clone, Copy, PartialEq)]
+enum Flow {
+    Break,
+    Continue,
+}
+
+#[derive(Clone, Copy)]
+struct Signal {
+    flow: Flow,
+    loop_id: u32,
+}
+
+/// The signal a `break`/`continue` op raises (none outside a loop).
+fn op_signal(op: &Op) -> Option<Signal> {
+    let flow = match op.gate.as_str() {
+        "BREAK" => Flow::Break,
+        "CONTINUE" => Flow::Continue,
+        _ => return None,
+    };
+    Some(Signal {
+        flow,
+        loop_id: op.loop_id?,
+    })
+}
+
+/// Where a list of ops goes on after op `i` raised `sig`: past the rest of the iteration
+/// (`continue`) or of the whole loop (`break`), when that `for` is unrolled in this list.
+/// `None`: the loop is not in this list (a `while`, or a loop around the list), pass it up.
+fn resume_at(ops: &[Op], i: usize, sig: Signal) -> Option<usize> {
+    let &tag = ops[i].loops.iter().find(|(l, _)| *l == sig.loop_id)?;
+    let inside = |o: &Op| match sig.flow {
+        Flow::Break => o.loops.iter().any(|t| t.0 == tag.0),
+        Flow::Continue => o.loops.contains(&tag),
+    };
+    Some(
+        ops[i + 1..]
+            .iter()
+            .position(|o| !inside(o))
+            .map_or(ops.len(), |p| i + 1 + p),
+    )
+}
+
+/// Whether any op (in any body) is a `break`/`continue` inside a loop.
+fn has_loop_control(ops: &[Op]) -> bool {
+    ops.iter().any(|o| {
+        o.loop_id.is_some() || o.cond.as_ref().is_some_and(|c| has_loop_control(&c.body))
+    })
+}
+
+/// A `while` body's signal: `Some(true)` leaves the loop, `Some(false)` goes on with it,
+/// `None` belongs to another loop.
+fn while_signal(c: &CondOp, sig: Signal) -> Option<bool> {
+    (c.loop_id == Some(sig.loop_id)).then_some(sig.flow == Flow::Break)
+}
+
+/// A list of ops on a bare state (a block body, or a whole circuit when `skip_blocks` says
+/// so for `if`/`while` ops); a signal for a loop outside the list comes back.
+fn run_plain(
+    st: &mut State,
+    meas: &mut Outcomes,
+    ops: &[Op],
+    rng: &mut Rng,
+    skip_blocks: bool,
+) -> Option<Signal> {
+    let mut i = 0;
+    while i < ops.len() {
+        let op = &ops[i];
+        let sig = if skip_blocks && op.cond.is_some() {
+            None
+        } else {
+            exec_plain(st, meas, op, rng)
+        };
+        if let Some(sig) = sig {
+            match resume_at(ops, i, sig) {
+                Some(j) => {
+                    i = j;
+                    continue;
+                }
+                None => return Some(sig),
+            }
+        }
+        i += 1;
+    }
+    None
+}
+
 /// Gate or measurement on a bare state, recording outcomes.
-fn exec_plain(st: &mut State, meas: &mut Outcomes, op: &Op, rng: &mut Rng) {
+fn exec_plain(st: &mut State, meas: &mut Outcomes, op: &Op, rng: &mut Rng) -> Option<Signal> {
     if op.info.is_some() {
-        return;
+        return None;
     }
     if let Some(c) = &op.cond {
         let mut iter = 0;
         while c.cond.eval(meas) && iter < WHILE_MAX_ITER {
-            for b in &c.body {
-                exec_plain(st, meas, b, rng);
+            if let Some(sig) = run_plain(st, meas, &c.body, rng, false) {
+                match while_signal(c, sig) {
+                    Some(true) => break,
+                    Some(false) => {}
+                    None => return Some(sig),
+                }
             }
             iter += 1;
             if !c.is_while {
                 break;
             }
         }
-        return;
+        return None;
+    }
+    if is_loop_control_gate(&op.gate) {
+        return op_signal(op);
     }
     if op.measure {
         for &t in &op.targets {
@@ -4112,21 +4312,45 @@ fn exec_plain(st: &mut State, meas: &mut Outcomes, op: &Op, rng: &mut Rng) {
     } else {
         st.apply(op);
     }
+    None
 }
 
 impl Session<'_> {
     /// Run one plain op (gate or measurement), recording outcomes; prints measurements and
     /// noise events only when `verbose`.
-    fn exec(&mut self, op: &Op, verbose: bool) {
-        self.exec_with(op, verbose, true);
+    fn exec(&mut self, op: &Op, verbose: bool) -> Option<Signal> {
+        self.exec_with(op, verbose, true)
     }
 
-    fn exec_with(&mut self, op: &Op, verbose: bool, noise: bool) {
+    /// The ops of a body in order, each announced with `arrow` when `verbose`; a `break` or
+    /// `continue` skips to where its loop goes on, or comes back when the loop is not here.
+    fn exec_body(&mut self, body: &[Op], verbose: bool, noise: bool, arrow: &str) -> Option<Signal> {
+        let mut i = 0;
+        while i < body.len() {
+            let b = &body[i];
+            if verbose {
+                self.println(&format!("{arrow} {}", b.label()));
+            }
+            if let Some(sig) = self.exec_with(b, verbose, noise) {
+                match resume_at(body, i, sig) {
+                    Some(j) => {
+                        i = j;
+                        continue;
+                    }
+                    None => return Some(sig),
+                }
+            }
+            i += 1;
+        }
+        None
+    }
+
+    fn exec_with(&mut self, op: &Op, verbose: bool, noise: bool) -> Option<Signal> {
         if let Some(msg) = &op.info {
             if verbose {
                 self.println(&format!("  {msg}"));
             }
-            return;
+            return None;
         }
         if let Some(c) = &op.cond {
             // a block inside a block: runs its body while (or if) the condition holds; an `if`
@@ -4139,19 +4363,20 @@ impl Session<'_> {
                         c.body.len()
                     ));
                 }
-                for b in &c.body {
-                    if verbose {
-                        let arrow = if c.is_while { "      ->" } else { "    [if] ->" };
-                        self.println(&format!("{arrow} {}", b.label()));
+                let arrow = if c.is_while { "      ->" } else { "    [if] ->" };
+                if let Some(sig) = self.exec_body(&c.body, verbose, noise, arrow) {
+                    match while_signal(c, sig) {
+                        Some(true) => break,
+                        Some(false) => {}
+                        None => return Some(sig),
                     }
-                    self.exec_with(b, verbose, noise);
                 }
                 iter += 1;
                 if !c.is_while {
                     break;
                 }
             }
-            return;
+            return None;
         }
         if is_loop_control_gate(&op.gate) {
             let (word, msg) = if op.gate == "BREAK" {
@@ -4162,6 +4387,9 @@ impl Session<'_> {
             if verbose {
                 self.println(&format!("  [{word}] {msg}"));
             }
+            if op.loop_id.is_some() {
+                return op_signal(op);
+            }
             let name = if op.gate == "BREAK" {
                 "Break"
             } else {
@@ -4171,7 +4399,7 @@ impl Session<'_> {
                 self.err,
                 "\u{26a0}\u{fe0f}  {name} statement outside of loop - ignoring"
             );
-            return;
+            return None;
         }
         if op.measure {
             for &t in &op.targets {
@@ -4181,7 +4409,7 @@ impl Session<'_> {
                 }
                 self.meas.insert(t, v);
             }
-            return;
+            return None;
         }
         if op.gate == "SWAP" {
             self.state.apply(op);
@@ -4193,7 +4421,7 @@ impl Session<'_> {
                     }
                 }
             }
-            return;
+            return None;
         }
         if op.big.is_some() {
             // one matrix across all targets, then each target's noise in turn
@@ -4204,7 +4432,7 @@ impl Session<'_> {
                     self.noise_after(t, verbose);
                 }
             }
-            return;
+            return None;
         }
         for &t in &op.targets {
             self.state.apply_target(op, t);
@@ -4212,6 +4440,7 @@ impl Session<'_> {
                 self.noise_after(t, verbose);
             }
         }
+        None
     }
 
     fn noise_after(&mut self, t: usize, verbose: bool) {
@@ -4340,6 +4569,7 @@ impl Session<'_> {
         self.history.clear();
         self.meas.clear();
         self.while_iters.clear();
+        self.jumps.clear();
     }
 
     fn total(&self) -> usize {
@@ -4367,6 +4597,7 @@ impl Session<'_> {
         );
         self.println(&head);
         let mut advance = true;
+        let mut signal = None;
         if let Some(msg) = &op.info {
             self.println(&format!("  {msg}"));
         } else if let Some(c) = op.cond.as_ref().filter(|c| c.is_while) {
@@ -4381,12 +4612,21 @@ impl Session<'_> {
                 self.while_iters.remove(&self.step);
             } else {
                 self.println(&format!("  [while] Iteration {} starting...", iter + 1));
-                for b in &c.body {
-                    self.println(&format!("    [while] -> {}", b.label()));
-                    self.exec(b, true);
+                let sig = self.exec_body(&c.body, true, true, "    [while] ->");
+                match sig.map(|sig| (sig, while_signal(c, sig))) {
+                    Some((_, Some(true))) => {
+                        self.println("While loop left by break.");
+                        self.while_iters.remove(&self.step);
+                    }
+                    Some((sig, None)) => {
+                        self.while_iters.remove(&self.step);
+                        signal = Some(sig);
+                    }
+                    Some((_, Some(false))) | None => {
+                        self.while_iters.insert(self.step, iter + 1);
+                        advance = false;
+                    }
                 }
-                self.while_iters.insert(self.step, iter + 1);
-                advance = false;
             }
         } else if let Some(c) = &op.cond {
             if c.cond.eval(&self.meas) {
@@ -4395,17 +4635,19 @@ impl Session<'_> {
                     "  [if] Executing {} operation(s) inside conditional...",
                     c.body.len()
                 ));
-                for b in &c.body {
-                    self.println(&format!("    [if] -> {}", b.label()));
-                    self.exec(b, true);
-                }
+                signal = self.exec_body(&c.body, true, true, "    [if] ->");
             } else {
                 self.println(&format!("Condition not met for {}", op.label()));
             }
         } else {
-            self.exec(op, true);
+            signal = self.exec(op, true);
         }
-        if advance {
+        if let Some(to) = signal.and_then(|sig| resume_at(&circuit.ops, self.step, sig)) {
+            if self.state.n < HISTORY_MAX_QUBITS {
+                self.jumps.push((self.history.len(), self.step));
+            }
+            self.step = to;
+        } else if advance {
             self.step += 1;
         }
         self.println(&info("New State Vector:"));
@@ -4418,6 +4660,12 @@ impl Session<'_> {
             return;
         }
         self.step -= 1;
+        if self.jumps.last().is_some_and(|&(len, _)| len == self.history.len()) {
+            // the step jumped (`break`/`continue`): go back to the op that jumped
+            if let Some((_, from)) = self.jumps.pop() {
+                self.step = from;
+            }
+        }
         let circuit = self.circuit;
         let op = &circuit.ops[self.step];
         let head = format!(
@@ -4482,6 +4730,8 @@ impl Session<'_> {
         let mut groups: Vec<Vec<usize>> = Vec::new();
         let nz = circuit.noise;
         let fusion = nz.dep <= 0.0 && nz.fid >= 0.999_999 && nz.damp <= 0.0;
+        // with `break`/`continue` about, a loop's ops do not fuse with the ops around them
+        let jumps = has_loop_control(&circuit.ops);
         let mut i = 0;
         while i < circuit.ops.len() {
             let base = &circuit.ops[i];
@@ -4497,6 +4747,7 @@ impl Session<'_> {
                     || g.measure
                     || g.targets[0] != base.targets[0]
                     || g.controls != base.controls
+                    || (jumps && g.loops != base.loops)
                 {
                     break;
                 }
@@ -4509,30 +4760,25 @@ impl Session<'_> {
             if circuit.qubits < HISTORY_MAX_QUBITS {
                 self.history.push(self.state.clone());
             }
+            let mut jump = None;
             for &k in &groups[self.step] {
                 let op = &circuit.ops[k];
-                if let Some(c) = &op.cond {
-                    let mut iter = 0;
-                    while c.cond.eval(&self.meas) && iter < WHILE_MAX_ITER {
-                        for b in &c.body {
-                            self.exec(b, false);
-                        }
-                        iter += 1;
-                        if !c.is_while {
-                            break;
-                        }
-                    }
-                } else if groups[self.step].len() > 1 {
-                    self.exec_with(op, false, false);
+                let sig = if op.cond.is_none() && groups[self.step].len() > 1 {
+                    self.exec_with(op, false, false)
                 } else {
-                    self.exec(op, false);
+                    self.exec(op, false)
+                };
+                // ops that raise a signal are never fused, and a loop's ops never fuse with
+                // the ops around it, so the op it resumes at starts a group
+                if let Some(to) = sig.and_then(|sig| resume_at(&circuit.ops, k, sig)) {
+                    jump = Some(groups.iter().position(|g| g[0] == to).unwrap_or(groups.len()));
                 }
             }
             if groups[self.step].len() > 1 {
                 let t = circuit.ops[groups[self.step][0]].targets[0];
                 self.noise_after(t, false);
             }
-            self.step += 1;
+            self.step = jump.unwrap_or(self.step + 1);
         }
         let l = format!(
             "Time elapsed: {} ms ({} s)",
@@ -4560,22 +4806,7 @@ impl Session<'_> {
         let run_once = |rng: &mut Rng| -> State {
             let mut st = State::zero(n);
             let mut meas = Outcomes::new();
-            for op in &circuit.ops {
-                if let Some(c) = &op.cond {
-                    let mut iter = 0;
-                    while !optimized && c.cond.eval(&meas) && iter < WHILE_MAX_ITER {
-                        for b in &c.body {
-                            exec_plain(&mut st, &mut meas, b, rng);
-                        }
-                        iter += 1;
-                        if !c.is_while {
-                            break;
-                        }
-                    }
-                } else {
-                    exec_plain(&mut st, &mut meas, op, rng);
-                }
-            }
+            run_plain(&mut st, &mut meas, &circuit.ops, rng, optimized);
             st
         };
         let sample = |st: &State, rng: &mut Rng| -> usize {
@@ -4615,8 +4846,12 @@ impl Session<'_> {
             for _ in 0..shots {
                 self.state = State::zero(n);
                 self.meas.clear();
-                for op in &circuit.ops {
-                    self.exec_with(op, false, true);
+                let mut i = 0;
+                while i < circuit.ops.len() {
+                    let sig = self.exec_with(&circuit.ops[i], false, true);
+                    i = sig
+                        .and_then(|sig| resume_at(&circuit.ops, i, sig))
+                        .unwrap_or(i + 1);
                 }
                 bump(sample(&self.state, &mut sampler));
             }
@@ -5057,6 +5292,7 @@ pub fn run(args: &[OsString]) -> ExitCode {
                 noise_rng: JavaRandom::new(42),
                 meas: Outcomes::new(),
                 while_iters: std::collections::HashMap::new(),
+                jumps: Vec::new(),
                 err: String::new(),
             };
             if !interactive {
@@ -5484,6 +5720,8 @@ mod tests {
             info: None,
             big: None,
             cond: None,
+            loop_id: None,
+            loops: Vec::new(),
         });
         let mut rng = Rng(12345);
         let v = st.measure(0, &mut rng);
@@ -5534,11 +5772,17 @@ mod tests {
         let c = parse_circuit("WHILE [0] == 0:\nX [] [0]\nMEASURE [0]\nendwhile\n").unwrap();
         assert_eq!(c.ops[0].label(), "L1: WHILE [0] == 0 (2 lines)");
         assert!(parse_circuit("while [0] == 0:\nX [] [0]\nendif\n").is_none());
-        // `break` in a block is counted in its size and never run
+        // `break` in a `while` body is an op that leaves that loop
         let c = parse_circuit("while [0] == 0:\nbreak\nX [] [0]\nend\n").unwrap();
         assert_eq!(c.ops[0].label(), "L1: WHILE [0] == 0 (2 lines)");
+        let w = c.ops[0].cond.as_ref().unwrap();
+        assert_eq!(w.body.len(), 2);
+        assert_eq!(w.body[0].label(), "L2: BREAK C[] T[]");
+        assert_eq!(w.body[0].loop_id, w.loop_id);
+        assert_eq!(w.body[1].line, 3);
+        // in an `if` outside any loop it is counted in the block's size and never run
+        let c = parse_circuit("if [0] == 0:\nbreak\nX [] [0]\nend\n").unwrap();
         assert_eq!(c.ops[0].cond.as_ref().unwrap().body.len(), 1);
-        assert_eq!(c.ops[0].cond.as_ref().unwrap().body[0].line, 3);
     }
 
     #[test]
@@ -5571,16 +5815,53 @@ mod tests {
         assert!(parse_circuit("if [0] == 1:\nif [0] == 1:\nX [] [0]\nend\n").is_none());
     }
 
+    fn final_probs(src: &str) -> Vec<f32> {
+        let c = parse_circuit(src).unwrap();
+        let mut st = State::zero(c.qubits);
+        let mut meas = Outcomes::new();
+        let mut rng = Rng(7);
+        run_plain(&mut st, &mut meas, &c.ops, &mut rng, false);
+        st.amps.iter().map(|a| a.mag2()).collect()
+    }
+
+    #[test]
+    fn break_and_continue_run() {
+        // break leaves the loop: X runs once, not three times
+        let p = final_probs("for [3]:\nX [] [0]\nbreak\nendfor\n");
+        assert!((p[1] - 1.0).abs() < 1e-6);
+        // continue skips the rest of each iteration: the X on qubit 1 never runs
+        let p = final_probs("for [2]:\nX [] [0]\ncontinue\nX [] [1]\nendfor\n");
+        assert!((p[0] - 1.0).abs() < 1e-6);
+        // break from an `if` inside the loop, after a measurement
+        let p = final_probs("for i [range(3)]:\nX [] [i]\nMEASURE [i]\nif [i] == 1:\nbreak\nend\nendfor\n");
+        assert!((p[0b100] - 1.0).abs() < 1e-6);
+        // break inside a while ends it (the condition alone never would)
+        let p = final_probs("while [0] == 0:\nX [] [1]\nbreak\nend\n");
+        assert!((p[1] - 1.0).abs() < 1e-6);
+        // continue in a while runs the next iteration: two X on qubit 1 cancel, then stop
+        let src = "while [0] == 0:\nX [] [1]\nMEASURE [1]\nif [1] == 1:\ncontinue\nend\nX [] [0]\nMEASURE [0]\nend\n";
+        let p = final_probs(src);
+        assert!((p[0b10] - 1.0).abs() < 1e-6);
+        // break in the inner loop leaves only the inner loop
+        let p = final_probs("for [2]:\nfor [3]:\nX [] [0]\nbreak\nendfor\nX [] [1]\nendfor\n");
+        assert!((p[0] - 1.0).abs() < 1e-6);
+    }
+
     #[test]
     fn loop_control_and_with() {
         let c = parse_circuit("H [] [0]\nbreak\nContinue\n").unwrap();
         assert_eq!(c.ops[1].label(), "L2: BREAK C[] T[]");
         assert_eq!(c.ops[2].label(), "L3: CONTINUE C[] T[]");
+        // in a `for` body: an op tied to the loop, each op tagged with its iteration
         let c = parse_circuit("for [2]:\nH [] [0]\nbreak\nend\n").unwrap();
-        assert_eq!(
-            c.warnings,
-            "Warning: Unrecognized syntax on line 2: break\nWarning: Unrecognized syntax on line 4: break\n"
-        );
+        assert_eq!(c.warnings, "");
+        assert_eq!(c.ops.len(), 6);
+        assert_eq!(c.ops[2].gate, "BREAK");
+        assert!(c.ops[2].loop_id.is_some());
+        assert_eq!(resume_at(&c.ops, 2, op_signal(&c.ops[2]).unwrap()), Some(6));
+        // a macro with `break` called outside any loop keeps the original's warning
+        let c = parse_circuit("MACRO M [a]:\nH [] [a]\nbreak\nend\nM [0]\n").unwrap();
+        assert_eq!(c.warnings, "Warning: Unrecognized syntax on line 6: break\n");
         let c = parse_circuit("WITH q=3:\nH [] [q]\nend\n").unwrap();
         assert_eq!(c.ops[0].label(), "L1: H C[] T[3]");
         // `endwith` closes a block; a WITH on a defined name overrides it inside the block

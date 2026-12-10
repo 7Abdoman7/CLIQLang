@@ -1,4 +1,3 @@
-Warning: Unrecognized syntax on line 3: break
-Warning: Unrecognized syntax on line 6: break
 [..] org.jline.utils.Log logr
 WARNING: Unable to create a system terminal, creating a dumb terminal (enable debug logging for more information)
+⚠️  Break statement outside of loop - ignoring

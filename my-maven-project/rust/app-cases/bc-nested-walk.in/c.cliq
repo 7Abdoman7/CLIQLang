@@ -1,0 +1,7 @@
+for [2]:
+    for [3]:
+        X [0]
+        break
+    endfor
+    X [1]
+endfor

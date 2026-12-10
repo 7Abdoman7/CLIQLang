@@ -2,47 +2,35 @@ BLAS Optimization: ENABLED
 SIMD Optimization: ENABLED
 
 cliq> [36mRunning from step [0m[94m1 to end...[0m
-[32m--> Applying Step 1/9: [0m[36mL1: H C[] T[0][0m
+[32m--> Applying Step 1/11: [0m[36mL1: H C[] T[0][0m
 [36mNew State Vector:[0m
   [37m|00⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
   [37m|10⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
-[32m--> Applying Step 2/9: [0m[36mL2: [for] iteration 1/2[0m
+[32m--> Applying Step 2/11: [0m[36mL2: [for] iteration 1/2[0m
   [for] iteration 1/2
 [36mNew State Vector:[0m
   [37m|00⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
   [37m|10⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
-[32m--> Applying Step 3/9: [0m[36mL2: X C[] T[1][0m
+[32m--> Applying Step 3/11: [0m[36mL2: X C[] T[1][0m
 [36mNew State Vector:[0m
   [37m|01⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
   [37m|11⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
-[32m--> Applying Step 4/9: [0m[36mL4: Z C[] T[1][0m
-[36mNew State Vector:[0m
-  [37m|01⟩[0m : [94m-0.7071[0m ([36mP = 0.500000[0m)
-  [37m|11⟩[0m : [94m-0.7071[0m ([36mP = 0.500000[0m)
-[32m--> Applying Step 5/9: [0m[36mL3: [for] iteration 2/2[0m
-  [for] iteration 2/2
-[36mNew State Vector:[0m
-  [37m|01⟩[0m : [94m-0.7071[0m ([36mP = 0.500000[0m)
-  [37m|11⟩[0m : [94m-0.7071[0m ([36mP = 0.500000[0m)
-[32m--> Applying Step 6/9: [0m[36mL5: X C[] T[1][0m
-[36mNew State Vector:[0m
-  [37m|00⟩[0m : [94m-0.7071[0m ([36mP = 0.500000[0m)
-  [37m|10⟩[0m : [94m-0.7071[0m ([36mP = 0.500000[0m)
-[32m--> Applying Step 7/9: [0m[36mL7: Z C[] T[1][0m
-[36mNew State Vector:[0m
-  [37m|00⟩[0m : [94m-0.7071[0m ([36mP = 0.500000[0m)
-  [37m|10⟩[0m : [94m-0.7071[0m ([36mP = 0.500000[0m)
-[32m--> Applying Step 8/9: [0m[36mL7: BREAK C[] T[][0m
+[32m--> Applying Step 4/11: [0m[36mL3: BREAK C[] T[][0m
   [break] Breaking out of loop
 [36mNew State Vector:[0m
-  [37m|00⟩[0m : [94m-0.7071[0m ([36mP = 0.500000[0m)
-  [37m|10⟩[0m : [94m-0.7071[0m ([36mP = 0.500000[0m)
-[32m--> Applying Step 9/9: [0m[36mL8: Y C[] T[0][0m
+  [37m|01⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+  [37m|11⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+[32m--> Applying Step 10/11: [0m[36mL7: BREAK C[] T[][0m
+  [break] Breaking out of loop
 [36mNew State Vector:[0m
-  [37m|00⟩[0m : [94m0.7071i[0m ([36mP = 0.500000[0m)
-  [37m|10⟩[0m : [94m-0.7071i[0m ([36mP = 0.500000[0m)
+  [37m|01⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+  [37m|11⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+[32m--> Applying Step 11/11: [0m[36mL8: Y C[] T[0][0m
+[36mNew State Vector:[0m
+  [37m|01⟩[0m : [94m-0.7071i[0m ([36mP = 0.500000[0m)
+  [37m|11⟩[0m : [94m0.7071i[0m ([36mP = 0.500000[0m)
 [32mFinal State Vector:[0m
-  [37m|00⟩[0m : [94m0.7071i[0m ([36mP = 0.500000[0m)
-  [37m|10⟩[0m : [94m-0.7071i[0m ([36mP = 0.500000[0m)
+  [37m|01⟩[0m : [94m-0.7071i[0m ([36mP = 0.500000[0m)
+  [37m|11⟩[0m : [94m0.7071i[0m ([36mP = 0.500000[0m)
 
 cliq> [36mExiting.[0m

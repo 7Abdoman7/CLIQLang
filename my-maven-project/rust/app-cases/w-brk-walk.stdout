@@ -4,45 +4,30 @@ SIMD Optimization: ENABLED
 cliq> [32m--> Applying Step 1/1: [0m[36mL1: WHILE [0] == 0 (2 lines)[0m
   [while] Iteration 1 starting...
     [while] -> L2: X C[] T[0]
+    [while] -> L3: BREAK C[] T[]
+  [break] Breaking out of loop
+While loop left by break.
 [36mNew State Vector:[0m
   [37m|1⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
 
-cliq> [32m--> Applying Step 1/1: [0m[36mL1: WHILE [0] == 0 (2 lines)[0m
-  [while] Iteration 2 starting...
-    [while] -> L2: X C[] T[0]
-[36mNew State Vector:[0m
-  [37m|0⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+cliq> [33mEnd of circuit reached.[0m
 
-cliq> [32m--> Applying Step 1/1: [0m[36mL1: WHILE [0] == 0 (2 lines)[0m
-  [while] Iteration 3 starting...
-    [while] -> L2: X C[] T[0]
-[36mNew State Vector:[0m
-  [37m|1⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+cliq> [33mEnd of circuit reached.[0m
 
-cliq> [32m--> Applying Step 1/1: [0m[36mL1: WHILE [0] == 0 (2 lines)[0m
-  [while] Iteration 4 starting...
-    [while] -> L2: X C[] T[0]
-[36mNew State Vector:[0m
-  [37m|0⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+cliq> [33mEnd of circuit reached.[0m
 
-cliq> [32m--> Applying Step 1/1: [0m[36mL1: WHILE [0] == 0 (2 lines)[0m
-  [while] Iteration 5 starting...
-    [while] -> L2: X C[] T[0]
-[36mNew State Vector:[0m
-  [37m|1⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+cliq> [33mEnd of circuit reached.[0m
 
-cliq> [32m--> Applying Step 1/1: [0m[36mL1: WHILE [0] == 0 (2 lines)[0m
-  [while] Iteration 6 starting...
-    [while] -> L2: X C[] T[0]
-[36mNew State Vector:[0m
-  [37m|0⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+cliq> [33mEnd of circuit reached.[0m
 
-cliq> [36mCurrent step: [0m[94m1/1[0m
-[36mNext operation: [0m[36mL1: WHILE [0] == 0 (2 lines)[0m
+cliq> [36mCurrent step: [0m[94m2/1[0m
+[33mAt end of circuit.[0m
 [36mState Vector:[0m
-  [37m|0⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+  [37m|1⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
 
-cliq> [33mAlready at the start of the circuit.[0m
+cliq> [33m<-- Reverting Step 1: [0m[36mL1: WHILE [0] == 0 (2 lines)[0m
+[36mRestored State Vector:[0m
+  [37m|0⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
 
 cliq> [33mAlready at the start of the circuit.[0m
 
@@ -57,18 +42,17 @@ cliq> [32mCircuit reset to initial state.[0m
 cliq> [32m--> Applying Step 1/1: [0m[36mL1: WHILE [0] == 0 (2 lines)[0m
   [while] Iteration 1 starting...
     [while] -> L2: X C[] T[0]
+    [while] -> L3: BREAK C[] T[]
+  [break] Breaking out of loop
+While loop left by break.
 [36mNew State Vector:[0m
   [37m|1⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
 
-cliq> [32m--> Applying Step 1/1: [0m[36mL1: WHILE [0] == 0 (2 lines)[0m
-  [while] Iteration 2 starting...
-    [while] -> L2: X C[] T[0]
-[36mNew State Vector:[0m
-  [37m|0⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+cliq> [33mEnd of circuit reached.[0m
 
-cliq> [36mCurrent step: [0m[94m1/1[0m
-[36mNext operation: [0m[36mL1: WHILE [0] == 0 (2 lines)[0m
+cliq> [36mCurrent step: [0m[94m2/1[0m
+[33mAt end of circuit.[0m
 [36mState Vector:[0m
-  [37m|0⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+  [37m|1⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
 
 cliq> [36mExiting.[0m

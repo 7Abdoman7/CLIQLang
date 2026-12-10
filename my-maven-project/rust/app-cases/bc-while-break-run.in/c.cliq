@@ -1,0 +1,8 @@
+while [0] == 0:
+    X [1]
+    MEASURE [1]
+    if [1] == 0:
+        break
+    end
+end
+H [0]

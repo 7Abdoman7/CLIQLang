@@ -1,0 +1,11 @@
+MACRO STOP [q]:
+    MEASURE [q]
+    if [q] == 1:
+        break
+    end
+end
+for i [range(3)]:
+    X [i]
+    STOP [i]
+endfor
+H [2]

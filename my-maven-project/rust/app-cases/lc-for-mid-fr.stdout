@@ -3,10 +3,10 @@ SIMD Optimization: ENABLED
 
 cliq> [..]
 
-cliq> [36mCurrent step: [0m[94m8/9[0m
-[36mNext operation: [0m[36mL7: BREAK C[] T[][0m
+cliq> [36mCurrent step: [0m[94m12/11[0m
+[33mAt end of circuit.[0m
 [36mState Vector:[0m
-  [37m|00⟩[0m : [94m0.7071i[0m ([36mP = 0.500000[0m)
-  [37m|10⟩[0m : [94m-0.7071i[0m ([36mP = 0.500000[0m)
+  [37m|01⟩[0m : [94m-0.7071i[0m ([36mP = 0.500000[0m)
+  [37m|11⟩[0m : [94m0.7071i[0m ([36mP = 0.500000[0m)
 
 cliq> [36mExiting.[0m

@@ -1,0 +1,5 @@
+NOISE MEAS_ERROR = 0.6
+MEASURE [0]
+while [0] == 0:
+    MEASURE [0]
+end

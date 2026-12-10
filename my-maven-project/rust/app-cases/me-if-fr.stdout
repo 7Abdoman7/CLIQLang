@@ -1,0 +1,23 @@
+BLAS Optimization: ENABLED
+SIMD Optimization: ENABLED
+Measurement error set to: 0.8999999761581421
+
+cliq> [..]
+
+cliq> [36mCurrent step: [0m[94m4/3[0m
+[33mAt end of circuit.[0m
+[36mState Vector:[0m
+  [37m|10⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+  [37m|11⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+
+cliq> [36mShots: [0m[94m200[0m
+[36mQubits: [0m[94m2[0m
+[36mResults:[0m
+  [1mbitstring[0m  [1mcount[0m  [1mprobability[0m
+  ---------  ----------  ------------
+  [37m01[0m          99      0.495000
+  [37m00[0m          81      0.405000
+  [37m11[0m          11      0.055000
+  [37m10[0m           9      0.045000
+
+cliq> [36mExiting.[0m

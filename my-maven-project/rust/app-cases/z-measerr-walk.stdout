@@ -18,7 +18,8 @@ cliq> [32m--> Applying Step 3/5: [0m[36mL5: H C[] T[1][0m
   [37m|11⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
 
 cliq> [32m--> Applying Step 4/5: [0m[36mL6: MEASURE T[0][0m
-  Measured qubit [0] = 1
+  [meas-error] Qubit [0] is 1 but was read as 0 (p=0.5)
+  Measured qubit [0] = 0
 [36mNew State Vector:[0m
   [37m|10⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
   [37m|11⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
@@ -60,25 +61,25 @@ cliq> [32mCircuit reset to initial state.[0m
   [37m|00⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
 
 cliq> [32m--> Applying Step 1/5: [0m[36mL3: X C[] T[0][0m
-  [noise] Applied depolarizing Y on qubit [0]
 [36mNew State Vector:[0m
-  [37m|00⟩[0m : [94m-i[0m ([36mP = 1.000000[0m)
+  [37m|10⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
 
 cliq> [32m--> Applying Step 2/5: [0m[36mL4: MEASURE T[0][0m
+  [meas-error] Qubit [0] is 1 but was read as 0 (p=0.5)
   Measured qubit [0] = 0
 [36mNew State Vector:[0m
-  [37m|00⟩[0m : [94m-i[0m ([36mP = 1.000000[0m)
+  [37m|10⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
 
 cliq> [32m--> Applying Step 3/5: [0m[36mL5: H C[] T[1][0m
-  [noise] Applied depolarizing Z on qubit [1]
+  [noise] Applied depolarizing X on qubit [1]
 [36mNew State Vector:[0m
-  [37m|00⟩[0m : [94m-0.7071i[0m ([36mP = 0.500000[0m)
-  [37m|01⟩[0m : [94m0.7071i[0m ([36mP = 0.500000[0m)
+  [37m|10⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+  [37m|11⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
 
 cliq> [36mCurrent step: [0m[94m4/5[0m
 [36mNext operation: [0m[36mL6: MEASURE T[0][0m
 [36mState Vector:[0m
-  [37m|00⟩[0m : [94m-0.7071i[0m ([36mP = 0.500000[0m)
-  [37m|01⟩[0m : [94m0.7071i[0m ([36mP = 0.500000[0m)
+  [37m|10⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+  [37m|11⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
 
 cliq> [36mExiting.[0m

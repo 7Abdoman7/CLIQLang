@@ -4425,6 +4425,7 @@ impl Session<'_> {
         if op.measure {
             for &t in &op.targets {
                 let v = self.state.measure(t, &mut self.rng);
+                let v = self.misread(t, v, verbose);
                 if verbose {
                     self.println(&format!("  Measured qubit [{t}] = {v}"));
                 }
@@ -4462,6 +4463,24 @@ impl Session<'_> {
             }
         }
         None
+    }
+
+    /// `NOISE MEAS_ERROR = p`: a readout error. The qubit has collapsed to `v`, but with
+    /// chance p the result reported (and seen by `if`/`while`) is the other value.
+    fn misread(&mut self, t: usize, v: u8, verbose: bool) -> u8 {
+        let p = self.circuit.noise.meas;
+        if p <= 0.0 || self.noise_rng.next_double() >= p {
+            return v;
+        }
+        let read = 1 - v;
+        self.println_if(
+            verbose,
+            &format!(
+                "  [meas-error] Qubit [{t}] is {v} but was read as {read} (p={})",
+                java_double(p)
+            ),
+        );
+        read
     }
 
     fn noise_after(&mut self, t: usize, verbose: bool) {
@@ -4874,7 +4893,16 @@ impl Session<'_> {
                         .and_then(|sig| resume_at(&circuit.ops, i, sig))
                         .unwrap_or(i + 1);
                 }
-                bump(sample(&self.state, &mut sampler));
+                let mut idx = sample(&self.state, &mut sampler);
+                // readout errors on the final measurement of every qubit
+                if circuit.noise.meas > 0.0 {
+                    for q in 0..n {
+                        if self.noise_rng.next_double() < circuit.noise.meas {
+                            idx ^= 1 << (n - 1 - q);
+                        }
+                    }
+                }
+                bump(idx);
             }
             self.rng = saved_rng;
             self.noise_rng = saved_noise;

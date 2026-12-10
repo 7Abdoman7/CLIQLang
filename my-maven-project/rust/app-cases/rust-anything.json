@@ -2490,6 +2490,12 @@
     "or-range-overlap-run",
     "or-range-overlap-fr",
     "or-range-empty-run",
-    "or-range-empty-fr"
+    "or-range-empty-fr",
+    "me-if-run",
+    "me-if-fr",
+    "me-shots-run",
+    "me-shots-fr",
+    "me-while-run",
+    "me-while-fr"
   ]
 }

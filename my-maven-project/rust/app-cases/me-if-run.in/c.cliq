@@ -1,0 +1,6 @@
+NOISE MEAS_ERROR = 0.9
+X [0]
+MEASURE [0]
+if [0] == 0:
+    H [1]
+end

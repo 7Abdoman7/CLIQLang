@@ -4376,18 +4376,6 @@
       "digest": "97804a3a8d72e710ea7ba4ec753b0f349266c8ac6ac98b1e0222a138cd48d9cf",
       "wild": []
     },
-    "z-measerr-rr": {
-      "digest": "33ae91c18af717230a7f588880ca554f3242564cf58f0910138075f82da7dd02",
-      "wild": []
-    },
-    "z-measerr-run": {
-      "digest": "d48ff4a0ae7a28892ff0de25e7393743fda0813424d97a621a78c3a6305e0e27",
-      "wild": []
-    },
-    "z-measerr-walk": {
-      "digest": "38ca8283f3f634dd36b537ba4131f7960d5b60ae362c6636defdd7335d9cf8ba",
-      "wild": []
-    },
     "z-multi-fr": {
       "digest": "0d23e984c05c64a4d257b1ca8bb5ae0c95c57e67fe73ba680e8a7675a8d2b032",
       "wild": []

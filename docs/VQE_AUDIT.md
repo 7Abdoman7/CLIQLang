@@ -125,7 +125,7 @@ The seed defaults to 42; `CLIQ_SEED=<n>` now changes the 8 starting points and t
 | # | Severity | Issue | Note |
 |---|---|---|---|
 | 8 | Low | `iterations_used` is the sum over the 8 starts, so it can exceed `max_iterations` (cap 50, used 110). `energy_history` is the best start only. | The JSON now records `starts: 8`; renaming the field would break readers. |
-| 9 | Low | A Hamiltonian error, a failed save, and input ending early all exit 0. | Kept because the recorded cases pin the original's exit codes; a script cannot tell success from failure by the exit code. Recommend exit 1 with a re-record. |
+| 9 | Low | A Hamiltonian error, a failed save, and input ending early all exit 0. | **Fixed after the audit (ADR-052):** these, and bad iteration/shot counts, now exit 1; 24 cases re-recorded. |
 | 10 | Low | The banner prints `BLAS Optimization: ENABLED` and `SIMD Optimization: ENABLED`; neither is true. | Kept from the original shell (ADR-016). Recommend removing. |
 | 11 | Info | Shot model: each non-identity term is sampled on its own with the full shot count, so the real budget is shots x terms; commuting terms are not grouped; the error bar uses the exact per-term variance. | Statistically sound (coverage test above) but optimistic about hardware cost. |
 | 12 | Info | Optimiser: BFGS from 8 uniform random starts in [0, 2pi). Deep circuits with a small iteration cap land far from the ground state (10 qubits, 16 layers, 20 iterations: gap 7.7). Some problems stall in local minima (TFIM n=8, 3 layers: gap 0.097 even with 10,000 iterations). | Expected VQE behaviour (barren plateaus, local minima). Raise iterations, or use a problem-inspired ansatz. |

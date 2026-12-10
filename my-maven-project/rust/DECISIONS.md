@@ -343,3 +343,9 @@ Status: accepted (2026-12-10). Asked for by the user ("it needs a lot of improve
 - The legend lists only the marks that appear; with noise set, a `Noise after every gate: ...` line follows it.
 - `help` shows `draw [width]  - Draw the whole circuit, wrapped to the width.`
 - Re-recorded: the 599 cases that draw a circuit and the 15 that only print `help` (replays run without a terminal, so their drawings are plain). New cases `dr-*` cover colour on/off (`CLIQ_COLOR`, `NO_COLOR`), the width sources and their order, a bad argument, wrapping, blocks, loops, a multi-qubit matrix, noise and a 12-qubit circuit. Replay 3279/3279; unit tests in `draw.rs` check wrapping, colour (stripping escapes gives the plain picture), dotted pending steps, links, boxes, labels and the colour rules.
+
+## ADR-052: VQE runs that end without a result exit with code 1
+Status: accepted (2026-12-10). Asked for by the user after `docs/VQE_AUDIT.md` (issue 9).
+- `cliq <file> --vqe` now exits 1 whenever it stops without computing and saving a result: input that ends before the last prompt (`VQE command failed: No line found`), an iteration or shot count that is not a number or out of range, a Hamiltonian error (`VQE execution error: ...`, including more than 24 qubits), and a results file that cannot be written (`Could not save results to ...`, after the results are printed). A run that saves its JSON still exits 0. Load-time errors and a missing `@` already exited 1.
+- This changes ADR-016, which kept the original's exit code 0 on these paths. Output text is unchanged; only the exit code differs, so a script can tell success from failure.
+- Re-recorded: the 24 cases on these paths (`ob-vqe-empty`, `ob-vqe-noidx*`, `vq-bad*`, `vq-eof*`, `vq-hdr*`, `vq-vqe-first`), status only.

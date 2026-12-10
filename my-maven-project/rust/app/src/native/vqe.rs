@@ -1294,12 +1294,12 @@ pub(super) fn run(src: &str, lines: &mut dyn Iterator<Item = String>) -> ExitCod
     })();
     let Some((ham_text, its_text, shots_text, file)) = session else {
         let _ = writeln!(errors, "{RED}VQE command failed: No line found{RESET}");
-        return finish(&out, &errors, 0);
+        return finish(&out, &errors, 1);
     };
     let iterations = int_input(&mut out, &its_text, "iterations", 1, 10_000);
     let shots = int_input(&mut out, &shots_text, "shots", 1, 100_000);
     let (Some(iterations), Some(shots)) = (iterations, shots) else {
-        return finish(&out, &errors, 0);
+        return finish(&out, &errors, 1);
     };
 
     let _ = writeln!(out, "{}", info("\n\u{1f680} Starting VQE optimization..."));
@@ -1307,7 +1307,7 @@ pub(super) fn run(src: &str, lines: &mut dyn Iterator<Item = String>) -> ExitCod
         Ok(h) => h,
         Err(msg) => {
             let _ = writeln!(errors, "{RED}VQE execution error: {msg}{RESET}");
-            return finish(&out, &errors, 0);
+            return finish(&out, &errors, 1);
         }
     };
     let started = std::time::Instant::now();
@@ -1317,7 +1317,7 @@ pub(super) fn run(src: &str, lines: &mut dyn Iterator<Item = String>) -> ExitCod
             errors,
             "{RED}VQE execution error: {n} qubits is beyond the supported {MAX_QUBITS}{RESET}"
         );
-        return finish(&out, &errors, 0);
+        return finish(&out, &errors, 1);
     }
     let terms = hamiltonian.compile(n);
     let compiled = Compiled::new(&terms, n);
@@ -1412,18 +1412,23 @@ pub(super) fn run(src: &str, lines: &mut dyn Iterator<Item = String>) -> ExitCod
         elapsed_ms,
         seed,
     };
-    match std::fs::write(&file, report.json()) {
+    let saved = match std::fs::write(&file, report.json()) {
         Ok(()) => {
             let _ = writeln!(out, "{}", line("Results saved to: ", &file));
+            true
         }
         Err(e) => {
             let _ = writeln!(errors, "{RED}Could not save results to {file}: {e}{RESET}");
+            false
         }
-    }
+    };
     let _ = writeln!(out, "{}", success("========================"));
-    finish(&out, &errors, 0)
+    finish(&out, &errors, if saved { 0 } else { 1 })
 }
 
+/// Prints the session and exits: 0 when the results were computed and saved, 1 when the run
+/// stopped on an error (bad input, input ending early, a Hamiltonian error, a failed save), so a
+/// script can tell the two apart (ADR-052).
 fn finish(out: &str, errors: &str, code: u8) -> ExitCode {
     let _ = std::io::stdout().lock().write_all(out.as_bytes());
     let _ = std::io::stdout().lock().flush();

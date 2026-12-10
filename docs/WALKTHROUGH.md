@@ -2313,7 +2313,9 @@ Please run with '--vqe' to enable Variational Quantum Eigensolver mode.
 (`errors/at-without-vqe.cliq` holds `Ry(@) [0]`. A circuit with knobs needs `--vqe`.)
 
 Bad answers to the questions get a warning. CLIQ checks the answers after all four questions,
-and then stops without running the search:
+and then stops without running the search. Like every VQE run that ends without a result (a
+Hamiltonian it cannot read, input that ends before the last question, a results file it cannot
+save), it finishes with exit code 1, so a script can tell it apart from a run that worked:
 
 ```text
 $ cliq 21-vqe-one-qubit.cliq --vqe
@@ -2334,6 +2336,7 @@ Number of shots:
 Output JSON file:
 > x.json
 ⚠️  Invalid iterations. Please enter a valid integer.
+(exit code 1)
 ```
 
 ---

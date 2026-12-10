@@ -1,5 +1,3 @@
-BLAS Optimization: ENABLED
-SIMD Optimization: ENABLED
 Defined: a = 0
 Defined: b = 1
 Defined Macro: BELL

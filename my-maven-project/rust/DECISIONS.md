@@ -349,3 +349,9 @@ Status: accepted (2026-12-10). Asked for by the user after `docs/VQE_AUDIT.md` (
 - `cliq <file> --vqe` now exits 1 whenever it stops without computing and saving a result: input that ends before the last prompt (`VQE command failed: No line found`), an iteration or shot count that is not a number or out of range, a Hamiltonian error (`VQE execution error: ...`, including more than 24 qubits), and a results file that cannot be written (`Could not save results to ...`, after the results are printed). A run that saves its JSON still exits 0. Load-time errors and a missing `@` already exited 1.
 - This changes ADR-016, which kept the original's exit code 0 on these paths. Output text is unchanged; only the exit code differs, so a script can tell success from failure.
 - Re-recorded: the 24 cases on these paths (`ob-vqe-empty`, `ob-vqe-noidx*`, `vq-bad*`, `vq-eof*`, `vq-hdr*`, `vq-vqe-first`), status only.
+
+## ADR-053: no `BLAS/SIMD Optimization: ENABLED` banner
+Status: accepted (2026-12-10). Asked for by the user after `docs/VQE_AUDIT.md` (issue 10).
+- Every run used to start with `BLAS Optimization: ENABLED` and `SIMD Optimization: ENABLED` (interactive shell, VQE mode, load-time errors). The Rust build uses neither BLAS nor explicit SIMD, so the lines were false; they were kept only because the Java shell printed them (ADR-016). They are removed, not replaced: anything machine-specific (threads, CPU features) would make the recorded output differ between machines.
+- Re-recorded: the 3199 cases whose stdout began with the two lines (only those lines removed); their entries in `rust-anything.cases.json` are dropped, as `rust/stat/rerecord.sh` does. The walkthrough transcripts lose the same two lines.
+

@@ -1,4 +1,2 @@
-BLAS Optimization: ENABLED
-SIMD Optimization: ENABLED
 Defined: q2 = 2
 Defined: k = 2+1

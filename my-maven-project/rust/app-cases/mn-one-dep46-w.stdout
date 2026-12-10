@@ -1,5 +1,3 @@
-BLAS Optimization: ENABLED
-SIMD Optimization: ENABLED
 Noise depolarization set to: 0.10000000149011612
 Damping probability set to: 0.20000000298023224
 Bit flip probability set to: 0.20000000298023224

@@ -1,5 +1,3 @@
-BLAS Optimization: ENABLED
-SIMD Optimization: ENABLED
 Measurement error set to: 0.8999999761581421
 
 cliq> [..]

@@ -1,5 +1,3 @@
-BLAS Optimization: ENABLED
-SIMD Optimization: ENABLED
 Defined Macro: M
 
 cliq> [32m--> Applying Step 1/2: [0m[36mL4: SWAP C[] T[0,1][0m

@@ -259,14 +259,11 @@ Start CLIQ with the file:
 cliq 01-coin.cliq
 ```
 
-CLIQ prints two greeting lines and then shows the `cliq>` prompt. Now it waits for you to type a
-command. Type `f` (short for *forward*) and press Enter to apply the next gate. Then type
-`exit`:
+CLIQ shows the `cliq>` prompt and waits for you to type a command. Type `f` (short for
+*forward*) and press Enter to apply the next gate. Then type `exit`:
 
 ```text
 $ cliq 01-coin.cliq
-BLAS Optimization: ENABLED
-SIMD Optimization: ENABLED
 
 cliq> f
 --> Applying Step 1/1: L2: H C[] T[0]
@@ -280,9 +277,6 @@ Exiting.
 
 The two answers `|0⟩` and `|1⟩` each have `P = 0.500000`: a perfect 50/50 coin. Every qubit
 starts as `0`, which is why you did not need to set it up.
-
-> The lines `BLAS Optimization: ENABLED` and `SIMD Optimization: ENABLED` are just a greeting
-> CLIQ always prints. You can ignore them.
 
 ### 4.2 Two coins that always agree
 
@@ -300,8 +294,6 @@ second holds the **target** qubits. It means: "flip qubit 1, *but only if* qubit
 
 ```text
 $ cliq 02-bell.cliq
-BLAS Optimization: ENABLED
-SIMD Optimization: ENABLED
 
 cliq> f
 --> Applying Step 1/2: L2: H C[] T[0]
@@ -325,8 +317,6 @@ the end of each run and counts the results:
 
 ```text
 $ cliq 02-bell.cliq
-BLAS Optimization: ENABLED
-SIMD Optimization: ENABLED
 
 cliq> run 1000
 Shots: 1000
@@ -402,8 +392,6 @@ Open a terminal in that folder to follow along.
 
 ```text
 $ cliq 02-bell.cliq
-BLAS Optimization: ENABLED
-SIMD Optimization: ENABLED
 
 cliq> help
 Available commands:
@@ -433,8 +421,6 @@ where you are without changing anything:
 
 ```text
 $ cliq 02-bell.cliq
-BLAS Optimization: ENABLED
-SIMD Optimization: ENABLED
 
 cliq> f
 --> Applying Step 1/2: L2: H C[] T[0]
@@ -474,8 +460,6 @@ that will run *next*. If you press `b` at the very start, CLIQ says
 
 ```text
 $ cliq 02-bell.cliq
-BLAS Optimization: ENABLED
-SIMD Optimization: ENABLED
 
 cliq> f
 --> Applying Step 1/2: L2: H C[] T[0]
@@ -495,8 +479,6 @@ Exiting.
 
 ```text
 $ cliq 06-ranges.cliq
-BLAS Optimization: ENABLED
-SIMD Optimization: ENABLED
 
 cliq> run
 Running from step 1 to end...
@@ -541,8 +523,6 @@ milliseconds, thousandths of a second). Use `state` afterwards to see the answer
 
 ```text
 $ cliq 02-bell.cliq
-BLAS Optimization: ENABLED
-SIMD Optimization: ENABLED
 
 cliq> frun
 Time elapsed: 0.004 ms (0.000 s)
@@ -573,8 +553,6 @@ does **not** change where you are in the step-by-step view.
 
 ```text
 $ cliq 27-random-number.cliq
-BLAS Optimization: ENABLED
-SIMD Optimization: ENABLED
 
 cliq> run 800
 Shots: 800
@@ -603,8 +581,6 @@ If you type something that is not a positive whole number, CLIQ complains polite
 
 ```text
 $ cliq 02-bell.cliq
-BLAS Optimization: ENABLED
-SIMD Optimization: ENABLED
 
 cliq> run 0
 Shots must be a positive integer.
@@ -623,8 +599,6 @@ measure anything). Run the circuit first:
 
 ```text
 $ cliq 25-ghz.cliq
-BLAS Optimization: ENABLED
-SIMD Optimization: ENABLED
 Defined: N = 4
 Defined Macro: LINK
 
@@ -654,8 +628,6 @@ helpful message.
 
 ```text
 $ cliq 05-controls.cliq
-BLAS Optimization: ENABLED
-SIMD Optimization: ENABLED
 
 cliq> run
 Running from step 1 to end...
@@ -718,8 +690,6 @@ characters wide, before any step has run:
 
 ```text
 $ cliq 24-grover.cliq
-BLAS Optimization: ENABLED
-SIMD Optimization: ENABLED
 
 cliq> draw 60
 Circuit: 3 qubits, 11 steps (none applied yet, dotted)
@@ -752,8 +722,6 @@ was changed to a Bell pair, then `recompile` was typed:
 
 ```text
 $ cliq live.cliq
-BLAS Optimization: ENABLED
-SIMD Optimization: ENABLED
 
 cliq> frun
 Time elapsed: 0.006 ms (0.000 s)
@@ -791,8 +759,6 @@ If the new file has a mistake, CLIQ prints the error and stops, just like when y
 
 ```text
 $ cliq 02-bell.cliq
-BLAS Optimization: ENABLED
-SIMD Optimization: ENABLED
 
 cliq> hello
 Unknown command. Type 'help' for a list of commands.
@@ -865,8 +831,6 @@ T [3]      # eighth-turn phase
 
 ```text
 $ cliq 03-simple-gates.cliq
-BLAS Optimization: ENABLED
-SIMD Optimization: ENABLED
 
 cliq> run
 Running from step 1 to end...
@@ -931,8 +895,6 @@ SWAP [] [2,3]  # trade the values of qubits 2 and 3
 
 ```text
 $ cliq 05-controls.cliq
-BLAS Optimization: ENABLED
-SIMD Optimization: ENABLED
 
 cliq> run
 Running from step 1 to end...
@@ -970,8 +932,6 @@ X [] [range(3,5)]   # qubits 3, 4 (the end number is not included)
 
 ```text
 $ cliq 06-ranges.cliq
-BLAS Optimization: ENABLED
-SIMD Optimization: ENABLED
 
 cliq> frun
 Time elapsed: 0.005 ms (0.000 s)
@@ -1035,8 +995,6 @@ RPh(pi/4) [3]
 
 ```text
 $ cliq 04-angles.cliq
-BLAS Optimization: ENABLED
-SIMD Optimization: ENABLED
 
 cliq> run
 Running from step 1 to end...
@@ -1109,8 +1067,6 @@ MEASURE [0]
 
 ```text
 $ cliq 07-measure.cliq
-BLAS Optimization: ENABLED
-SIMD Optimization: ENABLED
 
 cliq> f
 --> Applying Step 1/2: L1: H C[] T[0]
@@ -1164,8 +1120,6 @@ endif
 
 ```text
 $ cliq 08-if.cliq
-BLAS Optimization: ENABLED
-SIMD Optimization: ENABLED
 
 cliq> run
 Running from step 1 to end...
@@ -1222,8 +1176,6 @@ endif
 
 ```text
 $ cliq 09-conditions.cliq
-BLAS Optimization: ENABLED
-SIMD Optimization: ENABLED
 
 cliq> run
 Running from step 1 to end...
@@ -1282,8 +1234,6 @@ around. When the condition is false, the next `f` leaves the loop:
 
 ```text
 $ CLIQ_SEED=16 cliq 10-while.cliq
-BLAS Optimization: ENABLED
-SIMD Optimization: ENABLED
 
 cliq> f
 --> Applying Step 1/3: L2: H C[] T[0]
@@ -1355,8 +1305,6 @@ endfor
 
 ```text
 $ cliq 11-for-count.cliq
-BLAS Optimization: ENABLED
-SIMD Optimization: ENABLED
 
 cliq> run
 Running from step 1 to end...
@@ -1427,8 +1375,6 @@ endfor
 
 ```text
 $ cliq 12-for-variable.cliq
-BLAS Optimization: ENABLED
-SIMD Optimization: ENABLED
 
 cliq> frun
 Time elapsed: 0.009 ms (0.000 s)
@@ -1485,8 +1431,6 @@ endfor
 
 ```text
 $ CLIQ_SEED=16 cliq 20-break.cliq
-BLAS Optimization: ENABLED
-SIMD Optimization: ENABLED
 
 cliq> run
 Running from step 1 to end...
@@ -1570,8 +1514,6 @@ endfor
 
 ```text
 $ cliq 20b-continue.cliq
-BLAS Optimization: ENABLED
-SIMD Optimization: ENABLED
 
 cliq> run
 Running from step 1 to end...
@@ -1657,8 +1599,6 @@ X [TARGET]
 
 ```text
 $ cliq 13-define.cliq
-BLAS Optimization: ENABLED
-SIMD Optimization: ENABLED
 Defined: THETA = pi/2
 Defined: N = 3
 Defined: TARGET = 2
@@ -1717,8 +1657,6 @@ BELL [b=3, a=2]     # or by name, in any order
 
 ```text
 $ cliq 14-macro.cliq
-BLAS Optimization: ENABLED
-SIMD Optimization: ENABLED
 Defined Macro: BELL
 
 cliq> run
@@ -1797,8 +1735,6 @@ end
 
 ```text
 $ cliq 15-with.cliq
-BLAS Optimization: ENABLED
-SIMD Optimization: ENABLED
 
 cliq> frun
 Time elapsed: 0.005 ms (0.000 s)
@@ -1849,8 +1785,6 @@ CNOT2 [] [1,2]
 
 ```text
 $ cliq 17-matrix.cliq
-BLAS Optimization: ENABLED
-SIMD Optimization: ENABLED
 
 cliq> run
 Running from step 1 to end...
@@ -1891,8 +1825,6 @@ SqrtX [0]
 
 ```text
 $ cliq 18-sqrt-not.cliq
-BLAS Optimization: ENABLED
-SIMD Optimization: ENABLED
 
 cliq> run
 Running from step 1 to end...
@@ -1949,8 +1881,6 @@ ORACLE [0,1] [2] b[01,10]
 
 ```text
 $ cliq 19-oracle.cliq
-BLAS Optimization: ENABLED
-SIMD Optimization: ENABLED
 
 cliq> run
 Running from step 1 to end...
@@ -2014,8 +1944,6 @@ X [0] [1]
 
 ```text
 $ cliq 16-noise.cliq
-BLAS Optimization: ENABLED
-SIMD Optimization: ENABLED
 Bit flip probability set to: 0.10000000149011612
 
 cliq> run
@@ -2081,8 +2009,6 @@ MEASURE [0]
 
 ```text
 $ cliq 16b-readout-error.cliq
-BLAS Optimization: ENABLED
-SIMD Optimization: ENABLED
 Measurement error set to: 0.3499999940395355
 
 cliq> run
@@ -2157,8 +2083,6 @@ Run it with `--vqe`. CLIQ asks four questions:
 
 ```text
 $ cliq 21-vqe-one-qubit.cliq --vqe
-BLAS Optimization: ENABLED
-SIMD Optimization: ENABLED
 === VQE Mode ===
 Circuit Analysis:
   Number of qubits: 1
@@ -2217,8 +2141,6 @@ For example, with the same one-knob circuit and the rule `Z0 + 0.5*X0`:
 
 ```text
 $ cliq 21-vqe-one-qubit.cliq --vqe
-BLAS Optimization: ENABLED
-SIMD Optimization: ENABLED
 === VQE Mode ===
 Circuit Analysis:
   Number of qubits: 1
@@ -2319,8 +2241,6 @@ save), it finishes with exit code 1, so a script can tell it apart from a run th
 
 ```text
 $ cliq 21-vqe-one-qubit.cliq --vqe
-BLAS Optimization: ENABLED
-SIMD Optimization: ENABLED
 === VQE Mode ===
 Circuit Analysis:
   Number of qubits: 1
@@ -2357,8 +2277,6 @@ Here are the most common mistakes. Each file is in `docs/examples/errors/`.
 
 ```text
 $ cliq errors/unknown-gate.cliq
-BLAS Optimization: ENABLED
-SIMD Optimization: ENABLED
 Error: Unknown gate 'FOO' on line 2
   Gates: H X Y Z S T SWAP, Rx/Ry/Rz/Ph/Rph(angle), or a MATRIX: definition
 (exit code 1)
@@ -2368,8 +2286,6 @@ Error: Unknown gate 'FOO' on line 2
 
 ```text
 $ cliq errors/lowercase.cliq
-BLAS Optimization: ENABLED
-SIMD Optimization: ENABLED
 Error: Unknown gate 'h' on line 1
   Gates: H X Y Z S T SWAP, Rx/Ry/Rz/Ph/Rph(angle), or a MATRIX: definition
 ```
@@ -2378,8 +2294,6 @@ Error: Unknown gate 'h' on line 1
 
 ```text
 $ cliq errors/same-qubit.cliq
-BLAS Optimization: ENABLED
-SIMD Optimization: ENABLED
 Error: Gate on line 1 uses qubit 0 more than once
 ```
 
@@ -2387,8 +2301,6 @@ Error: Gate on line 1 uses qubit 0 more than once
 
 ```text
 $ cliq errors/swap-one.cliq
-BLAS Optimization: ENABLED
-SIMD Optimization: ENABLED
 Error: SWAP on line 1 needs exactly two targets
 ```
 
@@ -2396,8 +2308,6 @@ Error: SWAP on line 1 needs exactly two targets
 
 ```text
 $ cliq errors/name-as-qubit.cliq
-BLAS Optimization: ENABLED
-SIMD Optimization: ENABLED
 Error: Invalid qubit 'a' on line 1
 ```
 
@@ -2405,8 +2315,6 @@ Error: Invalid qubit 'a' on line 1
 
 ```text
 $ cliq errors/missing-end.cliq
-BLAS Optimization: ENABLED
-SIMD Optimization: ENABLED
 An error occurred: For loop starting at line 1 is missing 'end' statement
 ```
 
@@ -2414,8 +2322,6 @@ An error occurred: For loop starting at line 1 is missing 'end' statement
 
 ```text
 $ cliq errors/old-measure.cliq
-BLAS Optimization: ENABLED
-SIMD Optimization: ENABLED
 An error occurred: Invalid measurement syntax '! [0]' on line 1. Use 'MEASURE [0]' instead.
 (exit code 1)
 ```
@@ -2424,8 +2330,6 @@ An error occurred: Invalid measurement syntax '! [0]' on line 1. Use 'MEASURE [0
 
 ```text
 $ cliq errors/too-many-qubits.cliq
-BLAS Optimization: ENABLED
-SIMD Optimization: ENABLED
 Error: The circuit uses 31 qubits; at most 24 are supported
 ```
 
@@ -2433,8 +2337,6 @@ Error: The circuit uses 31 qubits; at most 24 are supported
 
 ```text
 $ cliq errors/matrix-size.cliq
-BLAS Optimization: ENABLED
-SIMD Optimization: ENABLED
 Error: Matrix 'Big' is 4x4 and acts on 2 qubit(s), but line 2 gives it 1 target(s)
 ```
 
@@ -2445,8 +2347,6 @@ should be `H [0]` and `X [0] [1]`). These are warnings, so CLIQ starts with an e
 $ cliq errors/unrecognized.cliq
 Warning: Unrecognized syntax on line 1: H 0
 Warning: Unrecognized syntax on line 2: CNOT 0 1
-BLAS Optimization: ENABLED
-SIMD Optimization: ENABLED
 
 cliq> state
 Current step: 1/0
@@ -2513,8 +2413,6 @@ endif
 
 ```text
 $ cliq 23-teleport.cliq
-BLAS Optimization: ENABLED
-SIMD Optimization: ENABLED
 Defined: ALICE = 0
 Defined: LINK = 1
 Defined: BOB = 2
@@ -2635,8 +2533,6 @@ H [0,1]
 
 ```text
 $ cliq 24-grover.cliq
-BLAS Optimization: ENABLED
-SIMD Optimization: ENABLED
 Defined: SECRET = 3
 
 cliq> run
@@ -2787,8 +2683,6 @@ endfor
 
 ```text
 $ cliq 25-ghz.cliq
-BLAS Optimization: ENABLED
-SIMD Optimization: ENABLED
 Defined: N = 4
 Defined Macro: LINK
 
@@ -2880,8 +2774,6 @@ endfor
 
 ```text
 $ cliq 26-ghz-noisy.cliq
-BLAS Optimization: ENABLED
-SIMD Optimization: ENABLED
 Noise depolarization set to: 0.029999999329447746
 Defined: N = 4
 Defined Macro: LINK
@@ -2931,8 +2823,6 @@ Ry(@) [1]
 
 ```text
 $ cliq 22-vqe-two-qubits.cliq --vqe
-BLAS Optimization: ENABLED
-SIMD Optimization: ENABLED
 === VQE Mode ===
 Circuit Analysis:
   Number of qubits: 2
@@ -2977,8 +2867,6 @@ them while exploring a new circuit:
 
 ```text
 $ cliq 02-bell.cliq
-BLAS Optimization: ENABLED
-SIMD Optimization: ENABLED
 
 cliq> draw
 Circuit: 2 qubits, 2 steps (none applied yet, dotted)

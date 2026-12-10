@@ -1,5 +1,3 @@
-BLAS Optimization: ENABLED
-SIMD Optimization: ENABLED
 Defined: HAMILTONIAN = "0.5*Z0 + 0.3*X1"
 
 cliq> [36mRunning from step [0m[94m1 to end...[0m

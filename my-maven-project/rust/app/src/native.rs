@@ -4974,7 +4974,7 @@ fn fail(msg: &str) -> ExitCode {
     ExitCode::from(1)
 }
 
-/// Writes the load-time failure `parse_circuit` recorded: the banner and what was printed
+/// Writes the load-time failure `parse_circuit` recorded: what was printed
 /// before it on stdout, the warnings and the error on stderr, exit code 1. A failure with no
 /// message of its own is reported as a circuit that could not be read.
 fn report_parse_failure() -> ExitCode {
@@ -4984,10 +4984,7 @@ fn report_parse_failure() -> ExitCode {
             stderr: format!("{}\n", paint(RED, &unreadable_line())),
             stdout: String::new(),
         });
-    print!(
-        "BLAS Optimization: ENABLED\nSIMD Optimization: ENABLED\n{}",
-        fail.stdout
-    );
+    print!("{}", fail.stdout);
     let warnings = PARSE_WARNINGS.with(|w| std::mem::take(&mut *w.borrow_mut()));
     let mut e = std::io::stderr().lock();
     let _ = write!(e, "{warnings}{}", fail.stderr);
@@ -5107,7 +5104,7 @@ pub fn run(args: &[OsString]) -> ExitCode {
     let interactive = std::io::stdin().is_terminal();
     let mut input = StdinLines::new();
     let mut circuit = circuit;
-    let mut out = String::from("BLAS Optimization: ENABLED\nSIMD Optimization: ENABLED\n");
+    let mut out = String::new();
     let mut err = String::new();
     loop {
         out.push_str(&circuit.prelude);

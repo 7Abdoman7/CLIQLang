@@ -1,5 +1,3 @@
-BLAS Optimization: ENABLED
-SIMD Optimization: ENABLED
 Noise depolarization set to: 9.999999747378752E-5
 Gate fidelity set to: 0.9999989867210388
 Damping probability set to: 9.999999747378752E-6

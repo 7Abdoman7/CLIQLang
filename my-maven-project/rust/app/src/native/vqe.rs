@@ -1262,8 +1262,6 @@ pub(super) fn run(src: &str, lines: &mut dyn Iterator<Item = String>) -> ExitCod
     }
 
     let mut out = String::new();
-    let _ = writeln!(out, "BLAS Optimization: ENABLED");
-    let _ = writeln!(out, "SIMD Optimization: ENABLED");
     out.push_str(&circuit.prelude);
     let _ = writeln!(out, "{}", info("=== VQE Mode ==="));
     let _ = writeln!(out, "{}", info("Circuit Analysis:"));

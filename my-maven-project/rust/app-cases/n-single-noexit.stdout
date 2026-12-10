@@ -1,5 +1,3 @@
-BLAS Optimization: ENABLED
-SIMD Optimization: ENABLED
 
 cliq> [36mCurrent step: [0m[94m1/1[0m
 [36mNext operation: [0m[36mL1: X C[] T[0][0m

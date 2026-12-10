@@ -1,5 +1,3 @@
-BLAS Optimization: ENABLED
-SIMD Optimization: ENABLED
 Phase flip probability set to: 0.5
 
 cliq> [36mRunning from step [0m[94m1 to end...[0m

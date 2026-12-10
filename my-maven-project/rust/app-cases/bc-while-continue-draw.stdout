@@ -31,9 +31,13 @@ While condition false; exiting loop.
 [32mFinal State Vector:[0m
   [37m|10⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
 
-cliq> [2mq0 [0m ──────────[32m[1mWH[0m───────────────────[32m[1mIF[0m────────────[90mEND[0m──[36m[X][0m[36m[M][0m──[90mEND[0m──────
-[2mq1 [0m ──────────[32m[1mWH[0m───[36m[X][0m[36m[M][0m──[32m[1mIF[0m────────────[90mEND[0m──────────────────[90mEND[0m──────
+cliq> Circuit: 2 qubits, 1 step (all applied)
 
-[2mLegend:[0m [34m●[0m control  [36m[G][0m gate  [33m×[0m swap  [35m[M][0m measure  [32mOR[0m oracle  [37m⊕[0m cnot target
+      1 while [0] == 0 if [1] == 1 continue end          end
+q0 ───┆────────────────┆───────────┆────────┆──┤X├──┤M├──┆───
+      ┆                ┆           ┆        ┆            ┆
+q1 ───┆──────┤X├──┤M├──┆───────────┆────────┆────────────┆───
+
+Legend: ┤M├ measure   ┆ if/while block
 
 cliq> [36mExiting.[0m

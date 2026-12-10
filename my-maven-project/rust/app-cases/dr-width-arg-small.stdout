@@ -1,0 +1,42 @@
+BLAS Optimization: ENABLED
+SIMD Optimization: ENABLED
+
+cliq> [36mRunning from step [0m[94m1 to end...[0m
+[32m--> Applying Step 1/3: [0m[36mL2: X C[] T[0,1][0m
+[36mNew State Vector:[0m
+  [37m|1100⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+[32m--> Applying Step 2/3: [0m[36mL3: X C[0,1] T[2][0m
+[36mNew State Vector:[0m
+  [37m|1110⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+[32m--> Applying Step 3/3: [0m[36mL4: SWAP C[] T[2,3][0m
+[36mNew State Vector:[0m
+  [37m|1101⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+[32mFinal State Vector:[0m
+  [37m|1101⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> Circuit: 4 qubits, 3 steps
+(all applied)
+
+       1    2
+q0 ───┤X├───●───»
+            │
+q1 ───┤X├───●───»
+            │
+q2 ─────────⊕───»
+
+q3 ─────────────»
+
+       3
+q0 «────────
+
+q1 «────────
+
+q2 «───×────
+       │
+q3 «───×────
+
+Legend: ● control
+        ⊕ NOT target
+        × swap
+
+cliq> [36mExiting.[0m

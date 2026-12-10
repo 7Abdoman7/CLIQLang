@@ -1,0 +1,6 @@
+bin.name = "cliq-1.0.0-cli"
+args = ["c.cliq"]
+env.add.CLIQ_COLOR = "always"
+status.code = 0
+fs.sandbox = true
+fs.base = "dr-twelve-qubits-color.in"

@@ -13,8 +13,11 @@ Condition not met for L2: IF [0] == 1 (3 operations)
 
 cliq> [33mEnd of circuit reached.[0m
 
-cliq> [2mq0 [0m ────────[36m[M][0m──[32m[1mIF[0m───[36m[X][0m[36m[H][0m──[90mEND[0m──────
+cliq> Circuit: 1 qubit, 2 steps (all applied)
 
-[2mLegend:[0m [34m●[0m control  [36m[G][0m gate  [33m×[0m swap  [35m[M][0m measure  [32mOR[0m oracle  [37m⊕[0m cnot target
+       1   2 if [0] == 1 end
+q0 ───┤M├──┆───┤X├──┤H├──┆───
+
+Legend: ┤M├ measure   ┆ if/while block
 
 cliq> [36mExiting.[0m

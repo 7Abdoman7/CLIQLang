@@ -10,10 +10,14 @@ cliq> [32m--> Applying Step 2/3: [0m[36mL2: MEASURE T[0][0m
 [36mNew State Vector:[0m
   [37m|10⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
 
-cliq> [2mq0 [0m ────────[36m[X][0m[36m[M][0m────
-[2mq1 [0m ──────────────────────────
+cliq> Circuit: 2 qubits, 3 steps (2 applied, dotted from step 3)
 
-[2mLegend:[0m [34m●[0m control  [36m[G][0m gate  [33m×[0m swap  [35m[M][0m measure  [32mOR[0m oracle  [37m⊕[0m cnot target
+       1    2   3 if [0] == 1                                                  end
+q0 ───┤X├──┤M├─┄┆┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┆┄┄┄
+                ┆                                                              ┆
+q1 ────────────┄┆┄┄┤H├┄┄┤H├┄┄┤H├┄┄┤H├┄┄┤H├┄┄┤H├┄┄┤H├┄┄┤H├┄┄┤H├┄┄┤H├┄┄┤H├┄┄┤H├┄┄┆┄┄┄
+
+Legend: ┤M├ measure   ┆ if/while block   ┄ not applied yet
 
 cliq> [32m--> Applying Step 3/3: [0m[36mL3: IF [0] == 1 (12 operations)[0m
 Condition met for L3: IF [0] == 1 (12 operations)
@@ -39,29 +43,38 @@ cliq> [33mEnd of circuit reached.[0m
 
 cliq> [33mEnd of circuit reached.[0m
 
-cliq> [2mq0 [0m ────────[36m[X][0m[36m[M][0m──[32m[1mIF[0m──────────────────────────────────────────────────────────────────────
-[2mq1 [0m ────────────────────────[32m[1mIF[0m───[36m[H][0m[36m[H][0m[36m[H][0m[36m[H][0m[36m[H][0m[36m[H][0m[36m[H][0m[36m[H][0m[36m[H][0m────
+cliq> Circuit: 2 qubits, 3 steps (all applied)
 
-[2mq0 [0m ───────────────────────────────[90mEND[0m──────
-[2mq1 [0m ────────[36m[H][0m[36m[H][0m[36m[H][0m──[90mEND[0m──────
+       1    2   3 if [0] == 1                                                  end
+q0 ───┤X├──┤M├──┆──────────────────────────────────────────────────────────────┆───
+                ┆                                                              ┆
+q1 ─────────────┆──┤H├──┤H├──┤H├──┤H├──┤H├──┤H├──┤H├──┤H├──┤H├──┤H├──┤H├──┤H├──┆───
 
-[2mLegend:[0m [34m●[0m control  [36m[G][0m gate  [33m×[0m swap  [35m[M][0m measure  [32mOR[0m oracle  [37m⊕[0m cnot target
+Legend: ┤M├ measure   ┆ if/while block
 
 cliq> [33m<-- Reverting Step 3: [0m[36mL3: IF [0] == 1 (12 operations)[0m
 [36mRestored State Vector:[0m
   [37m|10⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
 
-cliq> [2mq0 [0m ────────[36m[X][0m[36m[M][0m────
-[2mq1 [0m ──────────────────────────
+cliq> Circuit: 2 qubits, 3 steps (2 applied, dotted from step 3)
 
-[2mLegend:[0m [34m●[0m control  [36m[G][0m gate  [33m×[0m swap  [35m[M][0m measure  [32mOR[0m oracle  [37m⊕[0m cnot target
+       1    2   3 if [0] == 1                                                  end
+q0 ───┤X├──┤M├─┄┆┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┆┄┄┄
+                ┆                                                              ┆
+q1 ────────────┄┆┄┄┤H├┄┄┤H├┄┄┤H├┄┄┤H├┄┄┤H├┄┄┤H├┄┄┤H├┄┄┤H├┄┄┤H├┄┄┤H├┄┄┤H├┄┄┤H├┄┄┆┄┄┄
+
+Legend: ┤M├ measure   ┆ if/while block   ┄ not applied yet
 
 cliq> [32mCircuit reset to initial state.[0m
   [37m|00⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
 
-cliq> [2mq0 [0m ────────────
-[2mq1 [0m ────────────
+cliq> Circuit: 2 qubits, 3 steps (none applied yet, dotted)
 
-[2mLegend:[0m [34m●[0m control  [36m[G][0m gate  [33m×[0m swap  [35m[M][0m measure  [32mOR[0m oracle  [37m⊕[0m cnot target
+       1    2   3 if [0] == 1                                                  end
+q0 ┄┄┄┤X├┄┄┤M├┄┄┆┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┆┄┄┄
+                ┆                                                              ┆
+q1 ┄┄┄┄┄┄┄┄┄┄┄┄┄┆┄┄┤H├┄┄┤H├┄┄┤H├┄┄┤H├┄┄┤H├┄┄┤H├┄┄┤H├┄┄┤H├┄┄┤H├┄┄┤H├┄┄┤H├┄┄┤H├┄┄┆┄┄┄
+
+Legend: ┤M├ measure   ┆ if/while block   ┄ not applied yet
 
 cliq> [36mExiting.[0m

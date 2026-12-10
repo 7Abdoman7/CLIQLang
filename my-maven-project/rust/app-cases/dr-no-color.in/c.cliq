@@ -1,0 +1,3 @@
+# Two qubits that always agree (a "Bell pair")
+H [0]
+X [0] [1]

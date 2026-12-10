@@ -1,0 +1,26 @@
+BLAS Optimization: ENABLED
+SIMD Optimization: ENABLED
+
+cliq> [36mRunning from step [0m[94m1 to end...[0m
+[32m--> Applying Step 1/2: [0m[36mL2: H C[] T[0][0m
+[36mNew State Vector:[0m
+  [37m|00⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+  [37m|10⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+[32m--> Applying Step 2/2: [0m[36mL3: X C[0] T[1][0m
+[36mNew State Vector:[0m
+  [37m|00⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+  [37m|11⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+[32mFinal State Vector:[0m
+  [37m|00⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+  [37m|11⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+
+cliq> [90mCircuit: 2 qubits, 2 steps[0m [90m(all applied)[0m
+
+       [90m1[0m    [90m2[0m
+[1mq0 [0m[37m───[0m[96m┤H├[0m[37m───[0m[1;97m●[0m[37m────[0m
+[1m   [0m         [37m│[0m
+[1mq1 [0m[37m─────────[0m[1;91m⊕[0m[37m────[0m
+
+[90mLegend:[0m [1;97m●[0m control   [1;91m⊕[0m NOT target
+
+cliq> [36mExiting.[0m

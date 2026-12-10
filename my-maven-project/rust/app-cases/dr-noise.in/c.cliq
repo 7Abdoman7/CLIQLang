@@ -1,0 +1,12 @@
+# The same GHZ circuit, on a "shaky" computer
+NOISE DEP = 0.03
+DEFINE N = 4
+
+MACRO LINK [q]:
+    X [q-1] [q]
+end
+
+H [0]
+for i [range(1,N)]:
+    LINK [i]
+endfor

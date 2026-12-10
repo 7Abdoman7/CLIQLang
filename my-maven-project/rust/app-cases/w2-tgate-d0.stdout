@@ -1,11 +1,17 @@
 BLAS Optimization: ENABLED
 SIMD Optimization: ENABLED
 
-cliq> [2mq0 [0m ────────────
-[2mq1 [0m ────────────
-[2mq2 [0m ────────────
-[2mq3 [0m ────────────
+cliq> Circuit: 4 qubits, 4 steps (none applied yet, dotted)
 
-[2mLegend:[0m [34m●[0m control  [36m[G][0m gate  [33m×[0m swap  [35m[M][0m measure  [32mOR[0m oracle  [37m⊕[0m cnot target
+       1    2    3    4
+q0 ┄┄┄┤T├┄┄┄┄┄┄┄┄●┄┄┄┄●┄┄┄┄
+                 │    │
+q1 ┄┄┄┄┄┄┄┄┤S├┄┄┄●┄┄┄┄●┄┄┄┄
+                 │    │
+q2 ┄┄┄┄┄┄┄┄┄┄┄┄┄┤Y├┄┄┄●┄┄┄┄
+                      │
+q3 ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄⊕┄┄┄┄
+
+Legend: ● control   ⊕ NOT target   ┄ not applied yet
 
 cliq> [36mExiting.[0m

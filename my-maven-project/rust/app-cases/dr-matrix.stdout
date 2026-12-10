@@ -1,0 +1,24 @@
+BLAS Optimization: ENABLED
+SIMD Optimization: ENABLED
+
+cliq> [32m--> Applying Step 1/4: [0m[36mL6: MyNot C[] T[0][0m
+[36mNew State Vector:[0m
+  [37m|100⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [32m--> Applying Step 2/4: [0m[36mL7: Half C[] T[1][0m
+[36mNew State Vector:[0m
+  [37m|100⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+  [37m|110⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+
+cliq> Circuit: 3 qubits, 4 steps (2 applied, dotted from step 3)
+
+         1        2        3        4
+q0 ───┤MyNot├─────────┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+
+q1 ────────────┤Half├─┄┤PhaseI├┄┄┤CNOT2├┄┄┄
+                                 │     │
+q2 ───────────────────┄┄┄┄┄┄┄┄┄┄┄┤     ├┄┄┄
+
+Legend: ┤ ├ one gate on several qubits   ┄ not applied yet
+
+cliq> [36mExiting.[0m

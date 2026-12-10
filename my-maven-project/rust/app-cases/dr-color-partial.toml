@@ -1,0 +1,7 @@
+bin.name = "cliq-1.0.0-cli"
+args = ["c.cliq"]
+env.add.CLIQ_COLOR = "always"
+env.add.CLIQ_SEED = "42"
+status.code = 0
+fs.sandbox = true
+fs.base = "dr-color-partial.in"

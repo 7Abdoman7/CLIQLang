@@ -23,9 +23,15 @@ cliq> [33m<-- Reverting Step 2: [0m[36mL3: H C[] T[0][0m
 [36mRestored State Vector:[0m
   [37m|0⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
 
-cliq> [2mq0 [0m ───────────────────
+cliq> Circuit: 1 qubit, 20 steps (1 applied, dotted from step 2)
 
-[2mLegend:[0m [34m●[0m control  [36m[G][0m gate  [33m×[0m swap  [35m[M][0m measure  [32mOR[0m oracle  [37m⊕[0m cnot target
+      1 #1 2   3 #2 4   5 #3 6   7 #4 8   9 #5 10  11 #6 12  13 #7 14  15 #8 16  17 #9 18  19 #10
+q0 ───┊──┄┤H├┄┄┊┄┄┄┤H├┄┄┊┄┄┄┤H├┄┄┊┄┄┄┤H├┄┄┊┄┄┄┤H├┄┄┊┄┄┄┄┤H├┄┄┊┄┄┄┄┤H├┄┄┊┄┄┄┄┤H├┄┄┊┄┄┄┄┤H├┄┄┊┄┄┄┄┄»
+
+       20
+q0 «┄┄┤H├┄┄┄
+
+Legend: ┊ for iteration   ┄ not applied yet
 
 cliq> [36mRunning from step [0m[94m1 to end...[0m
 [32m--> Applying Step 1/20: [0m[36mL3: [for] iteration 1/10[0m

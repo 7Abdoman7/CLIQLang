@@ -11,8 +11,11 @@ cliq> [32m--> Applying Step 2/5: [0m[36mL3: R3 C[] T[0][0m
   [37m|0⟩[0m : [94m0.7200[0m ([36mP = 0.518400[0m)
   [37m|1⟩[0m : [94m0.3600[0m ([36mP = 0.129600[0m)
 
-cliq> [2mq0 [0m ────────[36m[R3][0m[36m[R3][0m────
+cliq> Circuit: 1 qubit, 5 steps (2 applied, dotted from step 3)
 
-[2mLegend:[0m [34m●[0m control  [36m[G][0m gate  [33m×[0m swap  [35m[M][0m measure  [32mOR[0m oracle  [37m⊕[0m cnot target
+        1     2    3    4     5
+q0 ───┤R3├──┤R3├─┄┤H├┄┄┤H├┄┄┤R3├┄┄┄
+
+Legend: ┄ not applied yet
 
 cliq> [36mExiting.[0m

@@ -1,0 +1,4 @@
+# One list = targets. Two lists = [controls] [targets].
+X [0,1]        # NOT on qubit 0 AND on qubit 1
+X [0,1] [2]    # NOT on qubit 2, only if qubits 0 and 1 are both 1
+SWAP [] [2,3]  # trade the values of qubits 2 and 3

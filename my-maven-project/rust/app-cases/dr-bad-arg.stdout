@@ -1,0 +1,20 @@
+BLAS Optimization: ENABLED
+SIMD Optimization: ENABLED
+
+cliq> [33mUsage: draw [width], for example 'draw 80'.[0m
+
+cliq> [33mUsage: draw [width], for example 'draw 80'.[0m
+
+cliq> Circuit: 2 qubits, 2 steps
+(none applied yet, dotted)
+
+       1    2
+q0 ┄┄┄┤H├┄┄┄●┄┄┄┄
+            │
+q1 ┄┄┄┄┄┄┄┄┄⊕┄┄┄┄
+
+Legend: ● control
+        ⊕ NOT target
+        ┄ not applied yet
+
+cliq> [36mExiting.[0m

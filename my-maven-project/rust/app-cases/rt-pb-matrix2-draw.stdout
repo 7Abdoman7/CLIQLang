@@ -17,9 +17,13 @@ Condition met for L4: IF [0] == 1 (1 operations)
 [36mNew State Vector:[0m
   [37m|01⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
 
-cliq> [2mq0 [0m ────────[36m[X][0m[36m[M][0m──[32m[1mIF[0m───[36m[SW][0m──[90mEND[0m──────
-[2mq1 [0m ────────────────────────[32m[1mIF[0m───[36m[SW][0m──[90mEND[0m──────
+cliq> Circuit: 2 qubits, 3 steps (all applied)
 
-[2mLegend:[0m [34m●[0m control  [36m[G][0m gate  [33m×[0m swap  [35m[M][0m measure  [32mOR[0m oracle  [37m⊕[0m cnot target
+       1    2   3 if [0] == 1 end
+q0 ───┤X├──┤M├──┆───────┤SW├──┆───
+                ┆       │  │  ┆
+q1 ─────────────┆───────┤  ├──┆───
+
+Legend: ┤M├ measure   ┤ ├ one gate on several qubits   ┆ if/while block
 
 cliq> [36mExiting.[0m

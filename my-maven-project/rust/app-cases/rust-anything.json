@@ -2496,6 +2496,22 @@
     "me-shots-run",
     "me-shots-fr",
     "me-while-run",
-    "me-while-fr"
+    "me-while-fr",
+    "dr-color-always",
+    "dr-color-partial",
+    "dr-color-never",
+    "dr-no-color",
+    "dr-width-arg",
+    "dr-width-arg-small",
+    "dr-width-env",
+    "dr-width-arg-beats-env",
+    "dr-columns",
+    "dr-bad-arg",
+    "dr-teleport",
+    "dr-break",
+    "dr-matrix",
+    "dr-noise",
+    "dr-twelve-qubits",
+    "dr-twelve-qubits-color"
   ]
 }

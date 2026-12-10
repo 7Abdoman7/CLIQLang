@@ -12,11 +12,16 @@ cliq> [32m--> Applying Step 2/5: [0m[36mL2: Ry(π/3) C[0] T[1][0m
   [37m|100⟩[0m : [94m-0.3314i[0m ([36mP = 0.109835[0m)
   [37m|110⟩[0m : [94m-0.1913i[0m ([36mP = 0.036612[0m)
 
-cliq> [2mq0 [0m ────────[36m[Rx(π/4)][0m─────[34m●[0m─────────
-[2mq1 [0m ───────────────────[36m[Ry(π/3)][0m────
-[2mq2 [0m ──────────────────────────────────
+cliq> Circuit: 3 qubits, 5 steps (2 applied, dotted from step 3)
 
-[2mLegend:[0m [34m●[0m control  [36m[G][0m gate  [33m×[0m swap  [35m[M][0m measure  [32mOR[0m oracle  [37m⊕[0m cnot target
+          1          2          3        4          5
+q0 ───┤Rx(π/4)├──────●─────┄┄┄┄┄┄┄┄┄┄┄┤Ph(π)├┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+                     │
+q1 ──────────────┤Ry(π/3)├─┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┤RPh(π/2)├┄┄┄
+
+q2 ────────────────────────┄┤Rz(2π)├┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+
+Legend: ● control   ┄ not applied yet
 
 cliq> [32m--> Applying Step 3/5: [0m[36mL3: Rz(2π) C[] T[2][0m
 [36mNew State Vector:[0m
@@ -38,11 +43,16 @@ cliq> [32m--> Applying Step 5/5: [0m[36mL5: RPh(π/2) C[] T[1][0m
 
 cliq> [33mEnd of circuit reached.[0m
 
-cliq> [2mq0 [0m ────────[36m[Rx(π/4)][0m─────[34m●[0m───────────────[36m[Ph(π)][0m────────────────
-[2mq1 [0m ───────────────────[36m[Ry(π/3)][0m───────────────────[36m[RPh(π/2)][0m────
-[2mq2 [0m ──────────────────────────────[36m[Rz(2π)][0m─────────────────────────
+cliq> Circuit: 3 qubits, 5 steps (all applied)
 
-[2mLegend:[0m [34m●[0m control  [36m[G][0m gate  [33m×[0m swap  [35m[M][0m measure  [32mOR[0m oracle  [37m⊕[0m cnot target
+          1          2          3        4          5
+q0 ───┤Rx(π/4)├──────●────────────────┤Ph(π)├───────────────
+                     │
+q1 ──────────────┤Ry(π/3)├─────────────────────┤RPh(π/2)├───
+
+q2 ─────────────────────────┤Rz(2π)├────────────────────────
+
+Legend: ● control
 
 cliq> [33m<-- Reverting Step 5: [0m[36mL5: RPh(π/2) C[] T[1][0m
 [36mRestored State Vector:[0m
@@ -50,19 +60,29 @@ cliq> [33m<-- Reverting Step 5: [0m[36mL5: RPh(π/2) C[] T[1][0m
   [37m|100⟩[0m : [94m-0.3314i[0m ([36mP = 0.109835[0m)
   [37m|110⟩[0m : [94m-0.1913i[0m ([36mP = 0.036612[0m)
 
-cliq> [2mq0 [0m ────────[36m[Rx(π/4)][0m─────[34m●[0m───────────────[36m[Ph(π)][0m────
-[2mq1 [0m ───────────────────[36m[Ry(π/3)][0m───────────────────────
-[2mq2 [0m ──────────────────────────────[36m[Rz(2π)][0m─────────────
+cliq> Circuit: 3 qubits, 5 steps (4 applied, dotted from step 5)
 
-[2mLegend:[0m [34m●[0m control  [36m[G][0m gate  [33m×[0m swap  [35m[M][0m measure  [32mOR[0m oracle  [37m⊕[0m cnot target
+          1          2          3        4          5
+q0 ───┤Rx(π/4)├──────●────────────────┤Ph(π)├─┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+                     │
+q1 ──────────────┤Ry(π/3)├────────────────────┄┤RPh(π/2)├┄┄┄
+
+q2 ─────────────────────────┤Rz(2π)├──────────┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+
+Legend: ● control   ┄ not applied yet
 
 cliq> [32mCircuit reset to initial state.[0m
   [37m|000⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
 
-cliq> [2mq0 [0m ────────────
-[2mq1 [0m ────────────
-[2mq2 [0m ────────────
+cliq> Circuit: 3 qubits, 5 steps (none applied yet, dotted)
 
-[2mLegend:[0m [34m●[0m control  [36m[G][0m gate  [33m×[0m swap  [35m[M][0m measure  [32mOR[0m oracle  [37m⊕[0m cnot target
+          1          2          3        4          5
+q0 ┄┄┄┤Rx(π/4)├┄┄┄┄┄┄●┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┤Ph(π)├┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+                     │
+q1 ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┤Ry(π/3)├┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┤RPh(π/2)├┄┄┄
+
+q2 ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┤Rz(2π)├┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+
+Legend: ● control   ┄ not applied yet
 
 cliq> [36mExiting.[0m

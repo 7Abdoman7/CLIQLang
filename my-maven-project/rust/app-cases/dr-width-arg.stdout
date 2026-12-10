@@ -1,0 +1,25 @@
+BLAS Optimization: ENABLED
+SIMD Optimization: ENABLED
+Defined: SECRET = 3
+
+cliq> Circuit: 3 qubits, 11 steps
+(none applied yet, dotted)
+
+       1    2    3    4    5    6
+q0 ┄┄┄┄┄┄┄┄┄┄┄┄┄┤H├┄┄┄●┄┄┄┤H├┄┄┤X├┄┄»
+                      │
+q1 ┄┄┄┄┄┄┄┄┄┄┄┄┄┤H├┄┄┄●┄┄┄┤H├┄┄┤X├┄┄»
+                      │
+q2 ┄┄┄┤X├┄┄┤H├┄┄┄┄┄┄┄┄⊕┄┄┄┄┄┄┄┄┄┄┄┄┄»
+
+       7    8    9    10   11
+q0 «┄┄┄┄┄┄┄┄●┄┄┄┄┄┄┄┄┤X├┄┄┤H├┄┄┄
+            │
+q1 «┄┄┤H├┄┄┄⊕┄┄┄┤H├┄┄┤X├┄┄┤H├┄┄┄
+
+q2 «┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+
+Legend: ● control   ⊕ NOT target
+        ┄ not applied yet
+
+cliq> [36mExiting.[0m

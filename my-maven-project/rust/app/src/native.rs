@@ -2795,9 +2795,10 @@ fn with_two_lists(line: &str, line_no: usize) -> Option<std::borrow::Cow<'_, str
         return Some(Cow::Borrowed(line));
     }
     if name == "!" {
+        // the line as written (the original prints `'![0]]'`, an extra bracket)
         jar_error(&format!(
-            "Invalid measurement syntax '![{}]' on line {line_no}. Use 'MEASURE {list}' instead.",
-            &list[1..]
+            "Invalid measurement syntax '{}' on line {line_no}. Use 'MEASURE {list}' instead.",
+            line.trim()
         ));
         return None;
     }

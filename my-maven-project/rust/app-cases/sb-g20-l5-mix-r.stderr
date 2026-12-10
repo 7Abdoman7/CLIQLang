@@ -1,1 +1,1 @@
-[31mAn error occurred: Invalid measurement syntax '![range(1,3)]]' on line 2. Use 'MEASURE [range(1,3)]' instead.[0m
+[31mAn error occurred: Invalid measurement syntax '! [range(1,3)]' on line 2. Use 'MEASURE [range(1,3)]' instead.[0m

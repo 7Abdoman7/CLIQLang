@@ -170,9 +170,8 @@ struct Ansatz {
     steps: Vec<Step>,
 }
 
-/// `Err(message)` for what a VQE circuit may not hold; `Ok(None)` for what is left to the
-/// original (matrix gates across several qubits).
-fn build_ansatz(circuit: &Circuit) -> Result<Option<Ansatz>, String> {
+/// `Err(message)` for what a VQE circuit may not hold.
+fn build_ansatz(circuit: &Circuit) -> Result<Ansatz, String> {
     if circuit.noise.any() {
         return Err("VQE circuits cannot use NOISE: the energy of a noisy circuit is not defined".into());
     }
@@ -192,7 +191,10 @@ fn build_ansatz(circuit: &Circuit) -> Result<Option<Ansatz>, String> {
             ));
         }
         if op.big.is_some() {
-            return Ok(None);
+            return Err(format!(
+                "VQE circuits cannot use a MATRIX gate across several qubits (line {})",
+                op.line
+            ));
         }
         if op.info.is_some() {
             continue;
@@ -206,14 +208,21 @@ fn build_ansatz(circuit: &Circuit) -> Result<Option<Ansatz>, String> {
         let (slot, fixed) = if let Some((name, expr)) = parametric {
             params += 1;
             let Some(kind) = Kind::of(name) else {
-                return Ok(None);
+                return Err(format!(
+                    "{name}(@) on line {} is not a parametric gate: '@' needs Rx, Ry, Rz, Ph or RPh",
+                    op.line
+                ));
             };
             (Some((params - 1, kind, expr.to_string())), None)
         } else if swap {
             (None, None)
         } else {
             let Some(m) = fixed_matrix(op) else {
-                return Ok(None);
+                return Err(format!(
+                    "VQE circuits cannot use the gate {} (line {})",
+                    op.label(),
+                    op.line
+                ));
             };
             (None, Some(m))
         };
@@ -226,11 +235,11 @@ fn build_ansatz(circuit: &Circuit) -> Result<Option<Ansatz>, String> {
             text: format!("{} {} {}", op.gate, op.controls_raw, op.targets_raw),
         });
     }
-    Ok(Some(Ansatz {
+    Ok(Ansatz {
         qubits: circuit.qubits,
         params,
         steps,
-    }))
+    })
 }
 
 impl Ansatz {
@@ -910,9 +919,18 @@ impl Report<'_> {
 
 // ---- Session -----------------------------------------------------------------------------------------
 
-fn prompt(out: &mut String, lines: &mut std::str::Lines<'_>, text: &str) -> Option<String> {
+/// Asks for one value: the question is written out before the answer is read.
+fn prompt(
+    out: &mut String,
+    lines: &mut dyn Iterator<Item = String>,
+    text: &str,
+) -> Option<String> {
     let _ = writeln!(out, "{BRIGHT_GREEN}{text}{RESET}");
     let _ = write!(out, "{BRIGHT_GREEN}> {RESET}");
+    let mut stdout = std::io::stdout().lock();
+    let _ = stdout.write_all(out.as_bytes());
+    let _ = stdout.flush();
+    out.clear();
     lines.next().map(|l| l.trim().to_string())
 }
 
@@ -943,8 +961,8 @@ fn int_input(out: &mut String, text: &str, name: &str, min: i32, max: i32) -> Op
     }
 }
 
-/// Runs the VQE session. `None` leaves everything to the original (nothing written).
-pub(super) fn run(src: &str, input: &str) -> Option<ExitCode> {
+/// Runs the VQE session, reading its answers from `lines`.
+pub(super) fn run(src: &str, lines: &mut dyn Iterator<Item = String>) -> ExitCode {
     VQE_MODE.with(|m| m.set(true));
     let parsed = parse_circuit(src);
     VQE_MODE.with(|m| m.set(false));
@@ -952,13 +970,12 @@ pub(super) fn run(src: &str, input: &str) -> Option<ExitCode> {
         return report_parse_failure();
     };
     let ansatz = match build_ansatz(&circuit) {
-        Ok(Some(a)) => a,
-        Ok(None) => return None,
+        Ok(a) => a,
         Err(msg) => {
             let mut e = std::io::stderr().lock();
             let _ = e.write_all(circuit.warnings.as_bytes());
             let _ = writeln!(e, "{RED}Error: {msg}{RESET}");
-            return Some(ExitCode::from(1));
+            return ExitCode::from(1);
         }
     };
     if ansatz.params == 0 {
@@ -974,7 +991,7 @@ pub(super) fn run(src: &str, input: &str) -> Option<ExitCode> {
             "{}",
             info("VQE mode requires at least one parameterized gate (e.g., Rx(@)).")
         );
-        return Some(ExitCode::from(1));
+        return ExitCode::from(1);
     }
 
     let mut out = String::new();
@@ -996,27 +1013,26 @@ pub(super) fn run(src: &str, input: &str) -> Option<ExitCode> {
     let _ = writeln!(out, "  Measurements found: {}", success("\u{2713} No"));
     out.push('\n');
 
-    let mut lines = input.lines();
     let mut errors = circuit.warnings.clone();
     let session = (|| {
         let ham = prompt(
             &mut out,
-            &mut lines,
+            lines,
             "Enter Hamiltonian (e.g., \"Z0 Z1 + 0.5*X0 X1\"):",
         )?;
-        let its = prompt(&mut out, &mut lines, "Number of iterations:")?;
-        let shots = prompt(&mut out, &mut lines, "Number of shots:")?;
-        let file = prompt(&mut out, &mut lines, "Output JSON file:")?;
+        let its = prompt(&mut out, lines, "Number of iterations:")?;
+        let shots = prompt(&mut out, lines, "Number of shots:")?;
+        let file = prompt(&mut out, lines, "Output JSON file:")?;
         Some((ham, its, shots, file))
     })();
     let Some((ham_text, its_text, shots_text, file)) = session else {
         let _ = writeln!(errors, "{RED}VQE command failed: No line found{RESET}");
-        return Some(finish(&out, &errors, 0));
+        return finish(&out, &errors, 0);
     };
     let iterations = int_input(&mut out, &its_text, "iterations", 1, 10_000);
     let shots = int_input(&mut out, &shots_text, "shots", 1, 100_000);
     let (Some(iterations), Some(shots)) = (iterations, shots) else {
-        return Some(finish(&out, &errors, 0));
+        return finish(&out, &errors, 0);
     };
 
     let _ = writeln!(out, "{}", info("\n\u{1f680} Starting VQE optimization..."));
@@ -1024,7 +1040,7 @@ pub(super) fn run(src: &str, input: &str) -> Option<ExitCode> {
         Ok(h) => h,
         Err(msg) => {
             let _ = writeln!(errors, "{RED}VQE execution error: {msg}{RESET}");
-            return Some(finish(&out, &errors, 0));
+            return finish(&out, &errors, 0);
         }
     };
     let started = std::time::Instant::now();
@@ -1034,7 +1050,7 @@ pub(super) fn run(src: &str, input: &str) -> Option<ExitCode> {
             errors,
             "{RED}VQE execution error: {n} qubits is beyond the supported 20{RESET}"
         );
-        return Some(finish(&out, &errors, 0));
+        return finish(&out, &errors, 0);
     }
     let terms = hamiltonian.compile(n);
     let mut rng = Rng64::new(SEED);
@@ -1107,7 +1123,7 @@ pub(super) fn run(src: &str, input: &str) -> Option<ExitCode> {
         }
     }
     let _ = writeln!(out, "{}", success("========================"));
-    Some(finish(&out, &errors, 0))
+    finish(&out, &errors, 0)
 }
 
 fn finish(out: &str, errors: &str, code: u8) -> ExitCode {
@@ -1170,7 +1186,7 @@ mod tests {
             VQE_MODE.with(|m| m.set(false));
             c.unwrap()
         };
-        let a = build_ansatz(&c).unwrap().unwrap();
+        let a = build_ansatz(&c).unwrap();
         let sv = a.prepare(1, &[std::f64::consts::FRAC_PI_2]);
         let h = parse_hamiltonian("X0 + 2*Z0").unwrap();
         let e = energy(&h.compile(1), &sv.a);
@@ -1184,7 +1200,7 @@ mod tests {
         VQE_MODE.with(|m| m.set(true));
         let c = parse_circuit("Ry(@) [] [0]\nRy(@) [] [1]\nX [0] [1]\nRy(@) [] [0]\n").unwrap();
         VQE_MODE.with(|m| m.set(false));
-        let a = build_ansatz(&c).unwrap().unwrap();
+        let a = build_ansatz(&c).unwrap();
         let h = parse_hamiltonian("Z0*Z1+5*I").unwrap();
         let terms = h.compile(2);
         let run = minimise(&a, &terms, 2, 100, &mut Rng64::new(SEED));

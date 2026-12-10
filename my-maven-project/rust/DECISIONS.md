@@ -292,3 +292,15 @@ Status: accepted (2026-12-06). Follows the approved list in `DECISIONS_NEEDED.md
 - Macro calls inside macros report argument errors on the line the nested call has (`call line + index`), as the original does; `BELL[C=,T=1]` and `BELL[=0]` are `Invalid assignment ... Expected NAME=VALUE`.
 - `NOISE DAMP` together with a MATRIX gate on several qubits is `Error: NOISE DAMP cannot be combined with a MATRIX gate on several qubits` (its event lines differ from every other gate's in the original, and nothing tells which draws it makes).
 - Result: 0 of 2414 recorded cases reach the jar. Cases that changed were all of this session's own batteries; no case of the original corpus changed.
+
+## ADR-047: jar fallback removed; Rust is the only CLI
+Status: accepted (2026-12-10). The user decided to migrate every remaining CLI path to Rust and drop the Java build.
+- `original.rs` (the jar fallback), the generated front door (`cli.rs`, `units/`) and the `clap` dependency are gone; `main` calls `native::run`.
+- Interactive use: commands (and the VQE prompts) are read from stdin one line at a time and output is written after each command, so a terminal session works; the JLine "dumb terminal" warning is only printed when stdin is not a terminal. A `\r` before `\n` is dropped and bytes that are not UTF-8 are replaced, on stdin and in circuit files; circuit files end lines at `\r\n`, `\r` or `\n` like `Files.readAllLines`.
+- Arguments follow the original: the last word that is not a flag is the file (a repeated `--vqe` is fine).
+- Circuits of up to 24 qubits run (was 12); from 20 qubits on no step history is kept, as in the original. Above 24: `Error: The circuit uses N qubits; at most 24 are supported`.
+- Non-ASCII text outside a comment (other than a gate name) is `Error: Line N holds non-ASCII text outside a comment ...`.
+- `run <shots>` takes any positive count; `BREAK`/`CONTINUE` at top level are no-ops in shot runs.
+- `recompile` on a file that no longer loads ends the session with that file's load error (exit 1), as the original's restart does.
+- VQE: a MATRIX gate across several qubits, `@` in a gate that is not Rx/Ry/Rz/Ph/RPh, and a gate with no fixed matrix are errors (the original's VQE is broken for these, VQE_AUDIT.md).
+- Checked: replay 2414/2414, cargo test, manual runs (terminal session through a pty, CRLF file, 22 and 31 qubits).

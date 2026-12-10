@@ -1,11 +1,10 @@
-//! Native Rust path of the CLIQ REPL for the subset of circuits and commands ported so far.
-//!
-//! Anything outside the subset returns `None` from `try_run` before a byte is written, so the
-//! caller hands the whole run (arguments and stdin) to the original. Decisions: DECISIONS.md.
+//! CLIQ in Rust: the interactive session (`cliq <file.cliq>`) and the VQE session
+//! (`cliq <file.cliq> --vqe`). Decisions and where it differs from the Java original:
+//! DECISIONS.md.
 
 use std::ffi::OsString;
 use std::fmt::Write as _;
-use std::io::{IsTerminal, Read, Write};
+use std::io::{IsTerminal, Write};
 use std::process::ExitCode;
 
 mod vqe;
@@ -42,9 +41,12 @@ fn highlight(t: &str) -> String {
     paint(BRIGHT_BLUE, t)
 }
 
-/// Largest circuit handled natively; bigger ones use the original's optimized engines.
 const WHILE_MAX_ITER: usize = 10_000;
-const MAX_QUBITS: usize = 12;
+/// Largest circuit the simulator takes (a state of 2^24 amplitudes is about 150 MB).
+const MAX_QUBITS: usize = 24;
+/// From this size on no per-step history is kept (as in the original), so `backward` cannot
+/// restore the state.
+const HISTORY_MAX_QUBITS: usize = 20;
 
 // ---- Java number formatting -----------------------------------------------------------------
 
@@ -2639,16 +2641,29 @@ fn gate_shaped(line: &str) -> bool {
 }
 
 /// Non-ASCII text is fine inside comments (they are dropped before anything reads the line).
+#[cfg(test)]
 fn ascii_outside_comments(src: &str) -> bool {
-    src.lines().all(|l| {
+    first_non_ascii_line(src).is_none()
+}
+
+/// The number of the first line holding non-ASCII text outside a comment, where it is not a
+/// gate name (a non-ASCII gate name is an unknown gate).
+fn first_non_ascii_line(src: &str) -> Option<usize> {
+    src.lines().position(|l| {
         let code = l.split('#').next().unwrap_or("");
-        // a non-ASCII gate name is fine (it is an unknown gate); anywhere else it is not ported
-        code.is_ascii()
+        !(code.is_ascii()
             || code
                 .split_once(char::is_whitespace)
                 .is_some_and(|(_, rest)| rest.is_ascii())
-            || gate_shaped(code.trim())
+            || gate_shaped(code.trim()))
     })
+    .map(|i| i + 1)
+}
+
+/// The circuit text with every line ending as `\n`: the original reads the file with
+/// `Files.readAllLines`, which ends a line at `\r\n`, `\r` or `\n`.
+fn unix_lines(src: &str) -> String {
+    src.replace("\r\n", "\n").replace('\r', "\n")
 }
 
 fn parse_circuit(src: &str) -> Option<Circuit> {
@@ -2665,15 +2680,25 @@ fn parse_circuit(src: &str) -> Option<Circuit> {
 }
 
 fn parse_inner(src: &str, prelude: &mut String) -> Option<Circuit> {
-    if src.contains('\r') || !ascii_outside_comments(src) {
-        return None;
-    }
+    let src = unix_lines(src);
     let lines: Vec<&str> = src.split('\n').collect();
     let mut ops = Vec::new();
     let mut defines: Vec<(String, String)> = Vec::new();
     let mut macros: std::collections::HashMap<String, Macro> = std::collections::HashMap::new();
     PARSE_WARNINGS.with(|w| w.borrow_mut().clear());
     PARSE_ERROR.with(|e| *e.borrow_mut() = None);
+    if let Some(line_no) = first_non_ascii_line(&src) {
+        set_fail(format!(
+            "{}\n",
+            paint(
+                RED,
+                &format!(
+                    "Error: Line {line_no} holds non-ASCII text outside a comment; only gate names and comments may use it"
+                )
+            )
+        ));
+        return None;
+    }
     let mut noise = Noise::NONE;
     // Matrices first: the original resolves gate names only when it runs, so a definition
     // may follow its use. A repeated name keeps the first one there but not in its parser.
@@ -3009,6 +3034,15 @@ fn parse_inner(src: &str, prelude: &mut String) -> Option<Circuit> {
     }
     let qubits = max_qubit(&ops).map_or(1, |m| m + 1);
     if qubits > MAX_QUBITS {
+        set_fail(format!(
+            "{}\n",
+            paint(
+                RED,
+                &format!(
+                    "Error: The circuit uses {qubits} qubits; at most {MAX_QUBITS} are supported"
+                )
+            )
+        ));
         return None;
     }
     // The original's amplitude damping after a multi-target matrix draws differently from every
@@ -3865,7 +3899,9 @@ impl Session<'_> {
         }
         let circuit = self.circuit;
         let op = &circuit.ops[self.step];
-        self.history.push(self.state.clone());
+        if self.state.n < HISTORY_MAX_QUBITS {
+            self.history.push(self.state.clone());
+        }
         let head = format!(
             "{}{}",
             success(&format!(
@@ -4016,7 +4052,7 @@ impl Session<'_> {
             i = j;
         }
         while self.step < groups.len() {
-            if circuit.qubits < 20 {
+            if circuit.qubits < HISTORY_MAX_QUBITS {
                 self.history.push(self.state.clone());
             }
             for &k in &groups[self.step] {
@@ -4340,17 +4376,6 @@ impl Session<'_> {
     }
 }
 
-/// Commands the native path cannot run yet (checked before anything is printed).
-fn unsupported(command: &str) -> bool {
-    if command.starts_with("run ") {
-        let parts: Vec<&str> = command.split_whitespace().collect();
-        if parts.len() == 2 {
-            return matches!(parts[1].parse::<i32>(), Ok(n) if n > 5_000_000);
-        }
-    }
-    false
-}
-
 fn legacy_jline_warning() -> String {
     // The original's JLine prints this on stderr when no terminal is attached; kept until the
     // recorded cases are updated with the user's approval (see DECISIONS.md, ADR-006).
@@ -4387,37 +4412,59 @@ fn legacy_jline_warning() -> String {
     )
 }
 
-/// Runs the session natively, or returns `None` (nothing written, stdin untouched or handed back
-/// through `leftover`) when the original must answer.
-/// `--vqe`: the whole run, or `None` (stdin kept for the original) when outside the subset.
-fn try_vqe(src: &str, leftover: &mut Option<Vec<u8>>) -> Option<ExitCode> {
-    if src.contains('\r') || !ascii_outside_comments(src) {
-        return None;
-    }
-    if std::io::stdin().is_terminal() {
-        return None;
-    }
-    let mut input = Vec::new();
-    std::io::stdin().read_to_end(&mut input).ok()?;
-    let text = match std::str::from_utf8(&input) {
-        Ok(t) if !t.contains('\r') => t.to_owned(),
-        _ => {
-            *leftover = Some(input);
-            return None;
-        }
-    };
-    let code = vqe::run(src, &text);
-    if code.is_none() {
-        *leftover = Some(input);
-    }
-    code
+/// Stdin, one line at a time, so an interactive session answers each command as it is typed.
+/// A line ends at `\n` (a `\r` before it is dropped); bytes that are not UTF-8 are replaced.
+pub(crate) struct StdinLines {
+    stdin: std::io::StdinLock<'static>,
 }
 
-/// Writes the load-time failure `parse_circuit` recorded, if any: the banner and what was
-/// printed before it on stdout, the warnings and the error on stderr, exit code 1. `None` when
-/// the circuit was only left to the original.
-fn report_parse_failure() -> Option<ExitCode> {
-    let fail = PARSE_ERROR.with(|e| e.borrow_mut().take())?;
+impl StdinLines {
+    pub(crate) fn new() -> Self {
+        Self {
+            stdin: std::io::stdin().lock(),
+        }
+    }
+}
+
+impl Iterator for StdinLines {
+    type Item = String;
+
+    fn next(&mut self) -> Option<String> {
+        use std::io::BufRead;
+        let mut buf = Vec::new();
+        match self.stdin.read_until(b'\n', &mut buf) {
+            Ok(0) | Err(_) => return None,
+            Ok(_) => {}
+        }
+        if buf.last() == Some(&b'\n') {
+            buf.pop();
+        }
+        if buf.last() == Some(&b'\r') {
+            buf.pop();
+        }
+        Some(String::from_utf8_lossy(&buf).into_owned())
+    }
+}
+
+/// Prints an error in red on stderr and gives exit code 1.
+fn fail(msg: &str) -> ExitCode {
+    let _ = writeln!(std::io::stderr().lock(), "{}", paint(RED, msg));
+    ExitCode::from(1)
+}
+
+/// Writes the load-time failure `parse_circuit` recorded: the banner and what was printed
+/// before it on stdout, the warnings and the error on stderr, exit code 1. A failure with no
+/// message of its own is reported as a circuit that could not be read.
+fn report_parse_failure() -> ExitCode {
+    let fail = PARSE_ERROR
+        .with(|e| e.borrow_mut().take())
+        .unwrap_or_else(|| ParseFail {
+            stderr: format!(
+                "{}\n",
+                paint(RED, "Error: The circuit file could not be parsed")
+            ),
+            stdout: String::new(),
+        });
     print!(
         "BLAS Optimization: ENABLED\nSIMD Optimization: ENABLED\n{}",
         fail.stdout
@@ -4425,39 +4472,35 @@ fn report_parse_failure() -> Option<ExitCode> {
     let warnings = PARSE_WARNINGS.with(|w| std::mem::take(&mut *w.borrow_mut()));
     let mut e = std::io::stderr().lock();
     let _ = write!(e, "{warnings}{}", fail.stderr);
-    Some(ExitCode::from(1))
+    ExitCode::from(1)
 }
 
 /// A circuit with `@` parameters run without `--vqe`: the original counts the `@` gates left
 /// after loops, macros and defines are expanded, and refuses when there is one. The circuit is
 /// expanded here the same way (as a VQE circuit would be) and its `@` gates counted.
-/// `None`: the circuit does not expand (left to the original).
-fn unflagged_parameters(src: &str) -> Option<bool> {
+/// A circuit that does not expand has no `@` gate left: it goes on to its normal error.
+fn unflagged_parameters(src: &str) -> bool {
     if !src.contains('@') {
-        return Some(false);
-    }
-    if src.contains('\r') || !ascii_outside_comments(src) {
-        return None;
+        return false;
     }
     VQE_MODE.with(|m| m.set(true));
     let parsed = parse_circuit(src);
     VQE_MODE.with(|m| m.set(false));
     let _ = PARSE_ERROR.with(|e| e.borrow_mut().take());
     let Some(circuit) = parsed else {
-        return Some(false);
+        return false;
     };
     fn has_at(ops: &[Op]) -> bool {
         ops.iter().any(|o| {
             o.gate.contains('@') || o.cond.as_ref().is_some_and(|c| has_at(&c.body))
         })
     }
-    Some(has_at(&circuit.ops))
+    has_at(&circuit.ops)
 }
 
-pub fn try_run(args: &[OsString], leftover: &mut Option<Vec<u8>>) -> Option<ExitCode> {
-    if std::env::var_os("RUST_ANYTHING_UNIT_REPL").is_some_and(|v| v == "original") {
-        return None;
-    }
+/// Runs `cliq <file.cliq> [--vqe]`: the interactive session (commands read from stdin, one
+/// line at a time) or the VQE session.
+pub fn run(args: &[OsString]) -> ExitCode {
     // The two compiler passes were removed (ADR-023): the original built an empty circuit.
     if let Some(flag) = args
         .iter()
@@ -4475,10 +4518,14 @@ pub fn try_run(args: &[OsString], leftover: &mut Option<Vec<u8>>) -> Option<Exit
             "{}",
             info("  --vqe : Run in Variational Quantum Eigensolver mode")
         );
-        return Some(ExitCode::from(1));
+        return ExitCode::from(1);
     }
-    const FLAGS: [&str; 2] = ["--skip-config", "--vqe"];
-    if args.iter().all(|a| FLAGS.iter().any(|f| a == f)) {
+    // As in the original, any other word is the file, and the last one wins.
+    let vqe_mode = args.iter().any(|a| a == "--vqe");
+    let Some(file) = args
+        .iter()
+        .rfind(|a| *a != "--vqe" && *a != "--skip-config")
+    else {
         let mut e = std::io::stderr().lock();
         let _ = writeln!(e, "{}", paint(RED, "Usage: cliq <file.cliq> [--vqe]"));
         let _ = writeln!(
@@ -4486,50 +4533,31 @@ pub fn try_run(args: &[OsString], leftover: &mut Option<Vec<u8>>) -> Option<Exit
             "{}",
             info("  --vqe : Run in Variational Quantum Eigensolver mode")
         );
-        return Some(ExitCode::from(1));
-    }
-    let vqe_flag = args.iter().filter(|a| *a == "--vqe").count();
-    let files: Vec<&OsString> = args
-        .iter()
-        .filter(|a| *a != "--vqe" && *a != "--skip-config")
-        .collect();
-    let [file] = files.as_slice() else {
-        return None;
+        return ExitCode::from(1);
     };
-    let file = file.to_str()?;
-    if file.starts_with('-') || vqe_flag > 1 {
-        return None;
+    let path = std::path::Path::new(file);
+    // `File.getAbsolutePath`: the working directory joined to the path as written.
+    let shown = file.to_string_lossy();
+    let abs_path = if shown.starts_with('/') {
+        shown.into_owned()
+    } else {
+        let cwd = std::env::current_dir().unwrap_or_default();
+        format!("{}/{shown}", cwd.display())
+    };
+    if !path.exists() {
+        return fail(&format!("Error: File not found: {abs_path}"));
     }
-    if !std::path::Path::new(file).exists() {
-        let abs = if file.starts_with('/') {
-            file.to_string()
-        } else {
-            let cwd = std::env::current_dir().ok()?;
-            format!("{}/{file}", cwd.display())
-        };
-        let mut e = std::io::stderr().lock();
-        let _ = writeln!(
-            e,
-            "{}",
-            paint(RED, &format!("Error: File not found: {abs}"))
-        );
-        return Some(ExitCode::from(1));
+    if path.is_dir() {
+        return fail("Error reading circuit file: Is a directory");
     }
-    if std::path::Path::new(file).is_dir() {
-        let mut e = std::io::stderr().lock();
-        let _ = writeln!(
-            e,
-            "{}",
-            paint(RED, "Error reading circuit file: Is a directory")
-        );
-        return Some(ExitCode::from(1));
+    let src = match std::fs::read(path) {
+        Ok(bytes) => String::from_utf8_lossy(&bytes).into_owned(),
+        Err(err) => return fail(&format!("Error reading circuit file: {err}")),
+    };
+    if vqe_mode {
+        return vqe::run(&src, &mut StdinLines::new());
     }
-    let src = std::fs::read(file).ok()?;
-    let src = String::from_utf8(src).ok()?;
-    if vqe_flag == 1 {
-        return try_vqe(&src, leftover);
-    }
-    if unflagged_parameters(&src)? {
+    if unflagged_parameters(&src) {
         let mut e = std::io::stderr().lock();
         let _ = writeln!(
             e,
@@ -4544,50 +4572,16 @@ pub fn try_run(args: &[OsString], leftover: &mut Option<Vec<u8>>) -> Option<Exit
             "{}",
             info("Please run with '--vqe' to enable Variational Quantum Eigensolver mode.")
         );
-        return Some(ExitCode::from(1));
+        return ExitCode::from(1);
     }
     let Some(circuit) = parse_circuit(&src) else {
         return report_parse_failure();
     };
-    if std::io::stdin().is_terminal() {
-        return None;
-    }
-    let mut input = Vec::new();
-    std::io::stdin().read_to_end(&mut input).ok()?;
-    let text = match std::str::from_utf8(&input) {
-        Ok(t) if !t.contains('\r') => t.to_owned(),
-        _ => {
-            *leftover = Some(input);
-            return None;
-        }
-    };
-    let mut commands: Vec<&str> = text.split('\n').collect();
-    if commands.last() == Some(&"") {
-        commands.pop();
-    }
-    let normalized: Vec<String> = commands.iter().map(|c| c.trim().to_lowercase()).collect();
-    if normalized.iter().any(|c| unsupported(c)) {
-        *leftover = Some(input);
-        return None;
-    }
-
-    let shots_cmd = normalized
-        .iter()
-        .any(|c| c.starts_with("run ") && !c.contains("rrun"));
-    if shots_cmd && circuit.ops.iter().any(|o| is_loop_control_gate(&o.gate)) {
-        *leftover = Some(input);
-        return None;
-    }
-    let abs_path = if file.starts_with('/') {
-        file.to_string()
-    } else {
-        format!("{}/{file}", std::env::current_dir().ok()?.display())
-    };
+    let interactive = std::io::stdin().is_terminal();
+    let mut input = StdinLines::new();
     let mut circuit = circuit;
     let mut out = String::from("BLAS Optimization: ENABLED\nSIMD Optimization: ENABLED\n");
     let mut err = String::new();
-    let mut next = 0;
-    let mut exited = false;
     loop {
         out.push_str(&circuit.prelude);
         err.push_str(&circuit.warnings);
@@ -4606,11 +4600,20 @@ pub fn try_run(args: &[OsString], leftover: &mut Option<Vec<u8>>) -> Option<Exit
                 while_iters: std::collections::HashMap::new(),
                 err: String::new(),
             };
-            err.push_str(&legacy_jline_warning());
-            while next < normalized.len() {
-                let command = &normalized[next];
-                next += 1;
+            if !interactive {
+                err.push_str(&legacy_jline_warning());
+            }
+            loop {
                 s.out.push_str("\ncliq> ");
+                err.push_str(&std::mem::take(&mut s.err));
+                flush_output(&mut s.out, &mut err);
+                let Some(line) = input.next() else {
+                    // end of input: the original's session ends as on `exit`
+                    s.out.push_str(&info("\nExiting."));
+                    s.out.push('\n');
+                    break;
+                };
+                let command = line.trim().to_lowercase();
                 if command.is_empty() {
                     continue;
                 }
@@ -4668,24 +4671,24 @@ pub fn try_run(args: &[OsString], leftover: &mut Option<Vec<u8>>) -> Option<Exit
                             );
                             continue;
                         }
-                        // Reload now: if the new file is outside the ported subset nothing has
-                        // been written yet, so the whole run can still go to the original.
                         let reloaded = std::fs::read(&abs_path)
-                            .ok()
-                            .and_then(|b| String::from_utf8(b).ok())
-                            .and_then(|t| parse_circuit(&t));
-                        let Some(fresh) = reloaded else {
-                            *leftover = Some(input);
-                            return None;
+                            .map(|b| String::from_utf8_lossy(&b).into_owned());
+                        let fresh = match reloaded {
+                            Ok(text) => parse_circuit(&text),
+                            Err(e) => {
+                                set_fail(format!(
+                                    "{}\n",
+                                    paint(RED, &format!("Error reading circuit file: {e}"))
+                                ));
+                                None
+                            }
                         };
-                        if fresh.noise.any()
-                            && normalized[next..]
-                                .iter()
-                                .any(|c| c.starts_with("run ") && !c.contains("rrun"))
-                        {
-                            *leftover = Some(input);
-                            return None;
-                        }
+                        let Some(fresh) = fresh else {
+                            // As the original: the session ends with the new file's error.
+                            err.push_str(&std::mem::take(&mut s.err));
+                            flush_output(&mut s.out, &mut err);
+                            return report_reload_failure();
+                        };
                         s.println(&info("\u{1f504} Recompiling and restarting CLIQ..."));
                         s.println(&format!(
                             "{}{}",
@@ -4698,7 +4701,6 @@ pub fn try_run(args: &[OsString], leftover: &mut Option<Vec<u8>>) -> Option<Exit
                     }
                     "exit" | "quit" => {
                         s.println(&info("Exiting."));
-                        exited = true;
                         break;
                     }
                     "help" => s.help(),
@@ -4716,16 +4718,37 @@ pub fn try_run(args: &[OsString], leftover: &mut Option<Vec<u8>>) -> Option<Exit
             None => break,
         }
     }
-    if !exited {
-        out.push_str("\ncliq> ");
-        out.push_str(&info("\nExiting."));
-        out.push('\n');
-    }
+    flush_output(&mut out, &mut err);
+    ExitCode::SUCCESS
+}
+
+/// Writes what the session has to say so far (stderr first) and empties both buffers.
+fn flush_output(out: &mut String, err: &mut String) {
     let _ = std::io::stderr().lock().write_all(err.as_bytes());
-    let stdout = std::io::stdout();
-    let _ = stdout.lock().write_all(out.as_bytes());
-    let _ = stdout.lock().flush();
-    Some(ExitCode::SUCCESS)
+    err.clear();
+    let mut stdout = std::io::stdout().lock();
+    let _ = stdout.write_all(out.as_bytes());
+    let _ = stdout.flush();
+    out.clear();
+}
+
+/// `recompile` on a file that no longer loads: the original restarts, fails to compile it and
+/// exits with its error (no second banner).
+fn report_reload_failure() -> ExitCode {
+    let fail = PARSE_ERROR
+        .with(|e| e.borrow_mut().take())
+        .unwrap_or_else(|| ParseFail {
+            stderr: format!(
+                "{}\n",
+                paint(RED, "Error: The circuit file could not be parsed")
+            ),
+            stdout: String::new(),
+        });
+    print!("{}", fail.stdout);
+    let warnings = PARSE_WARNINGS.with(|w| std::mem::take(&mut *w.borrow_mut()));
+    let _ = write!(std::io::stderr().lock(), "{warnings}{}", fail.stderr);
+    let _ = std::io::stdout().lock().flush();
+    ExitCode::from(1)
 }
 
 #[cfg(test)]

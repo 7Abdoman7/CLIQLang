@@ -390,7 +390,7 @@ letters (`RUN` works like `run`).
 | `frun` | | "Fast run": run every remaining gate quietly. |
 | `rrun` | | Reset, then `run` from the beginning. |
 | `show <qubits>` | | Show the chances for only some qubits, like `show 0` or `show 0,2`. |
-| `draw` | | Draw the circuit as a picture made of text. |
+| `draw` | `draw 60` | Draw the whole circuit as a picture made of text (optionally this many characters wide). |
 | `recompile` | | Re-read your file (after you edited it) and start over. |
 | `help` | | List the commands. |
 | `exit` / `quit` | | Leave CLIQ. |
@@ -417,7 +417,7 @@ Available commands:
   frun          - Run all gates to final state (no intermediate steps).
   rrun          - Reset, then run all gates from the start.
   recompile     - Reload and restart CLIQ with the same file.
-  draw          - Render the circuit as a colored diagram.
+  draw [width]  - Draw the whole circuit, wrapped to the width.
 
   exit / quit   - Exit the application.
   help          - Show this help message.
@@ -672,12 +672,18 @@ Final State Vector:
   |1101⟩ : 1.000 (P = 1.000000)
 
 cliq> draw
-q0  ────────[X]───●───────────────
-q1  ────────[X]───●───────────────
-q2  ──────────────────⊕───────×───────
-q3  ──────────────────────────×───────
+Circuit: 4 qubits, 3 steps (all applied)
 
-Legend: ● control  [G] gate  × swap  [M] measure  OR oracle  ⊕ cnot target
+       1    2    3
+q0 ───┤X├───●─────────
+            │
+q1 ───┤X├───●─────────
+            │
+q2 ─────────⊕────×────
+                 │
+q3 ──────────────×────
+
+Legend: ● control   ⊕ NOT target   × swap
 
 cliq> exit
 Exiting.
@@ -686,18 +692,57 @@ Exiting.
 How to read the picture:
 
 * Each line (`q0`, `q1`, ...) is one qubit. Time goes from left to right.
-* `[X]`, `[H]`, `[Rx(pi/2)]` are gates. `[M]` is a measurement.
-* `●` is a control and `⊕` is the target of a controlled NOT (CNOT).
+* The numbers on top are the step numbers, the same ones `f` and `run` print.
+* `┤X├`, `┤H├`, `┤Rx(pi/2)├` are gates. `┤M├` is a measurement.
+* `●` is a control. A line `│` joins it to what it controls: `⊕` is the target of a controlled
+  NOT (CNOT), a box is any other controlled gate. Where the line crosses a qubit it does not
+  touch, you see `┼`.
 * `×` marks the two qubits of a `SWAP`.
-* `IF ... END` and `WH ... END` show the start and end of `if` and `while` blocks.
+* A gate you made with `MATRIX` that works on several qubits at once is one tall box.
+* `┆` marks the start and `end` of an `if` or `while` block (its condition is written on top),
+  and `break` / `continue`. `┊` marks each round of a `for` loop (`i=0`, `i=1`, ... on top).
+* `draw` always shows the **whole** circuit. Steps that have not been applied yet sit on a
+  dotted wire `┄`. The first line tells you how far you are, for example
+  `(1 applied, dotted from step 2)`.
 
-> **Important:** `draw` only draws the gates that have **already been applied**. Type `run`
-> first if you want to see the whole circuit. If you `draw` right after starting, you will
-> only see empty wires. After `frun` you may see fewer gates than you expect, because `frun`
-> groups gates in a row on the same qubit together. Use `run` before `draw`.
+In a terminal the picture is in colour: each kind of gate has its own colour, and steps not yet
+applied are dimmed. When the output goes to a file or another program, or when the `NO_COLOR`
+variable is set, it is plain text. `CLIQ_COLOR=always` or `CLIQ_COLOR=never` forces it.
 
-If your terminal is narrow or wide, set the `COLUMNS` variable to change where long drawings
-wrap, for example `COLUMNS=60 cliq file.cliq`.
+Long circuits are cut into pieces that fit the width of your terminal and continue underneath.
+`»` at the end of a line and `«` at the start of the next piece show where it continues, and
+every piece repeats the qubit names. Type `draw 60` to choose the width yourself, or set
+`CLIQ_DRAW_WIDTH` (or `COLUMNS`) before starting CLIQ, for example
+`CLIQ_DRAW_WIDTH=60 cliq file.cliq`. This is the Grover circuit of chapter 16 drawn 60
+characters wide, before any step has run:
+
+```text
+$ cliq 24-grover.cliq
+BLAS Optimization: ENABLED
+SIMD Optimization: ENABLED
+
+cliq> draw 60
+Circuit: 3 qubits, 11 steps (none applied yet, dotted)
+
+       1    2    3    4    5    6    7    8    9    10
+q0 ┄┄┄┄┄┄┄┄┄┄┄┄┄┤H├┄┄┄●┄┄┄┤H├┄┄┤X├┄┄┄┄┄┄┄┄●┄┄┄┄┄┄┄┄┤X├┄┄»
+                      │                   │
+q1 ┄┄┄┄┄┄┄┄┄┄┄┄┄┤H├┄┄┄●┄┄┄┤H├┄┄┤X├┄┄┤H├┄┄┄⊕┄┄┄┤H├┄┄┤X├┄┄»
+                      │
+q2 ┄┄┄┤X├┄┄┤H├┄┄┄┄┄┄┄┄⊕┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄»
+
+       11
+q0 «┄┄┤H├┄┄┄
+
+q1 «┄┄┤H├┄┄┄
+
+q2 «┄┄┄┄┄┄┄┄
+
+Legend: ● control   ⊕ NOT target   ┄ not applied yet
+
+cliq> exit
+Exiting.
+```
 
 ### `recompile`: edit and try again without leaving
 
@@ -853,12 +898,16 @@ Final State Vector:
   |1110⟩ : -0.7071i (P = 0.500000)
 
 cliq> draw
-q0  ────────[X]───────────────────────────────────────
-q1  ───────────────[H][Z]─────────────────────────
-q2  ─────────────────────────────[Y]──────────────────
-q3  ────────────────────────────────────[S][T]────
+Circuit: 4 qubits, 6 steps (all applied)
 
-Legend: ● control  [G] gate  × swap  [M] measure  OR oracle  ⊕ cnot target
+       1    2    3    4    5    6
+q0 ───┤X├────────────────────────────
+
+q1 ────────┤H├──┤Z├──────────────────
+
+q2 ──────────────────┤Y├─────────────
+
+q3 ───────────────────────┤S├──┤T├───
 
 cliq> exit
 Exiting.
@@ -941,13 +990,18 @@ State Vector:
   |11111⟩ : 0.3536 (P = 0.125000)
 
 cliq> draw
-q0  ────────[H]───────────
-q1  ────────[H]───────────
-q2  ────────[H]───────────
-q3  ───────────────[X]────
-q4  ───────────────[X]────
+Circuit: 5 qubits, 2 steps (all applied)
 
-Legend: ● control  [G] gate  × swap  [M] measure  OR oracle  ⊕ cnot target
+       1    2
+q0 ───┤H├────────
+
+q1 ───┤H├────────
+
+q2 ───┤H├────────
+
+q3 ────────┤X├───
+
+q4 ────────┤X├───
 
 cliq> exit
 Exiting.
@@ -1021,12 +1075,16 @@ Final State Vector:
   |1100⟩ : -0.2500-0.1036i (P = 0.073223)
 
 cliq> draw
-q0  ────────[Rx(pi/2)]──────────────────────────────────────────────────
-q1  ────────────────────[Ry(π/4)]───────────────────────────────────────
-q2  ───────────────────────────────[Rz(pi)]─────────────────────────────
-q3  ─────────────────────────────────────────[Ph(pi/8)][RPh(pi/4)]────
+Circuit: 4 qubits, 5 steps (all applied)
 
-Legend: ● control  [G] gate  × swap  [M] measure  OR oracle  ⊕ cnot target
+           1          2          3          4           5
+q0 ───┤Rx(pi/2)├─────────────────────────────────────────────────
+
+q1 ───────────────┤Ry(π/4)├──────────────────────────────────────
+
+q2 ──────────────────────────┤Rz(pi)├────────────────────────────
+
+q3 ────────────────────────────────────┤Ph(pi/8)├──┤RPh(pi/4)├───
 
 cliq> exit
 Exiting.
@@ -1129,10 +1187,14 @@ Final State Vector:
   |11⟩ : 1.000 (P = 1.000000)
 
 cliq> draw
-q0  ────────[H][M]──IF────────────END──────
-q1  ────────────────────────IF───[X]──END──────
+Circuit: 2 qubits, 3 steps (all applied)
 
-Legend: ● control  [G] gate  × swap  [M] measure  OR oracle  ⊕ cnot target
+       1    2   3 if [0] == 1 end
+q0 ───┤H├──┤M├──┆─────────────┆───
+                ┆             ┆
+q1 ─────────────┆────────┤X├──┆───
+
+Legend: ┤M├ measure   ┆ if/while block
 
 cliq> exit
 Exiting.
@@ -1688,12 +1750,18 @@ Final State Vector:
   |1111⟩ : 0.5000 (P = 0.250000)
 
 cliq> draw
-q0  ────────[H]───●─────────────────────
-q1  ──────────────────⊕─────────────────────
-q2  ──────────────────────[H]───●───────
-q3  ────────────────────────────────⊕───────
+Circuit: 4 qubits, 4 steps (all applied)
 
-Legend: ● control  [G] gate  × swap  [M] measure  OR oracle  ⊕ cnot target
+       1    2    3    4
+q0 ───┤H├───●──────────────
+            │
+q1 ─────────⊕──────────────
+
+q2 ─────────────┤H├───●────
+                      │
+q3 ───────────────────⊕────
+
+Legend: ● control   ⊕ NOT target
 
 cliq> exit
 Exiting.
@@ -2505,11 +2573,16 @@ cliq> show 2
 |1> 0.250000
 
 cliq> draw
-q0  ────────[Ry(pi/3)]─────────────────●───[H][M]──IF────────────END────IF────────────END──────
-q1  ────────────────────[H]───●──────⊕──────────[M]──IF────────────END────IF────────────END──────
-q2  ──────────────────────────────⊕──────────────────────────IF───[X]──END────IF───[Z]──END──────
+Circuit: 3 qubits, 8 steps (all applied)
 
-Legend: ● control  [G] gate  × swap  [M] measure  OR oracle  ⊕ cnot target
+           1       2    3    4    5    6   7 if [1] == 1 end 8 if [0] == 1 end
+q0 ───┤Ry(pi/3)├─────────────●───┤H├──┤M├──┆─────────────┆───┆─────────────┆───
+                             │             ┆             ┆   ┆             ┆
+q1 ───────────────┤H├───●────⊕────────┤M├──┆─────────────┆───┆─────────────┆───
+                        │                  ┆             ┆   ┆             ┆
+q2 ─────────────────────⊕──────────────────┆────────┤X├──┆───┆────────┤Z├──┆───
+
+Legend: ● control   ⊕ NOT target   ┤M├ measure   ┆ if/while block
 
 cliq> exit
 Exiting.
@@ -2661,11 +2734,16 @@ Results:
   110         497      0.497000
 
 cliq> draw
-q0  ──────────────────────[H]───●───[H][X]──────────●──────────[X][H]────
-q1  ──────────────────────[H]───●───[H][X][H]───⊕───[H][X][H]────
-q2  ────────[X][H]──────────⊕────────────────────────────────────────────────────────
+Circuit: 3 qubits, 11 steps (all applied)
 
-Legend: ● control  [G] gate  × swap  [M] measure  OR oracle  ⊕ cnot target
+       1    2    3    4    5    6    7    8    9    10   11
+q0 ─────────────┤H├───●───┤H├──┤X├────────●────────┤X├──┤H├───
+                      │                   │
+q1 ─────────────┤H├───●───┤H├──┤X├──┤H├───⊕───┤H├──┤X├──┤H├───
+                      │
+q2 ───┤X├──┤H├────────⊕───────────────────────────────────────
+
+Legend: ● control   ⊕ NOT target
 
 cliq> exit
 Exiting.
@@ -2745,12 +2823,18 @@ Final State Vector:
   |1111⟩ : 0.7071 (P = 0.500000)
 
 cliq> draw
-q0  ────────[H]──────────●───────────────────────────────────
-q1  ─────────────────────────⊕─────────────●─────────────────────
-q2  ───────────────────────────────────────⊕─────────────●───────
-q3  ─────────────────────────────────────────────────────⊕───────
+Circuit: 4 qubits, 7 steps (all applied)
 
-Legend: ● control  [G] gate  × swap  [M] measure  OR oracle  ⊕ cnot target
+       1   2 i=1 3   4 i=2 5   6 i=3 7
+q0 ───┤H├──┊─────●───┊─────────┊──────────
+           ┊     │   ┊         ┊
+q1 ────────┊─────⊕───┊─────●───┊──────────
+           ┊         ┊     │   ┊
+q2 ────────┊─────────┊─────⊕───┊─────●────
+           ┊         ┊         ┊     │
+q3 ────────┊─────────┊─────────┊─────⊕────
+
+Legend: ● control   ⊕ NOT target   ┊ for iteration
 
 cliq> show 0,3
 |00> 0.500000
@@ -2890,10 +2974,14 @@ BLAS Optimization: ENABLED
 SIMD Optimization: ENABLED
 
 cliq> draw
-q0  ────────────
-q1  ────────────
+Circuit: 2 qubits, 2 steps (none applied yet, dotted)
 
-Legend: ● control  [G] gate  × swap  [M] measure  OR oracle  ⊕ cnot target
+       1    2
+q0 ┄┄┄┤H├┄┄┄●┄┄┄┄
+            │
+q1 ┄┄┄┄┄┄┄┄┄⊕┄┄┄┄
+
+Legend: ● control   ⊕ NOT target   ┄ not applied yet
 
 cliq> f
 --> Applying Step 1/2: L2: H C[] T[0]
@@ -2902,10 +2990,14 @@ New State Vector:
   |10⟩ : 0.7071 (P = 0.500000)
 
 cliq> draw
-q0  ────────[H]────
-q1  ───────────────────
+Circuit: 2 qubits, 2 steps (1 applied, dotted from step 2)
 
-Legend: ● control  [G] gate  × swap  [M] measure  OR oracle  ⊕ cnot target
+       1    2
+q0 ───┤H├─┄┄●┄┄┄┄
+            │
+q1 ───────┄┄⊕┄┄┄┄
+
+Legend: ● control   ⊕ NOT target   ┄ not applied yet
 
 cliq> f
 --> Applying Step 2/2: L3: X C[0] T[1]
@@ -2968,17 +3060,22 @@ Final State Vector:
   |11⟩ : 0.7071 (P = 0.500000)
 
 cliq> draw
-q0  ────────[H]───●───────
-q1  ──────────────────⊕───────
+Circuit: 2 qubits, 2 steps (all applied)
 
-Legend: ● control  [G] gate  × swap  [M] measure  OR oracle  ⊕ cnot target
+       1    2
+q0 ───┤H├───●────
+            │
+q1 ─────────⊕────
+
+Legend: ● control   ⊕ NOT target
 
 cliq> quit
 Exiting.
 ```
 
-Notice how `draw` at the start shows empty wires, after one `f` shows just the H, and after
-`rrun` shows the whole circuit.
+Notice how `draw` always shows the whole circuit: at the start every wire is dotted, after one
+`f` the H stands on a solid wire and the CNOT is still dotted, and after `rrun` it is all
+solid.
 
 ---
 
@@ -2987,9 +3084,11 @@ Notice how `draw` at the start shows empty wires, after one `f` shows just the H
 * **Same luck every time: `CLIQ_SEED`.** Measurements use a random number generator. Set the
   environment variable `CLIQ_SEED` to any whole number to make the luck repeatable:
   `CLIQ_SEED=42 cliq file.cliq`. Without it, each run gets fresh luck.
-* **Drawing width: `COLUMNS`.** `draw` wraps long circuits at 100 characters unless the
-  `COLUMNS` variable says otherwise.
-* **`draw` shows what has run.** Use `run` (not `frun`) before `draw` to see the whole circuit.
+* **Drawing width.** `draw` wraps long circuits to the width of your terminal (100 characters
+  when it cannot tell). `draw 60`, `CLIQ_DRAW_WIDTH=60` or `COLUMNS=60` choose another width.
+* **Plain or coloured drawings.** `draw` uses colour only in a terminal. `NO_COLOR=1` or
+  `CLIQ_COLOR=never` turn it off, `CLIQ_COLOR=always` keeps it on even in a file.
+* **`draw` shows everything.** Steps that have not run yet are drawn on a dotted wire `┄`.
 * **The amplitudes have about 4 digits.** CLIQ keeps state numbers with normal (single)
   precision, which is plenty for learning. VQE mode uses double precision for its maths.
 * **Big circuits.** Up to 24 qubits work. Each extra qubit doubles the memory and time. From 20

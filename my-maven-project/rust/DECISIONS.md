@@ -304,3 +304,7 @@ Status: accepted (2026-12-10). The user decided to migrate every remaining CLI p
 - `recompile` on a file that no longer loads ends the session with that file's load error (exit 1), as the original's restart does.
 - VQE: a MATRIX gate across several qubits, `@` in a gate that is not Rx/Ry/Rz/Ph/RPh, and a gate with no fixed matrix are errors (the original's VQE is broken for these, VQE_AUDIT.md).
 - Checked: replay 2414/2414, cargo test, manual runs (terminal session through a pty, CRLF file, 22 and 31 qubits).
+
+## ADR-048: web API dropped (D15)
+Status: accepted (2026-12-10). The user decided to drop the Spring web API instead of porting it.
+- `CLIQ.web` (`CliqWebApplication`, `CliqController`, its test), `application.properties`, the `spring-boot-starter-web` dependency and the `-web` jar are removed. Nothing else in the Java source used Spring web; the CLI jar still builds.

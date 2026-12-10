@@ -23,11 +23,6 @@
     </properties>
     
     <dependencies>
-        <!-- Spring Boot Web Starter -->
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-web</artifactId>
-        </dependency>
         
         <dependency>
             <groupId>org.junit.jupiter</groupId>
@@ -116,17 +111,6 @@
                     </jvmArguments>
                 </configuration>
                 <executions>
-                    <execution>
-                        <id>repackage-web</id>
-                        <goals>
-                            <goal>repackage</goal>
-                        </goals>
-                        <configuration>
-                            <skip>false</skip>
-                            <classifier>web</classifier>
-                            <mainClass>CLIQ.web.CliqWebApplication</mainClass>
-                        </configuration>
-                    </execution>
                     <execution>
                         <id>repackage-cli</id>
                         <goals>

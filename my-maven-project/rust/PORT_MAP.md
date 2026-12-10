@@ -6,7 +6,7 @@
 
 | Unit | Crate | In Rust | Kept in the original | Cases | Last diff | Original | Last change |
 | --- | --- | --- | --- | ---: | ---: | --- | --- |
-| `src/main/java/CLIQ/VQE/Validation/` | `rust/validation-rs` | `makeVQECompatible`, `isVQECompatibleGate` | `validateForVQE`, `suggestFixes`, `main` | 424 | 424/424 | unchanged | none |
+| `src/main/java/CLIQ/VQE/Validation/` | `rust/validation-rs` (deleted 2026-12-10, ADR-054) | `makeVQECompatible`, `isVQECompatibleGate` | `validateForVQE`, `suggestFixes`, `main` | 424 | 424/424 | unchanged | none |
 
 ## Not ported yet
 

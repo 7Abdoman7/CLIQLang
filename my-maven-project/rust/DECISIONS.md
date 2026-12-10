@@ -355,3 +355,8 @@ Status: accepted (2026-12-10). Asked for by the user after `docs/VQE_AUDIT.md` (
 - Every run used to start with `BLAS Optimization: ENABLED` and `SIMD Optimization: ENABLED` (interactive shell, VQE mode, load-time errors). The Rust build uses neither BLAS nor explicit SIMD, so the lines were false; they were kept only because the Java shell printed them (ADR-016). They are removed, not replaced: anything machine-specific (threads, CPU features) would make the recorded output differ between machines.
 - Re-recorded: the 3199 cases whose stdout began with the two lines (only those lines removed); their entries in `rust-anything.cases.json` are dropped, as `rust/stat/rerecord.sh` does. The walkthrough transcripts lose the same two lines.
 
+## ADR-054: delete the `rust/validation-rs` crate
+Status: accepted (2026-12-10). Asked for by the user after `docs/VQE_AUDIT.md` (issue 15).
+- `rust/validation-rs` was the pilot port of `CLIQ/VQE/Validation` (wave 0): a JNI library for the Java app, exporting `makeVQECompatible` and `isVQECompatibleGate`. The CLI never linked it, no build script or CI used it, and the Java it served is retired (ADR-047 to ADR-049). Its gate check also accepted any name containing `r`, copied from the Java.
+- Deleted with its recorded cases and Java shims. VQE checks in the CLI live in `app/src/native/vqe.rs`. `audit.jsonl` keeps its history; `MAP.md` and `PORT_MAP.md` mark the unit as deleted. The crate is in git history (before this ADR) if it is ever needed.
+

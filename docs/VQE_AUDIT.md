@@ -26,8 +26,8 @@ The fixes below are in two local commits on `main` (not pushed):
 * **One real bug:** a coefficient that overflows (`1e400*Z0`) produced NaN energies, printed
   `Absolute Error: NaNe+00` and exited 0. Fixed. Smaller parsing and usability issues fixed too
   (section 4).
-* **`validation-rs` is dead code** (a JNI bridge for the retired Java app; nothing in the CLI uses
-  it). Its gate check also says yes to any name containing `r`. Recommend deleting the crate.
+* **`validation-rs` was dead code** (a JNI bridge for the retired Java app; nothing in the CLI uses
+  it). Its gate check also said yes to any name containing `r`. Deleted after the audit (ADR-054).
 
 ## 2. How it was checked
 
@@ -131,7 +131,7 @@ The seed defaults to 42; `CLIQ_SEED=<n>` now changes the 8 starting points and t
 | 12 | Info | Optimiser: BFGS from 8 uniform random starts in [0, 2pi). Deep circuits with a small iteration cap land far from the ground state (10 qubits, 16 layers, 20 iterations: gap 7.7). Some problems stall in local minima (TFIM n=8, 3 layers: gap 0.097 even with 10,000 iterations). | Expected VQE behaviour (barren plateaus, local minima). Raise iterations, or use a problem-inspired ansatz. |
 | 13 | Info | Lanczos reference: up to 250 steps with full reorthogonalisation; 16 qubits with a dense random Hamiltonian takes 20 s and 243 MB. Converged to 4e-12 in every test. | Fine at the 16-qubit limit. Going higher needs restarted Lanczos without stored basis. |
 | 14 | Info | The slope of a non-linear angle expression (`1/@`) is a central difference (about 1e-10 accurate); linear forms are exact up to rounding. | Negligible. |
-| 15 | Info | `validation-rs` is not linked by the CLI; it exports JNI symbols for the retired Java app. `is_vqe_compatible_gate` returns true for any name containing `r` (`"barrier"`, `"error"`), copied from Java. Its 4 tests pass. | Recommend deleting the crate (product decision, not done here). |
+| 15 | Info | **Fixed after the audit (ADR-054): the crate is deleted.** `validation-rs` is not linked by the CLI; it exports JNI symbols for the retired Java app. `is_vqe_compatible_gate` returns true for any name containing `r` (`"barrier"`, `"error"`), copied from Java. Its 4 tests pass. | Deleted (ADR-054). |
 
 ## 5. Scalability (measured)
 

@@ -1,4 +1,5 @@
-H 0
-CNOT 0 1
-MEASURE 0
-MEASURE 1
+# Simple test: a Bell pair, then measure both qubits
+H [0]
+X [0] [1]
+MEASURE [0]
+MEASURE [1]

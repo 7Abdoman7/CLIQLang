@@ -1,6 +1,6 @@
-# Bell State Test
-qubits 2
-H 0
-CNOT 0 1
-MEASURE 0
-MEASURE 1
+# Bell state test: H then CNOT, then measure both qubits
+# (CLIQ prints in colour on every circuit)
+H [0]
+X [0] [1]
+MEASURE [0]
+MEASURE [1]

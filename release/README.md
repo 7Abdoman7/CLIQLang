@@ -25,13 +25,23 @@ If `bin/` holds no prebuilt binary yet, the launcher builds one first with `buil
 
 ## Example Usage
 
-The `test.cliq` file contains a simple 10-qubit quantum circuit:
+The `test.cliq` file flips a quantum coin until it lands on 0: it puts qubit 0 in a 50/50 mix
+and measures it, and while the result is 1 it does that again.
 
 ```cliq
-DEFINE q = 10
-H [range(q)]
-Rx(pi/4) [range(q)]
+H [0]
+MEASURE [0]
+
+While [0] == 1:
+	H [0]
+	MEASURE [0]
+endwhile
 ```
+
+The other samples: `bell_test.cliq` builds a Bell pair with a `DEFINE` and a `MACRO`;
+`simple_test.cliq`, `bell_test_color.cliq` and `test_color.cliq` build a Bell pair and measure
+both qubits; `test_while_measure.cliq` shows a `while` loop whose condition never changes, so it
+stops at the 10,000-round limit.
 
 Run it with:
 ```bash

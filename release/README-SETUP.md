@@ -4,7 +4,7 @@ This guide will help you install CLIQ on your system so you can run `cliq "file.
 
 ## System Requirements
 
-- **Java 22 or higher** - Required to run the CLIQ jar file
+- **A prebuilt `cliq` binary in `bin/`**, or **Rust** (https://rustup.rs) so setup can build one
 - **Windows** - Administrator privileges for installation
 - **Linux** - Either root access (system-wide) or user permissions (user installation)
 
@@ -31,27 +31,25 @@ sudo ./setup.sh
 
 If the automated setup doesn't work, you can install manually:
 
+First build the binary with `build.sh` (Linux) or `build.bat` (Windows), if `bin/` does not have one yet.
+
 ### Windows
 1. Create directory: `C:\Program Files\CLIQ`
-2. Copy `cliq-cli.jar` to that directory
-3. Copy `cliq.bat` to `C:\Windows\System32\`
-4. Add `C:\Program Files\CLIQ` to your system PATH
+2. Copy `bin\cliq.exe` to that directory
+3. Add `C:\Program Files\CLIQ` to your system PATH
 
 ### Linux (System-wide)
 ```bash
 sudo mkdir -p /opt/cliq
-sudo cp cliq-cli.jar /opt/cliq/
-sudo cp cliq /usr/local/bin/
-sudo chmod +x /usr/local/bin/cliq
+sudo cp bin/cliq /opt/cliq/
+sudo ln -sf /opt/cliq/cliq /usr/local/bin/cliq
 ```
 
 ### Linux (User)
 ```bash
-mkdir -p ~/.local/share/cliq
-cp cliq-cli.jar ~/.local/share/cliq/
-mkdir -p ~/.local/bin
-cp cliq ~/.local/bin/
-chmod +x ~/.local/bin/cliq
+mkdir -p ~/.local/share/cliq ~/.local/bin
+cp bin/cliq ~/.local/share/cliq/
+ln -sf ~/.local/share/cliq/cliq ~/.local/bin/cliq
 
 # Add to PATH (add to ~/.bashrc or ~/.zshrc)
 echo 'export PATH="$PATH:$HOME/.local/bin"' >> ~/.bashrc
@@ -66,9 +64,9 @@ After installation, you can use CLIQ from anywhere:
 cliq "your-file.cliq"
 ```
 
-### With additional arguments:
+### VQE mode:
 ```bash
-cliq "your-file.cliq" --some-arg
+cliq "your-file.cliq" --vqe
 ```
 
 ## Features
@@ -80,13 +78,13 @@ cliq "your-file.cliq" --some-arg
 
 ## Troubleshooting
 
-### "Java not found"
-- Install Java 22 or higher
-- Ensure Java is in your system PATH
+### "cargo (Rust) is not installed"
+- There is no prebuilt binary in `bin/`, so setup tried to build one
+- Install Rust from https://rustup.rs, or copy a prebuilt `cliq` binary into `bin/`
 
 ### "command not found: cliq"
 - **Windows**: Restart command prompt or check PATH
-- **Linux**: Ensure the wrapper script is in a directory that's in your PATH
+- **Linux**: Ensure the `cliq` link is in a directory that's in your PATH
 - **Linux user install**: Make sure you've added `~/.local/bin` to your PATH
 
 ### "Permission denied"
@@ -100,33 +98,30 @@ After installation, your system will have:
 **Windows:**
 ```
 C:\Program Files\CLIQ\
-└── cliq-cli.jar
-
-C:\Windows\System32\cliq.bat
+└── cliq.exe
 ```
 
 **Linux (System-wide):**
 ```
 /opt/cliq/
-└── cliq-cli.jar
+└── cliq
 
-/usr/local/bin/cliq
+/usr/local/bin/cliq  (link to /opt/cliq/cliq)
 ```
 
 **Linux (User):**
 ```
 ~/.local/share/cliq/
-└── cliq-cli.jar
+└── cliq
 
-~/.local/bin/cliq
+~/.local/bin/cliq  (link to ~/.local/share/cliq/cliq)
 ```
 
 ## Uninstallation
 
 ### Windows
 1. Delete `C:\Program Files\CLIQ` directory
-2. Delete `C:\Windows\System32\cliq.bat`
-3. Remove `C:\Program Files\CLIQ` from system PATH
+2. Remove `C:\Program Files\CLIQ` from system PATH
 
 ### Linux (System-wide)
 ```bash

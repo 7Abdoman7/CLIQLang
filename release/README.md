@@ -1,28 +1,27 @@
 # CLIQ Quantum Computing Simulator
 
+CLIQ is a single native program written in Rust. It needs no Java or other runtime.
+
 ## Quick Start
 
 ### Linux/macOS
 ```bash
-./cliq-run --skip-config your_program.cliq
+./cliq-run your_program.cliq
 ```
 
 ### Windows
 ```cmd
-cliq-run.bat --skip-config your_program.cliq
+cliq-run.bat your_program.cliq
 ```
 
-### Direct Java Execution
-```bash
-java -jar cliq-cli.jar --skip-config your_program.cliq
-```
+If `bin/` holds no prebuilt binary yet, the launcher builds one first with `build.sh` / `build.bat`, which needs Rust (https://rustup.rs). To install a `cliq` command you can use from any folder, see README-SETUP.md.
 
 ## What's Included
 
-- **cliq-cli.jar**: Main CLIQ application
-- **julia/**: Complete Julia integration with all required libraries
-- **cliq-run** / **cliq-run.bat**: Launcher scripts that handle Julia setup automatically
-- **test.cliq**: Example quantum circuit program
+- **build.sh** / **build.bat**: build the `cliq` binary from source into `bin/`
+- **cliq-run** / **cliq-run.bat**: run CLIQ from this folder
+- **setup.sh** / **setup.bat**: install the `cliq` command
+- **test.cliq** and the other `.cliq` files: example circuits
 
 ## Example Usage
 
@@ -36,26 +35,16 @@ Rx(pi/4) [range(q)]
 
 Run it with:
 ```bash
-./cliq-run --skip-config test.cliq
+./cliq-run test.cliq
 ```
 
-## Requirements
+## Command Line
 
-- Java 8 or higher
-- Julia 1.9+ (automatically detected if installed)
-- The application works with Java backend even if Julia is not available
+```
+cliq <file.cliq> [--vqe]
+```
 
-## Features
+- `--vqe`: run in Variational Quantum Eigensolver mode (the circuit needs `@` parameters)
+- `--skip-config`: accepted and ignored, for older scripts
 
-- **Hybrid Architecture**: Java backend with optional Julia high-performance acceleration
-- **Automatic Julia Detection**: No manual configuration required
-- **Multiple Execution Modes**: Default Java, Fast Julia, and Fast GPU modes
-- **Complete CLIQ Language Support**: All quantum gates and operations
-
-## Command Line Options
-
-- `--skip-config`: Skip interactive configuration setup
-- `--mode <mode>`: Choose execution mode (default, fast, fast_gpu)
-- `--multi-pass`: Enable experimental multi-pass compilation
-
-For more details, see the full manual.
+Circuits of up to 24 qubits are supported. For more details, see the full manual.

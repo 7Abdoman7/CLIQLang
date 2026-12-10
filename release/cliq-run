@@ -1,13 +1,9 @@
 #!/bin/bash
+# Runs CLIQ from this folder without installing it (builds it first if needed).
+set -euo pipefail
 
-# CLIQ Quantum Computing Simulator Launcher
-# This script automatically sets up the environment for CLIQ
-
-# Get the directory where this script is located
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-
-# Set Julia project directory to the julia folder in release
-export JULIA_PROJECT_DIR="$SCRIPT_DIR/julia"
-
-# Run CLIQ with the correct Julia project directory
-java -Djulia.project.dir="$JULIA_PROJECT_DIR" -jar "$SCRIPT_DIR/cliq-cli.jar" "$@"
+if [[ ! -x "$SCRIPT_DIR/bin/cliq" ]]; then
+    "$SCRIPT_DIR/build.sh" >&2
+fi
+exec "$SCRIPT_DIR/bin/cliq" "$@"

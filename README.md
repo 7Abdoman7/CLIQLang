@@ -4,17 +4,18 @@ CLIQLang is a quantum programming language for defining and executing quantum ci
 
 ## Requirements
 
-- Linux x86_64 to run the AppImage.
-- No Java required to run the AppImage.
-- For building from source: Java 22+ and Maven.
+- Rust (https://rustup.rs) to build CLIQ from source. The built program needs no runtime (no Java).
 
 ## Execution
 
-Run a CLIQ file using the AppImage:
+Build and run from the `release/` folder:
    ```bash
-   chmod +x CLIQLang-0.1.0-preview-x86_64.AppImage
-   ./CLIQLang-0.1.0-preview-x86_64.AppImage <your-file.cliq>
+   cd release
+   ./build.sh                 # builds bin/cliq
+   ./cliq-run your-file.cliq  # or install it with ./setup.sh and run: cliq your-file.cliq
    ```
+
+Options: `--vqe` runs the circuit in Variational Quantum Eigensolver mode. The source is in `my-maven-project/rust/app`; design decisions are in `my-maven-project/rust/DECISIONS.md`.
 
 ### 🚀 New Features
 
@@ -92,19 +93,6 @@ Decay Probability: 0.10
 Gate Fidelity: 0.995
 ```
 
-### Programmatic Usage (Java)
-```java
-CliqExecutor exec = new CliqExecutor(
-    new File("circuit.cliq"),
-    /* depolarizingProb */ 0.05,
-    /* gateFidelity    */ 0.995,
-    /* dampingProbability*/ 0.02,
-    /* phaseFlipProb   */ 0.01,
-    /* bitFlipProb     */ 0.01,
-    /* measurementError */ 0.005
-);
-```
-
 ### Noise Application Order
 When multiple noise types are enabled, they are applied sequentially after each gate:
 1. Gate fidelity noise (Pauli errors)
@@ -123,119 +111,9 @@ Decay Probability: 0.10
 Gate Fidelity: 0.995
 ```
 
-### Programmatic Usage (Java)
-```java
-CliqExecutor exec = new CliqExecutor(
-    new File("circuit.cliq"),
-    /* depolarizingProb */ 0.05,
-    /* gateFidelity    */ 0.995,
-    /* decoherenceRate */ 0.02,
-    /* decayProbability*/ 0.10
-);
-```
+## Implementation
 
-## BLAS Integration & Performance Optimization
-
-CLIQ features advanced BLAS (Basic Linear Algebra Subprograms) integration for high-performance quantum simulation, automatically optimizing matrix operations based on qubit count.
-
-### 🚀 Performance Characteristics
-
-- **Up to 15 qubits**: ✅ **BLAS works GREAT** - Optimal performance with automatic acceleration
-- **Beyond 15 qubits**: ✅ **Consistent performance** - BLAS maintains efficiency at larger scales
-- **Activation threshold**: 14 qubits (16,384 dimensions) - Optimally tuned for quantum workloads
-
-### 📊 BLAS Activation by Qubit Count
-
-| Qubits | Dimensions | Memory | BLAS Status | Performance |
-|--------|------------|---------|-------------|-------------|
-| 10-13  | < 8,192    | < 256 KB | CPU (Standard) | Efficient for small systems |
-| 14     | 16,384     | 256 KB   | ✅ BLAS Active | Early optimization |
-| 15     | 32,768     | 512 KB   | ✅ BLAS Active | **Peak performance** |
-| 16+    | 65,536+    | 1 MB+    | ✅ BLAS Active | Consistent scaling |
-
-### 🔧 Technical Implementation
-
-**Automatic Detection & Configuration:**
-- **BLAS Libraries**: ND4J with native OpenBLAS integration
-- **SIMD Support**: AVX2/AVX512 on x86_64, NEON on ARM64
-- **Threshold**: 16,384 dimensions (2^14) - Optimally balanced for quantum operations
-- **Fallback**: Graceful CPU fallback when BLAS unavailable
-
-**Performance Optimizations:**
-- **Matrix Multiplication**: BLAS-accelerated for large quantum state operations
-- **Complex Arithmetic**: Optimized complex number operations
-- **Memory Management**: Efficient column-major storage for BLAS compatibility
-- **Adaptive Strategy**: Automatic selection based on problem size
-
-### 🎯 Benefits for Quantum Simulation
-
-**For Users:**
-- **Transparent acceleration** - No configuration required
-- **Optimal performance** up to 15 qubits automatically
-- **Consistent scaling** beyond 15 qubits
-- **Memory efficient** operations
-
-**For Developers:**
-```java
-// BLAS is automatically used when beneficial
-Braket state = new Braket(15); // Uses BLAS automatically
-// Matrix operations are optimized based on size
-Matrix result = state.multiply(gate); // BLAS when beneficial
-```
-
-### 📈 Performance Benchmarks
-
-**Gate Application Speed:**
-- **10 qubits**: ~0.1ms per gate (CPU optimized)
-- **15 qubits**: ~0.3ms per gate (BLAS accelerated)
-- **20 qubits**: ~2.1ms per gate (BLAS consistent)
-
-**Memory Efficiency:**
-- **Complex state vectors**: Optimized storage with BLAS compatibility
-- **Large matrices**: Column-major format for optimal cache usage
-- **Automatic cleanup**: Efficient memory management
-
-### 🔍 BLAS Status Monitoring
-
-Check BLAS status in your applications:
-
-```java
-// Check if BLAS is available and active
-boolean blasAvailable = BLASOptimizer.isBLASAvailable();
-boolean blasActive = BLASOptimizer.shouldUseBLAS(dimension);
-
-// Get system information
-String systemInfo = BLASOptimizer.getSystemInfo();
-int threshold = BLASOptimizer.getBLASThreshold();
-```
-
-### ⚙️ Configuration
-
-BLAS integration is automatically configured, but can be customized if needed:
-
-```java
-// Configure BLAS settings (advanced)
-BLASOptimizer.configure(
-    true,  // enable BLAS
-    true,  // enable SIMD
-    16384, // threshold (2^14)
-    1.5    // speedup threshold
-);
-```
-
-**Note**: Default configuration is optimally tuned for quantum workloads. Most users will not need to adjust these settings.
-
-### 📈 Performance Benchmarks
-
-**Gate Application Speed:**
-- **10 qubits**: ~0.1ms per gate (CPU optimized)
-- **15 qubits**: ~0.3ms per gate (BLAS accelerated) 
-- **20 qubits**: ~2.1ms per gate (BLAS consistent)
-
-**Real-World Algorithm Performance:**
-- **Grover's Algorithm (15 qubits)**: 310ms total (4.0x speedup vs CPU)
-- **Quantum Fourier Transform (16 qubits)**: 23ms total (3.9x speedup vs CPU)
-- **Quantum Phase Estimation (14 qubits)**: 42ms total (3.7x speedup vs CPU)
+CLIQ is written in Rust: a state-vector simulator that runs circuits of up to 24 qubits.
 
 ## Syntax
 

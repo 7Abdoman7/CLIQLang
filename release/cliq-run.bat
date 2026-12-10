@@ -1,11 +1,8 @@
 @echo off
-REM CLIQ Quantum Computing Simulator Launcher for Windows
-
-REM Get the directory where this script is located
-set SCRIPT_DIR=%~dp0
-
-REM Set Julia project directory to the julia folder in release
-set JULIA_PROJECT_DIR=%SCRIPT_DIR%julia
-
-REM Run CLIQ with the correct Julia project directory
-java -Djulia.project.dir="%JULIA_PROJECT_DIR%" -jar "%SCRIPT_DIR%cliq-cli.jar" %*
+REM Runs CLIQ from this folder without installing it (builds it first if needed).
+set "SCRIPT_DIR=%~dp0"
+if not exist "%SCRIPT_DIR%bin\cliq.exe" (
+    call "%SCRIPT_DIR%build.bat"
+    if errorlevel 1 exit /b 1
+)
+"%SCRIPT_DIR%bin\cliq.exe" %*

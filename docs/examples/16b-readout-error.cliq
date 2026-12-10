@@ -1,0 +1,6 @@
+# The qubit really is 1, but the reader gets it wrong 35% of the time
+NOISE MEAS_ERROR = 0.35
+X [0]
+MEASURE [0]
+MEASURE [0]
+MEASURE [0]

@@ -1,3 +1,8 @@
-H [0]
-break
-X [0]
+# Flip coins on qubits 0, 1, 2, ... and stop at the first 1
+for i [range(4)]:
+    H [i]
+    MEASURE [i]
+    if [i] == 1:
+        break
+    end
+endfor

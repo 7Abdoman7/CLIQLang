@@ -1,0 +1,9 @@
+# For each pair, flip a coin; copy it to its partner only when it shows 1
+for i [0,2]:
+    H [i]
+    MEASURE [i]
+    if [i] == 0:
+        continue
+    end
+    X [i] [i+1]
+endfor

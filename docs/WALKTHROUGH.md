@@ -1392,54 +1392,183 @@ First the three H gates make an 8-way mix on qubits 0 to 2. Then X flips qubits 
 last loop makes controlled NOTs 0→1, 2→3 and 4→5, so qubit 3 now copies qubit 2 (look at the
 third and fourth digits). Qubits 4 and 5 stay 0, because control qubit 4 is 0.
 
-> **Watch out:** `for [3]:` (no variable) repeats 3 times, but `for i [3]:` (with a variable)
-> runs **once**, with `i = 3`. With a variable, write `for i [range(3)]:` to count 0, 1, 2.
+A single number counts, just like `for [3]:`: `for i [3]:` gives `i` the values 0, 1, 2 (the
+same as `for i [range(3)]:`). If you really want a loop that runs once with `i = 3`, write the
+list with a comma: `for i [3,]:`.
 
 Loops can be nested (a loop inside a loop) and can contain `if` and `while` blocks.
 
 ### 9.3 `break` and `continue`
 
-CLIQ understands the words `break` and `continue`, but **in this version they do not stop or
-skip anything**. At the top of a file they are a step that only prints a message:
+Inside a loop, two words change what happens next:
+
+* `break` **leaves the loop** right away. The rest of the loop is skipped and CLIQ goes on with
+  the line after `endfor` (or after the `while` block's `end`).
+* `continue` **skips the rest of this round** and starts the next one.
+
+On their own they would stop every round in the same place, so they usually sit inside an `if`
+that looks at a measurement. This program flips a coin on qubit 0, 1, 2, ... and stops at the
+first coin that shows 1:
 
 ```cliq
-H [0]
-break
-X [0]
+# Flip coins on qubits 0, 1, 2, ... and stop at the first 1
+for i [range(4)]:
+    H [i]
+    MEASURE [i]
+    if [i] == 1:
+        break
+    end
+endfor
 ```
 
 ```text
-$ cliq 20-break.cliq
+$ CLIQ_SEED=16 cliq 20-break.cliq
 BLAS Optimization: ENABLED
 SIMD Optimization: ENABLED
 
 cliq> run
-⚠️  Break statement outside of loop - ignoring
 Running from step 1 to end...
---> Applying Step 1/3: L1: H C[] T[0]
+--> Applying Step 1/16: L2: [for] i=0 (iteration 1/4)
+  [for] i=0 (iteration 1/4)
 New State Vector:
-  |0⟩ : 0.7071 (P = 0.500000)
-  |1⟩ : 0.7071 (P = 0.500000)
---> Applying Step 2/3: L2: BREAK C[] T[]
+  |0000⟩ : 1.000 (P = 1.000000)
+--> Applying Step 2/16: L2: H C[] T[0]
+New State Vector:
+  |0000⟩ : 0.7071 (P = 0.500000)
+  |1000⟩ : 0.7071 (P = 0.500000)
+--> Applying Step 3/16: L3: MEASURE T[0]
+  Measured qubit [0] = 0
+New State Vector:
+  |0000⟩ : 1.000 (P = 1.000000)
+--> Applying Step 4/16: L4: IF [0] == 1 (1 operations)
+Condition not met for L4: IF [0] == 1 (1 operations)
+New State Vector:
+  |0000⟩ : 1.000 (P = 1.000000)
+--> Applying Step 5/16: L3: [for] i=1 (iteration 2/4)
+  [for] i=1 (iteration 2/4)
+New State Vector:
+  |0000⟩ : 1.000 (P = 1.000000)
+--> Applying Step 6/16: L7: H C[] T[1]
+New State Vector:
+  |0000⟩ : 0.7071 (P = 0.500000)
+  |0100⟩ : 0.7071 (P = 0.500000)
+--> Applying Step 7/16: L8: MEASURE T[1]
+  Measured qubit [1] = 0
+New State Vector:
+  |0000⟩ : 1.000 (P = 1.000000)
+--> Applying Step 8/16: L9: IF [1] == 1 (1 operations)
+Condition not met for L9: IF [1] == 1 (1 operations)
+New State Vector:
+  |0000⟩ : 1.000 (P = 1.000000)
+--> Applying Step 9/16: L4: [for] i=2 (iteration 3/4)
+  [for] i=2 (iteration 3/4)
+New State Vector:
+  |0000⟩ : 1.000 (P = 1.000000)
+--> Applying Step 10/16: L12: H C[] T[2]
+New State Vector:
+  |0000⟩ : 0.7071 (P = 0.500000)
+  |0010⟩ : 0.7071 (P = 0.500000)
+--> Applying Step 11/16: L13: MEASURE T[2]
+  Measured qubit [2] = 1
+New State Vector:
+  |0010⟩ : 1.000 (P = 1.000000)
+--> Applying Step 12/16: L14: IF [2] == 1 (1 operations)
+Condition met for L14: IF [2] == 1 (1 operations)
+  [if] Executing 1 operation(s) inside conditional...
+    [if] -> L15: BREAK C[] T[]
   [break] Breaking out of loop
 New State Vector:
-  |0⟩ : 0.7071 (P = 0.500000)
-  |1⟩ : 0.7071 (P = 0.500000)
---> Applying Step 3/3: L3: X C[] T[0]
-New State Vector:
-  |0⟩ : 0.7071 (P = 0.500000)
-  |1⟩ : 0.7071 (P = 0.500000)
+  |0010⟩ : 1.000 (P = 1.000000)
 Final State Vector:
-  |0⟩ : 0.7071 (P = 0.500000)
-  |1⟩ : 0.7071 (P = 0.500000)
+  |0010⟩ : 1.000 (P = 1.000000)
 
 cliq> exit
 Exiting.
 ```
 
-(The `X` still ran.) Inside a `for` loop they are reported as `Unrecognized syntax` and
-skipped, and inside an `if` or `while` block they are ignored. To leave a `while` loop, make its
-condition become false instead, as in `10-while.cliq`.
+With this luck the coins on qubits 0 and 1 showed 0, the coin on qubit 2 showed 1, and `break`
+jumped from step 12 straight to the end, skipping steps 13 to 16. Qubit 3 was never touched. A `for` loop is
+written out in full before it runs (that is why there are 16 steps), and `break` jumps over the
+steps that are left. If you go `backward` after a `break`, you land on the `break` again.
+
+`continue` skips only the rest of the current round. Here each "pair" of qubits gets a coin
+flip, and the copy onto the partner is skipped when the coin shows 0:
+
+```cliq
+# For each pair, flip a coin; copy it to its partner only when it shows 1
+for i [0,2]:
+    H [i]
+    MEASURE [i]
+    if [i] == 0:
+        continue
+    end
+    X [i] [i+1]
+endfor
+```
+
+```text
+$ cliq 20b-continue.cliq
+BLAS Optimization: ENABLED
+SIMD Optimization: ENABLED
+
+cliq> run
+Running from step 1 to end...
+--> Applying Step 1/10: L2: [for] i=0 (iteration 1/2)
+  [for] i=0 (iteration 1/2)
+New State Vector:
+  |0000⟩ : 1.000 (P = 1.000000)
+--> Applying Step 2/10: L2: H C[] T[0]
+New State Vector:
+  |0000⟩ : 0.7071 (P = 0.500000)
+  |1000⟩ : 0.7071 (P = 0.500000)
+--> Applying Step 3/10: L3: MEASURE T[0]
+  Measured qubit [0] = 1
+New State Vector:
+  |1000⟩ : 1.000 (P = 1.000000)
+--> Applying Step 4/10: L4: IF [0] == 0 (1 operations)
+Condition not met for L4: IF [0] == 0 (1 operations)
+New State Vector:
+  |1000⟩ : 1.000 (P = 1.000000)
+--> Applying Step 5/10: L7: X C[0] T[1]
+New State Vector:
+  |1100⟩ : 1.000 (P = 1.000000)
+--> Applying Step 6/10: L3: [for] i=2 (iteration 2/2)
+  [for] i=2 (iteration 2/2)
+New State Vector:
+  |1100⟩ : 1.000 (P = 1.000000)
+--> Applying Step 7/10: L8: H C[] T[2]
+New State Vector:
+  |1100⟩ : 0.7071 (P = 0.500000)
+  |1110⟩ : 0.7071 (P = 0.500000)
+--> Applying Step 8/10: L9: MEASURE T[2]
+  Measured qubit [2] = 0
+New State Vector:
+  |1100⟩ : 1.000 (P = 1.000000)
+--> Applying Step 9/10: L10: IF [2] == 0 (1 operations)
+Condition met for L10: IF [2] == 0 (1 operations)
+  [if] Executing 1 operation(s) inside conditional...
+    [if] -> L11: CONTINUE C[] T[]
+  [continue] Continuing to next iteration
+New State Vector:
+  |1100⟩ : 1.000 (P = 1.000000)
+Final State Vector:
+  |1100⟩ : 1.000 (P = 1.000000)
+
+cliq> exit
+Exiting.
+```
+
+The first coin showed 1, so qubit 1 copied it. The second coin showed 0, so `continue` skipped
+the copy (there was no round left, so the loop ended).
+
+Some things to know:
+
+* `break` and `continue` work the same way inside a `while` loop: `break` ends the loop at
+  once (CLIQ prints `While loop left by break.`), and `continue` starts the next round.
+* In a loop inside a loop, they act on the **inner** loop only.
+* A macro used inside a loop can hold them too; they act on that loop.
+* Outside of any loop they do nothing: at the top of a file CLIQ prints
+  `Break statement outside of loop - ignoring` and goes on.
 
 ---
 
@@ -1573,9 +1702,9 @@ Exiting.
 Values can be given **in order** (`BELL [0, 1]`) or **by name** (`BELL [b=3, a=2]`). A macro
 body can hold loops, `if`/`while` blocks and calls to other macros.
 
-> Macro values must be plain **whole numbers** or **names** (like `i` or a DEFINE name). Maths
-> such as `BELL [i-1, i]` is not accepted in the call. Do the maths **inside** the macro
-> instead, like `X [q-1] [q]` (see `25-ghz.cliq`).
+Macro values can be whole numbers, names (like `i` or a DEFINE name), or whole-number maths
+such as `BELL [i-1, i]` or `BELL [a=N+1, b=0]`. The maths counts as one value: with
+`a = i-1`, a line `X [a*2]` in the macro means `(i-1)*2`.
 
 ### 10.3 `WITH`: names for just one block
 
@@ -1738,8 +1867,8 @@ ORACLE [input qubits] [output qubit] [marked states]
   like `b[01,10]`. With inputs `[0,1]`, the binary `01` means "qubit 0 is 0 and qubit 1 is 1".
 * Marked states can also be a range, like `range(4)`.
 * There must be exactly **one** output qubit, it must not also be an input, and there must be
-  at least one input. List the input qubits one by one (`[0,1,2]`); a `range(...)` is not
-  accepted for the inputs. Write `ORACLE` in capitals.
+  at least one input. The inputs can be listed one by one (`[0,1,2]`) or as a range
+  (`[range(0,3)]`), but not both in one list. Write `ORACLE` in capitals.
 
 CLIQ builds the oracle out of ordinary controlled-X gates, which is why it appears as several
 steps and `draw` shows it with `●` and `⊕` marks.
@@ -1801,7 +1930,7 @@ lines at the top of your file:
 | `NOISE DEP = p` | "Depolarizing": a random X, Y or Z with chance p. |
 | `NOISE FID = F` | Gate fidelity F (between 0 and 1, like 0.995). A lower F means more random errors. |
 | `NOISE DAMP = p` | "Amplitude damping": a 1 can leak down to 0, like a battery running out. |
-| `NOISE MEAS_ERROR = p` | Accepted, but **in this version it has no effect**. |
+| `NOISE MEAS_ERROR = p` | A **reading mistake**: a measurement reports the wrong answer with chance p. |
 
 `p` is a chance between 0 and 1: `0.1` means 10%. The errors hit the qubits that a gate
 touched, right after that gate. When CLIQ starts, it prints each noise setting. The long
@@ -1864,6 +1993,68 @@ Some things to know:
   time.
 * `NOISE DAMP` cannot be combined with a `MATRIX` gate on several qubits.
 * VQE mode does not allow noise.
+
+### Reading mistakes: `NOISE MEAS_ERROR`
+
+The other noise kinds disturb the qubits. `MEAS_ERROR` is different: the qubit is fine, but
+the **reading** can be wrong, like a scale that sometimes shows the wrong weight. When you
+`MEASURE`, the qubit settles on its true value as usual, and then, with chance p, CLIQ reports
+the other value. `if` and `while` see the reported value, because that is all a real program
+would know.
+
+```cliq
+# The qubit really is 1, but the reader gets it wrong 35% of the time
+NOISE MEAS_ERROR = 0.35
+X [0]
+MEASURE [0]
+MEASURE [0]
+MEASURE [0]
+```
+
+```text
+$ cliq 16b-readout-error.cliq
+BLAS Optimization: ENABLED
+SIMD Optimization: ENABLED
+Measurement error set to: 0.3499999940395355
+
+cliq> run
+Running from step 1 to end...
+--> Applying Step 1/4: L3: X C[] T[0]
+New State Vector:
+  |1⟩ : 1.000 (P = 1.000000)
+--> Applying Step 2/4: L4: MEASURE T[0]
+  Measured qubit [0] = 1
+New State Vector:
+  |1⟩ : 1.000 (P = 1.000000)
+--> Applying Step 3/4: L5: MEASURE T[0]
+  Measured qubit [0] = 1
+New State Vector:
+  |1⟩ : 1.000 (P = 1.000000)
+--> Applying Step 4/4: L6: MEASURE T[0]
+  [meas-error] Qubit [0] is 1 but was read as 0 (p=0.3499999940395355)
+  Measured qubit [0] = 0
+New State Vector:
+  |1⟩ : 1.000 (P = 1.000000)
+Final State Vector:
+  |1⟩ : 1.000 (P = 1.000000)
+
+cliq> run 1000
+Shots: 1000
+Qubits: 1
+Results:
+  bitstring  count  probability
+  ---------  ----------  ------------
+  1         681      0.681000
+  0         319      0.319000
+
+cliq> exit
+Exiting.
+```
+
+The first two readings were right. The third was a mistake: the line `[meas-error] Qubit [0]
+is 1 but was read as 0` tells you so, and the state vector still shows the true `|1⟩`. In the
+1000-shot experiment, every shot's final reading can also be wrong, so about a third of the
+shots (319 here) show `0` even though the qubit is always 1.
 
 ---
 
@@ -2150,7 +2341,8 @@ An error occurred: For loop starting at line 1 is missing 'end' statement
 $ cliq errors/old-measure.cliq
 BLAS Optimization: ENABLED
 SIMD Optimization: ENABLED
-An error occurred: Invalid measurement syntax '![0]]' on line 1. Use 'MEASURE [0]' instead.
+An error occurred: Invalid measurement syntax '! [0]' on line 1. Use 'MEASURE [0]' instead.
+(exit code 1)
 ```
 
 **Too many qubits** (`H [30]`):
@@ -2198,11 +2390,8 @@ $ cliq nothere.cliq
 Error: File not found: /home/you/CLIQ/docs/examples/nothere.cliq
 ```
 
-> Three of the older sample files in `release/` (`simple_test.cliq`, `test_color.cliq` and
-> `bell_test_color.cliq`) are written in this unsupported style, so CLIQ only prints warnings
-> for them. The other three (`bell_test.cliq`, `test.cliq`, `test_while_measure.cliq`) work. Note that
-> `test_while_measure.cliq` spins its `while` loop the full 10,000 rounds, because nothing in the
-> loop ever changes qubit 0.
+> All six sample files in `release/` work. Note that `test_while_measure.cliq` spins its
+> `while` loop the full 10,000 rounds, because nothing in the loop ever changes qubit 0.
 
 ---
 
@@ -2807,10 +2996,7 @@ Notice how `draw` at the start shows empty wires, after one `f` shows just the H
   qubits up, `backward` cannot undo steps, because saving every step would use too much memory.
 * **Windows line endings and odd characters.** Files saved on Windows work fine. Letters that
   are not plain English (like `é`) are only allowed in comments.
-* **`break` / `continue` do nothing yet,** and `NOISE MEAS_ERROR` has no effect yet (see
-  chapters 9.3 and 13).
-* **`for i [3]:` runs once.** Use `for i [range(3)]:` to count (chapter 9.2).
-* **Macro calls take names and whole numbers only,** not maths like `i-1` (chapter 10.2).
+* **Leaving a loop early.** Use `break` and `continue` inside an `if` (chapter 9.3).
 * **Where the rules come from.** Every design choice in CLIQ is written down, with reasons, in
   `my-maven-project/rust/DECISIONS.md` (the "ADR" entries).
 
@@ -2863,6 +3049,12 @@ endfor
 for q [1,3]:          # q = 1, 3
     H [q]
 endfor
+for i [range(4)]:
+    MEASURE [i]
+    if [i] == 1:
+        break         # leave the loop (continue: skip to the next round)
+    end
+endfor
 
 # ---------- names and recipes ----------
 DEFINE THETA = pi/4
@@ -2872,6 +3064,7 @@ MACRO BELL [a, b]:
 end                   # or: endmacro
 BELL [0, 1]
 BELL [b=3, a=2]
+BELL [i-1, i]         # maths is fine in a call (here inside a loop over i)
 WITH a=0, b=1:
     X [a] [b]
 end                   # or: endwith
@@ -2881,6 +3074,7 @@ MATRIX: MyGate = [0 1, 1 0]
 MyGate [0]
 ORACLE [0,1] [2] [3]          # flip qubit 2 when qubits 0,1 hold 3 (binary 11)
 ORACLE [0,1] [2] b[01,10]
+ORACLE [range(0,3)] [3] [5]   # inputs as a range
 
 # ---------- noise (put at the top) ----------
 NOISE BITFLIP = 0.01
@@ -2888,6 +3082,7 @@ NOISE PHASEFLIP = 0.01
 NOISE DEP = 0.01
 NOISE FID = 0.995
 NOISE DAMP = 0.01
+NOISE MEAS_ERROR = 0.01       # reading mistakes
 
 # ---------- VQE (run with --vqe) ----------
 Ry(@) [0]

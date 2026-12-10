@@ -7,6 +7,7 @@ use std::fmt::Write as _;
 use std::io::{IsTerminal, Write};
 use std::process::ExitCode;
 
+mod banner;
 mod draw;
 mod vqe;
 
@@ -5102,6 +5103,15 @@ pub fn run(args: &[OsString]) -> ExitCode {
         return report_parse_failure();
     };
     let interactive = std::io::stdin().is_terminal();
+    if interactive && std::io::stdout().is_terminal() {
+        let depth = banner::depth_from(|k| std::env::var(k).ok(), draw::color());
+        let width = std::env::var("COLUMNS")
+            .ok()
+            .and_then(|c| c.parse().ok())
+            .unwrap_or(80);
+        print!("{}", banner::banner(depth, width));
+        let _ = std::io::stdout().flush();
+    }
     let mut input = StdinLines::new();
     let mut circuit = circuit;
     let mut out = String::new();

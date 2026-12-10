@@ -1,438 +1,144 @@
-# CLIQLang
+# CLIQ
 
-CLIQLang is a quantum programming language for defining and executing quantum circuits using a custom syntax. It supports basic quantum gates, conditional operations, loops, and oracle gates.
+[![CI](https://github.com/7Abdoman7/CLIQLang/actions/workflows/ci.yml/badge.svg)](https://github.com/7Abdoman7/CLIQLang/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-## Requirements
+CLIQ is a small language for writing quantum circuits, and a fast simulator for running them.
+You write a circuit in a plain `.cliq` text file, open it in the interactive `cliq>` prompt,
+and step through it gate by gate while watching the quantum state change. CLIQ also has a
+**VQE mode** that tunes a circuit's angles to find the lowest energy of a Hamiltonian.
 
-- Rust (https://rustup.rs) to build CLIQ from source. The built program needs no runtime (no Java).
+CLIQ is a single native binary written in Rust. It needs no Java and no other runtime.
 
-## Execution
-
-Build and run from the `release/` folder:
-   ```bash
-   cd release
-   ./build.sh                 # builds bin/cliq
-   ./cliq-run your-file.cliq  # or install it with ./setup.sh and run: cliq your-file.cliq
-   ```
-
-Options: `--vqe` runs the circuit in Variational Quantum Eigensolver mode. The source is in `my-maven-project/rust/app`; design decisions are in `my-maven-project/rust/DECISIONS.md`.
-
-### 🚀 New Features
-
-#### Clean Startup Experience
-- **No Configuration Prompts**: CLIQ now starts directly with your circuit without asking for noise configuration
-- **Silent Background Operations**: All GPU/CPU initialization messages are hidden for a clean interface
-- **Direct Access**: Immediate `cliq>` prompt for seamless interaction
-
-#### Recompile Command
-- **Instant Reload**: Type `recompile` to reload your .cliq file without exiting CLIQ
-- **Perfect for Development**: Modify your circuit file externally, save, then type `recompile` to see changes
-- **Preserves Settings**: Maintains your current GPU/CPU backend settings during restart
-
-**Usage Example:**
-```bash
-cliq> recompile
-🔄 Recompiling and restarting CLIQ...
-📁 File: /path/to/your/circuit.cliq
-[Restarts with updated file]
-```
-
-
-Interactive Session Commands:
-- `forward` (or `f`): Apply the next gate and show the new state.
-- `backward` (or `b`): Revert the last gate and show the previous state.
-- `reset` (or `r`): Reset the circuit to its initial |0...0> state.
-- `run`: Run all gates from the current step to the end.
-- `run <shots>`: Run the full circuit from the start for the given number of shots, measuring all qubits at the end of each shot and printing only a summary table of bitstring, count, and probability (no intermediate steps).
-- `frun`: Run all gates to final state (no intermediate steps).
-- `rrun`: Reset, then run all gates from the start.
-- `recompile`: **Reload and restart CLIQ with the same file** - perfect for iterative development.
-- `exit` / `quit`: Exit the application.
-- `help`: Show help message.
-- `show <qubits>`: Show marginal probabilities over the selected qubits only (zero-probability outcomes omitted). Examples: `show 0`, `show 0,2`. Qubits are 0-based with the leftmost qubit as index 0.
-
-## Noise & Fidelity
-
-The simulator supports six configurable error models that can be set during interactive startup or programmatically:
-
-### File-Based Configuration (Recommended)
-Add noise parameters directly to your CLIQ file:
-```cliq
-NOISE DEP = 0.05          # Depolarization probability
-NOISE FID = 0.995         # Gate fidelity (0-1)
-NOISE DAMP = 0.02          # Amplitude damping probability
-NOISE PHASEFLIP = 0.01     # Phase flip (Z error) probability
-NOISE BITFLIP = 0.01       # Bit flip (X error) probability
-NOISE MEAS_ERROR = 0.005    # Measurement readout error probability
-
-# Your circuit here
+```text
+# bell.cliq: two qubits that always agree
 H [0]
+X [0] [1]
+```
+
+```text
+$ cliq bell.cliq
+cliq> run
+--> Applying Step 1/2: L2: H C[] T[0]
+--> Applying Step 2/2: L3: X C[0] T[1]
+Final State Vector:
+  |00⟩ : 0.7071 (P = 0.500000)
+  |11⟩ : 0.7071 (P = 0.500000)
+```
+
+## Install
+
+### Prebuilt binary (Linux x86_64)
+
+Download the latest `cliq-*-x86_64-linux.tar.gz` from the
+[Releases page](https://github.com/7Abdoman7/CLIQLang/releases), then:
+
+```bash
+tar xzf cliq-*-x86_64-linux.tar.gz
+install -m 755 cliq-*/cliq ~/.local/bin/cliq   # make sure ~/.local/bin is on your PATH
+cliq                                             # prints the usage line
+```
+
+### Build from source
+
+You need Rust (<https://rustup.rs>).
+
+```bash
+git clone https://github.com/7Abdoman7/CLIQLang.git
+cd CLIQLang
+./install-global.sh      # builds a release binary and links it to ~/.local/bin/cliq
+```
+
+Or build without installing: `cd release && ./build.sh` puts the binary at `release/bin/cliq`.
+`release/setup.sh` (Linux) and `release/setup.bat` (Windows) install it.
+
+## Usage
+
+```text
+cliq <file.cliq> [--vqe]
+```
+
+Inside the `cliq>` prompt:
+
+| Command | What it does |
+|---|---|
+| `forward` / `f` | Apply the next gate and show the new state |
+| `backward` / `b` | Undo the last gate |
+| `run` | Run from the current step to the end |
+| `run <shots>` | Run the whole circuit, measure every qubit `shots` times, show counts |
+| `frun` / `rrun` | Jump to the final state / reset and run from the start |
+| `state`, `show 0,2` | Show the state vector / marginal probabilities of some qubits |
+| `draw [width]` | Draw the whole circuit |
+| `recompile` | Reload the file after you edit it |
+| `reset`, `help`, `exit` | Start over, list commands, quit |
+
+Useful environment variables: `CLIQ_SEED` makes measurements repeatable, `CLIQ_THREADS`
+sets VQE threads, `CLIQ_COLOR=always|never` (or `NO_COLOR`) controls colour, `CLIQ_DRAW_WIDTH`
+sets the drawing width.
+
+## The language at a glance
+
+```text
+# Gates: GATE [controls] [targets]; a single list means targets only
+H [0]
+X [0] [1]                 # CNOT: control 0, target 1
+Rx(pi/2) [2]              # rotations take an angle in radians
+SWAP [] [0,1]
+H [range(0,3)]            # qubits 0, 1, 2
+
+DEFINE THETA = pi/4       # named constants
+Ry(THETA) [0]
+
+MACRO BELL [a, b]:        # reusable recipes
+    H [a]
+    X [a] [b]
+end
+BELL [2, 3]
+
 MEASURE [0]
-```
-
-### Noise Types
-
-- **Depolarization (NOISE DEP = p)**: After each gate, each affected target qubit receives a random Pauli from {X, Y, Z} with probability p.
-
-- **Gate Fidelity (NOISE FID = F)**: Models average gate fidelity. Internally approximated by a single-qubit Pauli channel with probability p = 2 · (1 − F) per affected qubit after each gate.
-
-- **Amplitude Damping (NOISE DAMP = p)**: Energy dissipation model where excited states (|1⟩) can decay to ground states (|0⟩) with probability p. Uses proper amplitude damping: |1⟩ → √(1-p)|1⟩ + √p|0⟩.
-
-- **Phase Flip Noise (NOISE PHASEFLIP = p)**: Applies Z gate errors with probability p. Simulates dephasing noise where quantum phase information is lost.
-
-- **Bit Flip Noise (NOISE BITFLIP = p)**: Applies X gate errors with probability p. Simulates bit-flip errors where computational basis states are flipped.
-
-- **Measurement Error (NOISE MEAS_ERROR = p)**: Readout errors where measurement results are flipped with probability p. Models imperfect measurement devices.
-
-### Interactive Configuration (Legacy)
-When you launch simulator without file-based noise, you'll be prompted:
-```
-Noise Depolarization: 0.05
-Decoherence Rate: 0.02
-Decay Probability: 0.10
-Gate Fidelity: 0.995
-```
-
-### Noise Application Order
-When multiple noise types are enabled, they are applied sequentially after each gate:
-1. Gate fidelity noise (Pauli errors)
-2. Depolarizing noise (random Pauli)
-3. Phase flip noise (Z errors)
-4. Bit flip noise (X errors)
-5. Amplitude damping (energy dissipation)
-6. Measurement errors (during measurement only)
-
-### Configure via Interactive Startup
-When you launch the simulator without `--skip-config`, you’ll be prompted:
-```
-Noise Depolarization: 0.05
-Decoherence Rate: 0.02
-Decay Probability: 0.10
-Gate Fidelity: 0.995
-```
-
-## Implementation
-
-CLIQ is written in Rust: a state-vector simulator that runs circuits of up to 24 qubits.
-
-## Syntax
-
-### Quantum Gates
-
-- **X, Y, Z, H, T, S**: Standard quantum gates applied to target qubits.
-  
-  ```
-  X [control-qubits] [target-qubits]
-  H [] [0]
-  ```
-
-- **Parametric Gates**: Various rotation gates with parameters.
-
-  ```
-  Rx(pi/4) [0] [1]
-  Rz(0.24) [0,1] [2]
-  Ph(pi/8) [] [3]
-  RPh(pi/4) [1] [4]
-  
-  ```
-
-- **SWAP Gate**: Exchange the states of two qubits.
-
-  ```
-  SWAP [] [0,1]
-  ```
-
-- **Range**: Apply operations over a range of qubits.
-
-  ```
-  X [] [range(0,3)]  # Apply X gate to qubits 0, 1, 2
-  ```
-
-### Measurement
-
-- Measure specified qubits using the MEASURE keyword:
-
-  ```
-  MEASURE [0,1,2]
-  ```
-
-**Note**: The legacy `! [qubits]` syntax is no longer supported. Use `MEASURE [qubits]` instead.
-
-### Conditional Operations
-
-- Use `if` statements to perform operations based on measurement results:
-
-  ```
-  if [0] == 1:
-      X [] [1]
-  endif
-  ```
-
-- **Specific End Keywords**: Use `endif`, `endfor`, `endwhile` for better readability:
-  ```
-  if [0] == 1:
-      X [] [1]
-  endif
-  
-  for [3]:
-      H [] [0]
-  endfor
-  
-  while [condition]:
-      X [] [1]
-      break
-  endwhile
-  ```
-
-- **Loop Control**: Use `break` and `continue` statements:
-  ```
-  for [10]:
-      if [condition]:
-          break      # Exit loop
-      endif
-      
-      if [condition]:
-          continue   # Skip to next iteration
-      endif
-      
-      H [] [0]
-  endfor
-  ```
-
-### Loops
-
-- **For Loop**: Run a block of gates multiple times.
-
-  ```
-  for [3]:
-      H [] [0]
-  endfor
-  ```
-
-- **While Loop**: Execute while condition is true.
-
-  ```
-  while [0] == 0:
-      X [] [1]
-      MEASURE [0]
-  endwhile
-  ```
-
-- **Loop Control**: Use `break` and `continue` for flow control:
-  ```
-  for [5]:
-      if [0] == 1:
-          break
-      endif
-      
-      if [1] == 0:
-          continue
-      endif
-      
-      H [] [2]
-  endfor
-  ```
-
-### Definitions (DEFINE)
-
-Introduce file-scoped constants/macros that are substituted during parsing. Useful for angles, loop counts, ranges, and conditions.
-
-**Syntax:**
-```
-DEFINE NAME = value
-DEFINE "string key" = value   # legacy; prefer identifier form
-```
-
-- Values can be numbers or expressions (e.g., `pi/4`, `2*pi`).
-- Substitutions are token-aware and apply to subsequent lines, including inside angles, ranges, and conditionals.
-
-**Examples:**
-```
-# Angle constants
-DEFINE THETA = pi/4
-Rx(THETA) [] [0]
-Rz(2*THETA) [] [1]
-
-# Ranges and loop sizes
-DEFINE N = 3
-H [] [range(0,N)]
-
-# Conditionals
-DEFINE ONE = 1
-if [0] == ONE:
-    X [] [1]
-end
-
-# Macro-like alias (legacy quoted key)
-DEFINE "HGate" = H
-HGate [] [0]
-```
-
-### Macros (MACRO)
-
-Define reusable, parameterized blocks of CLIQ code that expand at parse time.
-
-**Syntax:**
-```
-MACRO Name [param1, param2, ...]:
-    # body (can include gates, DEFINE usage, conditionals, loops)
-end
-
-# Invocation
-Name [arg1, arg2, ...]
-```
-
-- Parameters are substituted token-aware throughout the macro body.
-- Macro bodies can contain nested `if`, `for`, and `while` blocks; expansion respects nested `end` pairing.
-- Macro names are identifiers; invocation uses the same name followed by `[args]` (no colon).
-
-**Examples:**
-```
-DEFINE ANG = pi/4
-
-MACRO RotateAndMeasure [angle, q]:
-    Rz(angle) [] [q]
-    MEASURE [q]
-end
-
-RotateAndMeasure [ANG, 0]
-
-# Parameterized utility
-MACRO ControlH [ctrl, target]:
-    if [ctrl] == 1:
-        H [] [target]
-    end
-end
-
-ControlH [0, 1]
-```
-
-### Custom Matrix Definitions
-
-Define custom quantum gates using complex matrices. This allows you to create any quantum operation by specifying its matrix representation.
-
-**Syntax:**
-```
-MATRIX: name = [matrix_elements]
-```
-
-**Examples:**
-```
-# Define a custom 2x2 gate (e.g., custom rotation)
-MATRIX: MyGate = [0.707 0.707, -0.707 0.707]
-
-# Use complex numbers with 'i' notation
-MATRIX: PhaseGate = [1 0, 0 0.707+0.707i]
-
-# Define a 4x4 gate for two-qubit operations
-MATRIX: CustomCNOT = [1 0 0 0, 0 1 0 0, 0 0 0 1, 0 0 1 0]
-
-# Apply the custom gate
-MyGate [] [0]
-PhaseGate [] [1]
-```
-
-**Matrix Format:**
-- Elements separated by spaces
-- Rows separated by commas
-- Complex numbers: `real+imagi` or `real-imagi`
-- Square matrices only (2x2, 4x4, 8x8, etc.)
-
-### Oracle
-
-An Oracle is a quantum operation that marks specific input states by flipping an output qubit. It's commonly used in quantum algorithms like Grover's search.
-
-**Syntax:**
-```
-ORACLE [input-qubits] [output-qubit] [marked-states]
-```
-
-**Parameters:**
-- `input-qubits`: The qubits that represent the input to the oracle
-- `output-qubit`: The qubit that gets flipped when input matches a marked state
-- `marked-states`: List of states to mark (can use decimal or binary format)
-
-**Examples:**
-```
-# Mark states 0 and 3 using decimal format
-ORACLE [0,1] [2] [0,3]
-
-# Mark states using binary format (equivalent to above)
-ORACLE [0,1] [2] b[00,11]
-
-# Mark multiple states with range input
-ORACLE [range(0,3)] [3] [1,5,7]
-
-# Single input qubit oracle
-ORACLE [0] [1] [1]
-```
-
-## Language Improvements
-
-### Enhanced Readability
-CLIQ has been enhanced with several language improvements for better code readability and maintainability:
-
-#### 1. **MEASURE Keyword**
-- **New**: `MEASURE [qubits]` - Clear and descriptive measurement syntax
-- **Removed**: Legacy `! [qubits]` syntax for better clarity
-
-#### 2. **Specific End Keywords**
-- **New**: `endif`, `endfor`, `endwhile` for explicit block termination
-- **Supported**: Generic `end` still works for backward compatibility
-
-#### 3. **Loop Control Statements**
-- **New**: `break` - Exit loops early
-- **New**: `continue` - Skip to next iteration
-
-### Complete Example
-```cliq
-# Quantum algorithm with enhanced syntax
-DEFINE qubits = 3
-DEFINE iterations = 5
-
-# Initialize qubits
-H [] [0]
-X [] [1,2]
-
-# Enhanced measurement
-MEASURE [0]
-
-# Conditional with specific end keyword
-if [0] == 1:
-    H [] [1]
+if [0] == 1:              # classical control on measured bits
+    X [1]
 endif
 
-# Loop with control statements
-for [iterations]:
-    if [0] == 1:
-        break
-    endif
-    
-    if [1] == 0:
-        continue
-    endif
-    
-    X [] [2]
+for [3]:                  # loops: for, while, with break/continue
+    H [0]
 endfor
 
-# Final measurement
-MEASURE [0,1,2]
+ORACLE [0,1] [2] b[01,10] # flip qubit 2 when the inputs are 01 or 10
+NOISE BITFLIP = 0.1       # noise models, including readout error
+Ry(@) [0]                 # @ marks an angle for VQE mode to tune
 ```
 
-## Examples
+Custom `MATRIX` gates are supported too. For the full guide, start with the beginner-friendly
+**[Walkthrough](docs/WALKTHROUGH.md)**. Every feature has a runnable file in
+[`docs/examples/`](docs/examples/), from a coin flip up to teleportation, Grover search and
+noisy GHZ states.
 
-- **Basic Gates**:
-  ```
-  H [] [0]
-  X [0] [1]
-  Y [0,1] [2]
-  SWAP [] [2,3]
-  ```
+## Development
 
-- **Rotation and Phase Gates**:
-  ```
-  Rx(pi/4) [0] [1]
-  Rz(0.24) [0,1] [2]
-  Ph(pi/8) [] [3]
-  RPh(pi/4) [1] [4]
-  ```
+The source is in [`my-maven-project/rust/app`](my-maven-project/rust/app) (the folder name is
+historical: CLIQ started as a Java/Maven project and was ported to Rust).
+
+```bash
+cd my-maven-project/rust/app
+cargo build --release
+cargo test --release
+```
+
+Behaviour is pinned by 3,279 recorded end-to-end cases in
+[`my-maven-project/rust/app-cases`](my-maven-project/rust/app-cases), originally recorded from
+the Java implementation. Replay them against your build with
+[rust-anything](https://crates.io/crates/rust-anything):
+
+```bash
+cargo install rust-anything --version 5.1.1 --locked
+cd my-maven-project
+rust-anything app replay --build rust/app/target/release/cliq-1-0-0-cli .
+```
+
+CI runs the build, the unit tests and the full replay on every push and pull request.
+Design decisions are recorded in [`my-maven-project/rust/DECISIONS.md`](my-maven-project/rust/DECISIONS.md).
+
+## License
+
+[MIT](LICENSE)

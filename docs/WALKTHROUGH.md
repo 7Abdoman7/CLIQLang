@@ -2242,7 +2242,7 @@ Analytical Energy: -1.11803399
 Absolute Error: 2.22e-16
 Relative Error: 0.000000%
 Shot Estimate (1000 shots): -1.127000 ± 0.020000
-Iterations: 47
+Iterations: 48
 Execution Time: 0 ms
 Results saved to: vqe3.json
 ========================
@@ -2266,19 +2266,22 @@ $ cat vqe1.json
   "max_iterations": 100,
   "iterations_used": 47,
   "shots": 1000,
+  "seed": 42,
+  "starts": 8,
   "optimized_energy": -1,
   "analytical_energy": -1,
   "absolute_error": 0,
   "shot_estimate": -1,
   "shot_standard_error": 0,
-  "optimized_parameters": [3.141592653581598],
-  "energy_history": [-0.05297462121725327, -0.8682158910577862, -0.8929109245264512, -0.999997701368785, -0.9999999968324671, -1],
+  "optimized_parameters": [3.1415926536485146],
+  "energy_history": [-0.05297462121725327, -0.8682158909612961, -0.8929109243149835, -0.9999977013687897, -0.9999999968324639, -1],
   "final_circuit": "Ry(3.141593) [] [0]",
   "execution_time_ms": 0
 }
 ```
 
-`optimized_parameters` are the best knob values (in radians), `energy_history` shows how the
+`seed` and `starts` say how the 8 random starting guesses were drawn (set `CLIQ_SEED` to
+try other ones), `optimized_parameters` are the best knob values (in radians), `energy_history` shows how the
 energy went down, and `final_circuit` is your circuit with the knobs filled in.
 
 ### 14.5 Rules for VQE circuits
@@ -2290,7 +2293,8 @@ energy went down, and `final_circuit` is your circuit with the knobs filled in.
   `Ry(@) [0,1]` is one knob shared by both targets.
 * No `MEASURE`, no `NOISE`, and no `if`/`while` blocks in a VQE circuit (the energy is measured
   on the final state). `DEFINE`, `for`, `MACRO` and `WITH` are fine.
-* At most 20 qubits.
+* At most 24 qubits (circuit and Hamiltonian together). Above 16 qubits the exact answer is not
+  worked out, and above about 20 each iteration takes seconds to minutes (see `docs/VQE_AUDIT.md`).
 
 What happens if you forget the rules:
 

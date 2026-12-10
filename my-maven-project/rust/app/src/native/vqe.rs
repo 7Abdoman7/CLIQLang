@@ -16,6 +16,8 @@ const MAX_REFERENCE_QUBITS: usize = 16;
 /// Dense diagonalisation up to this many qubits; Lanczos above it.
 const MAX_DENSE_QUBITS: usize = 7;
 const STARTS: usize = 8;
+/// Memory the optimiser's worker threads may use for state vectors together.
+const MEMORY_BUDGET: usize = 4 << 30;
 
 // ---- f64 complex numbers and state vector -------------------------------------------------------
 
@@ -92,6 +94,48 @@ impl Kind {
             Kind::Rz => [[Z::new(hc, -hs), z], [z, Z::new(hc, hs)]],
         }
     }
+
+    /// `d matrix(a) / da`.
+    fn derivative(self, a: f64) -> M2 {
+        let (c, s) = (a.cos(), a.sin());
+        let (hc, hs) = ((a / 2.0).cos() / 2.0, (a / 2.0).sin() / 2.0);
+        let z = Z::ZERO;
+        match self {
+            Kind::Ph => [[Z::new(-s, c), z], [z, Z::new(-s, c)]],
+            Kind::Rph => [[z, z], [z, Z::new(-s, c)]],
+            Kind::Rx => [
+                [Z::new(-hs, 0.0), Z::new(0.0, -hc)],
+                [Z::new(0.0, -hc), Z::new(-hs, 0.0)],
+            ],
+            Kind::Ry => [
+                [Z::new(-hs, 0.0), Z::new(-hc, 0.0)],
+                [Z::new(hc, 0.0), Z::new(-hs, 0.0)],
+            ],
+            Kind::Rz => [[Z::new(-hs, -hc), z], [z, Z::new(-hs, hc)]],
+        }
+    }
+}
+
+fn dagger(m: &M2) -> M2 {
+    [
+        [m[0][0].conj(), m[1][0].conj()],
+        [m[0][1].conj(), m[1][1].conj()],
+    ]
+}
+
+/// `<l| D |p>` with the 2x2 `D` acting on bit `tb` where every bit of `cmask` is set, and 0
+/// elsewhere (the derivative of a controlled gate vanishes off its control subspace).
+fn braket_single(l: &[Z], p: &[Z], d: &M2, tb: usize, cmask: usize) -> Z {
+    let mut acc = Z::ZERO;
+    for i in 0..p.len() {
+        if i & tb == 0 && i & cmask == cmask {
+            let (x, y) = (p[i], p[i | tb]);
+            let u = d[0][0].mul(x).add(d[0][1].mul(y));
+            let v = d[1][0].mul(x).add(d[1][1].mul(y));
+            acc = acc.add(l[i].conj().mul(u)).add(l[i | tb].conj().mul(v));
+        }
+    }
+    acc
 }
 
 struct Sv {
@@ -176,7 +220,9 @@ struct Ansatz {
 /// `Err(message)` for what a VQE circuit may not hold.
 fn build_ansatz(circuit: &Circuit) -> Result<Ansatz, String> {
     if circuit.noise.any() {
-        return Err("VQE circuits cannot use NOISE: the energy of a noisy circuit is not defined".into());
+        return Err(
+            "VQE circuits cannot use NOISE: the energy of a noisy circuit is not defined".into(),
+        );
     }
     let mut steps = Vec::new();
     let mut params = 0;
@@ -245,6 +291,18 @@ fn build_ansatz(circuit: &Circuit) -> Result<Ansatz, String> {
     })
 }
 
+/// The angle of an `@` gate at `theta` and `d angle / d theta`. The expression is a short
+/// formula over `@` (`@`, `2*@+0.5`, `-@/2`, `pi*@`); its slope is a central difference,
+/// exact up to rounding for the linear forms.
+fn angle_and_slope(expr: &str, theta: f64) -> (f64, f64) {
+    if expr == "@" {
+        return (theta, 1.0);
+    }
+    let h = 1e-5 * theta.abs().max(1.0);
+    let at = |x: f64| angle_with(expr, x).unwrap_or(0.0);
+    (at(theta), (at(theta + h) - at(theta - h)) / (2.0 * h))
+}
+
 impl Ansatz {
     fn prepare(&self, n: usize, theta: &[f64]) -> Sv {
         let mut sv = Sv::zero(n);
@@ -255,7 +313,7 @@ impl Ansatz {
                 continue;
             }
             let m = match (&s.slot, &s.fixed) {
-                (Some((k, kind, expr)), _) => kind.matrix(angle_with(expr, theta[*k]).unwrap_or(0.0)),
+                (Some((k, kind, expr)), _) => kind.matrix(angle_and_slope(expr, theta[*k]).0),
                 (None, Some(m)) => *m,
                 _ => continue,
             };
@@ -266,6 +324,61 @@ impl Ansatz {
         sv
     }
 
+    /// The energy and its exact gradient by adjoint differentiation: one forward pass, one
+    /// `H|psi>`, then one backward pass that undoes each gate on `|psi>` and on `H|psi>` and
+    /// reads `dE/dtheta_k = 2 Re <lambda_k| dU_k |phi_(k-1)>`. About three state passes in all,
+    /// against `2 * params` full energy evaluations for central differences.
+    fn energy_and_gradient(&self, n: usize, h: &Compiled, theta: &[f64]) -> (f64, Vec<f64>) {
+        let mut phi = self.prepare(n, theta);
+        let mut lam = Sv {
+            n,
+            a: h.apply(&phi.a),
+        };
+        let e = dot(&phi.a, &lam.a).re + h.constant;
+        let mut g = vec![0.0; self.params];
+        for s in self.steps.iter().rev() {
+            let cmask: usize = s.controls.iter().map(|&q| phi.bit(q)).sum();
+            if s.swap {
+                phi.swap(s.targets[0], s.targets[1], cmask);
+                lam.swap(s.targets[0], s.targets[1], cmask);
+                continue;
+            }
+            let (m, d) = match (&s.slot, &s.fixed) {
+                (Some((k, kind, expr)), _) => {
+                    let (a, slope) = angle_and_slope(expr, theta[*k]);
+                    (kind.matrix(a), Some((*k, kind.derivative(a), slope)))
+                }
+                (None, Some(m)) => (*m, None),
+                _ => continue,
+            };
+            let undo = dagger(&m);
+            for &t in s.targets.iter().rev() {
+                phi.single(&undo, t, cmask);
+                if let Some((k, dm, slope)) = &d {
+                    let tb = phi.bit(t);
+                    g[*k] += 2.0 * slope * braket_single(&lam.a, &phi.a, dm, tb, cmask).re;
+                }
+                lam.single(&undo, t, cmask);
+            }
+        }
+        (e, g)
+    }
+
+    /// Qubits the Hamiltonian acts on (non-identity) that no gate of the circuit touches.
+    fn idle_qubits(&self, h: &Hamiltonian) -> Vec<usize> {
+        let touched: std::collections::BTreeSet<usize> = self
+            .steps
+            .iter()
+            .flat_map(|s| s.targets.iter().chain(&s.controls).copied())
+            .collect();
+        let acted: std::collections::BTreeSet<usize> = h
+            .terms
+            .iter()
+            .flat_map(|(_, ops)| ops.iter().map(|&(_, q)| q))
+            .collect();
+        acted.difference(&touched).copied().collect()
+    }
+
     /// The circuit as text with the optimised angles filled in.
     fn finalize(&self, theta: &[f64]) -> String {
         self.steps
@@ -274,7 +387,7 @@ impl Ansatz {
                 Some((k, kind, expr)) => {
                     let name = format!("{kind:?}");
                     let rest = s.text.split_once(' ').map_or("", |p| p.1);
-                    let angle = angle_with(expr, theta[*k]).unwrap_or(0.0);
+                    let angle = angle_and_slope(expr, theta[*k]).0;
                     format!("{name}({angle:.6}) {rest}")
                 }
                 None => s.text.clone(),
@@ -466,6 +579,82 @@ impl Hamiltonian {
     }
 }
 
+/// The Hamiltonian ready for repeated use: the identity terms summed, every Z-only term folded
+/// into one diagonal (so a Hamiltonian with many `Z` terms costs one pass), the rest as strings.
+struct Compiled {
+    constant: f64,
+    diag: Option<Vec<f64>>,
+    off: Vec<Term>,
+}
+
+impl Compiled {
+    fn new(terms: &[Term], n: usize) -> Compiled {
+        let constant = terms
+            .iter()
+            .filter(|t| t.ops.is_empty())
+            .map(|t| t.coeff)
+            .sum();
+        let mut diag: Option<Vec<f64>> = None;
+        for t in terms.iter().filter(|t| !t.ops.is_empty() && t.x == 0) {
+            let d = diag.get_or_insert_with(|| vec![0.0; 1 << n]);
+            for (j, v) in d.iter_mut().enumerate() {
+                if (j & t.z).count_ones().is_multiple_of(2) {
+                    *v += t.coeff;
+                } else {
+                    *v -= t.coeff;
+                }
+            }
+        }
+        let off = terms.iter().filter(|t| t.x != 0).cloned().collect();
+        Compiled {
+            constant,
+            diag,
+            off,
+        }
+    }
+
+    fn energy(&self, a: &[Z]) -> f64 {
+        let diag = self.diag.as_ref().map_or(0.0, |d| {
+            a.iter()
+                .zip(d)
+                .map(|(v, w)| (v.re * v.re + v.im * v.im) * w)
+                .sum()
+        });
+        let off: f64 = self
+            .off
+            .iter()
+            .map(|t| t.coeff * pauli_expectation(t, a))
+            .sum();
+        self.constant + diag + off
+    }
+
+    /// `(H - constant) |v>`.
+    fn apply(&self, v: &[Z]) -> Vec<Z> {
+        let mut out = match &self.diag {
+            Some(d) => v
+                .iter()
+                .zip(d)
+                .map(|(x, w)| Z::new(x.re * w, x.im * w))
+                .collect(),
+            None => vec![Z::ZERO; v.len()],
+        };
+        for t in &self.off {
+            let ph = i_pow(t.ny);
+            for (j, &x) in v.iter().enumerate() {
+                let c = if (j & t.z).count_ones().is_multiple_of(2) {
+                    t.coeff
+                } else {
+                    -t.coeff
+                };
+                let add = ph.mul(x);
+                let k = j ^ t.x;
+                out[k] = out[k].add(Z::new(add.re * c, add.im * c));
+            }
+        }
+        out
+    }
+}
+
 fn i_pow(k: u32) -> Z {
     match k % 4 {
         0 => Z::ONE,
@@ -491,6 +680,8 @@ fn pauli_expectation(t: &Term, a: &[Z]) -> f64 {
     acc.mul(ph).re
 }
 
+/// Term-by-term energy: the plain definition, kept to check `Compiled` against.
+#[cfg(test)]
 fn energy(terms: &[Term], a: &[Z]) -> f64 {
     terms
         .iter()
@@ -689,6 +880,7 @@ struct Run {
     history: Vec<f64>,
 }
 
+#[cfg(test)]
 fn gradient(f: &mut dyn FnMut(&[f64]) -> f64, x: &[f64]) -> Vec<f64> {
     let h = 1e-6;
     let mut g = vec![0.0; x.len()];
@@ -704,13 +896,16 @@ fn gradient(f: &mut dyn FnMut(&[f64]) -> f64, x: &[f64]) -> Vec<f64> {
     g
 }
 
-fn bfgs(f: &mut dyn FnMut(&[f64]) -> f64, start: Vec<f64>, max_iter: usize) -> Run {
+/// The energy and its gradient at a point.
+type ValueAndGradient<'a> = dyn Fn(&[f64]) -> (f64, Vec<f64>) + 'a;
+
+/// BFGS with an Armijo backtracking line search. `f` is the energy, `fg` the energy and its
+/// gradient.
+fn bfgs(f: &dyn Fn(&[f64]) -> f64, fg: &ValueAndGradient, start: Vec<f64>, max_iter: usize) -> Run {
     let n = start.len();
     let mut x = start;
-    let mut fx = f(&x);
+    let (mut fx, mut g) = fg(&x);
     let mut evals = 1;
-    let mut g = gradient(f, &x);
-    evals += 2 * n;
     let mut inv: Vec<Vec<f64>> = (0..n)
         .map(|i| (0..n).map(|j| if i == j { 1.0 } else { 0.0 }).collect())
         .collect();
@@ -752,8 +947,8 @@ fn bfgs(f: &mut dyn FnMut(&[f64]) -> f64, start: Vec<f64>, max_iter: usize) -> R
         if !accepted {
             break;
         }
-        let gn = gradient(f, &xn);
-        evals += 2 * n;
+        let gn = fg(&xn).1;
+        evals += 1;
         let s: Vec<f64> = (0..n).map(|i| xn[i] - x[i]).collect();
         let y: Vec<f64> = (0..n).map(|i| gn[i] - g[i]).collect();
         let sy: f64 = s.iter().zip(&y).map(|(a, b)| a * b).sum();
@@ -787,15 +982,73 @@ fn bfgs(f: &mut dyn FnMut(&[f64]) -> f64, start: Vec<f64>, max_iter: usize) -> R
     }
 }
 
-fn minimise(ansatz: &Ansatz, terms: &[Term], n: usize, max_iter: usize, rng: &mut Rng64) -> Run {
-    let mut f = |theta: &[f64]| energy(terms, &ansatz.prepare(n, theta).a);
+/// Worker threads for the starts: one per core, at most one per start, and no more than fit
+/// in `MEMORY_BUDGET` at about five state vectors each. `CLIQ_THREADS` overrides the count.
+fn workers(n: usize) -> usize {
+    let per_worker = (5 * std::mem::size_of::<Z>()) << n;
+    let by_memory = (MEMORY_BUDGET / per_worker).max(1);
+    let cores = std::env::var("CLIQ_THREADS")
+        .ok()
+        .and_then(|v| v.parse::<usize>().ok())
+        .filter(|&v| v > 0)
+        .unwrap_or_else(|| {
+            std::thread::available_parallelism()
+                .map_or(1, std::num::NonZero::get)
+                .min(by_memory)
+        });
+    cores.clamp(1, STARTS)
+}
+
+/// The best of `STARTS` BFGS runs from seeded random angles. The starts are drawn up front and
+/// run on worker threads; the result does not depend on the thread count (ties go to the
+/// earliest start).
+fn minimise(ansatz: &Ansatz, h: &Compiled, n: usize, max_iter: usize, rng: &mut Rng64) -> Run {
+    minimise_on(ansatz, h, n, max_iter, rng, workers(n))
+}
+
+fn minimise_on(
+    ansatz: &Ansatz,
+    h: &Compiled,
+    n: usize,
+    max_iter: usize,
+    rng: &mut Rng64,
+    threads: usize,
+) -> Run {
+    let f = |theta: &[f64]| h.energy(&ansatz.prepare(n, theta).a);
+    let fg = |theta: &[f64]| ansatz.energy_and_gradient(n, h, theta);
+    let starts: Vec<Vec<f64>> = (0..STARTS)
+        .map(|_| {
+            (0..ansatz.params)
+                .map(|_| rng.unit() * std::f64::consts::TAU)
+                .collect()
+        })
+        .collect();
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let slots: Vec<std::sync::Mutex<Option<Run>>> =
+        (0..STARTS).map(|_| std::sync::Mutex::new(None)).collect();
+    std::thread::scope(|scope| {
+        for _ in 0..threads {
+            scope.spawn(|| {
+                loop {
+                    let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                    if i >= STARTS {
+                        break;
+                    }
+                    let run = bfgs(&f, &fg, starts[i].clone(), max_iter);
+                    *slots[i]
+                        .lock()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(run);
+                }
+            });
+        }
+    });
     let mut best: Option<Run> = None;
     let (mut total_iter, mut total_evals) = (0, 0);
-    for _ in 0..STARTS {
-        let start: Vec<f64> = (0..ansatz.params)
-            .map(|_| rng.unit() * std::f64::consts::TAU)
-            .collect();
-        let run = bfgs(&mut f, start, max_iter);
+    for slot in slots {
+        let run = slot
+            .into_inner()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .expect("every start ran");
         total_iter += run.iterations;
         total_evals += run.evals;
         if best.as_ref().is_none_or(|b| run.energy < b.energy) {
@@ -904,6 +1157,7 @@ struct Report<'a> {
     history: &'a [f64],
     final_circuit: &'a str,
     elapsed_ms: u128,
+    seed: u64,
 }
 
 impl Report<'_> {
@@ -911,7 +1165,7 @@ impl Report<'_> {
         let abs_err = self.reference.map(|r| (self.energy - r).abs());
         let opt = |v: Option<f64>| v.map_or("null".into(), json_num);
         format!(
-            "{{\n  \"hamiltonian\": {},\n  \"circuit\": {},\n  \"num_qubits\": {},\n  \"num_parameters\": {},\n  \"max_iterations\": {},\n  \"iterations_used\": {},\n  \"shots\": {},\n  \"optimized_energy\": {},\n  \"analytical_energy\": {},\n  \"absolute_error\": {},\n  \"shot_estimate\": {},\n  \"shot_standard_error\": {},\n  \"optimized_parameters\": {},\n  \"energy_history\": {},\n  \"final_circuit\": {},\n  \"execution_time_ms\": {}\n}}\n",
+            "{{\n  \"hamiltonian\": {},\n  \"circuit\": {},\n  \"num_qubits\": {},\n  \"num_parameters\": {},\n  \"max_iterations\": {},\n  \"iterations_used\": {},\n  \"shots\": {},\n  \"seed\": {},\n  \"starts\": {},\n  \"optimized_energy\": {},\n  \"analytical_energy\": {},\n  \"absolute_error\": {},\n  \"shot_estimate\": {},\n  \"shot_standard_error\": {},\n  \"optimized_parameters\": {},\n  \"energy_history\": {},\n  \"final_circuit\": {},\n  \"execution_time_ms\": {}\n}}\n",
             json_str(self.hamiltonian),
             json_str(self.source),
             self.qubits,
@@ -919,6 +1173,8 @@ impl Report<'_> {
             self.iterations_cap,
             self.iterations_used,
             self.shots,
+            self.seed,
+            STARTS,
             json_num(self.energy),
             opt(self.reference),
             opt(abs_err),
@@ -935,11 +1191,7 @@ impl Report<'_> {
 // ---- Session -----------------------------------------------------------------------------------------
 
 /// Asks for one value: the question is written out before the answer is read.
-fn prompt(
-    out: &mut String,
-    lines: &mut dyn Iterator<Item = String>,
-    text: &str,
-) -> Option<String> {
+fn prompt(out: &mut String, lines: &mut dyn Iterator<Item = String>, text: &str) -> Option<String> {
     let _ = writeln!(out, "{BRIGHT_GREEN}{text}{RESET}");
     let _ = write!(out, "{BRIGHT_GREEN}> {RESET}");
     let mut stdout = std::io::stdout().lock();
@@ -1060,17 +1312,38 @@ pub(super) fn run(src: &str, lines: &mut dyn Iterator<Item = String>) -> ExitCod
     };
     let started = std::time::Instant::now();
     let n = ansatz.qubits.max(hamiltonian.qubits);
-    if n > 20 {
+    if n > MAX_QUBITS {
         let _ = writeln!(
             errors,
-            "{RED}VQE execution error: {n} qubits is beyond the supported 20{RESET}"
+            "{RED}VQE execution error: {n} qubits is beyond the supported {MAX_QUBITS}{RESET}"
         );
         return finish(&out, &errors, 0);
     }
     let terms = hamiltonian.compile(n);
-    let mut rng = Rng64::new(SEED);
+    let compiled = Compiled::new(&terms, n);
+    // `CLIQ_SEED` varies the starts and the shot sample; the default keeps runs repeatable.
+    let seed = std::env::var("CLIQ_SEED")
+        .ok()
+        .and_then(|v| v.parse::<u64>().ok())
+        .unwrap_or(SEED);
+    let mut rng = Rng64::new(seed);
     let reference = ground_energy(&hamiltonian, n);
-    let run = minimise(&ansatz, &terms, n, iterations, &mut rng);
+    let idle = ansatz.idle_qubits(&hamiltonian);
+    if !idle.is_empty() {
+        let list = idle
+            .iter()
+            .map(ToString::to_string)
+            .collect::<Vec<_>>()
+            .join(", ");
+        let _ = writeln!(
+            errors,
+            "{}",
+            warning(&format!(
+                "Warning: the Hamiltonian acts on qubit(s) {list}, which no gate in the circuit touches; they stay in |0> and the optimised energy cannot go below what that allows."
+            ))
+        );
+    }
+    let run = minimise(&ansatz, &compiled, n, iterations, &mut rng);
     let state = ansatz.prepare(n, &run.theta);
     let (shot_energy, shot_error) = shot_estimate(&terms, &state.a, shots, &mut rng);
     let final_circuit = ansatz.finalize(&run.theta);
@@ -1093,6 +1366,15 @@ pub(super) fn run(src: &str, lines: &mut dyn Iterator<Item = String>) -> ExitCod
             "n/a".to_string()
         };
         let _ = writeln!(out, "{}", line("Relative Error: ", &rel));
+    } else {
+        let _ = writeln!(
+            out,
+            "{}",
+            line(
+                "Analytical Energy: ",
+                &format!("not computed above {MAX_REFERENCE_QUBITS} qubits")
+            )
+        );
     }
     let _ = writeln!(
         out,
@@ -1128,6 +1410,7 @@ pub(super) fn run(src: &str, lines: &mut dyn Iterator<Item = String>) -> ExitCod
         history: &run.history,
         final_circuit: &final_circuit,
         elapsed_ms,
+        seed,
     };
     match std::fs::write(&file, report.json()) {
         Ok(()) => {
@@ -1193,13 +1476,18 @@ mod tests {
         // complex coefficients get a message that says why
         for h in ["(0.5+1i)*Z0", "1i*Z0", "2j*X0"] {
             assert!(
-                parse_hamiltonian(h).unwrap_err().starts_with("Complex coefficients"),
+                parse_hamiltonian(h)
+                    .unwrap_err()
+                    .starts_with("Complex coefficients"),
                 "{h}"
             );
         }
         // identity, signs, repeated terms
         let h = parse_hamiltonian("-3*I - -Z0 + Z0").unwrap();
-        assert_eq!(h.terms, vec![(-3.0, vec![]), (1.0, vec![('Z', 0)]), (1.0, vec![('Z', 0)])]);
+        assert_eq!(
+            h.terms,
+            vec![(-3.0, vec![]), (1.0, vec![('Z', 0)]), (1.0, vec![('Z', 0)])]
+        );
     }
 
     #[test]
@@ -1243,9 +1531,120 @@ mod tests {
         let a = build_ansatz(&c).unwrap();
         let h = parse_hamiltonian("Z0*Z1+5*I").unwrap();
         let terms = h.compile(2);
-        let run = minimise(&a, &terms, 2, 100, &mut Rng64::new(SEED));
+        let run = minimise(&a, &Compiled::new(&terms, 2), 2, 100, &mut Rng64::new(SEED));
         assert!((run.energy - 4.0).abs() < 1e-8, "{}", run.energy);
         assert_eq!(a.params, 3);
+    }
+
+    fn vqe_circuit(src: &str) -> Ansatz {
+        VQE_MODE.with(|m| m.set(true));
+        let c = parse_circuit(src);
+        VQE_MODE.with(|m| m.set(false));
+        build_ansatz(&c.unwrap()).unwrap()
+    }
+
+    /// Controls, SWAP, a gate on two targets, every parametric kind, scaled and shifted `@`.
+    const MIXED: &str = "H [0]\nRy(@) [1]\nRx(2*@+0.5) [0] [1]\nRPh(@) [1]\nPh(@) [0]\nSWAP [] [0,2]\nRz(-@/2) [1] [0]\nRy(@) [0,2]\nRy(pi*@) [2]\nX [2] [1]\nRx(@) [0,1] [2]\n";
+    const MIXED_H: &str = "0.7*X0*Y1 - 1.3*Z0*Z2 + 0.4*Y2 + 0.25*X1*X2 + 2*I - 0.6*Z1";
+
+    #[test]
+    fn adjoint_gradient_matches_finite_differences_and_parameter_shift() {
+        let a = vqe_circuit(MIXED);
+        assert_eq!(a.params, 8);
+        let h = parse_hamiltonian(MIXED_H).unwrap();
+        let terms = h.compile(3);
+        let c = Compiled::new(&terms, 3);
+        let mut rng = Rng64::new(7);
+        for _ in 0..5 {
+            let theta: Vec<f64> = (0..a.params).map(|_| rng.unit() * 6.0 - 3.0).collect();
+            let (e, g) = a.energy_and_gradient(3, &c, &theta);
+            let plain = |t: &[f64]| energy(&terms, &a.prepare(3, t).a);
+            assert!((e - plain(&theta)).abs() < 1e-12);
+            assert!((c.energy(&a.prepare(3, &theta).a) - e).abs() < 1e-12);
+            let fd = gradient(&mut |t: &[f64]| plain(t), &theta);
+            for k in 0..a.params {
+                assert!(
+                    (g[k] - fd[k]).abs() < 1e-7,
+                    "param {k}: adjoint {} fd {}",
+                    g[k],
+                    fd[k]
+                );
+            }
+            // parameter shift is exact only for a plain `@` on one uncontrolled rotation target
+            for k in [0usize] {
+                let mut p = theta.clone();
+                p[k] += std::f64::consts::FRAC_PI_2;
+                let up = plain(&p);
+                p[k] -= std::f64::consts::PI;
+                let shift = (up - plain(&p)) / 2.0;
+                assert!(
+                    (g[k] - shift).abs() < 1e-12,
+                    "param {k}: adjoint {} shift {shift}",
+                    g[k]
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn energy_is_variational_and_normalised() {
+        let a = vqe_circuit(MIXED);
+        let h = parse_hamiltonian(MIXED_H).unwrap();
+        let ground = ground_energy(&h, 3).unwrap();
+        let c = Compiled::new(&h.compile(3), 3);
+        let mut rng = Rng64::new(11);
+        for _ in 0..200 {
+            let theta: Vec<f64> = (0..a.params).map(|_| rng.unit() * 20.0 - 10.0).collect();
+            let sv = a.prepare(3, &theta);
+            let norm: f64 = sv.a.iter().map(|z| z.re * z.re + z.im * z.im).sum();
+            assert!((norm - 1.0).abs() < 1e-12);
+            assert!(c.energy(&sv.a) >= ground - 1e-12);
+        }
+    }
+
+    #[test]
+    fn result_does_not_depend_on_thread_count() {
+        let a = vqe_circuit(MIXED);
+        let h = parse_hamiltonian(MIXED_H).unwrap();
+        let c = Compiled::new(&h.compile(3), 3);
+        let one = minimise_on(&a, &c, 3, 50, &mut Rng64::new(SEED), 1);
+        let many = minimise_on(&a, &c, 3, 50, &mut Rng64::new(SEED), 8);
+        assert_eq!(one.theta, many.theta);
+        assert_eq!(one.energy, many.energy);
+        assert_eq!(one.iterations, many.iterations);
+        assert!(one.energy >= ground_energy(&h, 3).unwrap() - 1e-12);
+    }
+
+    #[test]
+    fn shot_estimate_is_unbiased_with_the_reported_error() {
+        // a state with no zero-variance term: Ry(1.1) on qubit 0, Rx(0.4) on qubit 1
+        let a = vqe_circuit("Ry(@) [0]\nRx(@) [1]\n");
+        let sv = a.prepare(2, &[1.1, 0.4]);
+        let h = parse_hamiltonian("0.8*Z0 - 0.5*X0 + 1.5*Z0*Z1 + 0.3*Y1 + 1*I").unwrap();
+        let terms = h.compile(2);
+        let exact = energy(&terms, &sv.a);
+        let trials = 2000;
+        let (mut sum_z, mut sum_z2, mut within) = (0.0, 0.0, 0);
+        for seed in 0..trials {
+            let (est, err) = shot_estimate(&terms, &sv.a, 200, &mut Rng64::new(seed));
+            let z = (est - exact) / err;
+            sum_z += z;
+            sum_z2 += z * z;
+            within += usize::from(z.abs() < 1.96);
+        }
+        let mean = sum_z / trials as f64;
+        let var = sum_z2 / trials as f64 - mean * mean;
+        assert!(mean.abs() < 0.1, "bias {mean}");
+        assert!((var - 1.0).abs() < 0.12, "z variance {var}");
+        let cover = within as f64 / trials as f64;
+        assert!((cover - 0.95).abs() < 0.02, "95% coverage {cover}");
+    }
+
+    #[test]
+    fn idle_qubits_are_found() {
+        let a = vqe_circuit("Ry(@) [0]\nX [0] [1]\n");
+        let h = parse_hamiltonian("Z0 + Z1 + 0.5*X3 + 2*I").unwrap();
+        assert_eq!(a.idle_qubits(&h), vec![3]);
     }
 
     #[test]

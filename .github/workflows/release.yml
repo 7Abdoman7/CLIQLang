@@ -1,0 +1,50 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  linux-x86_64:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Build
+        working-directory: my-maven-project/rust/app
+        run: cargo build --release --locked
+
+      - name: Test
+        working-directory: my-maven-project/rust/app
+        run: cargo test --release --locked
+
+      - name: Package
+        id: package
+        run: |
+          name="cliq-${GITHUB_REF_NAME}-x86_64-linux"
+          mkdir -p "dist/$name"
+          cp my-maven-project/rust/app/target/release/cliq-1-0-0-cli "dist/$name/cliq"
+          strip "dist/$name/cliq"
+          cp README.md LICENSE "dist/$name/"
+          cp -r docs/examples "dist/$name/examples"
+          tar -C dist -czf "dist/$name.tar.gz" "$name"
+          (cd dist && sha256sum "$name.tar.gz" > "$name.tar.gz.sha256")
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+
+      - name: Publish GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: CLIQ ${{ github.ref_name }}
+          generate_release_notes: true
+          files: |
+            dist/${{ steps.package.outputs.name }}.tar.gz
+            dist/${{ steps.package.outputs.name }}.tar.gz.sha256

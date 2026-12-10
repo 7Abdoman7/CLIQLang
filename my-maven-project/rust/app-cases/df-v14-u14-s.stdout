@@ -1,0 +1,5 @@
+BLAS Optimization: ENABLED
+SIMD Optimization: ENABLED
+Defined: q2 = 2
+Defined: k = [0,1]
+Defined Macro: M

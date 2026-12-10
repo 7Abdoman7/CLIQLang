@@ -1,0 +1,3 @@
+for i [range(2)]:
+    SWAP [0,1]
+endfor

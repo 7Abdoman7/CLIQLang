@@ -1,0 +1,3 @@
+DEFINE q = 10
+H [range(q)]
+Rx(pi/4) [range(q)]

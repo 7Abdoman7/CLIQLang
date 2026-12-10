@@ -1,0 +1,3 @@
+Warning: Unrecognized syntax on line 12: VQE "Z0Z1 + Z1Z2 + Z2Z3" MaxCutAnsatz
+[..] org.jline.utils.Log logr
+WARNING: Unable to create a system terminal, creating a dumb terminal (enable debug logging for more information)

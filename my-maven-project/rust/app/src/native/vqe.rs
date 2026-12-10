@@ -145,6 +145,9 @@ fn fixed_matrix(op: &Op) -> Option<M2> {
             "Y" => [[zr, Z::new(0.0, -1.0)], [Z::new(0.0, 1.0), zr]],
             "Z" => [[o, zr], [zr, Z::new(-1.0, 0.0)]],
             "S" => [[o, zr], [zr, Z::new(0.0, 1.0)]],
+            "I" => [[o, zr], [zr, o]],
+            "U" => [[Z::new(-1.0, 0.0), zr], [zr, o]],
+            "V" => [[Z::new(-1.0, 0.0), zr], [zr, Z::new(-1.0, 0.0)]],
             "T" => [[o, zr], [zr, Z::new(t.cos(), t.sin())]],
             _ => return None,
         })

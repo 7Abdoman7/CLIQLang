@@ -1,0 +1,4 @@
+DEFINE a = 1
+H [] [a]
+DEFINE a = 0
+H [] [a]

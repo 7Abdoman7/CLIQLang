@@ -10,6 +10,9 @@ use std::process::ExitCode;
 mod vqe;
 
 thread_local! {
+    /// The top-level line being read, for a load failure that has no message of its own.
+    static READING: std::cell::RefCell<(usize, String)> =
+        const { std::cell::RefCell::new((0, String::new())) };
     /// VQE mode: `@` is accepted as an angle and kept as a parameter slot.
     static VQE_MODE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
@@ -273,6 +276,10 @@ fn gate_matrix(name: &str) -> Option<Mat2> {
         "Y" => [[C::ZERO, c(0.0, -1.0)], [c(0.0, 1.0), C::ZERO]],
         "Z" => [[C::ONE, C::ZERO], [C::ZERO, c(-1.0, 0.0)]],
         "S" => [[C::ONE, C::ZERO], [C::ZERO, c(0.0, 1.0)]],
+        // the original's math library also names these 2x2 matrices, and they work as gates
+        "I" => [[C::ONE, C::ZERO], [C::ZERO, C::ONE]],
+        "U" => [[c(-1.0, 0.0), C::ZERO], [C::ZERO, C::ONE]],
+        "V" => [[c(-1.0, 0.0), C::ZERO], [C::ZERO, c(-1.0, 0.0)]],
         "T" => [
             [C::ONE, C::ZERO],
             [
@@ -553,7 +560,7 @@ struct Circuit {
 
 /// `[]`, `[0,1]` or `[range(a,b)]` / `[range(n)]`: the typed text and the indices.
 fn parse_list(tok: &str) -> Option<Vec<usize>> {
-    let inner = tok.strip_prefix('[')?.strip_suffix(']')?;
+    let inner = tok.strip_prefix('[')?.strip_suffix(']')?.trim();
     if inner.is_empty() {
         return Some(vec![]);
     }
@@ -567,7 +574,7 @@ fn parse_list(tok: &str) -> Option<Vec<usize>> {
         .strip_prefix("range(")
         .and_then(|b| b.strip_suffix(')'))
     {
-        let parts: Vec<&str> = body.split(',').collect();
+        let parts: Vec<&str> = body.split(',').map(str::trim).collect();
         return match parts.as_slice() {
             [e] => Some((0..num(e)?).collect()),
             [s, e] => {
@@ -577,7 +584,7 @@ fn parse_list(tok: &str) -> Option<Vec<usize>> {
             _ => None,
         };
     }
-    inner.split(',').map(num).collect()
+    inner.split(',').map(|e| num(e.trim())).collect()
 }
 
 // ---- Angles and parametric gates (AngleParser.java, CliqParser.createParametricGateMatrix) -----
@@ -875,17 +882,49 @@ fn angle_close(line: &str, open: usize) -> Option<usize> {
         })
 }
 
+/// Words separated by whitespace, where a `[...]` list is one word even with spaces inside
+/// (`[0, 2]`), as the original's `\\[.*?\\]` groups read it.
+fn split_words(text: &str) -> Vec<&str> {
+    let mut words = Vec::new();
+    let mut start = None;
+    let mut in_list = false;
+    for (i, c) in text.char_indices() {
+        if in_list {
+            if c == ']' {
+                in_list = false;
+            }
+            continue;
+        }
+        if c.is_whitespace() {
+            if let Some(s) = start.take() {
+                words.push(&text[s..i]);
+            }
+            continue;
+        }
+        if start.is_none() {
+            start = Some(i);
+        }
+        if c == '[' {
+            in_list = true;
+        }
+    }
+    if let Some(s) = start {
+        words.push(&text[s..]);
+    }
+    words
+}
+
 fn parse_gate_line(line: &str, line_no: usize) -> Option<Op> {
-    let toks: Vec<&str> = line.split_whitespace().collect();
+    let toks: Vec<&str> = split_words(line);
     if let [kw, list] = toks.as_slice()
         && kw.eq_ignore_ascii_case("MEASURE")
     {
-        let targets = parse_list(list)?;
-        let mut sorted = targets.clone();
-        sorted.sort_unstable();
-        if targets.is_empty() || sorted.windows(2).any(|w| w[0] == w[1]) {
+        // As in the original, `MEASURE []` is a step that measures nothing and a repeated
+        // qubit is measured again.
+        let Some(targets) = parse_list(list) else {
+            explain_bad_lists(&[list], line_no);
             return None;
-        }
+        };
         return Some(Op {
             gate: "MEASUREMENT".into(),
             mat: None,
@@ -908,7 +947,7 @@ fn parse_gate_line(line: &str, line_no: usize) -> Option<Op> {
         && let Some(close) = angle_close(line, open)
     {
         let mut v = vec![&line[..=close]];
-        v.extend(line[close + 1..].split_whitespace());
+        v.extend(split_words(&line[close + 1..]));
         split = v;
         &split
     } else {
@@ -920,7 +959,7 @@ fn parse_gate_line(line: &str, line_no: usize) -> Option<Op> {
     let controls = parse_list(ctl)?;
     let targets = parse_list(tgt)?;
     let mut big = None;
-    let (label, mat) = if matches!(*gate, "H" | "X" | "Y" | "Z" | "S" | "T" | "SWAP") {
+    let (label, mat) = if matches!(*gate, "H" | "X" | "Y" | "Z" | "S" | "T" | "I" | "U" | "V" | "SWAP") {
         ((*gate).to_string(), None)
     } else if let Some(custom) = CUSTOM.with(|c| c.borrow().get(*gate).cloned()) {
         // `MATRIX:` gates: a 2x2 on one target, or a 2^k square across exactly k targets.
@@ -1603,21 +1642,93 @@ fn oracle_x(controls: &[usize], target: usize, line: usize) -> Option<Op> {
 }
 
 /// `DEFINE KEY = <digits>`: the key and value, or `None` for any other DEFINE form.
+/// `DEFINE name = value` or `DEFINE "key" = value`: any value text, as in the original (which
+/// substitutes it into later lines word by word).
 fn parse_define(line: &str) -> Option<(String, String)> {
     let rest = line.strip_prefix("DEFINE")?;
     if !rest.starts_with(|c: char| c.is_ascii_whitespace()) {
         return None;
     }
-    let (key, value) = rest.split_once('=')?;
-    let (key, value) = (key.trim(), value.trim());
-    if !is_ident(key)
-        || value.is_empty()
-        || value.len() > 3
-        || !value.bytes().all(|b| b.is_ascii_digit())
-    {
+    let rest = rest.trim_start();
+    let (key, value) = if let Some(quoted) = rest.strip_prefix('"') {
+        let close = quoted.find('"')?;
+        let key = &quoted[..close];
+        let value = quoted[close + 1..].trim_start().strip_prefix('=')?;
+        if key.is_empty() {
+            return None;
+        }
+        (key, value)
+    } else {
+        let (key, value) = rest.split_once('=')?;
+        let key = key.trim_end();
+        if !is_ident(key) {
+            return None;
+        }
+        (key, value)
+    };
+    let value = value.trim();
+    if value.is_empty() {
         return None;
     }
     Some((key.to_string(), value.to_string()))
+}
+
+/// Java `Double.parseDouble` on the forms the original's DEFINE arithmetic meets, with the
+/// message of the `NumberFormatException` it throws.
+fn java_parse_double(s: &str) -> Result<f64, String> {
+    let t = s.trim();
+    if t.is_empty() {
+        return Err("empty String".into());
+    }
+    let ok = t
+        .bytes()
+        .all(|b| b.is_ascii_digit() || b"+-.eE".contains(&b));
+    match t.parse::<f64>() {
+        Ok(v) if ok => Ok(v),
+        _ => Err(format!("For input string: \"{t}\"")),
+    }
+}
+
+/// `evaluateSimpleArithmetic`: `a+b` (split at the first `+`) or `a-b` (at the last `-`).
+fn java_simple_arithmetic(expr: &str) -> Result<f64, String> {
+    let e = expr.trim();
+    if let Some((l, r)) = e.split_once('+') {
+        return Ok(java_parse_double(l)? + java_parse_double(r)?);
+    }
+    if e.contains('-')
+        && !e.starts_with('-')
+        && let Some(minus) = e.rfind('-')
+        && minus > 0
+    {
+        return Ok(java_parse_double(&e[..minus])? - java_parse_double(&e[minus + 1..])?);
+    }
+    java_parse_double(e)
+}
+
+/// `evaluateArithmeticWithRange`: `range(n)±m` stays a range; anything else is simple
+/// arithmetic truncated to an int.
+fn java_arithmetic_with_range(expr: &str) -> Result<String, String> {
+    let e = expr.trim();
+    if let Some(body) = e.strip_prefix("range(")
+        && let Some(close) = body.find(')')
+        && let Ok(n) = body[..close].parse::<i64>()
+        && body[..close].bytes().all(|b| b.is_ascii_digit())
+    {
+        let tail = body[close + 1..].trim_start();
+        if let Some(op) = tail.chars().next().filter(|c| *c == '+' || *c == '-') {
+            let num = tail[1..].trim();
+            if !num.is_empty() && num.bytes().all(|b| b.is_ascii_digit()) {
+                let m: i64 = num.parse().map_err(|_| "overflow".to_string())?;
+                let r = if op == '+' { n + m } else { n - m };
+                if r < 0 {
+                    return Err(format!("Range result cannot be negative: {r}"));
+                }
+                return Ok(format!("range({r})"));
+            }
+        }
+    }
+    let v = java_simple_arithmetic(e)?;
+    Ok(format!("{}", v as i32))
 }
 
 /// `NAME [ args ]` (the macro invocation shape): name and the text between the brackets.
@@ -1871,13 +1982,253 @@ struct Scope<'a> {
 }
 
 impl Scope<'_> {
+    /// `applyDefinitions`: up to ten passes of DEFINE arithmetic (`NAME+1`, `NAME[-1]`),
+    /// substitution and bracket arithmetic, until the line stops changing.
     fn apply(&self, text: &str) -> Option<String> {
-        let replaced = self
-            .defines
-            .iter()
-            .fold(text.to_string(), |acc, (k, v)| replace_word(&acc, k, v));
-        eval_brackets(&replaced)
+        if self.defines.is_empty() {
+            return eval_brackets(text);
+        }
+        let mut current = text.to_string();
+        let mut passes = 0;
+        loop {
+            let before = current.clone();
+            current = self.arithmetic_on_names(&current);
+            for (k, v) in self.defines {
+                current = if is_ident(k) {
+                    replace_word(&current, k, v)
+                } else {
+                    current.replace(k.as_str(), v)
+                };
+            }
+            current = eval_brackets(&current)?;
+            passes += 1;
+            if current == before {
+                break;
+            }
+            if passes == 10 {
+                PARSE_WARNINGS.with(|w| {
+                    let _ = writeln!(
+                        w.borrow_mut(),
+                        "Warning: Definition expansion reached maximum iterations (10) for line: {text}"
+                    );
+                });
+                break;
+            }
+        }
+        Some(current)
     }
+
+    fn value(&self, name: &str) -> Option<&str> {
+        self.defines
+            .iter()
+            .find(|(k, _)| k == name)
+            .map(|(_, v)| v.as_str())
+    }
+
+    /// `applyArithmeticOnIdentifiers`: `NAME[i]` picks from a `range(..)` value, and
+    /// `NAME+n` / `NAME-n` is evaluated with the name's value; a failure keeps the text and
+    /// warns once.
+    fn arithmetic_on_names(&self, line: &str) -> String {
+        let mut warned: Vec<String> = Vec::new();
+        let mut warn = |key: String, msg: String| {
+            if !warned.contains(&key) {
+                PARSE_WARNINGS.with(|w| {
+                    let _ = writeln!(w.borrow_mut(), "{msg}");
+                });
+                warned.push(key);
+            }
+        };
+        // NAME[index]
+        let b = line.as_bytes();
+        let mut out = String::new();
+        let mut i = 0;
+        while i < b.len() {
+            let at_word_start = is_word(b[i]) && (i == 0 || !is_word(b[i - 1]));
+            if at_word_start && (b[i].is_ascii_alphabetic() || b[i] == b'_') {
+                let mut j = i;
+                while j < b.len() && is_word(b[j]) {
+                    j += 1;
+                }
+                let name = &line[i..j];
+                if b.get(j) == Some(&b'[')
+                    && let Some(close) = line[j + 1..].find(']')
+                    && close > 0
+                    && let Some(value) = self.value(name)
+                {
+                    let index = line[j + 1..j + 1 + close].trim();
+                    match self.index_from_range(value, index) {
+                        Ok(v) => out.push_str(&v),
+                        Err(e) => {
+                            warn(
+                                format!("{name}[{index}]"),
+                                format!(
+                                    "Warning: Could not extract index '{index}' from '{name}' with value '{value}': {e}"
+                                ),
+                            );
+                            out.push_str(&line[i..j + 2 + close]);
+                        }
+                    }
+                    i = j + 2 + close;
+                    continue;
+                }
+                out.push_str(name);
+                i = j;
+                continue;
+            }
+            let c = line[i..].chars().next().unwrap_or(' ');
+            out.push(c);
+            i += c.len_utf8();
+        }
+        // NAME + n, NAME - n (`\b` around both ends)
+        let line = out;
+        let b = line.as_bytes();
+        let mut out = String::new();
+        let mut i = 0;
+        while i < b.len() {
+            let at_word_start = is_word(b[i]) && (i == 0 || !is_word(b[i - 1]));
+            if at_word_start && (b[i].is_ascii_alphabetic() || b[i] == b'_') {
+                let mut j = i;
+                while j < b.len() && is_word(b[j]) {
+                    j += 1;
+                }
+                let name = &line[i..j];
+                let mut k = j;
+                while k < b.len() && b[k].is_ascii_whitespace() {
+                    k += 1;
+                }
+                let op = b.get(k).copied().filter(|c| *c == b'+' || *c == b'-');
+                if let Some(op) = op {
+                    let mut m = k + 1;
+                    while m < b.len() && b[m].is_ascii_whitespace() {
+                        m += 1;
+                    }
+                    let mut e = m;
+                    while e < b.len() && b[e].is_ascii_digit() {
+                        e += 1;
+                    }
+                    let bounded = e > m && b.get(e).is_none_or(|c| !is_word(*c));
+                    if bounded && let Some(value) = self.value(name) {
+                        let number = &line[m..e];
+                        let op = char::from(op);
+                        match java_arithmetic_with_range(&format!("{value}{op}{number}")) {
+                            Ok(v) => out.push_str(&v),
+                            Err(err) => {
+                                warn(
+                                    format!("{name}{op}{number}"),
+                                    format!(
+                                        "Warning: Could not evaluate arithmetic expression '{name}{op}{number}' with value '{value}': {err}"
+                                    ),
+                                );
+                                out.push_str(&line[i..e]);
+                            }
+                        }
+                        i = e;
+                        continue;
+                    }
+                }
+                out.push_str(name);
+                i = j;
+                continue;
+            }
+            let c = line[i..].chars().next().unwrap_or(' ');
+            out.push(c);
+            i += c.len_utf8();
+        }
+        out
+    }
+
+    /// `extractIndexFromRange`: element `index` (`-1`/`end` = last, negative from the end) of
+    /// a `range(n)` or `range(a, b)` value, after the value's own names are substituted.
+    fn index_from_range(&self, value: &str, index: &str) -> Result<String, String> {
+        let mut resolved = value.to_string();
+        for _ in 0..10 {
+            let before = resolved.clone();
+            for (k, v) in self.defines {
+                resolved = if is_ident(k) {
+                    replace_word(&resolved, k, v)
+                } else {
+                    resolved.replace(k.as_str(), v)
+                };
+            }
+            if resolved == before {
+                break;
+            }
+        }
+        let resolved = simplify_range_args(&resolved);
+        let size_and_start = resolved
+            .strip_prefix("range(")
+            .and_then(|r| r.strip_suffix(')'))
+            .and_then(|inner| {
+                let parts: Vec<&str> = inner.split(',').map(str::trim).collect();
+                let num = |s: &str| {
+                    (!s.is_empty() && s.bytes().all(|b| b.is_ascii_digit()))
+                        .then(|| s.parse::<i64>().ok())
+                        .flatten()
+                };
+                match parts.as_slice() {
+                    [n] if !inner.contains(char::is_whitespace) => Some((num(n)?, 0, None)),
+                    [a, e] => {
+                        let (a, e) = (num(a)?, num(e)?);
+                        Some((e - a, a, Some(e)))
+                    }
+                    _ => None,
+                }
+            });
+        let Some((size, start, end)) = size_and_start else {
+            return Err(format!("Not a range expression: {value}"));
+        };
+        let idx = index.trim().to_lowercase();
+        let picked = if idx == "-1" || idx == "end" {
+            size - 1
+        } else {
+            match idx.parse::<i64>() {
+                Ok(v) if v < 0 => size + v,
+                Ok(v) => v,
+                Err(_) => return Err(format!("Invalid index format: {idx}")),
+            }
+        };
+        if picked < 0 || picked >= size {
+            return Err(match end {
+                Some(e) => format!("Index {picked} out of bounds for range({start}, {e})"),
+                None => format!("Index {picked} out of bounds for range({size})"),
+            });
+        }
+        Ok((start + picked).to_string())
+    }
+}
+
+/// `simplifyRangeArgsToInts`: the arguments of each `range(..)` evaluated to integers where
+/// they are simple arithmetic.
+fn simplify_range_args(text: &str) -> String {
+    let mut out = String::new();
+    let mut rest = text;
+    while let Some(at) = rest.find("range(") {
+        let after = &rest[at + 6..];
+        let Some(close) = after.find(')') else {
+            break;
+        };
+        out.push_str(&rest[..at]);
+        let inside = after[..close].trim();
+        let eval = |p: &str| -> String {
+            let p = p.trim();
+            if let Ok(v) = p.parse::<i32>() {
+                return v.to_string();
+            }
+            match java_simple_arithmetic(p) {
+                Ok(v) if (v - v.round()).abs() < 1e-9 => (v.round() as i32).to_string(),
+                _ => p.to_string(),
+            }
+        };
+        let args: Vec<String> = if inside.is_empty() {
+            vec![String::new()]
+        } else {
+            inside.split(',').take(3).map(eval).collect()
+        };
+        out.push_str(&format!("range({})", args.join(",")));
+        rest = &after[close + 1..];
+    }
+    out.push_str(rest);
+    out
 }
 
 /// Collect a block body up to its matching `end`/`endfor` (nested `for`s counted).
@@ -1937,11 +2288,26 @@ fn expand_for(
 ) -> Option<()> {
     let values: Vec<String> = match var {
         None => {
-            if !spec.bytes().all(|b| b.is_ascii_digit()) || spec.len() > 5 {
+            // `Integer.parseInt`: a count of zero or below runs the body never
+            let Ok(n) = spec.parse::<i32>() else {
+                jar_error(&format!(
+                    "Invalid iteration count '{spec}' in for loop at line {header_line}"
+                ));
+                return None;
+            };
+            if n > 99_999 {
+                set_fail(format!(
+                    "{}\n",
+                    paint(
+                        RED,
+                        &format!(
+                            "Error: for loop at line {header_line} repeats {n} times; at most 99999 are supported"
+                        )
+                    )
+                ));
                 return None;
             }
-            let n: usize = spec.parse().ok()?;
-            (0..n).map(|k| k.to_string()).collect()
+            (0..n.max(0)).map(|k| k.to_string()).collect()
         }
         Some(_) => parse_iterable(spec)?,
     };
@@ -2234,7 +2600,9 @@ fn expand_body(
             i += 1;
             continue;
         }
-        let Some(op) = parse_gate_line(processed, line_no) else {
+        let written = processed;
+        let processed = &*with_two_lists(processed, line_no)?;
+        let Some(mut op) = parse_gate_line(processed, line_no) else {
             // an angle or qubit the original rejects: the same message as at top level, on the
             // loop's own line number
             if PARSE_ERROR.with(|e| e.borrow().is_none()) {
@@ -2242,6 +2610,7 @@ fn expand_body(
             }
             return None;
         };
+        relabel_one_list(&mut op, written, processed);
         ops.push(op);
         i += 1;
     }
@@ -2326,8 +2695,7 @@ fn jar_error(msg: &str) {
 /// its math library owns (`I`, `U`, `V`, ... stay on the original), not a `MATRIX:` gate.
 fn is_unknown_gate_name(name: &str) -> bool {
     // The original's gate pattern takes any run of characters before the two lists.
-    // constants and functions of the original's library are not gates; `I`, `U`, `V` and the
-    // gate-like names stay with the original
+    // constants and functions of the original's library are not gates
     const NOT_GATES: [&str; 11] = [
         "pi", "sqrt2", "DEBUGLEVEL", "DIGITS", "SIMPLE", "one", "exp", "sin", "cos", "sqrt",
         "norm",
@@ -2337,8 +2705,50 @@ fn is_unknown_gate_name(name: &str) -> bool {
         && (!RESERVED.contains(&name) || NOT_GATES.contains(&name))
 }
 
+/// The original's last gate form, `NAME [targets]` with one list: the gate with no controls,
+/// so the line is read as `NAME [] [targets]`. `! [..]` is the original's load error.
+fn with_two_lists(line: &str, line_no: usize) -> Option<std::borrow::Cow<'_, str>> {
+    use std::borrow::Cow;
+    let measure = line
+        .split_whitespace()
+        .next()
+        .is_some_and(|w| w.eq_ignore_ascii_case("MEASURE"));
+    if measure || gate_shaped(line) {
+        return Some(Cow::Borrowed(line));
+    }
+    let Some(open) = line.find('[') else {
+        return Some(Cow::Borrowed(line));
+    };
+    let name = line[..open].trim();
+    let list = line[open..].trim_end();
+    if name.is_empty() || !list.ends_with(']') {
+        return Some(Cow::Borrowed(line));
+    }
+    if name == "!" {
+        jar_error(&format!(
+            "Invalid measurement syntax '![{}]' on line {line_no}. Use 'MEASURE {list}' instead.",
+            &list[1..]
+        ));
+        return None;
+    }
+    Some(Cow::Owned(format!("{name} [] {list}")))
+}
+
 /// Why a top-level gate line the port could not read is an error in the original, if it is:
 /// an angle it rejects, or a qubit that is a name instead of a number.
+/// A one-list parametric gate keeps its name as written (`Rx(pi/2)`) in its label, as in the
+/// original, which never reads its angle as an angle expression for the label.
+fn relabel_one_list(op: &mut Op, written: &str, read: &str) {
+    if written != read
+        && let Some(open) = written.find('[')
+    {
+        let name = written[..open].trim();
+        if name.contains('(') {
+            op.gate = name.to_string();
+        }
+    }
+}
+
 fn explain_bad_gate_line(text: &str, line_no: usize) {
     if let Some(open) = text.find('(')
         && let Some(close) = angle_close(text, open)
@@ -2346,7 +2756,7 @@ fn explain_bad_gate_line(text: &str, line_no: usize) {
         && text[..open].bytes().all(|b| b.is_ascii_alphabetic())
     {
         let name = &text[..open];
-        let rest: Vec<&str> = text[close + 1..].split_whitespace().collect();
+        let rest: Vec<&str> = split_words(&text[close + 1..]);
         let bracketed = |l: &&str| l.starts_with('[') && l.ends_with(']');
         let lists_ok = matches!(rest.as_slice(), [c, t] if bracketed(c) && bracketed(t));
         if lists_ok {
@@ -2376,6 +2786,8 @@ fn explain_bad_gate_line(text: &str, line_no: usize) {
                             jar_error(&format!(
                                 "Unsupported parametric gate: {name} on line {line_no}"
                             ));
+                        } else {
+                            explain_bad_lists(&rest, line_no);
                         }
                         return;
                     }
@@ -2384,13 +2796,24 @@ fn explain_bad_gate_line(text: &str, line_no: usize) {
             jar_error(&format!(
                 "Invalid angle expression in {name} on line {line_no}: {why}"
             ));
+            return;
+        }
+        if lists_ok {
+            explain_bad_lists(&rest, line_no);
         }
         return;
     }
     // `H [] [abc]`: a name where a qubit number belongs
-    let toks: Vec<&str> = text.split_whitespace().collect();
+    let toks: Vec<&str> = split_words(text);
     if let [_, ctl, tgt] = toks.as_slice() {
-        for list in [ctl, tgt] {
+        explain_bad_lists(&[ctl, tgt], line_no);
+    }
+}
+
+/// `Error: Invalid qubit 'x' on line N` for the first list item that is not a qubit number.
+fn explain_bad_lists(lists: &[&str], line_no: usize) {
+    {
+        for list in lists {
             let Some(inner) = list.strip_prefix('[').and_then(|l| l.strip_suffix(']')) else {
                 return;
             };
@@ -2590,7 +3013,15 @@ fn parse_block_ops(lines: &[String], block_line: usize) -> Option<Vec<Op>> {
             idx += 1;
             continue;
         }
-        ops.push(parse_gate_line(l, line_no)?);
+        let read = with_two_lists(l, line_no)?;
+        let Some(mut op) = parse_gate_line(&read, line_no) else {
+            if PARSE_ERROR.with(|e| e.borrow().is_none()) {
+                explain_bad_gate_line(&read, line_no);
+            }
+            return None;
+        };
+        relabel_one_list(&mut op, l, &read);
+        ops.push(op);
         idx += 1;
     }
     Some(ops)
@@ -2687,6 +3118,7 @@ fn parse_inner(src: &str, prelude: &mut String) -> Option<Circuit> {
     let mut macros: std::collections::HashMap<String, Macro> = std::collections::HashMap::new();
     PARSE_WARNINGS.with(|w| w.borrow_mut().clear());
     PARSE_ERROR.with(|e| *e.borrow_mut() = None);
+    READING.with(|r| *r.borrow_mut() = (0, String::new()));
     if let Some(line_no) = first_non_ascii_line(&src) {
         set_fail(format!(
             "{}\n",
@@ -2718,6 +3150,7 @@ fn parse_inner(src: &str, prelude: &mut String) -> Option<Circuit> {
         let line = strip_comment(lines[i]);
         let line_no = i + 1;
         i += 1;
+        READING.with(|r| *r.borrow_mut() = (line_no, line.to_string()));
         if line.is_empty() || line.starts_with("MATRIX:") {
             continue;
         }
@@ -2768,6 +3201,12 @@ fn parse_inner(src: &str, prelude: &mut String) -> Option<Circuit> {
                 unrecognized(&skip);
                 continue;
             }
+            // the original substitutes DEFINEs into the value before evaluating it
+            let value = Scope {
+                defines: &defines,
+                macros: &macros,
+            }
+            .apply(value.trim())?;
             let value = value.trim();
             #[allow(clippy::question_mark)]
             let v = if is_decimal(value) {
@@ -2819,7 +3258,16 @@ fn parse_inner(src: &str, prelude: &mut String) -> Option<Circuit> {
             continue;
         }
         if line.starts_with("DEFINE") {
-            let (k, v) = parse_define(line)?;
+            let Some((k, v)) = parse_define(line) else {
+                // the original's DEFINE patterns do not take it: an unrecognized line
+                PARSE_WARNINGS.with(|w| {
+                    let _ = writeln!(
+                        w.borrow_mut(),
+                        "Warning: Unrecognized syntax on line {line_no}: {line}"
+                    );
+                });
+                continue;
+            };
             prelude.push_str(&format!("Defined: {k} = {v}\n"));
             match defines.iter_mut().find(|(dk, _)| *dk == k) {
                 Some(slot) => slot.1 = v,
@@ -3014,8 +3462,14 @@ fn parse_inner(src: &str, prelude: &mut String) -> Option<Circuit> {
         if unsupported_in_loop(&text) {
             return None;
         }
+        let written = text;
+        let text = with_two_lists(&written, line_no)?.into_owned();
         match parse_gate_line(&text, line_no) {
-            Some(op) => ops.push(op),
+            Some(mut op) => {
+                relabel_one_list(&mut op, &written, &text);
+                ops.push(op);
+            }
+            None if PARSE_ERROR.with(|e| e.borrow().is_some()) => return None,
             None if is_unrecognized(&text) || !gate_shaped(&text) => {
                 PARSE_WARNINGS.with(|w| {
                     let _ = writeln!(
@@ -4459,10 +4913,7 @@ fn report_parse_failure() -> ExitCode {
     let fail = PARSE_ERROR
         .with(|e| e.borrow_mut().take())
         .unwrap_or_else(|| ParseFail {
-            stderr: format!(
-                "{}\n",
-                paint(RED, "Error: The circuit file could not be parsed")
-            ),
+            stderr: format!("{}\n", paint(RED, &unreadable_line())),
             stdout: String::new(),
         });
     print!(
@@ -4488,7 +4939,15 @@ fn unflagged_parameters(src: &str) -> bool {
     VQE_MODE.with(|m| m.set(false));
     let _ = PARSE_ERROR.with(|e| e.borrow_mut().take());
     let Some(circuit) = parsed else {
-        return false;
+        // the original's counter reads the text: a parametric gate with `@` in its angle
+        return src.lines().any(|l| {
+            let code = strip_comment(l);
+            code.find('(').is_some_and(|open| {
+                open > 0
+                    && code[..open].bytes().all(|b| b.is_ascii_alphabetic())
+                    && code[open..].split(')').next().is_some_and(|a| a.contains('@'))
+            })
+        });
     };
     fn has_at(ops: &[Op]) -> bool {
         ops.iter().any(|o| {
@@ -4732,16 +5191,25 @@ fn flush_output(out: &mut String, err: &mut String) {
     out.clear();
 }
 
+/// The message for a load failure with none of its own: the top-level line it stopped at.
+fn unreadable_line() -> String {
+    READING.with(|r| {
+        let (line_no, text) = &*r.borrow();
+        if *line_no == 0 {
+            "Error: The circuit file could not be parsed".to_string()
+        } else {
+            format!("Error: Unsupported syntax in the block or line starting at line {line_no}: {text}")
+        }
+    })
+}
+
 /// `recompile` on a file that no longer loads: the original restarts, fails to compile it and
 /// exits with its error (no second banner).
 fn report_reload_failure() -> ExitCode {
     let fail = PARSE_ERROR
         .with(|e| e.borrow_mut().take())
         .unwrap_or_else(|| ParseFail {
-            stderr: format!(
-                "{}\n",
-                paint(RED, "Error: The circuit file could not be parsed")
-            ),
+            stderr: format!("{}\n", paint(RED, &unreadable_line())),
             stdout: String::new(),
         });
     print!("{}", fail.stdout);
@@ -4795,7 +5263,7 @@ mod tests {
         let c = parse_circuit("H [] [0\nX [] [1]\n").unwrap();
         assert_eq!(c.warnings, "Warning: Unrecognized syntax on line 1: H [] [0\n");
         assert!(parse_circuit("T [] [0]\n").is_some());
-        assert!(parse_circuit("U [] [0]\n").is_none());
+        assert!(parse_circuit("U [] [0]\n").is_some());
         assert!(parse_circuit("h [] [0]\n").is_none());
         assert!(parse_circuit("X [0] [0]\n").is_none());
         assert_eq!(parse_circuit("").map(|c| c.qubits), Some(1));
@@ -4971,7 +5439,12 @@ mod tests {
             c.prelude,
             "Defined: a = 0\nDefined: b = 1\nDefined Macro: BELL\n"
         );
-        assert!(parse_circuit("DEFINE a = pi\n").is_none());
+        // any value text, substituted word by word
+        let c = parse_circuit("DEFINE a = pi/2\nRx(a) [] [0]\n").unwrap();
+        assert_eq!(c.ops[0].gate, "Rx(\u{3c0}/2)");
+        let c = parse_circuit("DEFINE L = range(4)\nH [] [L[-1]]\nH [] [L-1]\n").unwrap();
+        assert_eq!(c.ops[0].targets, vec![3]);
+        assert_eq!(c.ops[1].targets, vec![0, 1, 2]);
         assert_eq!(
             parse_circuit("DEFINE a = 0\nH [] [a+1]\n").map(|c| c.qubits),
             Some(2)
@@ -5073,9 +5546,8 @@ mod tests {
         assert!(parse_circuit("H [] [0]\nFOO [] [1]\n").is_none());
         let msg = PARSE_ERROR.with(|e| e.borrow().as_ref().map(|f| f.stderr.clone()));
         assert!(msg.unwrap().contains("Unknown gate 'FOO' on line 2"));
-        // names the original's math library owns stay on the original, without an error
-        assert!(parse_circuit("I [] [0]\n").is_none());
-        assert!(PARSE_ERROR.with(|e| e.borrow().is_none()));
+        // the 2x2 matrices the original's math library names are gates
+        assert!(parse_circuit("I [] [0]\n").is_some());
         // lowercase is not a gate either
         assert!(parse_circuit("h [] [0]\n").is_none());
         assert!(PARSE_ERROR.with(|e| e.borrow().is_some()));

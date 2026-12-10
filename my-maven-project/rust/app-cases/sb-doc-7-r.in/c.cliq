@@ -1,0 +1,12 @@
+# Max-Cut problem Hamiltonian
+DEFINE MAXCUT_HAMILTONIAN = "Z0Z1 + Z1Z2 + Z2Z3"
+
+# Parameterized ansatz
+MACRO MaxCutAnsatz [theta]:
+    Rx(theta) [0,1,2,3]
+    CNOT [0] [1]
+    CNOT [2] [3]
+end
+
+# VQE execution
+VQE MAXCUT_HAMILTONIAN MaxCutAnsatz

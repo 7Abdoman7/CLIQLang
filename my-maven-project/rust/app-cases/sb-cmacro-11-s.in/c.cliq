@@ -1,0 +1,5 @@
+MACRO M[A]:
+    SWAP [0,1]
+end
+M[0]
+M[1]

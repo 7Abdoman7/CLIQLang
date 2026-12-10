@@ -1,0 +1,5 @@
+bin.name = "cliq-1.0.0-cli"
+args = ["c.cliq"]
+status.code = 1
+fs.sandbox = true
+fs.base = "sb-doc-4-s.in"

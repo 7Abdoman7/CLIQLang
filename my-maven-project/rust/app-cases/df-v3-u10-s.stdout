@@ -1,0 +1,114 @@
+BLAS Optimization: ENABLED
+SIMD Optimization: ENABLED
+Defined: q2 = 2
+Defined: k = 10
+
+cliq> [32m--> Applying Step 1/20: [0m[36mL3: [for] iteration 1/10[0m
+  [for] iteration 1/10
+[36mNew State Vector:[0m
+  [37m|0⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [32m--> Applying Step 2/20: [0m[36mL3: H C[] T[0][0m
+[36mNew State Vector:[0m
+  [37m|0⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+  [37m|1⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+
+cliq> [36mCurrent step: [0m[94m3/20[0m
+[36mNext operation: [0m[36mL4: [for] iteration 2/10[0m
+[36mState Vector:[0m
+  [37m|0⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+  [37m|1⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+
+cliq> [33m<-- Reverting Step 2: [0m[36mL3: H C[] T[0][0m
+[36mRestored State Vector:[0m
+  [37m|0⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [2mq0 [0m ───────────────────
+
+[2mLegend:[0m [34m●[0m control  [36m[G][0m gate  [33m×[0m swap  [35m[M][0m measure  [32mOR[0m oracle  [37m⊕[0m cnot target
+
+cliq> [36mRunning from step [0m[94m1 to end...[0m
+[32m--> Applying Step 1/20: [0m[36mL3: [for] iteration 1/10[0m
+  [for] iteration 1/10
+[36mNew State Vector:[0m
+  [37m|0⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+[32m--> Applying Step 2/20: [0m[36mL3: H C[] T[0][0m
+[36mNew State Vector:[0m
+  [37m|0⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+  [37m|1⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+[32m--> Applying Step 3/20: [0m[36mL4: [for] iteration 2/10[0m
+  [for] iteration 2/10
+[36mNew State Vector:[0m
+  [37m|0⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+  [37m|1⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+[32m--> Applying Step 4/20: [0m[36mL4: H C[] T[0][0m
+[36mNew State Vector:[0m
+  [37m|0⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+[32m--> Applying Step 5/20: [0m[36mL5: [for] iteration 3/10[0m
+  [for] iteration 3/10
+[36mNew State Vector:[0m
+  [37m|0⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+[32m--> Applying Step 6/20: [0m[36mL5: H C[] T[0][0m
+[36mNew State Vector:[0m
+  [37m|0⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+  [37m|1⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+[32m--> Applying Step 7/20: [0m[36mL6: [for] iteration 4/10[0m
+  [for] iteration 4/10
+[36mNew State Vector:[0m
+  [37m|0⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+  [37m|1⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+[32m--> Applying Step 8/20: [0m[36mL6: H C[] T[0][0m
+[36mNew State Vector:[0m
+  [37m|0⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+[32m--> Applying Step 9/20: [0m[36mL7: [for] iteration 5/10[0m
+  [for] iteration 5/10
+[36mNew State Vector:[0m
+  [37m|0⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+[32m--> Applying Step 10/20: [0m[36mL7: H C[] T[0][0m
+[36mNew State Vector:[0m
+  [37m|0⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+  [37m|1⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+[32m--> Applying Step 11/20: [0m[36mL8: [for] iteration 6/10[0m
+  [for] iteration 6/10
+[36mNew State Vector:[0m
+  [37m|0⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+  [37m|1⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+[32m--> Applying Step 12/20: [0m[36mL8: H C[] T[0][0m
+[36mNew State Vector:[0m
+  [37m|0⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+[32m--> Applying Step 13/20: [0m[36mL9: [for] iteration 7/10[0m
+  [for] iteration 7/10
+[36mNew State Vector:[0m
+  [37m|0⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+[32m--> Applying Step 14/20: [0m[36mL9: H C[] T[0][0m
+[36mNew State Vector:[0m
+  [37m|0⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+  [37m|1⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+[32m--> Applying Step 15/20: [0m[36mL10: [for] iteration 8/10[0m
+  [for] iteration 8/10
+[36mNew State Vector:[0m
+  [37m|0⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+  [37m|1⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+[32m--> Applying Step 16/20: [0m[36mL10: H C[] T[0][0m
+[36mNew State Vector:[0m
+  [37m|0⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+[32m--> Applying Step 17/20: [0m[36mL11: [for] iteration 9/10[0m
+  [for] iteration 9/10
+[36mNew State Vector:[0m
+  [37m|0⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+[32m--> Applying Step 18/20: [0m[36mL11: H C[] T[0][0m
+[36mNew State Vector:[0m
+  [37m|0⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+  [37m|1⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+[32m--> Applying Step 19/20: [0m[36mL12: [for] iteration 10/10[0m
+  [for] iteration 10/10
+[36mNew State Vector:[0m
+  [37m|0⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+  [37m|1⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+[32m--> Applying Step 20/20: [0m[36mL12: H C[] T[0][0m
+[36mNew State Vector:[0m
+  [37m|0⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+[32mFinal State Vector:[0m
+  [37m|0⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [36mExiting.[0m

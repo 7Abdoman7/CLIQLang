@@ -1,0 +1,4 @@
+# Basic quantum gates
+H [0]           # Hadamard on qubit 0
+X [0] [1]       # X gate on qubit 1 controlled by qubit 0
+Ry(pi/4) [0]    # Rotation around Y-axis with angle π/4

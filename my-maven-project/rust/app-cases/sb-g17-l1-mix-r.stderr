@@ -1,0 +1,2 @@
+[31mError: Circuit contains parameterized gates ('@') but --vqe flag is not used.[0m
+[36mPlease run with '--vqe' to enable Variational Quantum Eigensolver mode.[0m

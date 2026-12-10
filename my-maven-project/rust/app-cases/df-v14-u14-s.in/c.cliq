@@ -1,0 +1,6 @@
+DEFINE q2 = 2
+DEFINE k = [0,1]
+MACRO M[A]:
+    Rx(A) [] [0]
+end
+M[k]

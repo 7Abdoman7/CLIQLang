@@ -1,0 +1,5 @@
+DEFINE q2 = 2
+DEFINE k = 10
+for i [k]:
+    X [] [i]
+end

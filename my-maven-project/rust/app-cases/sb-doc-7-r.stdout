@@ -1,0 +1,10 @@
+BLAS Optimization: ENABLED
+SIMD Optimization: ENABLED
+Defined: MAXCUT_HAMILTONIAN = "Z0Z1 + Z1Z2 + Z2Z3"
+Defined Macro: MaxCutAnsatz
+
+cliq> [36mRunning from step [0m[94m1 to end...[0m
+[32mFinal State Vector:[0m
+  [37m|0⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [36mExiting.[0m

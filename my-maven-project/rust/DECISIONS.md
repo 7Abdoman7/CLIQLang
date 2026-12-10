@@ -308,3 +308,19 @@ Status: accepted (2026-12-10). The user decided to migrate every remaining CLI p
 ## ADR-048: web API dropped (D15)
 Status: accepted (2026-12-10). The user decided to drop the Spring web API instead of porting it.
 - `CLIQ.web` (`CliqWebApplication`, `CliqController`, its test), `application.properties`, the `spring-boot-starter-web` dependency and the `-web` jar are removed. Nothing else in the Java source used Spring web; the CLI jar still builds.
+
+## ADR-049: Java retired; gaps the recorded cases missed
+Status: accepted (2026-12-10). The user approved retiring the Java source and Maven build (the two hand-made `.backup` files and the other `*.backup`/`*.bak` files are kept, untracked).
+- Removed from the tree: `src/`, `pom.xml`, `META-INF/`, `scratch/`; deleted the `target/` build output, stray `.class` files and `dependency-reduced-pom.xml`. `release/` now builds (`build.sh`/`build.bat`, needs Rust) or uses a prebuilt `bin/cliq`, and `setup.sh`/`setup.bat` install it; the old Java wrappers `release/cliq` and `release/cliq.bat` are gone.
+- Reference for future checks: the jar can be rebuilt from commit `16bdaad` (see `rust/stat/jar_diff.py`, which compares it with the Rust build and can record the cases on which they agree).
+- Running the release examples showed that the 2414 recorded cases never used several documented forms, which went to the jar before ADR-047 and failed after it. Compared against the jar on about 1,750 new programs (`sb-*`, `df-*` cases), ported:
+  - the one-list gate form `NAME [targets]` (`H [0]`, `Ry(pi/4) [0]`): the gate with no controls; a parametric one keeps its name as written in its label (`Rx(pi/2)`), as in the original; `! [0]` is the original's `Invalid measurement syntax` load error;
+  - spaces inside lists (`[0, 2]`, `[ 0 ]`, `range(0, 2)`), kept as written in labels;
+  - `MEASURE []` (a step that measures nothing) and repeated qubits in `MEASURE`;
+  - the gates `I`, `U` (diag(-1, 1)) and `V` (-I), the 2x2 matrices of the original's math library;
+  - `for [n]:` with a count that is not an integer: the original's `Invalid iteration count 'x' in for loop at line N`; zero or a negative count runs the body never; above 99999 is an error;
+  - `@` without `--vqe` in a circuit that does not expand (`Rx(@) [a]`): refused as the original's text-based counter does;
+  - `DEFINE` with any value (`pi/4`, `range(4)`, quoted strings, names of other DEFINEs), quoted keys (`DEFINE "k" = v`), `NAME+n`/`NAME-n` and `NAME[i]` (`-1`, `end`, negative indexes) on `range(..)` values, with the original's warnings; DEFINEs apply to `NOISE` values (whose own rules, ADR-046, are unchanged); a `DEFINE` line its patterns do not take is an `Unrecognized syntax` warning.
+- Where the jar misbehaves on these forms the earlier decisions apply unchanged: a name as a qubit (`H [a]`, `H [2[1]]`) is `Invalid qubit`, a repeated qubit in a gate is an error, unknown gates and bad angles are load errors, `SWAP` needs two targets, `! [..]` inside an `if`/`while` body is the load error (the jar fails at run time). Small display differences left: `Ph(pi) [0]` prints `-1.000` where the jar prints `-1.000-8.742e-08i`; a failing `NAME+n` warning is printed once where the jar sometimes prints it twice.
+- A load failure with no message of its own now names the top-level line or block it stopped at.
+- 779 of the new programs, where the jar and Rust agree and neither depends on random measurement or noise, are added to `app-cases` (`sb-*`, `df-*`): replay 3193/3193.

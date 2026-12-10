@@ -1,0 +1,5 @@
+bin.name = "cliq-1.0.0-cli"
+args = ["c.cliq"]
+status.code = 0
+fs.sandbox = true
+fs.base = "sb-g6-l4-r.in"

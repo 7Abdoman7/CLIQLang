@@ -1,0 +1,4 @@
+DEFINE a = b
+DEFINE b = c
+DEFINE c = 1
+H [] [a]

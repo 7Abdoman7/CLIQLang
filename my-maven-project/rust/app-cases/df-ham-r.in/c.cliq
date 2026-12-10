@@ -1,0 +1,2 @@
+DEFINE HAMILTONIAN = "0.5*Z0 + 0.3*X1"
+H [] [0]

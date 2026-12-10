@@ -1,0 +1,4 @@
+# Parameterized circuit for VQE
+Rx(@) [0]       # Rotation gate with trainable parameter
+Ry(@) [1]      # Another trainable parameter
+X [0] [1]    # Entangling operation

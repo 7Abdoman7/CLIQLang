@@ -1,0 +1,9 @@
+DEFINE q0 = 0
+DEFINE q1 = 1
+
+MACRO BELL_STATE[C, T]:
+    H [C]
+    X [C] [T]
+end
+
+BELL_STATE[q0, q1]

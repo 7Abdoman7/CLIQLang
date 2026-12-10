@@ -1,0 +1,5 @@
+DEFINE q2 = 2
+DEFINE k = 2+1
+for [k]:
+    H [] [0]
+end

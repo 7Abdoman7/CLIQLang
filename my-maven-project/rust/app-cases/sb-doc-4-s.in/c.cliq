@@ -1,0 +1,5 @@
+# Parameterized ansatz with loops
+for i [range(3)]:
+    Rx(@) [i]
+    Ry(@) [i+1]
+endfor

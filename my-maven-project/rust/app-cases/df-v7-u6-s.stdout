@@ -1,0 +1,38 @@
+BLAS Optimization: ENABLED
+SIMD Optimization: ENABLED
+Defined: q2 = 2
+Defined: k = range(1, 3)
+
+cliq> [32m--> Applying Step 1/1: [0m[36mL3: H C[] T[2][0m
+[36mNew State Vector:[0m
+  [37m|000⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+  [37m|001⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+
+cliq> [33mEnd of circuit reached.[0m
+
+cliq> [36mCurrent step: [0m[94m2/1[0m
+[33mAt end of circuit.[0m
+[36mState Vector:[0m
+  [37m|000⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+  [37m|001⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+
+cliq> [33m<-- Reverting Step 1: [0m[36mL3: H C[] T[2][0m
+[36mRestored State Vector:[0m
+  [37m|000⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [2mq0 [0m ────────────
+[2mq1 [0m ────────────
+[2mq2 [0m ────────────
+
+[2mLegend:[0m [34m●[0m control  [36m[G][0m gate  [33m×[0m swap  [35m[M][0m measure  [32mOR[0m oracle  [37m⊕[0m cnot target
+
+cliq> [36mRunning from step [0m[94m1 to end...[0m
+[32m--> Applying Step 1/1: [0m[36mL3: H C[] T[2][0m
+[36mNew State Vector:[0m
+  [37m|000⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+  [37m|001⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+[32mFinal State Vector:[0m
+  [37m|000⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+  [37m|001⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+
+cliq> [36mExiting.[0m

@@ -1,0 +1,5 @@
+DEFINE q2 = 2
+DEFINE k = Rx(pi/2) [] [0]
+for [k]:
+    H [] [0]
+end

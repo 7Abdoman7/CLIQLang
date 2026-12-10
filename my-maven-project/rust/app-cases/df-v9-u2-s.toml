@@ -1,0 +1,5 @@
+bin.name = "cliq-1.0.0-cli"
+args = ["c.cliq"]
+status.code = 0
+fs.sandbox = true
+fs.base = "df-v9-u2-s.in"

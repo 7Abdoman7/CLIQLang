@@ -1,0 +1,12 @@
+# H2 molecule Hamiltonian
+DEFINE HAMILTONIAN = "0.5*Z0 + 0.3*X1 + 0.2*Y0Y1"
+
+# Parameterized ansatz
+MACRO H2Ansatz [theta1, theta2]:
+    Rx(theta1) [0]
+    Ry(theta2) [1]
+    X [0] [1]
+end
+
+# VQE execution
+VQE HAMILTONIAN H2Ansatz

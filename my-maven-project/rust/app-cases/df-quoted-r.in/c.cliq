@@ -1,0 +1,2 @@
+DEFINE "my q" = 1
+H [] [my q]

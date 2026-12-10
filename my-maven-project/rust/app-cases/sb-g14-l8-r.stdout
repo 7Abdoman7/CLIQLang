@@ -1,0 +1,11 @@
+BLAS Optimization: ENABLED
+SIMD Optimization: ENABLED
+
+cliq> [36mRunning from step [0m[94m1 to end...[0m
+[32m--> Applying Step 1/1: [0m[36mL1: Rz(-pi/8) C[] T[ 0 ][0m
+[36mNew State Vector:[0m
+  [37m|0⟩[0m : [94m0.9808+0.1951i[0m ([36mP = 1.000000[0m)
+[32mFinal State Vector:[0m
+  [37m|0⟩[0m : [94m0.9808+0.1951i[0m ([36mP = 1.000000[0m)
+
+cliq> [36mExiting.[0m

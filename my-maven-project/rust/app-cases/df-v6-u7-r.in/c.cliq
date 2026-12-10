@@ -1,0 +1,3 @@
+DEFINE q2 = 2
+DEFINE k = range(1,3)
+H [] [k[end]]

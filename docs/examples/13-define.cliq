@@ -1,0 +1,6 @@
+DEFINE THETA = pi/2
+DEFINE N = 3
+DEFINE TARGET = 2
+Rx(THETA) [0]
+H [range(1,N)]
+X [TARGET]

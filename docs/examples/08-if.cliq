@@ -1,0 +1,6 @@
+# Flip a quantum coin. If it shows 1, also flip qubit 1.
+H [0]
+MEASURE [0]
+if [0] == 1:
+    X [1]
+endif

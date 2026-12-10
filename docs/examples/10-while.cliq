@@ -1,0 +1,7 @@
+# Keep flipping the coin until it lands on 1
+H [0]
+MEASURE [0]
+while [0] == 0:
+    H [0]
+    MEASURE [0]
+endwhile

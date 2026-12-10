@@ -1,0 +1,8 @@
+# A macro is a recipe you can reuse
+MACRO BELL [a, b]:
+    H [a]
+    X [a] [b]
+end
+
+BELL [0, 1]         # arguments in order
+BELL [b=3, a=2]     # or by name, in any order

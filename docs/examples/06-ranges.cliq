@@ -1,0 +1,2 @@
+H [range(3)]        # qubits 0, 1, 2
+X [] [range(3,5)]   # qubits 3, 4 (the end number is not included)

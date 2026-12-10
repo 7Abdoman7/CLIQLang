@@ -1,0 +1,14 @@
+# A loop variable takes each value in turn
+for q [range(3)]:
+    H [q]
+endfor
+
+# A list of values works too
+for q [0,2]:
+    X [q]
+end
+
+# Step by 2, and do maths with the variable inside the brackets
+for k [range(0,6,2)]:
+    X [k] [k+1]
+endfor

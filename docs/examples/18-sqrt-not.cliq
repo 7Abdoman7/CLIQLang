@@ -1,0 +1,4 @@
+# "Half a NOT": doing it twice is the same as one X gate
+MATRIX: SqrtX = [(1+i)/2 (1-i)/2, (1-i)/2 (1+i)/2]
+SqrtX [0]
+SqrtX [0]

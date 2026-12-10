@@ -1,0 +1,5 @@
+# Short-lived names that only exist inside the block
+WITH a=0, b=1:
+    H [a]
+    X [a] [b]
+end

@@ -1,0 +1,10 @@
+X [0]
+MEASURE [0,1]
+# "and" (or &&) needs both parts true
+if [0] == 1 and [1] != 1:
+    H [2]
+endif
+# "||" (or the word or) needs at least one part true
+if ([0] == 0) || ([1] == 0):
+    Z [2]
+endif

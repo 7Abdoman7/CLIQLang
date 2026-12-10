@@ -1,0 +1,4 @@
+# Each gate has a 10% chance of an extra accidental NOT
+NOISE BITFLIP = 0.1
+H [0]
+X [0] [1]

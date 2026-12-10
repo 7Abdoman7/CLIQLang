@@ -1,0 +1,6 @@
+# Rotation gates take an angle in radians (pi = half a turn)
+Rx(pi/2) [0]
+Ry(pi/4) [] [1]
+Rz(pi) [2]
+Ph(pi/8) [3]
+RPh(pi/4) [3]

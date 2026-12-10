@@ -1,0 +1,12 @@
+# GHZ state: N qubits that are "all 0" or "all 1" together
+DEFINE N = 4
+
+# Copy qubit (q-1) onto qubit q
+MACRO LINK [q]:
+    X [q-1] [q]
+end
+
+H [0]
+for i [range(1,N)]:
+    LINK [i]
+endfor

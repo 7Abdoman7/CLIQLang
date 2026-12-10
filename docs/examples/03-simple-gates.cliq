@@ -1,0 +1,7 @@
+# Simple one-qubit gates, each on its own qubit
+X [0]      # NOT: 0 becomes 1
+H [1]      # coin flip
+Z [] [1]   # flip the sign of the 1 part (two-list form, no controls)
+Y [2]      # NOT plus a twist of phase
+S [3]      # quarter-turn phase (does nothing visible to a qubit that is 0)
+T [3]      # eighth-turn phase

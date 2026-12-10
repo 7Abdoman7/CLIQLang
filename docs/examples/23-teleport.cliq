@@ -1,0 +1,24 @@
+# Quantum teleportation: move the state of qubit 0 onto qubit 2
+DEFINE ALICE = 0
+DEFINE LINK = 1
+DEFINE BOB = 2
+
+# 1. Make a "message" state on Alice's qubit: 75% chance of 0, 25% chance of 1
+Ry(pi/3) [ALICE]
+
+# 2. Make an entangled pair shared by Alice (LINK) and Bob
+H [LINK]
+X [LINK] [BOB]
+
+# 3. Alice mixes her message into the pair and measures both her qubits
+X [ALICE] [LINK]
+H [ALICE]
+MEASURE [ALICE, LINK]
+
+# 4. Bob fixes his qubit using Alice's two results
+if [1] == 1:
+    X [BOB]
+endif
+if [0] == 1:
+    Z [BOB]
+endif

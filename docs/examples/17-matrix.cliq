@@ -1,0 +1,9 @@
+# Make your own gates from a table of numbers (a matrix)
+MATRIX: MyNot  = [0 1, 1 0]
+MATRIX: Half   = [1/sqrt(2) 1/sqrt(2), 1/sqrt(2) -1/sqrt(2)]
+MATRIX: PhaseI = [1 0, 0 i]
+MATRIX: CNOT2  = [1 0 0 0, 0 1 0 0, 0 0 0 1, 0 0 1 0]
+MyNot [0]
+Half [1]
+PhaseI [1]
+CNOT2 [] [1,2]

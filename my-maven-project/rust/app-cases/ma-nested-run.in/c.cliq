@@ -1,0 +1,8 @@
+MACRO INNER [q]:
+    X [q]
+end
+MACRO OUTER [p]:
+    INNER [p+1]
+end
+OUTER [0]
+OUTER [2]

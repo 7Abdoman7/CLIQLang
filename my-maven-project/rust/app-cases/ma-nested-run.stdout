@@ -1,0 +1,16 @@
+BLAS Optimization: ENABLED
+SIMD Optimization: ENABLED
+Defined Macro: INNER
+Defined Macro: OUTER
+
+cliq> [36mRunning from step [0m[94m1 to end...[0m
+[32m--> Applying Step 1/2: [0m[36mL7: X C[] T[1][0m
+[36mNew State Vector:[0m
+  [37m|0100⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+[32m--> Applying Step 2/2: [0m[36mL8: X C[] T[3][0m
+[36mNew State Vector:[0m
+  [37m|0101⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+[32mFinal State Vector:[0m
+  [37m|0101⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+
+cliq> [36mExiting.[0m

@@ -1,0 +1,19 @@
+BLAS Optimization: ENABLED
+SIMD Optimization: ENABLED
+Defined: N = 3
+Defined Macro: BELL
+
+cliq> [36mRunning from step [0m[94m1 to end...[0m
+[32m--> Applying Step 1/2: [0m[36mL6: H C[] T[2][0m
+[36mNew State Vector:[0m
+  [37m|0000⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+  [37m|0010⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+[32m--> Applying Step 2/2: [0m[36mL7: X C[2] T[3][0m
+[36mNew State Vector:[0m
+  [37m|0000⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+  [37m|0011⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+[32mFinal State Vector:[0m
+  [37m|0000⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+  [37m|0011⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+
+cliq> [36mExiting.[0m

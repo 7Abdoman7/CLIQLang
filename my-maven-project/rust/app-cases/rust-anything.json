@@ -2464,6 +2464,16 @@
     "fv-define-run",
     "fv-define-fr",
     "fv-nested-run",
-    "fv-nested-fr"
+    "fv-nested-fr",
+    "ma-loop-minus-run",
+    "ma-loop-minus-fr",
+    "ma-top-arith-run",
+    "ma-top-arith-fr",
+    "ma-named-arith-run",
+    "ma-named-arith-fr",
+    "ma-define-arith-run",
+    "ma-define-arith-fr",
+    "ma-nested-run",
+    "ma-nested-fr"
   ]
 }

@@ -1,0 +1,5 @@
+MACRO BELL [a, b]:
+    H [a]
+    X [a] [b]
+end
+BELL [b=1+2, a=4/2]

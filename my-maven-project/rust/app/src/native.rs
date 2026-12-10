@@ -2430,6 +2430,23 @@ fn macro_value_ok(v: &str) -> bool {
     is_ident(v) || (!v.is_empty() && v.bytes().all(|b| b.is_ascii_digit()))
 }
 
+/// A macro argument as it is substituted: a name or whole number as written, or whole-number
+/// arithmetic (`i-1`, `N+1`) as one value: evaluated when it holds only numbers, otherwise
+/// put in parentheses so that names filled in later (DEFINEs) keep it whole. So `X [a*2]`
+/// with `a = i-1` is `(i-1)*2`; the original pasted the bare text in (`i-1*2`).
+fn macro_value(v: &str) -> Option<String> {
+    if macro_value_ok(v) {
+        return Some(v.to_string());
+    }
+    if let Some(Some(n)) = simple_arith(v) {
+        return Some(n.to_string());
+    }
+    let arithmetic = v
+        .chars()
+        .all(|c| c.is_ascii_alphanumeric() || c == '_' || " +-*/%()".contains(c));
+    (arithmetic && v.contains(['+', '-', '*', '/', '%'])).then(|| format!("({v})"))
+}
+
 /// `parseMacroArguments`: parameter -> value, positional or `NAME=VALUE` (all parameters,
 /// no unknown names). Values are identifiers or integers; anything else is left to the original.
 fn macro_bindings(m: &Macro, args: &str, line: Option<usize>) -> Option<Vec<(String, String)>> {
@@ -2460,9 +2477,11 @@ fn macro_bindings(m: &Macro, args: &str, line: Option<usize>) -> Option<Vec<(Str
                 }
                 return None;
             }
-            if !is_ident(k) || !macro_value_ok(v) {
+            if !is_ident(k) {
                 return None;
             }
+            let v = macro_value(v)?;
+            let v = v.as_str();
             match given.iter_mut().find(|(gk, _)| gk == k) {
                 Some(slot) => slot.1 = v.to_string(),
                 None => given.push((k.to_string(), v.to_string())),
@@ -2493,9 +2512,7 @@ fn macro_bindings(m: &Macro, args: &str, line: Option<usize>) -> Option<Vec<(Str
         .map(str::trim)
         .filter(|a| !a.is_empty())
         .collect();
-    if !actuals.iter().all(|a| macro_value_ok(a)) {
-        return None;
-    }
+    let actuals: Vec<String> = actuals.iter().map(|a| macro_value(a)).collect::<Option<_>>()?;
     if actuals.len() != m.params.len() {
         fail(format!(
             "Macro '{}' expects {} args but got {}",
@@ -5848,6 +5865,17 @@ mod tests {
         // break in the inner loop leaves only the inner loop
         let p = final_probs("for [2]:\nfor [3]:\nX [] [0]\nbreak\nendfor\nX [] [1]\nendfor\n");
         assert!((p[0] - 1.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn macro_arguments_with_arithmetic() {
+        let bell = "MACRO B [a, b]:\nX [a] [b*2]\nend\n";
+        let c = parse_circuit(&format!("{bell}for i [range(1,2)]:\nB [i-1, i+1]\nendfor\n")).unwrap();
+        assert_eq!((c.ops[1].controls.clone(), c.ops[1].targets.clone()), (vec![0], vec![4]));
+        // a DEFINE in the argument keeps the argument whole: (N-1)*2, not N-1*2
+        let c = parse_circuit(&format!("DEFINE N = 3\n{bell}B [b=N-1, a=0]\n")).unwrap();
+        assert_eq!(c.ops[0].targets, vec![4]);
+        assert!(parse_circuit(&format!("{bell}B [0-1, 1]\n")).is_none());
     }
 
     #[test]

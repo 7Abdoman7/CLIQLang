@@ -1,0 +1,6 @@
+DEFINE N = 3
+MACRO BELL [a, b]:
+    H [a]
+    X [a] [b]
+end
+BELL [N-1, N]

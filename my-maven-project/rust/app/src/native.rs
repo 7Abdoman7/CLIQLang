@@ -1441,13 +1441,6 @@ fn parse_matrix_def(line: &str, line_no: usize) -> Option<MatrixDef> {
 }
 
 /// `int_list` that also accepts `[]` (as an empty list).
-fn int_list_or_empty(s: &str) -> Option<Vec<usize>> {
-    if s.strip_prefix('[')?.strip_suffix(']')?.trim().is_empty() {
-        return Some(Vec::new());
-    }
-    int_list(s)
-}
-
 fn int_list(s: &str) -> Option<Vec<usize>> {
     let inner = s.strip_prefix('[')?.strip_suffix(']')?;
     if inner.contains(['[', ']']) || inner.trim().is_empty() {
@@ -1564,8 +1557,16 @@ fn expand_oracle(line: &str, line_no: usize) -> Option<Vec<Op>> {
         }
         return None;
     };
-    let inputs = int_list_or_empty(inputs)?;
-    let output = int_list_or_empty(output)?;
+    // qubit lists as a gate takes them: numbers or one `range(..)`
+    let qubits = |list: &str| {
+        let q = parse_list(list);
+        if q.is_none() {
+            oracle_error(&format!("has an invalid qubit list {list}"));
+        }
+        q
+    };
+    let inputs = qubits(inputs)?;
+    let output = qubits(output)?;
     let n = inputs.len();
     if n == 0 {
         oracle_error("needs at least one input qubit");

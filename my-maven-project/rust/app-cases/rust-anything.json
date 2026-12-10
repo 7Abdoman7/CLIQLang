@@ -2474,6 +2474,22 @@
     "ma-define-arith-run",
     "ma-define-arith-fr",
     "ma-nested-run",
-    "ma-nested-fr"
+    "ma-nested-fr",
+    "or-range-in-run",
+    "or-range-in-fr",
+    "or-range-n-run",
+    "or-range-n-fr",
+    "or-range-space-run",
+    "or-range-space-fr",
+    "or-range-out-run",
+    "or-range-out-fr",
+    "or-range-loop-run",
+    "or-range-loop-fr",
+    "or-range-mixed-run",
+    "or-range-mixed-fr",
+    "or-range-overlap-run",
+    "or-range-overlap-fr",
+    "or-range-empty-run",
+    "or-range-empty-fr"
   ]
 }

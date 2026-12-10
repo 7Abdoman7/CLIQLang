@@ -1,0 +1,3 @@
+for [2]:
+    ORACLE [range(1,3)] [0] [3]
+endfor

@@ -4,8 +4,9 @@
     benchmarks/.venv/bin/python benchmarks/plot.py [results_dir]
 
 Writes, into results_dir/plots:
-  runtime_<workload>.png   end-to-end wall time per process (solid) and, for the Python
-                           tools, in-process simulation time (dashed); log scale
+  runtime_<workload>.png   end-to-end wall time per process (solid) and in-process
+                           simulation time (dashed: the Python tools' own timers, and the
+                           time CLIQ's `frun` reports); log scale
   memory.png               peak RSS per process for every workload; log scale
 """
 
@@ -21,6 +22,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 HERE = os.path.dirname(os.path.abspath(__file__))
 STYLE = {  # one fixed colour and marker per tool, in every figure
     "cliq": ("#d1495b", "o"),
+    "cliq-json": ("#8c2d3a", "X"),
     "qiskit-aer": ("#2e86ab", "s"),
     "cirq": ("#7a7a7a", "^"),
     "qsim": ("#edae49", "D"),

@@ -37,7 +37,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 DEFAULT_CLIQ = os.path.join(ROOT, "my-maven-project/rust/app/target/release/cliq")
 
-TOOLS = ["cliq", "qiskit-aer", "cirq", "qsim", "qulacs"]
+# "cliq" pipes `frun` (the REPL's fast run) into the interactive prompt; "cliq-json" is the
+# one-shot `cliq FILE --json` mode, which also prints every intermediate state (see RESULTS.md)
+TOOLS = ["cliq", "cliq-json", "qiskit-aer", "cirq", "qsim", "qulacs"]
 WORKLOADS = ["ghz", "qft", "random", "vqe"]
 DEFAULT_QUBITS = [4, 8, 12, 16, 20, 22, 24]
 
@@ -109,6 +111,71 @@ def tfim_terms(n):
     terms = [(1.0, {i: "Z", i + 1: "Z"}) for i in range(n - 1)]
     terms += [(TFIM_FIELD, {i: "X"}) for i in range(n)]
     return terms
+
+
+def check_terms(n):
+    """Pauli terms used to check CLIQ's `frun` state, which the prompt cannot print in full
+    precision: X, Y, Z on every qubit and Z Z on every neighbouring pair."""
+    terms = []
+    for q in range(n):
+        terms += [{q: "Z"}, {q: "X"}, {q: "Y"}]
+    terms += [{q: "Z", q + 1: "Z"} for q in range(n - 1)]
+    return terms
+
+
+def pauli_cliq(terms):
+    return " + ".join(" ".join(f"{p}{q}" for q, p in t.items()) for t in terms)
+
+
+def pauli_values(sv, terms):
+    """<P> for each term on a Qiskit-order state vector (bit q of the index is qubit q)."""
+    import numpy as np
+    idx = np.arange(sv.size)
+    probs = np.abs(sv) ** 2
+    out = []
+    for t in terms:
+        sign = np.ones(sv.size)
+        flip = 0
+        ys = []
+        for q, p in t.items():
+            b = (idx >> q) & 1
+            if p == "Z":
+                sign = sign * (1 - 2 * b)
+            else:
+                flip |= 1 << q
+                if p == "Y":
+                    ys.append(b)
+        if not flip:
+            out.append(float(np.dot(probs, sign)))
+            continue
+        phase = sign.astype(complex)
+        for b in ys:  # Y|0> = i|1>, Y|1> = -i|0>: (Y psi)[j] = (-i if bit 0 else i) psi[j^m]
+            phase = phase * np.where(b == 0, -1j, 1j)
+        out.append(float(np.real(np.vdot(sv, phase * sv[idx ^ flip]))))
+    return out
+
+
+def parse_cliq_expect(text):
+    """The term values `expect` prints after its total (`+1 * <Z0>    = 0.123`), in order,
+    and the total."""
+    import re
+    total = None
+    vals = []
+    for ln in text.splitlines():
+        m = re.search(r"\* <([^>]*)>\s*= (\S+)$", ln.strip())
+        if m:
+            vals.append(float(m.group(2)))
+            continue
+        m = re.search(r"cliq> <[^>]*> = (\S+)$", ln.strip())
+        if m:
+            total = float(m.group(1))
+    return total, vals
+
+
+def parse_frun_ms(text):
+    import re
+    m = re.search(r"Time elapsed: ([0-9.]+) ms", text)
+    return float(m.group(1)) / 1000.0 if m else None
 
 
 def tfim_cliq(n):
@@ -295,7 +362,7 @@ def thread_env(threads):
 CPUS = None  # set from --cpus: every run is pinned to these logical CPUs with taskset
 
 
-def timed(cmd, env, timeout, stdout_path=None):
+def timed(cmd, env, timeout, stdout_path=None, stdin_text=None):
     """Runs ``cmd`` under /usr/bin/time; returns (wall_s, max_rss_mb, stdout_text_or_None)."""
     if CPUS:
         cmd = ["taskset", "-c", CPUS] + cmd
@@ -308,9 +375,10 @@ def timed(cmd, env, timeout, stdout_path=None):
         # own process group, so a timeout kills the tool too, not just /usr/bin/time (a leaked
         # tool would keep running on the pinned CPU and slow every later run)
         p = subprocess.Popen(full, stdout=out, stderr=subprocess.PIPE, env=env, text=True,
-                             start_new_session=True)
+                             start_new_session=True,
+                             stdin=subprocess.PIPE if stdin_text is not None else None)
         try:
-            sout, err = p.communicate(timeout=timeout)
+            sout, err = p.communicate(input=stdin_text, timeout=timeout)
         except subprocess.TimeoutExpired:
             os.killpg(p.pid, signal.SIGKILL)
             p.communicate()
@@ -420,6 +488,8 @@ def main():
                     help="seconds per run; a tool that times out skips larger sizes")
     ap.add_argument("--out", default=os.path.join(HERE, "results"))
     ap.add_argument("--cliq", default=DEFAULT_CLIQ)
+    ap.add_argument("--merge", action="store_true",
+                    help="keep the rows of tools not run now from OUT/results.json")
     args = ap.parse_args()
     if args.cmd == "worker":
         return worker(args)
@@ -449,12 +519,17 @@ def main():
     # ---- process start / import overhead, measured on their own
     overhead = {}
     for name, cmd in [("python -c pass", [py, "-c", "pass"]),
-                      ("cliq --version", [args.cliq, "--version"])] + \
+                      ("cliq --version", [args.cliq, "--version"]),
+                      ("cliq prompt, exit", [args.cliq, os.path.join(qdir, "ghz_4.qasm")])] + \
                      [(f"import {t}", [py, me, "worker", "--tool", t, "--import-only"])
-                      for t in tools if t != "cliq"]:
+                      for t in tools if not t.startswith("cliq")]:
+        if name == "cliq prompt, exit" and not os.path.exists(cmd[1]):
+            with open(cmd[1], "w") as f:
+                f.write(QASM["ghz"](4))
         walls, rss, inner = [], [], []
         for _ in range(5):
-            wall, mb, out = timed(cmd, env, 120)
+            wall, mb, out = timed(cmd, env, 120,
+                                  stdin_text="exit\n" if "prompt" in name else None)
             walls.append(wall)
             rss.append(mb)
             if out and out.strip().startswith("{"):
@@ -509,7 +584,26 @@ def main():
                 for rep in range(args.repeats):
                     try:
                         if tool == "cliq":
-                            row["loader"] = "cliq"
+                            row["loader"] = "cliq (prompt: frun)"
+                            script = "frun\n"
+                            if wl == "vqe":
+                                script += f"expect {tfim_cliq(n)}\n"
+                            wall, mb, out = timed([args.cliq, qpath], env, args.timeout,
+                                                  stdin_text=script + "exit\n")
+                            row["sim_s"].append(parse_frun_ms(out))
+                            if rep == 0:
+                                if wl == "vqe":
+                                    energy, _ = parse_cliq_expect(out)
+                                    np.save(res_path, np.array([energy]))
+                                else:
+                                    # untimed second process: the check observables
+                                    _, _, chk = timed(
+                                        [args.cliq, qpath], env, args.timeout,
+                                        stdin_text=f"frun\nexpect {pauli_cliq(check_terms(n))}"
+                                                   "\nexit\n")
+                                    np.save(res_path, np.array(parse_cliq_expect(chk)[1]))
+                        elif tool == "cliq-json":
+                            row["loader"] = "cliq --json"
                             cmd = [args.cliq, qpath, "--json", "--bit-order", "q0-right"]
                             if wl == "vqe":
                                 cmd += ["--expect", tfim_cliq(n)]
@@ -565,6 +659,17 @@ def main():
                 if ref is None or not os.path.exists(p):
                     continue
                 got = np.load(p)
+                if row["tool"] == "cliq" and wl != "vqe":
+                    want = np.array(pauli_values(ref, check_terms(n)))
+                    if got.shape != want.shape:
+                        c = {"check_max_abs_diff": float("inf")}
+                    else:
+                        c = {"check_max_abs_diff": float(np.max(np.abs(got - want)))}
+                    row.update(c)
+                    row["agrees"] = bool(c["check_max_abs_diff"] <= 1e-10)
+                    if not row["agrees"]:
+                        print(f"DISAGREEMENT {wl} n={n} cliq: {c}", flush=True)
+                    continue
                 c = compare(ref, got, wl)
                 if wl == "vqe":
                     row["energy"] = float(got[0])
@@ -583,12 +688,26 @@ def main():
 
     for row in rows:
         for k in ("wall_s", "max_rss_mb", "import_s", "load_s", "sim_s"):
-            row[k + "_median"] = median(row[k])
+            row[k + "_median"] = median([x for x in row[k] if x is not None])
+    old_path = os.path.join(args.out, "results.json")
+    if args.merge and os.path.exists(old_path):
+        with open(old_path) as f:
+            old = json.load(f)
+        kept = [r for r in old["runs"] if r["tool"] not in tools]
+        rows = kept + rows
+        order = {t: i for i, t in enumerate(TOOLS)}
+        wls = {w: i for i, w in enumerate(WORKLOADS)}
+        rows.sort(key=lambda r: (wls.get(r["workload"], 99), order.get(r["tool"], 99),
+                                 r["qubits"]))
+        overhead = {**old.get("overhead", {}), **overhead}
+        prev = old.get("machine", {})
+        info = {**prev, **info, "merged": sorted({r["tool"] for r in kept})}
     with open(os.path.join(args.out, "results.json"), "w") as f:
         json.dump({"machine": info, "overhead": overhead, "runs": rows}, f, indent=1)
     cols = ["workload", "tool", "qubits", "status", "loader", "wall_s_median",
             "sim_s_median", "load_s_median", "import_s_median", "max_rss_mb_median",
-            "fidelity", "max_abs_diff", "energy", "energy_abs_diff", "agrees", "out_bytes"]
+            "fidelity", "max_abs_diff", "check_max_abs_diff", "energy", "energy_abs_diff",
+            "agrees", "out_bytes"]
     with open(os.path.join(args.out, "results.csv"), "w") as f:
         f.write(",".join(cols) + "\n")
         for row in rows:

@@ -432,6 +432,12 @@ pub(super) fn final_run(circuit: &Circuit, seed: u64) -> Session<'_> {
     s
 }
 
+/// `jnum(x)` appended to `j` without an intermediate String (the state vector has 2^n of them).
+fn push_jnum(j: &mut String, x: f64) {
+    let x = if x == 0.0 { 0.0 } else { x };
+    let _ = write!(j, "{x:?}");
+}
+
 /// `x` as a JSON number (shortest text that reads back as the same f64).
 fn jnum(x: f64) -> String {
     let x = if x == 0.0 { 0.0 } else { x };
@@ -505,14 +511,19 @@ pub(super) fn json_with(circuit: &Circuit, o: &JsonOpts) -> Result<String, Strin
         j.push_str("  \"statevector\": [");
         for i in 0..amps.len() {
             let a = amps[order(i)];
-            let sep = if i == 0 { "" } else { ", " };
-            let _ = write!(j, "{sep}[{}, {}]", jnum(a.re), jnum(a.im));
+            j.push_str(if i == 0 { "[" } else { ", [" });
+            push_jnum(&mut j, a.re);
+            j.push_str(", ");
+            push_jnum(&mut j, a.im);
+            j.push(']');
         }
         j.push_str("],\n  \"probabilities\": [");
         for i in 0..amps.len() {
             let a = amps[order(i)];
-            let sep = if i == 0 { "" } else { ", " };
-            let _ = write!(j, "{sep}{}", jnum(a.re * a.re + a.im * a.im));
+            if i > 0 {
+                j.push_str(", ");
+            }
+            push_jnum(&mut j, a.re * a.re + a.im * a.im);
         }
         j.push_str("],\n");
     }

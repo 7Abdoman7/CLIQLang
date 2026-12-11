@@ -1,0 +1,34 @@
+[build-system]
+requires = ["maturin>=1.9,<2"]
+build-backend = "maturin"
+
+[project]
+name = "cliq-lang"
+dynamic = ["version"]
+description = "CLIQ quantum circuit language and statevector simulator, from Python"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.9"
+dependencies = ["numpy>=1.21"]
+keywords = ["quantum", "quantum computing", "simulator", "openqasm", "qiskit", "cirq"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Rust",
+    "Topic :: Scientific/Engineering :: Physics",
+    "Intended Audience :: Science/Research",
+]
+
+[project.optional-dependencies]
+qiskit = ["qiskit>=1.0"]
+cirq = ["cirq-core>=1.0"]
+test = ["pytest>=7"]
+
+[project.urls]
+Homepage = "https://github.com/7Abdoman7/CLIQLang"
+Repository = "https://github.com/7Abdoman7/CLIQLang"
+
+[tool.maturin]
+module-name = "cliq._native"
+python-source = "."
+python-packages = ["cliq"]
+features = ["pyo3/extension-module"]

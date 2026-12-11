@@ -365,7 +365,7 @@ pub(super) fn run(args: &[OsString]) -> ExitCode {
 
 /// `CLIQ_SEED` when set, or else a fresh seed (kept below 2^48 so every JSON reader keeps it
 /// exact).
-fn default_seed() -> u64 {
+pub(super) fn default_seed() -> u64 {
     std::env::var("CLIQ_SEED")
         .ok()
         .and_then(|v| v.parse::<u64>().ok())
@@ -396,7 +396,7 @@ pub(super) struct JsonOpts<'a> {
 
 /// A session for `circuit` with every generator seeded from `seed`, run once from |0...0>
 /// (with its measurements and noise).
-fn final_run(circuit: &Circuit, seed: u64) -> Session<'_> {
+pub(super) fn final_run(circuit: &Circuit, seed: u64) -> Session<'_> {
     let n = circuit.qubits;
     let mut s = Session {
         circuit,

@@ -167,6 +167,24 @@ Custom `MATRIX` gates are supported too. For the full guide, start with the begi
 [`docs/examples/`](docs/examples/), from a coin flip up to teleportation, Grover search and
 noisy GHZ states.
 
+## From Python and Jupyter
+
+The [`python/`](python/README.md) package runs CLIQ, OpenQASM, Qiskit and Cirq circuits on the
+same simulator, with the same seeds and results as `cliq --json`:
+
+```python
+import cliq
+
+r = cliq.run("H [0]\nX [0] [1]\n", shots=1000, seed=7)
+r.counts                  # {'00': 498, '11': 502}
+r.statevector             # numpy array
+r.expectation("Z0 Z1")    # 1.0
+cliq.run(qiskit_circuit, shots=1000, bit_order="qiskit")
+```
+
+It is not on PyPI yet: build it with `cd python && pip install .` (needs Rust). See the
+[quick-start notebook](python/examples/quickstart.ipynb).
+
 ## Learn quantum computing with CLIQ
 
 The **[guide book](book/README.md)** is a hands-on course from a single qubit to VQE:

@@ -8,6 +8,10 @@ You write a circuit in a plain `.cliq` text file, open it in the interactive `cl
 and step through it gate by gate while watching the quantum state change. CLIQ also has a
 **VQE mode** that tunes a circuit's angles to find the lowest energy of a Hamiltonian.
 
+CLIQ also reads and writes **OpenQASM 2.0 and 3.0**, and prints results as **JSON**, so
+circuits from Qiskit and other tools run in CLIQ and the answers can be compared number by
+number. Its gates use Qiskit's matrices, global phase included.
+
 CLIQ is a single native binary written in Rust. It needs no Java and no other runtime.
 
 ```text
@@ -74,8 +78,29 @@ Or build without installing: `cd release && ./build.sh` puts the binary at `rele
 ## Usage
 
 ```text
-cliq <file.cliq> [--vqe]
+cliq <file.cliq | file.qasm> [options]
 ```
+
+| Option | What it does |
+|---|---|
+| (none) | Open the circuit in the interactive `cliq>` prompt (`.qasm` files are read as OpenQASM) |
+| `--vqe` | Run a circuit with `@` parameters in VQE mode |
+| `--qasm` | Read the file as OpenQASM whatever its name |
+| `--to-qasm`, `--to-qasm2` | Print the circuit as OpenQASM 3.0 / 2.0 |
+| `--to-cliq` | Print an OpenQASM file as CLIQ source |
+| `--json` | Run the circuit and print the state vector, probabilities and measured bits as JSON |
+| `--shots N`, `--seed N` | With `--json`: also sample `N` shots and report the counts; fix the randomness |
+| `--qiskit-order` | With `--json`: bitstrings and state vector in Qiskit's order (qubit 0 rightmost) |
+
+```bash
+cliq bell.qasm --json --shots 1000 --seed 1 --qiskit-order   # compare with Qiskit
+cliq circuit.cliq --to-qasm > circuit.qasm                     # take a CLIQ circuit elsewhere
+```
+
+The OpenQASM import covers registers, every gate of `qelib1.inc` and `stdgates.inc`, `gate`
+definitions, the `ctrl`/`negctrl`/`inv`/`pow` modifiers, measurement, `if`/`else` and `while`
+on measured bits. Other constructs (`reset`, `for`, classical variables, timing) stop with an
+error naming the line. See the [Walkthrough, chapter 17](docs/WALKTHROUGH.md#17-working-with-other-tools-openqasm-and-json).
 
 Inside the `cliq>` prompt:
 
@@ -101,8 +126,12 @@ sets the drawing width.
 # Gates: GATE [controls] [targets]; a single list means targets only
 H [0]
 X [0] [1]                 # CNOT: control 0, target 1
+X [0,1] [2]               # Toffoli: any gate takes any number of controls
 Rx(pi/2) [2]              # rotations take an angle in radians
 SWAP [] [0,1]
+Sdg [0]                   # also Tdg, SX, SXdg
+U3(pi/2, 0, pi) [1]       # also U, U2, U1, P (phase)
+ISWAP [] [0,1]            # also RXX, RYY, RZZ(angle)
 H [range(0,3)]            # qubits 0, 1, 2
 
 DEFINE THETA = pi/4       # named constants
@@ -156,6 +185,10 @@ rust-anything app replay --build rust/app/target/release/cliq .
 ```
 
 CI runs the build, the unit tests and the full replay on every push and pull request.
+The unit tests check the standard gates against matrices printed by Qiskit
+([`experiments/qasm_gate_reference.py`](experiments/qasm_gate_reference.py)) and round-trip
+OpenQASM through CLIQ. With Qiskit installed, `python3 experiments/qasm_qiskit_check.py`
+compares CLIQ with Qiskit on 200 random circuits.
 Design decisions are recorded in [`my-maven-project/rust/DECISIONS.md`](my-maven-project/rust/DECISIONS.md).
 
 ## License

@@ -9,6 +9,9 @@ use std::process::ExitCode;
 
 mod banner;
 mod draw;
+mod gates;
+mod qasm;
+mod tools;
 mod vqe;
 
 thread_local! {
@@ -324,6 +327,8 @@ struct Op {
     loop_id: Option<u32>,
     /// The unrolled `for` iterations this op belongs to, as `(loop id, iteration)`.
     loops: Vec<(u32, u32)>,
+    /// The angles of a parametric gate, in radians (empty for the others).
+    params: Vec<f64>,
 }
 
 /// Measurement outcomes seen so far, by qubit.
@@ -740,7 +745,12 @@ fn java_round(x: f64) -> f64 {
 
 /// `AngleParser.formatAngle`.
 fn format_angle(angle: f64) -> String {
-    let pm = angle / JAVA_PI;
+    format_angle_with(angle, JAVA_PI)
+}
+
+/// `format_angle` with a given value for pi (the standard gates use `f64::consts::PI`).
+fn format_angle_with(angle: f64, pi: f64) -> String {
+    let pm = angle / pi;
     if (pm - java_round(pm)).abs() < 1e-10 {
         let m = java_round(pm) as i64;
         return match m {
@@ -751,7 +761,7 @@ fn format_angle(angle: f64) -> String {
         };
     }
     for denom in 2..=12 {
-        let numerator = angle * f64::from(denom) / JAVA_PI;
+        let numerator = angle * f64::from(denom) / pi;
         if (numerator - java_round(numerator)).abs() < 1e-10 {
             let num = java_round(numerator) as i64;
             return match num {
@@ -767,7 +777,7 @@ fn format_angle(angle: f64) -> String {
 }
 
 /// `Rx(pi/4)`-style token: the label the original shows and the 2x2 matrix.
-fn parametric(token: &str) -> Option<(String, Mat2)> {
+fn parametric(token: &str) -> Option<(String, Mat2, Vec<f64>)> {
     let open = token.find('(')?;
     let name = &token[..open];
     let expr = token[open + 1..].strip_suffix(')')?;
@@ -804,7 +814,7 @@ fn parametric(token: &str) -> Option<(String, Mat2)> {
         let valid = expr == "@" || angle_with(expr, 0.5).is_some();
         return (ok && valid).then(|| {
             let identity = [[C::ONE, C::ZERO], [C::ZERO, C::ONE]];
-            (format!("{name}({expr})"), identity)
+            (format!("{name}({expr})"), identity, Vec::new())
         });
     }
     let angle = if raw_label {
@@ -846,7 +856,81 @@ fn parametric(token: &str) -> Option<(String, Mat2)> {
     } else {
         format!("{name}({})", format_angle(angle))
     };
-    Some((label, m))
+    Some((label, m, vec![angle]))
+}
+
+/// A standard gate from `gates` (`Sdg`, `ISWAP`, `U3(a,b,c)`, ...): its label, angles and
+/// matrix. `Some(None)` is a line that names one but is wrong, with the error already set.
+fn standard_gate(
+    token: &str,
+    targets: usize,
+    line_no: usize,
+) -> Option<Option<(String, Vec<f64>, gates::Std)>> {
+    let error = |msg: String| {
+        set_fail(format!("{}\n", paint(RED, &format!("Error: {msg}"))));
+        Some(None)
+    };
+    let two_targets = |name: &str| {
+        error(format!(
+            "{name} on line {line_no} acts on two qubits: it needs exactly two targets"
+        ))
+    };
+    if let Some((name, s)) = gates::fixed(token) {
+        if matches!(s, gates::Std::Two(_)) && targets != 2 {
+            return two_targets(name);
+        }
+        return Some(Some((name.to_string(), Vec::new(), s)));
+    }
+    let open = token.find('(')?;
+    let (name, n) = gates::arity(&token[..open])?;
+    let inner = token[open + 1..].strip_suffix(')')?;
+    if inner.contains('@') {
+        return error(format!(
+            "{name}(..) on line {line_no} cannot take an '@' parameter: '@' needs Rx, Ry, Rz, Ph or RPh"
+        ));
+    }
+    let args: Vec<&str> = inner.split(',').map(str::trim).collect();
+    if args.len() != n {
+        let s = if n == 1 { "" } else { "s" };
+        return error(format!(
+            "{name} on line {line_no} takes {n} angle{s}, not {}",
+            args.len()
+        ));
+    }
+    let mut angles = Vec::with_capacity(n);
+    for a in &args {
+        let Some(v) = std_angle(a) else {
+            return error(format!(
+                "Angle '{a}' of {name} on line {line_no} is not a number or an expression over pi"
+            ));
+        };
+        angles.push(v);
+    }
+    let s = gates::parametric(name, &angles)?;
+    if matches!(s, gates::Std::Two(_)) && targets != 2 {
+        return two_targets(name);
+    }
+    let shown: Vec<String> = angles
+        .iter()
+        .map(|&a| format_angle_with(a, std::f64::consts::PI))
+        .collect();
+    Some(Some((format!("{name}({})", shown.join(",")), angles, s)))
+}
+
+/// An angle of a standard gate: numbers, `pi`, `+ - * /`, brackets, `sqrt`, `sin`, `cos`,
+/// `exp`, evaluated in f64 with `pi` = `f64::consts::PI`.
+fn std_angle(expr: &str) -> Option<f64> {
+    let text: String = expr.chars().filter(|c| !c.is_whitespace()).collect();
+    let known = text
+        .split(|c: char| !c.is_ascii_alphabetic())
+        .all(|w| matches!(w, "" | "pi" | "cos" | "sin" | "sqrt" | "exp"));
+    if text.is_empty() || !known || text.contains("..") {
+        return None;
+    }
+    let chars: Vec<char> = text.chars().collect();
+    let mut pos = 0;
+    let v = ex_sum(&chars, &mut pos)?;
+    (pos == chars.len() && v.1.abs() <= 1e-12 && v.0.is_finite()).then_some(v.0)
 }
 
 fn is_ident(s: &str) -> bool {
@@ -954,12 +1038,14 @@ fn parse_gate_line(line: &str, line_no: usize) -> Option<Op> {
             cond: None,
             loop_id: None,
             loops: Vec::new(),
+            params: Vec::new(),
         });
     }
     // `Name(expr) [c] [t]`: the expression may hold spaces, as the original's pattern allows.
     let split;
     let toks = if let Some(open) = line.find('(')
-        && line[..open].bytes().all(|b| b.is_ascii_alphabetic())
+        && (line[..open].bytes().all(|b| b.is_ascii_alphabetic())
+            || gates::arity(&line[..open]).is_some())
         && open > 0
         && let Some(close) = angle_close(line, open)
     {
@@ -976,6 +1062,7 @@ fn parse_gate_line(line: &str, line_no: usize) -> Option<Op> {
     let controls = parse_list(ctl)?;
     let targets = parse_list(tgt)?;
     let mut big = None;
+    let mut params = Vec::new();
     let (label, mat) = if matches!(*gate, "H" | "X" | "Y" | "Z" | "S" | "T" | "I" | "U" | "V" | "SWAP") {
         ((*gate).to_string(), None)
     } else if let Some(custom) = CUSTOM.with(|c| c.borrow().get(*gate).cloned()) {
@@ -1021,7 +1108,18 @@ fn parse_gate_line(line: &str, line_no: usize) -> Option<Op> {
             big = Some(std::rc::Rc::new(custom.elems.clone()));
             ((*gate).to_string(), None)
         }
-    } else if let Some((label, m)) = parametric(gate) {
+    } else if let Some(std) = standard_gate(gate, targets.len(), line_no) {
+        let (label, std_params, s) = std?;
+        params = std_params;
+        match s {
+            gates::Std::One(m) => (label, Some(m)),
+            gates::Std::Two(m) => {
+                big = Some(std::rc::Rc::new(m));
+                (label, None)
+            }
+        }
+    } else if let Some((label, m, angle)) = parametric(gate) {
+        params = angle;
         (label, Some(m))
     } else if is_unknown_gate_name(gate) {
         set_fail(format!(
@@ -1070,6 +1168,7 @@ fn parse_gate_line(line: &str, line_no: usize) -> Option<Op> {
         cond: None,
         loop_id: None,
         loops: Vec::new(),
+        params,
     })
 }
 
@@ -1660,6 +1759,7 @@ fn oracle_x(controls: &[usize], target: usize, line: usize) -> Option<Op> {
         cond: None,
         loop_id: None,
         loops: Vec::new(),
+        params: Vec::new(),
     })
 }
 
@@ -2377,6 +2477,7 @@ fn expand_iterations(
             cond: None,
             loop_id: None,
             loops: Vec::new(),
+            params: Vec::new(),
         });
         let mut scoped = locals.to_vec();
         if let Some(v) = var {
@@ -2756,6 +2857,7 @@ fn loop_control_op(name: &str, line: usize) -> Op {
         cond: None,
         loop_id: None,
         loops: Vec::new(),
+        params: Vec::new(),
     }
 }
 
@@ -3071,6 +3173,7 @@ fn cond_op(
         })),
         loop_id: None,
         loops: Vec::new(),
+        params: Vec::new(),
     }
 }
 
@@ -4623,6 +4726,13 @@ impl Session<'_> {
     /// `run <shots>`: fresh runs of the whole circuit, then a full measurement; the table the
     /// original prints. The interactive state is untouched.
     fn run_shots(&mut self, shots: usize) {
+        let (keys, counts) = self.shot_counts(shots);
+        self.print_counts(shots, &keys, &counts);
+    }
+
+    /// `run <shots>` without the table: each bitstring seen and how often, in the order the
+    /// original's table starts from.
+    fn shot_counts(&mut self, shots: usize) -> (Vec<String>, Vec<usize>) {
         let circuit = self.circuit;
         let n = circuit.qubits;
         // The original's `hasMeasurements` looks at top-level ops only; its optimized executor
@@ -4730,6 +4840,11 @@ impl Session<'_> {
                 }
             }
         }
+        (keys, counts)
+    }
+
+    fn print_counts(&mut self, shots: usize, keys: &[String], counts: &[usize]) {
+        let n = self.circuit.qubits;
         let l = format!("{}{}", info("Shots: "), highlight(&shots.to_string()));
         self.println(&l);
         let l = format!("{}{}", info("Qubits: "), highlight(&n.to_string()));
@@ -4751,7 +4866,7 @@ impl Session<'_> {
             pad_left(&"-".repeat(12), 12)
         );
         self.println(&l);
-        let mut order = hashmap_order(&keys);
+        let mut order = hashmap_order(keys);
         order.sort_by(|&a, &b| counts[b].cmp(&counts[a]));
         for i in order {
             let p = counts[i] as f64 / shots as f64;
@@ -5033,6 +5148,9 @@ fn unflagged_parameters(src: &str) -> bool {
 /// Runs `cliq <file.cliq> [--vqe]`: the interactive session (commands read from stdin, one
 /// line at a time) or the VQE session.
 pub fn run(args: &[OsString]) -> ExitCode {
+    if tools::wanted(args) {
+        return tools::run(args);
+    }
     // The two compiler passes were removed (ADR-023): the original built an empty circuit.
     if let Some(flag) = args
         .iter()
@@ -5106,7 +5224,13 @@ pub fn run(args: &[OsString]) -> ExitCode {
         );
         return ExitCode::from(1);
     }
-    let Some(circuit) = parse_circuit(&src) else {
+    session(&src, &abs_path, false)
+}
+
+/// The interactive session on a circuit's source; `qasm` when the file is OpenQASM (and
+/// `recompile` must convert it again).
+fn session(src: &str, abs_path: &str, qasm: bool) -> ExitCode {
+    let Some(circuit) = parse_circuit(src) else {
         return report_parse_failure();
     };
     let interactive = std::io::stdin().is_terminal();
@@ -5213,9 +5337,16 @@ pub fn run(args: &[OsString]) -> ExitCode {
                             );
                             continue;
                         }
-                        let reloaded = std::fs::read(&abs_path)
+                        let reloaded = std::fs::read(abs_path)
                             .map(|b| String::from_utf8_lossy(&b).into_owned());
                         let fresh = match reloaded {
+                            Ok(text) if qasm => match qasm::to_cliq(&text) {
+                                Ok(cliq) => parse_circuit(&cliq),
+                                Err(e) => {
+                                    set_fail(format!("{}\n", paint(RED, &format!("Error: {e}"))));
+                                    None
+                                }
+                            },
                             Ok(text) => parse_circuit(&text),
                             Err(e) => {
                                 set_fail(format!(
@@ -5235,7 +5366,7 @@ pub fn run(args: &[OsString]) -> ExitCode {
                         s.println(&format!(
                             "{}{}",
                             info("\u{1f4c1} File: "),
-                            highlight(&abs_path)
+                            highlight(abs_path)
                         ));
                         s.println(&info("\n\u{1f504} Restarting CLIQ with updated file...\n"));
                         restart = Some(fresh);
@@ -5573,6 +5704,7 @@ mod tests {
             cond: None,
             loop_id: None,
             loops: Vec::new(),
+            params: Vec::new(),
         });
         let mut rng = Rng(12345);
         let v = st.measure(0, &mut rng);

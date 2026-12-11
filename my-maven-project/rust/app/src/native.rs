@@ -4111,6 +4111,10 @@ struct Session<'a> {
     err: String,
     /// Seed of the noisy-shot sampler (`NOISY_SHOTS_SEED` at the prompt, `--seed` with `--json`).
     shot_seed: u64,
+    /// A run nobody watches (`--json`, `--expect`, `cliq check`, the Python API): stepping
+    /// keeps no undo history and writes no text, so a gate costs only its own work instead of
+    /// also formatting the whole state vector. The gates, noise and measurements are the same.
+    quiet: bool,
 }
 
 /// What a `break`/`continue` hands to the code running its loop.
@@ -4477,11 +4481,17 @@ impl Session<'_> {
     }
 
     fn println(&mut self, s: &str) {
+        if self.quiet {
+            return;
+        }
         self.out.push_str(s);
         self.out.push('\n');
     }
 
     fn print_state(&mut self) {
+        if self.quiet {
+            return;
+        }
         let mut sb = String::new();
         for (i, a) in self.state.amps.iter().enumerate() {
             let p = a.mag2();
@@ -4523,7 +4533,7 @@ impl Session<'_> {
         }
         let circuit = self.circuit;
         let op = &circuit.ops[self.step];
-        if self.state.n < HISTORY_MAX_QUBITS {
+        if !self.quiet && self.state.n < HISTORY_MAX_QUBITS {
             self.history.push(self.state.clone());
         }
         let head = format!(
@@ -5303,6 +5313,7 @@ fn session(src: &str, abs_path: &str, qasm: bool) -> ExitCode {
                 jumps: Vec::new(),
                 err: String::new(),
                 shot_seed: NOISY_SHOTS_SEED,
+                quiet: false,
             };
             if !interactive {
                 err.push_str(&legacy_jline_warning());

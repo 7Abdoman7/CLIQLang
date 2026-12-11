@@ -185,3 +185,29 @@ fn prompt_expect_command() {
     assert!(out.contains("<Z0> = 1\n"), "{out}");
     assert!(out.contains("<XX - YY> = 2\n"), "{out}");
 }
+
+#[test]
+fn no_state_leaves_out_the_vectors_only() {
+    let args = [
+        "--json", "--seed", "11", "--expect", "Z0 Z1", "--shots", "20", "--qubits", "0",
+    ];
+    let (full, _, ok) = cliq(NOISY_GHZ, &args);
+    assert!(ok);
+    let (lean, _, ok) = cliq(NOISY_GHZ, &[&args[..], &["--no-state"]].concat());
+    assert!(ok);
+    // (the `subset` object has a "probabilities" of its own, which stays)
+    let top = |j: &str, key: &str| j.lines().any(|l| l.starts_with(&format!("  \"{key}\"")));
+    assert!(top(&full, "statevector") && top(&full, "probabilities"));
+    assert!(!top(&lean, "statevector") && !top(&lean, "probabilities"));
+    assert!(lean.contains("\"expectations\"") && lean.contains("\"counts\""));
+    // everything else is the same document, line for line
+    let rest: Vec<&str> = full
+        .lines()
+        .filter(|l| !l.starts_with("  \"statevector\"") && !l.starts_with("  \"probabilities\""))
+        .collect();
+    assert_eq!(rest, lean.lines().collect::<Vec<_>>());
+
+    let (_, err, ok) = cliq(BELL, &["--no-state"]);
+    assert!(!ok);
+    assert!(err.contains("--no-state only goes with --json"), "{err}");
+}

@@ -3325,12 +3325,15 @@ $ cliq 02-bell.cliq --expect ZZ --expect "XX - YY + 0.5*Z0"
 ```
 
 Put the observable in quotes when it has spaces. Together with `--json`, the values go into the
-JSON instead, with every digit. Three more options add to the JSON:
+JSON instead, with every digit. Three more options add to the JSON, and one takes away:
 
 * `--qubits 1` (or `--qubits 2,0`, any list) adds a `subset` with the chances over just those
   qubits, in the order you list them, and with `--shots` their counts.
 * `--memory` (with `--shots`) lists every shot's bitstring in the order they came out.
 * `--seed N` makes all of it repeatable.
+* `--no-state` leaves out `statevector` and `probabilities`. They hold 2^n numbers each, which
+  at 24 qubits is a 285 MB document; when you only want the expectation values, counts or
+  marginals, this keeps the JSON small and fast.
 
 ```text
 $ cliq 02-bell.cliq --json --expect ZZ --qubits 1 --shots 8 --memory --seed 42
@@ -3490,7 +3493,7 @@ Rz(2*@+0.5) [1]
 
 **Command line:** `cliq <file.cliq> [--vqe]`, with `CLIQ_SEED=<number>` for repeatable luck.
 `cliq file.qasm` opens OpenQASM; `--to-qasm`, `--to-qasm2` and `--to-cliq` convert;
-`--json [--shots N] [--seed N] [--bit-order q0-left|q0-right] [--qubits LIST] [--memory]` prints
+`--json [--shots N] [--seed N] [--bit-order q0-left|q0-right] [--qubits LIST] [--memory] [--no-state]` prints
 results for other programs; `--expect "Z0 Z1 + 0.5*X0"` prints expectation values.
 
 **Release scripts (`release/`):** `build.sh` / `build.bat` (build), `cliq-run` /

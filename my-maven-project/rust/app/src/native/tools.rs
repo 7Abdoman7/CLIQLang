@@ -15,7 +15,7 @@ use super::{
     qasm, report_parse_failure, session, unflagged_parameters,
 };
 
-const FLAGS: [&str; 15] = [
+const FLAGS: [&str; 16] = [
     "--qasm",
     "--to-qasm",
     "--to-qasm2",
@@ -26,6 +26,7 @@ const FLAGS: [&str; 15] = [
     "--seed",
     "--qubits",
     "--memory",
+    "--no-state",
     "--bit-order",
     "--qiskit-order",
     "--help",
@@ -50,6 +51,9 @@ Usage: cliq <file.cliq | file.qasm> [options]
   --qubits LIST    with --json: also report the distribution over these qubits,
                    for example --qubits 0,2
   --memory         with --json and --shots: also list every shot's bitstring
+  --no-state       with --json: leave out the state vector and the probabilities
+                   (2^n numbers each), for example when only --expect, --shots
+                   or --qubits are wanted
   --seed N         seed every random choice (measurements, noise, shots); the
                    JSON always reports the seed it used
   --bit-order O    q0-left (default) or q0-right (Qiskit's order, also
@@ -95,6 +99,7 @@ struct Opts {
     seed: Option<u64>,
     qubits: Option<Vec<usize>>,
     memory: bool,
+    no_state: bool,
     qiskit: bool,
     bit_order_set: bool,
 }
@@ -152,6 +157,7 @@ fn parse_args(args: &[OsString]) -> Result<Opts, String> {
             }
             "--expect" => o.expect.push(value("--expect")?),
             "--memory" => o.memory = true,
+            "--no-state" => o.no_state = true,
             "--qubits" => {
                 let v = value("--qubits")?;
                 let list: Option<Vec<usize>> = v
@@ -232,6 +238,7 @@ pub(super) fn run(args: &[OsString]) -> ExitCode {
             (o.shots.is_some(), "--shots"),
             (o.qubits.is_some(), "--qubits"),
             (o.memory, "--memory"),
+            (o.no_state, "--no-state"),
         ] {
             if set {
                 return error(&format!("{name} only goes with --json"));
@@ -338,6 +345,7 @@ pub(super) fn run(args: &[OsString]) -> ExitCode {
                 expect: &o.expect,
                 qubits: o.qubits.as_deref(),
                 memory: o.memory,
+                state: !o.no_state,
             };
             if out == Some("--json") {
                 match json_with(&circuit, &opts) {
@@ -392,6 +400,8 @@ pub(super) struct JsonOpts<'a> {
     pub expect: &'a [String],
     pub qubits: Option<&'a [usize]>,
     pub memory: bool,
+    /// Write the state vector and the probabilities (off with `--no-state`).
+    pub state: bool,
 }
 
 /// A session for `circuit` with every generator seeded from `seed`, run once from |0...0>
@@ -412,6 +422,7 @@ pub(super) fn final_run(circuit: &Circuit, seed: u64) -> Session<'_> {
         jumps: Vec::new(),
         err: String::new(),
         shot_seed: splitmix(seed) | 1,
+        quiet: true,
     };
     while s.step < s.total() {
         s.step_forward();
@@ -419,6 +430,12 @@ pub(super) fn final_run(circuit: &Circuit, seed: u64) -> Session<'_> {
         s.out.clear();
     }
     s
+}
+
+/// `jnum(x)` appended to `j` without an intermediate String (the state vector has 2^n of them).
+fn push_jnum(j: &mut String, x: f64) {
+    let x = if x == 0.0 { 0.0 } else { x };
+    let _ = write!(j, "{x:?}");
 }
 
 /// `x` as a JSON number (shortest text that reads back as the same f64).
@@ -462,15 +479,16 @@ pub(super) fn json_with(circuit: &Circuit, o: &JsonOpts) -> Result<String, Strin
     let n = circuit.qubits;
     let qiskit = o.qiskit;
     let mut s = final_run(circuit, o.seed);
-    let amps = s.state.amps.clone();
+    // the shots run on their own and give the final state back untouched
+    let samples = o.shots.map(|k| s.shot_samples(k).2);
+    let amps = &s.state.amps;
     let expectations = o
         .expect
         .iter()
-        .map(|obs| observe::expectation(obs, &amps, n, qiskit).map(|e| (obs, e)))
+        .map(|obs| observe::expectation(obs, amps, n, qiskit).map(|e| (obs, e)))
         .collect::<Result<Vec<_>, _>>()?;
     let mut measured: Vec<(usize, u8)> = s.meas.iter().map(|(&q, &v)| (q, v)).collect();
     measured.sort_unstable();
-    let samples = o.shots.map(|k| s.shot_samples(k).2);
 
     let order = |i: usize| if qiskit { reverse_bits(i, n) } else { i };
     // A bitstring of `width` bits for `idx`, turned around in Qiskit's order.
@@ -478,10 +496,6 @@ pub(super) fn json_with(circuit: &Circuit, o: &JsonOpts) -> Result<String, Strin
         let b = format!("{idx:0width$b}");
         if qiskit { b.chars().rev().collect() } else { b }
     };
-    let mut sv = vec![(0.0, 0.0); amps.len()];
-    for (i, a) in amps.iter().enumerate() {
-        sv[order(i)] = (a.re, a.im);
-    }
     let mut j = String::from("{\n");
     let _ = writeln!(j, "  \"cliq_version\": \"{}\",", env!("CARGO_PKG_VERSION"));
     let _ = writeln!(j, "  \"qubits\": {n},");
@@ -491,14 +505,29 @@ pub(super) fn json_with(circuit: &Circuit, o: &JsonOpts) -> Result<String, Strin
         if qiskit { "qiskit" } else { "q0_leftmost" }
     );
     let _ = writeln!(j, "  \"seed\": {},", o.seed);
-    let cells: Vec<String> = sv
-        .iter()
-        .map(|(re, im)| format!("[{}, {}]", jnum(*re), jnum(*im)))
-        .collect();
-    let _ = writeln!(j, "  \"statevector\": [{}],", cells.join(", "));
-    let probs: Vec<String> = sv.iter().map(|(re, im)| jnum(re * re + im * im)).collect();
-    let _ = writeln!(j, "  \"probabilities\": [{}],", probs.join(", "));
-    let marg: Vec<String> = observe::marginals(&amps, n)
+    if o.state {
+        // written straight into the document: no list of strings the size of the state
+        // (`order` is its own inverse, so entry i of the output is amplitude order(i))
+        j.push_str("  \"statevector\": [");
+        for i in 0..amps.len() {
+            let a = amps[order(i)];
+            j.push_str(if i == 0 { "[" } else { ", [" });
+            push_jnum(&mut j, a.re);
+            j.push_str(", ");
+            push_jnum(&mut j, a.im);
+            j.push(']');
+        }
+        j.push_str("],\n  \"probabilities\": [");
+        for i in 0..amps.len() {
+            let a = amps[order(i)];
+            if i > 0 {
+                j.push_str(", ");
+            }
+            push_jnum(&mut j, a.re * a.re + a.im * a.im);
+        }
+        j.push_str("],\n");
+    }
+    let marg: Vec<String> = observe::marginals(amps, n)
         .iter()
         .map(|[p0, p1]| format!("[{}, {}]", jnum(*p0), jnum(*p1)))
         .collect();

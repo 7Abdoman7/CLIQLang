@@ -1,8 +1,8 @@
 # App replay
 
-Build: `rust/app/target/release/cliq-1-0-0-cli`
+Build: `rust/app/target/release/cliq`
 
-Passed: 3279/3279
+Passed: 3283/3283
 
 Fallback rate: not reported by this build
 

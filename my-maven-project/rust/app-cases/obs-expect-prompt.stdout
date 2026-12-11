@@ -1,0 +1,20 @@
+
+cliq> <Z0> = 1
+
+cliq> [..]
+
+cliq> <ZZ + 0.5*X0> = 1
+        +1 * <Z0 Z1> = 1
+      +0.5 * <X0>    = 0
+
+cliq> <XX - YY> = 2
+        +1 * <X0 X1> = 1
+        -1 * <Y0 Y1> = -1
+
+cliq> [33m'ZZZ' has 3 Pauli letters but the circuit has 2 qubits: write one letter per qubit, or number the qubits (for example Z0 Z1)[0m
+
+cliq> [33mThe observable uses qubit 7 but the circuit has 2 qubits (0..1)[0m
+
+cliq> [36mUsage: expect <Pauli sum>. Examples: 'expect Z0', 'expect Z0 Z1 + 0.5*X0', 'expect ZZ' (one letter per qubit, qubit 0 first).[0m
+
+cliq> [36mExiting.[0m

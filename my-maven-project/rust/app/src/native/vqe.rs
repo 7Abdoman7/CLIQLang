@@ -410,11 +410,11 @@ struct Term {
 }
 
 #[derive(Debug)]
-struct Hamiltonian {
+pub(super) struct Hamiltonian {
     /// Qubits the Hamiltonian itself touches (highest index + 1; 1 for a bare identity).
-    qubits: usize,
+    pub(super) qubits: usize,
     raw: String,
-    terms: Vec<(f64, Vec<(char, usize)>)>,
+    pub(super) terms: Vec<(f64, Vec<(char, usize)>)>,
 }
 
 fn split_terms(s: &str) -> Vec<String> {
@@ -442,7 +442,7 @@ fn split_terms(s: &str) -> Vec<String> {
     out
 }
 
-fn parse_hamiltonian(text: &str) -> Result<Hamiltonian, String> {
+pub(super) fn parse_hamiltonian(text: &str) -> Result<Hamiltonian, String> {
     if text.trim().is_empty() {
         return Err("Hamiltonian string cannot be null or empty".into());
     }

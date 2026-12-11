@@ -31,8 +31,9 @@ your computer.
 14. [Finding the lowest energy: VQE mode](#14-finding-the-lowest-energy-vqe-mode)
 15. [When things go wrong: errors and warnings](#15-when-things-go-wrong-errors-and-warnings)
 16. [Big projects: complete examples](#16-big-projects-complete-examples)
-17. [Tips, tricks and things to know](#17-tips-tricks-and-things-to-know)
-18. [Cheat sheet](#18-cheat-sheet)
+17. [Working with other tools: OpenQASM and JSON](#17-working-with-other-tools-openqasm-and-json)
+18. [Tips, tricks and things to know](#18-tips-tricks-and-things-to-know)
+19. [Cheat sheet](#19-cheat-sheet)
 
 ---
 
@@ -213,6 +214,10 @@ cliq <file.cliq> [--vqe]
 * `--vqe` switches on VQE mode (chapter 14).
 * `--skip-config` is accepted and ignored. It only exists so that very old scripts that used
   it still work.
+
+CLIQ can also open OpenQASM files (`cliq bell.qasm`), convert between CLIQ and OpenQASM
+(`--to-qasm`, `--to-qasm2`, `--to-cliq`) and print results as JSON for other programs
+(`--json`). Chapter 17 explains these, and `cliq --help` lists every option.
 
 If you forget the file, CLIQ tells you how to use it:
 
@@ -1051,6 +1056,75 @@ Exiting.
 `Ry(pi/4)` gave qubit 1 about a 14.6% chance (`0.073223 + 0.073223`) of being 1: a "loaded
 coin". Rotation gates can have controls too, for example `Rz(0.24) [0,1] [2]`.
 
+### 7.6 More standard gates
+
+Other quantum tools (Qiskit, OpenQASM) use a few more gates. CLIQ has them too, with exactly
+the same numbers as Qiskit, so a circuit gives the same result in both.
+
+| Gate | What it does |
+|---|---|
+| `Sdg`, `Tdg` | Undo an `S` or a `T` (they turn the phase the other way). |
+| `SX`, `SXdg` | The "square root of NOT": two `SX` in a row make one `X`. `SXdg` undoes `SX`. |
+| `P(angle)` | Phase on the 1 part only, like `RPh`. `U1(angle)` is the same gate. |
+| `U3(theta, phi, lambda)` | The general one-qubit gate: any one-qubit gate is a `U3` (and a phase). `U(..)` is the same gate, and `U2(phi, lambda)` is `U3(pi/2, phi, lambda)`. |
+| `ISWAP` | Swaps two qubits and adds an `i` when they differ. |
+| `RXX(angle)`, `RYY(angle)`, `RZZ(angle)` | Turns two qubits together. `RZZ` changes only phases. |
+
+The two-qubit gates (`ISWAP`, `RXX`, `RYY`, `RZZ`) take **exactly two targets**. All of these
+gates can have controls, like any other: `P(pi/4) [0] [1]` is a controlled phase (Qiskit's
+`cp`), and a Toffoli is just `X` with two controls, `X [0,1] [2]`. In these gates `pi` is the
+full-precision pi, and an angle can be any expression with numbers, `pi`, `+ - * /`, brackets,
+`sqrt`, `sin`, `cos` and `exp`.
+
+```cliq
+# The standard gates of OpenQASM (and Qiskit)
+H [0]
+Sdg [0]
+SX [1]
+U3(pi/2, 0, pi) [2]
+P(pi/4) [0] [2]
+ISWAP [] [0,1]
+RZZ(pi/3) [] [1,2]
+```
+
+```text
+$ cliq 28-standard-gates.cliq
+
+cliq> frun
+Time elapsed: 0.014 ms (0.000 s)
+
+cliq> state
+Current step: 7/7
+Next operation: L8: RZZ(π/3) C[] T[1,2]
+State Vector:
+  |000⟩ : 0.3415+0.09151i (P = 0.125000)
+  |001⟩ : 0.09151+0.3415i (P = 0.125000)
+  |010⟩ : 0.09151+0.3415i (P = 0.125000)
+  |011⟩ : 0.1768+0.3062i (P = 0.125000)
+  |100⟩ : 0.3415+0.09151i (P = 0.125000)
+  |101⟩ : 0.09151+0.3415i (P = 0.125000)
+  |110⟩ : -0.09151-0.3415i (P = 0.125000)
+  |111⟩ : -0.1768-0.3062i (P = 0.125000)
+
+cliq> draw
+Circuit: 3 qubits, 7 steps (all applied)
+
+       1     2      3           4              5        6          7
+q0 ───┤H├──┤Sdg├───────────────────────────────●─────┤ISWAP├───────────────
+                                               │     │     │
+q1 ───────────────┤SX├─────────────────────────┼─────┤     ├──┤RZZ(π/3)├───
+                                               │              │        │
+q2 ─────────────────────┤U3(pi/2, 0, pi)├──┤P(π/4)├───────────┤        ├───
+
+Legend: ● control   ┤ ├ one gate on several qubits
+
+cliq> exit
+Exiting.
+```
+
+Every probability is 1/8 here: the gates only moved phases around after the first `H`, `SX`
+and `U3` spread the chances evenly.
+
 ---
 
 ## 8. Measuring, and making decisions
@@ -1085,7 +1159,7 @@ Exiting.
 ```
 
 Measurements are random, so **your result may be different**. To get the same luck as this
-guide, start CLIQ with the `CLIQ_SEED` setting (see [chapter 17](#17-tips-tricks-and-things-to-know)):
+guide, start CLIQ with the `CLIQ_SEED` setting (see [chapter 18](#18-tips-tricks-and-things-to-know)):
 every example in this guide was run with `CLIQ_SEED=42`, unless it says otherwise.
 
 ```bash
@@ -2974,7 +3048,216 @@ solid.
 
 ---
 
-## 17. Tips, tricks and things to know
+## 17. Working with other tools: OpenQASM and JSON
+
+**OpenQASM** is the plain-text circuit format that most quantum tools read and write: Qiskit,
+Cirq, Braket, and real quantum computers. CLIQ reads and writes it too, so you can take a
+circuit from another tool, step through it in the `cliq>` prompt, and compare the answers.
+
+### 17.1 Open an OpenQASM file
+
+A file whose name ends in `.qasm` is read as OpenQASM (2.0 or 3.0). Everything else works the
+same as with a `.cliq` file.
+
+```text
+// A Bell pair in OpenQASM 2.0
+OPENQASM 2.0;
+include "qelib1.inc";
+qreg q[2];
+creg c[2];
+h q[0];
+cx q[0], q[1];
+measure q -> c;
+```
+
+```text
+$ CLIQ_SEED=1 cliq 29-bell.qasm
+
+cliq> run
+Running from step 1 to end...
+--> Applying Step 1/3: L3: H C[] T[0]
+New State Vector:
+  |00⟩ : 0.7071 (P = 0.500000)
+  |10⟩ : 0.7071 (P = 0.500000)
+--> Applying Step 2/3: L4: X C[0] T[1]
+New State Vector:
+  |00⟩ : 0.7071 (P = 0.500000)
+  |11⟩ : 0.7071 (P = 0.500000)
+--> Applying Step 3/3: L5: MEASURE T[0,1]
+  Measured qubit [0] = 0
+  Measured qubit [1] = 0
+New State Vector:
+  |00⟩ : 1.000 (P = 1.000000)
+Final State Vector:
+  |00⟩ : 1.000 (P = 1.000000)
+
+cliq> exit
+Exiting.
+```
+
+CLIQ first turns the file into CLIQ text, and the step names (`L3`, `L4`) count lines of that
+text. To see it, use `--to-cliq`:
+
+```text
+$ cliq 29-bell.qasm --to-cliq
+# Imported from OpenQASM 2.0 by cliq: 2 qubit(s)
+# qubits: q = 0..1
+H [] [0]
+X [0] [1]
+MEASURE [0,1]
+```
+
+Save it with `cliq 29-bell.qasm --to-cliq > bell.cliq` and you have a CLIQ circuit to edit.
+A file with another ending can be read as OpenQASM with `--qasm`: `cliq --qasm circuit.txt`.
+
+**Qubit numbers.** Registers are numbered one after the other, in the order they are declared:
+with `qreg a[2]; qreg b[3];`, `a[0]` and `a[1]` are CLIQ qubits 0 and 1, and `b[0]` to `b[2]`
+are qubits 2 to 4. The comment at the top of the converted text says so.
+
+**What CLIQ understands** in an OpenQASM file:
+
+* `OPENQASM 2.0;` or `OPENQASM 3.0;`, and `include "qelib1.inc";` or `include "stdgates.inc";`
+* registers: `qreg`/`creg` (2.0), `qubit[n]`/`bit[n]` (3.0), and physical qubits `$0`, `$1`
+* every gate of `qelib1.inc` and `stdgates.inc` (`h`, `cx`, `ccx`, `u3`, `cu`, `crz`, `rxx`,
+  `c3x`, `rccx`, ...), plus `iswap`, `ryy`, `ecr`, `rzx` and `dcx`
+* your own `gate` definitions, with angles and any number of qubits
+* the OpenQASM 3 gate modifiers `ctrl @`, `ctrl(n) @`, `negctrl @`, `inv @` and `pow(k) @`
+  (whole `k`), and `gphase(angle)`
+* `measure q -> c;` and `c = measure q;`, also on whole registers
+* `if (c == 3) ...` (2.0), and `if`, `else` and `while` on measured bits with `==`, `!=`,
+  `&&`, `||` and `!` (3.0)
+* `barrier` (ignored), and angles with `pi`, `tau`, `euler`, `+ - * / ^` and `sin`, `cos`,
+  `tan`, `exp`, `ln`, `sqrt`, `asin`, `acos`, `atan`
+
+Anything else stops with an error that names the line and the part CLIQ does not support:
+`reset`, `for` loops, classical variables (`int`, `float`, ...), subroutines (`def`), timing
+(`delay`, `box`), `opaque` gates and other include files.
+
+```text
+$ cliq reset.qasm
+Error: OpenQASM line 3: 'reset' is not supported by CLIQ's OpenQASM import
+(exit code 1)
+```
+
+One more rule comes from how CLIQ remembers measurements: it keeps the **last** outcome of each
+qubit, not a list of bits. An `if` that reads a bit is refused when that bit's qubit has been
+measured again (into another bit) since, because CLIQ could no longer tell the two outcomes
+apart.
+
+### 17.2 Turn a CLIQ circuit into OpenQASM
+
+`--to-qasm` prints a circuit as OpenQASM 3.0, and `--to-qasm2` as OpenQASM 2.0. The circuit can
+come from a `.cliq` or a `.qasm` file.
+
+```text
+$ cliq 28-standard-gates.cliq --to-qasm
+OPENQASM 3.0;
+include "stdgates.inc";
+gate iswap a, b { s a; s b; h a; cx a, b; cx b, a; h b; }
+gate rzz(theta) a, b { cx a, b; rz(theta) b; cx a, b; }
+qubit[3] q;
+h q[0];
+sdg q[0];
+sx q[1];
+U(pi/2, 0, pi) q[2];
+cp(pi/4) q[0], q[2];
+iswap q[0], q[1];
+rzz(pi/3) q[1], q[2];
+```
+
+Gates that the include file does not have (`iswap`, and `rzz` in 3.0) come with their
+definition, so any OpenQASM reader can run the file. CLIQ recognises these definitions when it
+reads the file back, and turns them into its own gates again.
+
+A few things cannot be written as OpenQASM, and `--to-qasm` says which line holds them:
+
+* a `MATRIX:` gate on several qubits (OpenQASM has no way to write a matrix). A `MATRIX:` gate
+  on one qubit is fine: it is written as `U(..)` with its phase.
+* VQE `@` parameters (run the VQE first, then write the angles in)
+* `break` and `continue`
+* `NOISE` settings are left out, with a warning, because OpenQASM has no noise.
+
+OpenQASM 2.0 can say less than 3.0. It has no `while`, its `if` takes one gate and compares a
+whole register, and it can only control a few gates with two or more controls (`ccx`, `c3x`,
+`c4x`, `c3sqrtx`). So `--to-qasm2` gives each measured qubit its own one-bit register when the
+circuit has an `if`, and stops with an error for what 2.0 cannot hold:
+
+```text
+$ cliq 30-teleport.qasm --to-qasm2
+OPENQASM 2.0;
+include "qelib1.inc";
+qreg q[3];
+creg c0[1];
+creg c1[1];
+creg c2[1];
+ry(1.1) q[0];
+h q[1];
+cx q[1], q[2];
+cx q[0], q[1];
+h q[0];
+measure q[0] -> c0[0];
+measure q[1] -> c1[0];
+if(c1==1) x q[2];
+if(c0==1) z q[2];
+```
+
+### 17.3 Results for other programs: `--json`
+
+`--json` runs the whole circuit once and prints the result as JSON, a format every programming
+language can read. Add `--shots N` to also run it `N` times and count the outcomes, and
+`--seed N` to get the same luck every time.
+
+```text
+$ cliq 02-bell.cliq --json --shots 1000 --seed 42 --qiskit-order
+{
+  "cliq_version": "2.0.0",
+  "qubits": 2,
+  "bit_order": "qiskit",
+  "seed": 42,
+  "statevector": [[0.7071067811865476, 0.0], [0.0, 0.0], [0.0, 0.0], [0.7071067811865476, 0.0]],
+  "probabilities": [0.5000000000000001, 0.0, 0.0, 0.5000000000000001],
+  "measured": {},
+  "shots": 1000,
+  "counts": {"00": 497, "11": 503}
+}
+```
+
+* `statevector` is the final state, one `[real, imaginary]` pair per basis state, with every
+  digit. `probabilities` has the chance of each basis state, in the same order.
+* `measured` lists the outcome of each qubit measured during that one run (by qubit number).
+  With measurements in the circuit, the state vector is the state after them: one possible
+  run, not an average.
+* `counts` (with `--shots`) has how often each bitstring came out of the `N` runs.
+* **Bit order.** CLIQ writes qubit 0 on the left: `|10⟩` means qubit 0 is 1. Qiskit writes
+  qubit 0 on the right. `--qiskit-order` turns the bitstrings around and orders the state
+  vector the way Qiskit's `Statevector` does, so the two can be compared number by number.
+
+For example, in Python with Qiskit:
+
+```python
+import json, subprocess
+import numpy as np
+from qiskit import QuantumCircuit, qasm2
+from qiskit.quantum_info import Statevector
+
+qc = QuantumCircuit(3)
+qc.h(0); qc.cx(0, 1); qc.u(0.3, 1.1, -0.7, 2); qc.iswap(1, 2)
+open("c.qasm", "w").write(qasm2.dumps(qc))
+
+out = json.loads(subprocess.run(["cliq", "c.qasm", "--json", "--qiskit-order"],
+                                capture_output=True, text=True, check=True).stdout)
+cliq = np.array([complex(re, im) for re, im in out["statevector"]])
+print(np.allclose(cliq, Statevector(qc).data))   # True
+```
+
+CLIQ's gates use the same matrices as Qiskit, global phase included, so the state vectors
+match exactly (to about 15 digits), not just up to a phase. The script
+`experiments/qasm_qiskit_check.py` checks this on 200 random circuits over Qiskit's standard
+gates, in both OpenQASM versions and back again.
+
+---
+
+## 18. Tips, tricks and things to know
 
 * **Same luck every time: `CLIQ_SEED`.** Measurements use a random number generator. Set the
   environment variable `CLIQ_SEED` to any whole number to make the luck repeatable:
@@ -2984,8 +3267,8 @@ solid.
 * **Plain or coloured drawings.** `draw` uses colour only in a terminal. `NO_COLOR=1` or
   `CLIQ_COLOR=never` turn it off, `CLIQ_COLOR=always` keeps it on even in a file.
 * **`draw` shows everything.** Steps that have not run yet are drawn on a dotted wire `┄`.
-* **The amplitudes have about 4 digits.** CLIQ keeps state numbers with normal (single)
-  precision, which is plenty for learning. VQE mode uses double precision for its maths.
+* **The amplitudes show about 4 digits.** CLIQ keeps the state in double precision (about 16
+  digits) and prints 4 of them. `--json` (chapter 17) prints every digit.
 * **Big circuits.** Up to 24 qubits work. Each extra qubit doubles the memory and time. From 20
   qubits up, `backward` cannot undo steps, because saving every step would use too much memory.
 * **Windows line endings and odd characters.** Files saved on Windows work fine. Letters that
@@ -2996,7 +3279,7 @@ solid.
 
 ---
 
-## 18. Cheat sheet
+## 19. Cheat sheet
 
 ```cliq
 # ---------- comments ----------
@@ -3012,7 +3295,9 @@ Y [2]
 Z [1]
 S [3]
 T [3]
+Sdg [3]               # also Tdg, SX, SXdg
 I [0]                 # also U [0] and V [0]
+ISWAP [] [0,1]        # two-qubit gates need exactly two targets
 H [range(4)]          # qubits 0,1,2,3
 H [range(2,5)]        # qubits 2,3,4
 
@@ -3022,6 +3307,9 @@ Ry(pi/4) [1]
 Rz(-pi/8) [2]
 Ph(pi) [3]
 RPh(pi/4) [0] [1]     # rotations can have controls too
+P(pi/4) [0] [1]       # = U1(pi/4); a controlled P is OpenQASM's cp
+U3(pi/2, 0, pi) [2]   # = U(..); also U2(phi, lambda)
+RZZ(pi/3) [] [0,1]    # also RXX, RYY
 
 # ---------- measuring and decisions ----------
 MEASURE [0,1]
@@ -3087,6 +3375,8 @@ Rz(2*@+0.5) [1]
 `draw` `recompile` `help` `exit`
 
 **Command line:** `cliq <file.cliq> [--vqe]`, with `CLIQ_SEED=<number>` for repeatable luck.
+`cliq file.qasm` opens OpenQASM; `--to-qasm`, `--to-qasm2` and `--to-cliq` convert;
+`--json [--shots N] [--seed N] [--qiskit-order]` prints results for other programs.
 
 **Release scripts (`release/`):** `build.sh` / `build.bat` (build), `cliq-run` /
 `cliq-run.bat` (run without installing), `setup.sh` / `setup.bat` (install).

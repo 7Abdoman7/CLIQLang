@@ -1,0 +1,8 @@
+# The standard gates of OpenQASM (and Qiskit)
+H [0]
+Sdg [0]
+SX [1]
+U3(pi/2, 0, pi) [2]
+P(pi/4) [0] [2]
+ISWAP [] [0,1]
+RZZ(pi/3) [] [1,2]

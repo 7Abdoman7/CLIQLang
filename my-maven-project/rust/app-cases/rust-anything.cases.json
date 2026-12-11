@@ -3715,6 +3715,82 @@
     "sb-cmacro-4-s": {
       "digest": "d24d35857311963043a2642e1fb664f7c796a14a12ffc6e92ce2ba608c48d7bd",
       "wild": []
+    },
+    "bell-help": {
+      "digest": "c24e584ca546b6cb4c401bb352789d346171d4e8cb132f03caa7fd57e7070ad4",
+      "wild": []
+    },
+    "ghz-help": {
+      "digest": "950b1baa59bbff720c59ab52b87b3761951cd4f05d9f6be1ff5273239b5536fb",
+      "wild": []
+    },
+    "macro-help": {
+      "digest": "1d9341a7d04bbf863c9130f7634e119ed1a6c3fef3535bfbc42617b543d340d3",
+      "wild": []
+    },
+    "n-commentsonly-weird": {
+      "digest": "fdf2ad52ae04e85c0dc44b3d09a337c6c1abe3a69a313e71390a6b1bc0869dc1",
+      "wild": []
+    },
+    "n-ctrl2-weird": {
+      "digest": "d079d2ffbee87ae83b93bc8f41967cf355d9c0d084078e39a4f06b81bf27a5c1",
+      "wild": []
+    },
+    "n-five-weird": {
+      "digest": "4c0e6a14784090d578b8dcf68b776017625c22c84a754cb3f8fdccaeb4cfa3c9",
+      "wild": []
+    },
+    "n-hh-weird": {
+      "digest": "45e93c12280665ab982eb1dd69c41d329b5b7ac7814ce47e16a1965a9d114cbb",
+      "wild": []
+    },
+    "n-indent-weird": {
+      "digest": "b13a6c4acb12265020475385121d218fff7f34db42b9ea8e3fae7c8a3bac584f",
+      "wild": []
+    },
+    "n-multi-weird": {
+      "digest": "40cecdf88a2ebdbd219e6fb01332572eea1c9db3df3a66d3b49a6df60da9491d",
+      "wild": []
+    },
+    "n-single-weird": {
+      "digest": "f43ccd6c6b9476cd610ef0682ee2fff4a72177504f57be7a3a1bc48b12cd9f1c",
+      "wild": []
+    },
+    "n-swapctl-weird": {
+      "digest": "063d2a270a5ef3dee40c7261fc4c6112992c65d72733339fc225169f1a6bc53b",
+      "wild": []
+    },
+    "n-uniform-weird": {
+      "digest": "929921e1a757c41b5cabac872207447fac898df093ee6eb6baca59e9c908a0be",
+      "wild": []
+    },
+    "n-ybell-weird": {
+      "digest": "6fe86c967ae526320ec71a10a90d3bf08a33fe6ce9526edd7a41ec83532ae93b",
+      "wild": []
+    },
+    "obs-expect-cli": {
+      "digest": "a059440b6ecc3a772e2895bcc93eb15a089d72b308cd105d0104cdb6296bd9ad",
+      "wild": []
+    },
+    "obs-expect-errors": {
+      "digest": "96e4acd09a697bab1ad6eda3146c91b480363ced4888774cf777c9e248d72387",
+      "wild": []
+    },
+    "obs-expect-prompt": {
+      "digest": "1c03287381a8f6ee591abeb079098c5b73d4e373af4f97939b76f96d6dddf778",
+      "wild": []
+    },
+    "obs-json-measure": {
+      "digest": "ebd3d4e9ba92832588037a5abec822b5c811c9346f041c0315202202986e6257",
+      "wild": []
+    },
+    "range-help": {
+      "digest": "970da37629dfa64a79efdc4507236c7dd2360d38e2b84cdb60eb6d4fc133b79d",
+      "wild": []
+    },
+    "rot-help": {
+      "digest": "d52859e13cd9f8e356b4e5ce73a1bb11aa9f63031b5df0f54618267804eda17d",
+      "wild": []
     }
   }
 }

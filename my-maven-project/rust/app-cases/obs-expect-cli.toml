@@ -1,0 +1,5 @@
+bin.name = "cliq-1.0.0-cli"
+args = ["ghz.cliq", "--expect", "ZZI + IZZ", "--expect", "XXY", "--expect", "-1.5*Z0 Z2 + 2"]
+status.code = 0
+fs.sandbox = true
+fs.base = "obs-expect-cli.in"

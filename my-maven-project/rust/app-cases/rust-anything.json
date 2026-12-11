@@ -2512,6 +2512,10 @@
     "dr-matrix",
     "dr-noise",
     "dr-twelve-qubits",
-    "dr-twelve-qubits-color"
+    "dr-twelve-qubits-color",
+    "obs-expect-prompt",
+    "obs-expect-cli",
+    "obs-json-measure",
+    "obs-expect-errors"
   ]
 }

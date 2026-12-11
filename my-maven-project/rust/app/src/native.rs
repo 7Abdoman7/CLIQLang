@@ -10,6 +10,7 @@ use std::process::ExitCode;
 mod banner;
 mod draw;
 mod gates;
+mod observe;
 mod qasm;
 mod tools;
 mod vqe;
@@ -4106,6 +4107,8 @@ struct Session<'a> {
     jumps: Vec<(usize, usize)>,
     /// What the session writes to stderr (loop-control warnings).
     err: String,
+    /// Seed of the noisy-shot sampler (`NOISY_SHOTS_SEED` at the prompt, `--seed` with `--json`).
+    shot_seed: u64,
 }
 
 /// What a `break`/`continue` hands to the code running its loop.
@@ -4733,6 +4736,12 @@ impl Session<'_> {
     /// `run <shots>` without the table: each bitstring seen and how often, in the order the
     /// original's table starts from.
     fn shot_counts(&mut self, shots: usize) -> (Vec<String>, Vec<usize>) {
+        let (keys, counts, _) = self.shot_samples(shots);
+        (keys, counts)
+    }
+
+    /// `shot_counts`, plus the basis index each shot gave, in order.
+    fn shot_samples(&mut self, shots: usize) -> (Vec<String>, Vec<usize>, Vec<usize>) {
         let circuit = self.circuit;
         let n = circuit.qubits;
         // The original's `hasMeasurements` looks at top-level ops only; its optimized executor
@@ -4765,7 +4774,9 @@ impl Session<'_> {
         };
         let mut keys: Vec<String> = Vec::new();
         let mut counts: Vec<usize> = Vec::new();
+        let mut samples: Vec<usize> = Vec::with_capacity(shots);
         let mut bump = |idx: usize| {
+            samples.push(idx);
             let key = format!("{idx:0n$b}");
             match keys.iter().position(|k| *k == key) {
                 Some(p) => counts[p] += 1,
@@ -4779,10 +4790,12 @@ impl Session<'_> {
             // Noisy shots: every shot runs the whole circuit with its noise events. The
             // original's optimized path fails here and its legacy path draws from an unseeded
             // generator; this one is seeded, so the table is the same on every run.
-            let mut sampler = Rng(NOISY_SHOTS_SEED);
-            let saved_rng = std::mem::replace(&mut self.rng, Rng(NOISY_SHOTS_SEED ^ 0x9e37_79b9));
-            let saved_noise = std::mem::replace(&mut self.noise_rng, JavaRandom::new(42));
-            let saved_java = std::mem::replace(&mut self.java_rng, JavaRandom::new(42));
+            let seed = self.shot_seed;
+            let java_seed = if seed == NOISY_SHOTS_SEED { 42 } else { seed };
+            let mut sampler = Rng(seed);
+            let saved_rng = std::mem::replace(&mut self.rng, Rng(seed ^ 0x9e37_79b9));
+            let saved_noise = std::mem::replace(&mut self.noise_rng, JavaRandom::new(java_seed));
+            let saved_java = std::mem::replace(&mut self.java_rng, JavaRandom::new(java_seed));
             let saved_state = std::mem::replace(&mut self.state, State::zero(n));
             let saved_meas = std::mem::take(&mut self.meas);
             for _ in 0..shots {
@@ -4840,7 +4853,7 @@ impl Session<'_> {
                 }
             }
         }
-        (keys, counts)
+        (keys, counts, samples)
     }
 
     fn print_counts(&mut self, shots: usize, keys: &[String], counts: &[usize]) {
@@ -4921,6 +4934,21 @@ impl Session<'_> {
         }
     }
 
+    /// `expect <observable>`: the expectation value in the current state (ADR-057).
+    fn expect(&mut self, obs: &str) {
+        if obs.is_empty() {
+            self.println(&info("Usage: expect <Pauli sum>. Examples: 'expect Z0', 'expect Z0 Z1 + 0.5*X0', 'expect ZZ' (one letter per qubit, qubit 0 first)."));
+            return;
+        }
+        match observe::expectation(obs, &self.state.amps, self.state.n, false) {
+            Ok(e) => {
+                let text = observe::describe(obs, &e);
+                self.println(text.trim_end());
+            }
+            Err(e) => self.println(&warning(&e)),
+        }
+    }
+
     /// `Some(empty)` for an error already reported, like the original's empty array.
     fn parse_qubits(&mut self, arg: &str, n: usize) -> Option<Vec<usize>> {
         let mut cleaned = arg.trim();
@@ -4989,6 +5017,10 @@ impl Session<'_> {
             (
                 "  show <qubits>",
                 " - Show marginal probabilities over selected qubits (e.g., 'show 0' or 'show 0,2').",
+            ),
+            (
+                "  expect <obs>",
+                "  - Expectation value of a Pauli sum in the current state (e.g., 'expect Z0 Z1 + 0.5*X0').",
             ),
             (
                 "  frun",
@@ -5265,6 +5297,7 @@ fn session(src: &str, abs_path: &str, qasm: bool) -> ExitCode {
                 while_iters: std::collections::HashMap::new(),
                 jumps: Vec::new(),
                 err: String::new(),
+                shot_seed: NOISY_SHOTS_SEED,
             };
             if !interactive {
                 err.push_str(&legacy_jline_warning());
@@ -5299,6 +5332,11 @@ fn session(src: &str, abs_path: &str, qasm: bool) -> ExitCode {
                 }
                 if let Some(rest) = command.strip_prefix("show ") {
                     s.show(rest.trim());
+                    continue;
+                }
+                if command == "expect" || command.starts_with("expect ") {
+                    // the observable keeps its capitals: `X0`, not `x0`
+                    s.expect(line.trim()[6..].trim());
                     continue;
                 }
                 match command.as_str() {

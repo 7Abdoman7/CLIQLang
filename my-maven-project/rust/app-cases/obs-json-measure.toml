@@ -1,0 +1,5 @@
+bin.name = "cliq-1.0.0-cli"
+args = ["ghz.cliq", "--json", "--expect", "XXY", "--qubits", "2,0", "--shots", "64", "--memory", "--seed", "7", "--bit-order", "q0-right"]
+status.code = 0
+fs.sandbox = true
+fs.base = "obs-json-measure.in"

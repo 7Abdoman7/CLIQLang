@@ -7,6 +7,7 @@ cliq> [1m[36mAvailable commands:[0m[0m
 [36m  run[0m           - Run all gates from the current step to the end.
 [36m  run <shots>[0m   - Run full circuit from start, measure all qubits, show counts.
 [36m  show <qubits>[0m - Show marginal probabilities over selected qubits (e.g., 'show 0' or 'show 0,2').
+[36m  expect <obs>[0m  - Expectation value of a Pauli sum in the current state (e.g., 'expect Z0 Z1 + 0.5*X0').
 [36m  frun[0m          - Run all gates to final state (no intermediate steps).
 [36m  rrun[0m          - Reset, then run all gates from the start.
 [36m  recompile[0m     - Reload and restart CLIQ with the same file.

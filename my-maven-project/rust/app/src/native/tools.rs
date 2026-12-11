@@ -1,5 +1,6 @@
-//! The command-line tools around a circuit (ADR-056): opening OpenQASM files, converting
-//! between CLIQ and OpenQASM, and machine-readable results with `--json`.
+//! The command-line tools around a circuit (ADR-056, ADR-057): opening OpenQASM files,
+//! converting between CLIQ and OpenQASM, machine-readable results with `--json`, and
+//! expectation values with `--expect`.
 //!
 //! They only start when one of their flags (or a `.qasm` file) is on the command line, so
 //! `cliq <file.cliq> [--vqe]` behaves exactly as before.
@@ -10,18 +11,22 @@ use std::io::Write as _;
 use std::process::ExitCode;
 
 use super::{
-    Circuit, JavaRandom, Outcomes, RED, Rng, Session, State, YELLOW, paint, parse_circuit, qasm,
-    report_parse_failure, session, unflagged_parameters,
+    Circuit, JavaRandom, Outcomes, RED, Rng, Session, State, YELLOW, observe, paint, parse_circuit,
+    qasm, report_parse_failure, session, unflagged_parameters,
 };
 
-const FLAGS: [&str; 11] = [
+const FLAGS: [&str; 15] = [
     "--qasm",
     "--to-qasm",
     "--to-qasm2",
     "--to-cliq",
     "--json",
+    "--expect",
     "--shots",
     "--seed",
+    "--qubits",
+    "--memory",
+    "--bit-order",
     "--qiskit-order",
     "--help",
     "-h",
@@ -38,10 +43,21 @@ Usage: cliq <file.cliq | file.qasm> [options]
   --to-qasm2       print the circuit as OpenQASM 2.0
   --to-cliq        print an OpenQASM file as CLIQ source
   --json           run the circuit and print the results as JSON
+  --expect OBS     print the expectation value of a Pauli sum, for example
+                   --expect 'Z0 Z1 + 0.5*X0' or --expect 'ZZ' (repeatable; with
+                   --json, added to the JSON)
   --shots N        with --json: also sample N shots and report the counts
-  --seed N         with --json: seed the measurements and shots
-  --qiskit-order   with --json: order bits as Qiskit does (qubit 0 rightmost)
+  --qubits LIST    with --json: also report the distribution over these qubits,
+                   for example --qubits 0,2
+  --memory         with --json and --shots: also list every shot's bitstring
+  --seed N         seed every random choice (measurements, noise, shots); the
+                   JSON always reports the seed it used
+  --bit-order O    q0-left (default) or q0-right (Qiskit's order, also
+                   --qiskit-order): bitstrings, state vector and compact
+                   Pauli strings such as 'ZI'
   --version        print the version
+
+Without --seed, CLIQ_SEED is used, and without that a fresh seed.
 ";
 
 fn flag_name(a: &OsString) -> String {
@@ -74,9 +90,13 @@ struct Opts {
     qasm: bool,
     vqe: bool,
     out: Vec<&'static str>,
+    expect: Vec<String>,
     shots: Option<usize>,
     seed: Option<u64>,
+    qubits: Option<Vec<usize>>,
+    memory: bool,
     qiskit: bool,
+    bit_order_set: bool,
 }
 
 fn parse_args(args: &[OsString]) -> Result<Opts, String> {
@@ -94,7 +114,16 @@ fn parse_args(args: &[OsString]) -> Result<Opts, String> {
             inline
                 .clone()
                 .or_else(|| it.next())
-                .ok_or_else(|| format!("{name} needs a number, for example {name} 1000"))
+                .ok_or_else(|| match name {
+                    "--expect" => {
+                        "--expect needs an observable, for example --expect 'Z0 Z1'".to_string()
+                    }
+                    "--qubits" => {
+                        "--qubits needs a list of qubits, for example --qubits 0,2".to_string()
+                    }
+                    "--bit-order" => "--bit-order needs q0-left or q0-right".to_string(),
+                    _ => format!("{name} needs a number, for example {name} 1000"),
+                })
         };
         match key.as_str() {
             "--qasm" => o.qasm = true,
@@ -104,7 +133,42 @@ fn parse_args(args: &[OsString]) -> Result<Opts, String> {
             "--to-qasm2" => o.out.push("--to-qasm2"),
             "--to-cliq" => o.out.push("--to-cliq"),
             "--json" => o.out.push("--json"),
-            "--qiskit-order" => o.qiskit = true,
+            "--qiskit-order" => {
+                o.qiskit = true;
+                o.bit_order_set = true;
+            }
+            "--bit-order" => {
+                let v = value("--bit-order")?;
+                o.qiskit = match v.to_ascii_lowercase().as_str() {
+                    "q0-left" | "cliq" => false,
+                    "q0-right" | "qiskit" => true,
+                    _ => {
+                        return Err(format!(
+                            "--bit-order is q0-left (qubit 0 leftmost, CLIQ's order) or q0-right (Qiskit's order), not '{v}'"
+                        ));
+                    }
+                };
+                o.bit_order_set = true;
+            }
+            "--expect" => o.expect.push(value("--expect")?),
+            "--memory" => o.memory = true,
+            "--qubits" => {
+                let v = value("--qubits")?;
+                let list: Option<Vec<usize>> = v
+                    .trim_matches(['[', ']'])
+                    .split(|c: char| c == ',' || c.is_whitespace())
+                    .filter(|t| !t.is_empty())
+                    .map(|t| t.parse().ok())
+                    .collect();
+                match list {
+                    Some(l) if !l.is_empty() => o.qubits = Some(l),
+                    _ => {
+                        return Err(format!(
+                            "--qubits needs qubit numbers separated by commas, for example --qubits 0,2, not '{v}'"
+                        ));
+                    }
+                }
+            }
             "--shots" => {
                 let v = value("--shots")?;
                 o.shots =
@@ -157,16 +221,35 @@ pub(super) fn run(args: &[OsString]) -> ExitCode {
         ));
     }
     let out = o.out.first().copied();
+    let expect = !o.expect.is_empty();
+    if let Some(conv) = out.filter(|&f| f != "--json")
+        && expect
+    {
+        return error(&format!("--expect and {conv} cannot be used together"));
+    }
     if out != Some("--json") {
         for (set, name) in [
             (o.shots.is_some(), "--shots"),
-            (o.seed.is_some(), "--seed"),
-            (o.qiskit, "--qiskit-order"),
+            (o.qubits.is_some(), "--qubits"),
+            (o.memory, "--memory"),
         ] {
             if set {
                 return error(&format!("{name} only goes with --json"));
             }
         }
+        if !expect {
+            for (set, name) in [
+                (o.seed.is_some(), "--seed"),
+                (o.bit_order_set, "--bit-order"),
+            ] {
+                if set {
+                    return error(&format!("{name} only goes with --json or --expect"));
+                }
+            }
+        }
+    }
+    if o.memory && o.shots.is_none() {
+        return error("--memory lists the shots: add --shots N");
     }
     let is_qasm = o.qasm || file.to_ascii_lowercase().ends_with(".qasm");
     if o.vqe {
@@ -205,7 +288,7 @@ pub(super) fn run(args: &[OsString]) -> ExitCode {
         print!("{src}");
         return ExitCode::SUCCESS;
     }
-    if out.is_none() {
+    if out.is_none() && !expect {
         return session(&src, &abs_path, is_qasm);
     }
     if unflagged_parameters(&src) {
@@ -231,10 +314,111 @@ pub(super) fn run(args: &[OsString]) -> ExitCode {
             }
         }
         _ => {
-            print!("{}", json(&circuit, o.shots, o.seed, o.qiskit));
-            ExitCode::SUCCESS
+            if let Some(q) = o
+                .qubits
+                .as_ref()
+                .and_then(|l| l.iter().find(|&&q| q >= circuit.qubits).map(|&q| (q, l)))
+            {
+                return error(&format!(
+                    "--qubits names qubit {} but the circuit has {} (0..{})",
+                    q.0,
+                    circuit.qubits,
+                    circuit.qubits - 1
+                ));
+            }
+            if let Some(l) = &o.qubits
+                && let Some(q) = l.iter().enumerate().find(|(i, q)| l[..*i].contains(q))
+            {
+                return error(&format!("--qubits names qubit {} twice", q.1));
+            }
+            let opts = JsonOpts {
+                shots: o.shots,
+                seed: o.seed.unwrap_or_else(default_seed),
+                qiskit: o.qiskit,
+                expect: &o.expect,
+                qubits: o.qubits.as_deref(),
+                memory: o.memory,
+            };
+            if out == Some("--json") {
+                match json_with(&circuit, &opts) {
+                    Ok(j) => {
+                        print!("{j}");
+                        ExitCode::SUCCESS
+                    }
+                    Err(e) => error(&e),
+                }
+            } else {
+                let s = final_run(&circuit, opts.seed);
+                let mut text = String::new();
+                for obs in &o.expect {
+                    match observe::expectation(obs, &s.state.amps, circuit.qubits, o.qiskit) {
+                        Ok(e) => text.push_str(&observe::describe(obs, &e)),
+                        Err(e) => return error(&e),
+                    }
+                }
+                print!("{text}");
+                ExitCode::SUCCESS
+            }
         }
     }
+}
+
+/// `CLIQ_SEED` when set, or else a fresh seed (kept below 2^48 so every JSON reader keeps it
+/// exact).
+fn default_seed() -> u64 {
+    std::env::var("CLIQ_SEED")
+        .ok()
+        .and_then(|v| v.parse::<u64>().ok())
+        .unwrap_or_else(|| {
+            let t = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_or(1, |d| d.as_nanos() as u64);
+            splitmix(t ^ (u64::from(std::process::id()) << 32)) & ((1 << 48) - 1)
+        })
+}
+
+fn splitmix(x: u64) -> u64 {
+    let mut z = x.wrapping_add(0x9e37_79b9_7f4a_7c15);
+    z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+    z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+    z ^ (z >> 31)
+}
+
+/// What `--json` reports beyond the state.
+pub(super) struct JsonOpts<'a> {
+    pub shots: Option<usize>,
+    pub seed: u64,
+    pub qiskit: bool,
+    pub expect: &'a [String],
+    pub qubits: Option<&'a [usize]>,
+    pub memory: bool,
+}
+
+/// A session for `circuit` with every generator seeded from `seed`, run once from |0...0>
+/// (with its measurements and noise).
+fn final_run(circuit: &Circuit, seed: u64) -> Session<'_> {
+    let n = circuit.qubits;
+    let mut s = Session {
+        circuit,
+        state: State::zero(n),
+        step: 0,
+        history: Vec::new(),
+        out: String::new(),
+        rng: Rng(seed | 1),
+        java_rng: JavaRandom::new(seed),
+        noise_rng: JavaRandom::new(seed),
+        meas: Outcomes::new(),
+        while_iters: std::collections::HashMap::new(),
+        jumps: Vec::new(),
+        err: String::new(),
+        shot_seed: splitmix(seed) | 1,
+    };
+    while s.step < s.total() {
+        s.step_forward();
+        s.history.clear();
+        s.out.clear();
+    }
+    s
 }
 
 /// `x` as a JSON number (shortest text that reads back as the same f64).
@@ -253,40 +437,47 @@ fn reverse_bits(i: usize, n: usize) -> usize {
     }
 }
 
+/// A JSON string literal.
+fn jstr(s: &str) -> String {
+    let mut o = String::from("\"");
+    for c in s.chars() {
+        match c {
+            '"' => o.push_str("\\\""),
+            '\\' => o.push_str("\\\\"),
+            '\n' => o.push_str("\\n"),
+            '\t' => o.push_str("\\t"),
+            c if (c as u32) < 0x20 => {
+                let _ = write!(o, "\\u{:04x}", c as u32);
+            }
+            c => o.push(c),
+        }
+    }
+    o.push('"');
+    o
+}
+
 /// Runs the circuit once from |0...0> (with its measurements and noise), then samples
 /// `shots` fresh runs, and writes what it found as JSON.
-pub(super) fn json(
-    circuit: &Circuit,
-    shots: Option<usize>,
-    seed: Option<u64>,
-    qiskit: bool,
-) -> String {
+pub(super) fn json_with(circuit: &Circuit, o: &JsonOpts) -> Result<String, String> {
     let n = circuit.qubits;
-    let mut s = Session {
-        circuit,
-        state: State::zero(n),
-        step: 0,
-        history: Vec::new(),
-        out: String::new(),
-        rng: seed.map_or_else(Rng::new, |v| Rng(v | 1)),
-        java_rng: JavaRandom::new(42),
-        noise_rng: JavaRandom::new(42),
-        meas: Outcomes::new(),
-        while_iters: std::collections::HashMap::new(),
-        jumps: Vec::new(),
-        err: String::new(),
-    };
-    while s.step < s.total() {
-        s.step_forward();
-        s.history.clear();
-        s.out.clear();
-    }
+    let qiskit = o.qiskit;
+    let mut s = final_run(circuit, o.seed);
     let amps = s.state.amps.clone();
+    let expectations = o
+        .expect
+        .iter()
+        .map(|obs| observe::expectation(obs, &amps, n, qiskit).map(|e| (obs, e)))
+        .collect::<Result<Vec<_>, _>>()?;
     let mut measured: Vec<(usize, u8)> = s.meas.iter().map(|(&q, &v)| (q, v)).collect();
     measured.sort_unstable();
-    let counts = shots.map(|k| s.shot_counts(k));
+    let samples = o.shots.map(|k| s.shot_samples(k).2);
 
     let order = |i: usize| if qiskit { reverse_bits(i, n) } else { i };
+    // A bitstring of `width` bits for `idx`, turned around in Qiskit's order.
+    let bits = |idx: usize, width: usize| -> String {
+        let b = format!("{idx:0width$b}");
+        if qiskit { b.chars().rev().collect() } else { b }
+    };
     let mut sv = vec![(0.0, 0.0); amps.len()];
     for (i, a) in amps.iter().enumerate() {
         sv[order(i)] = (a.re, a.im);
@@ -299,11 +490,7 @@ pub(super) fn json(
         "  \"bit_order\": \"{}\",",
         if qiskit { "qiskit" } else { "q0_leftmost" }
     );
-    let _ = writeln!(
-        j,
-        "  \"seed\": {},",
-        seed.map_or("null".to_string(), |v| v.to_string())
-    );
+    let _ = writeln!(j, "  \"seed\": {},", o.seed);
     let cells: Vec<String> = sv
         .iter()
         .map(|(re, im)| format!("[{}, {}]", jnum(*re), jnum(*im)))
@@ -311,32 +498,99 @@ pub(super) fn json(
     let _ = writeln!(j, "  \"statevector\": [{}],", cells.join(", "));
     let probs: Vec<String> = sv.iter().map(|(re, im)| jnum(re * re + im * im)).collect();
     let _ = writeln!(j, "  \"probabilities\": [{}],", probs.join(", "));
+    let marg: Vec<String> = observe::marginals(&amps, n)
+        .iter()
+        .map(|[p0, p1]| format!("[{}, {}]", jnum(*p0), jnum(*p1)))
+        .collect();
+    let _ = writeln!(j, "  \"marginals\": [{}],", marg.join(", "));
     let m: Vec<String> = measured
         .iter()
         .map(|(q, v)| format!("\"{q}\": {v}"))
         .collect();
     let _ = write!(j, "  \"measured\": {{{}}}", m.join(", "));
-    if let (Some(k), Some((keys, cnt))) = (shots, counts) {
-        let mut pairs: Vec<(String, usize)> = keys
+    if !expectations.is_empty() {
+        let items: Vec<String> = expectations
             .iter()
-            .zip(&cnt)
-            .map(|(b, &c)| {
-                let b = if qiskit {
-                    b.chars().rev().collect()
-                } else {
-                    b.clone()
-                };
-                (b, c)
+            .map(|(obs, e)| {
+                let terms: Vec<String> = e
+                    .terms
+                    .iter()
+                    .map(|t| {
+                        format!(
+                            "{{\"pauli\": {}, \"coeff\": {}, \"value\": {}}}",
+                            jstr(&t.label),
+                            jnum(t.coeff),
+                            jnum(t.value)
+                        )
+                    })
+                    .collect();
+                format!(
+                    "    {{\"observable\": {}, \"value\": {}, \"terms\": [{}]}}",
+                    jstr(obs.trim()),
+                    jnum(e.value),
+                    terms.join(", ")
+                )
             })
             .collect();
-        pairs.sort();
-        let c: Vec<String> = pairs.iter().map(|(b, c)| format!("\"{b}\": {c}")).collect();
+        let _ = write!(j, ",\n  \"expectations\": [\n{}\n  ]", items.join(",\n"));
+    }
+    if let Some(qs) = o.qubits {
+        let k = qs.len();
+        let mut p = vec![0.0f64; 1 << k];
+        for (i, a) in amps.iter().enumerate() {
+            p[observe::sub_index(i, n, qs)] += a.mag2();
+        }
+        let mut ordered = vec![0.0f64; 1 << k];
+        for (i, v) in p.iter().enumerate() {
+            ordered[if qiskit { reverse_bits(i, k) } else { i }] = *v;
+        }
+        let ps: Vec<String> = ordered.iter().map(|v| jnum(*v)).collect();
+        let ql: Vec<String> = qs.iter().map(usize::to_string).collect();
         let _ = write!(
             j,
-            ",\n  \"shots\": {k},\n  \"counts\": {{{}}}",
-            c.join(", ")
+            ",\n  \"subset\": {{\n    \"qubits\": [{}],\n    \"probabilities\": [{}]",
+            ql.join(", "),
+            ps.join(", ")
         );
+        if let Some(samples) = &samples {
+            let mut c = std::collections::BTreeMap::new();
+            for &idx in samples {
+                *c.entry(bits(observe::sub_index(idx, n, qs), k))
+                    .or_insert(0usize) += 1;
+            }
+            let c: Vec<String> = c.iter().map(|(b, c)| format!("\"{b}\": {c}")).collect();
+            let _ = write!(j, ",\n    \"counts\": {{{}}}", c.join(", "));
+        }
+        j.push_str("\n  }");
+    }
+    if let (Some(k), Some(samples)) = (o.shots, &samples) {
+        let mut c = std::collections::BTreeMap::new();
+        let mut per_qubit = vec![[0usize; 2]; n];
+        for &idx in samples {
+            *c.entry(bits(idx, n)).or_insert(0usize) += 1;
+            for (q, slot) in per_qubit.iter_mut().enumerate() {
+                slot[(idx >> (n - 1 - q)) & 1] += 1;
+            }
+        }
+        let c: Vec<String> = c.iter().map(|(b, c)| format!("\"{b}\": {c}")).collect();
+        let pq: Vec<String> = per_qubit
+            .iter()
+            .map(|[a, b]| format!("[{a}, {b}]"))
+            .collect();
+        let _ = write!(
+            j,
+            ",\n  \"shots\": {k},\n  \"counts\": {{{}}},\n  \"marginal_counts\": [{}]",
+            c.join(", "),
+            pq.join(", ")
+        );
+        if o.memory {
+            let mem: Vec<String> = samples
+                .iter()
+                .map(|&i| format!("\"{}\"", bits(i, n)))
+                .collect();
+            let _ = write!(j, ",\n  \"memory\": [{}]", mem.join(", "));
+        }
     }
     j.push_str("\n}\n");
-    j
+    Ok(j)
 }

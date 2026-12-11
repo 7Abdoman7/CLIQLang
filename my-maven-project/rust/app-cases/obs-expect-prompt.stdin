@@ -1,0 +1,8 @@
+expect Z0
+frun
+expect ZZ + 0.5*X0
+expect XX - YY
+expect ZZZ
+expect Z7
+expect
+exit

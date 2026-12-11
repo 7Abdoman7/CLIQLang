@@ -1,0 +1,1 @@
+[31mError: 'ZZ' has 2 Pauli letters but the circuit has 3 qubits: write one letter per qubit, or number the qubits (for example Z0 Z1)[0m

@@ -88,12 +88,16 @@ cliq <file.cliq | file.qasm> [options]
 | `--qasm` | Read the file as OpenQASM whatever its name |
 | `--to-qasm`, `--to-qasm2` | Print the circuit as OpenQASM 3.0 / 2.0 |
 | `--to-cliq` | Print an OpenQASM file as CLIQ source |
-| `--json` | Run the circuit and print the state vector, probabilities and measured bits as JSON |
-| `--shots N`, `--seed N` | With `--json`: also sample `N` shots and report the counts; fix the randomness |
-| `--qiskit-order` | With `--json`: bitstrings and state vector in Qiskit's order (qubit 0 rightmost) |
+| `--json` | Run the circuit and print the state vector, probabilities, per-qubit marginals and measured bits as JSON |
+| `--expect OBS` | Print the exact expectation value of a Pauli sum, such as `"Z0 Z1 + 0.5*X0"` or `"ZZ"` (repeatable; added to the JSON with `--json`) |
+| `--shots N` | With `--json`: also sample `N` shots and report the counts, overall and per qubit |
+| `--qubits LIST`, `--memory` | With `--json`: the distribution over some qubits; every shot's bitstring |
+| `--seed N` | Seed every random choice (measurements, noise, shots); the JSON reports the seed it used |
+| `--bit-order q0-left\|q0-right` | Bit order of bitstrings, state vector and compact Pauli strings; `q0-right` (also `--qiskit-order`) is Qiskit's |
 
 ```bash
 cliq bell.qasm --json --shots 1000 --seed 1 --qiskit-order   # compare with Qiskit
+cliq bell.cliq --expect "ZZ" --expect "XX - YY"               # exact expectation values
 cliq circuit.cliq --to-qasm > circuit.qasm                     # take a CLIQ circuit elsewhere
 ```
 
@@ -112,6 +116,7 @@ Inside the `cliq>` prompt:
 | `run <shots>` | Run the whole circuit, measure every qubit `shots` times, show counts |
 | `frun` / `rrun` | Jump to the final state / reset and run from the start |
 | `state`, `show 0,2` | Show the state vector / marginal probabilities of some qubits |
+| `expect Z0 Z1 + 0.5*X0` | Expectation value of a Pauli sum in the current state |
 | `draw [width]` | Draw the whole circuit |
 | `recompile` | Reload the file after you edit it |
 | `reset`, `help`, `exit` | Start over, list commands, quit |

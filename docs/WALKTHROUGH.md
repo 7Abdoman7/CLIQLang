@@ -407,6 +407,7 @@ Available commands:
   run           - Run all gates from the current step to the end.
   run <shots>   - Run full circuit from start, measure all qubits, show counts.
   show <qubits> - Show marginal probabilities over selected qubits (e.g., 'show 0' or 'show 0,2').
+  expect <obs>  - Expectation value of a Pauli sum in the current state (e.g., 'expect Z0 Z1 + 0.5*X0').
   frun          - Run all gates to final state (no intermediate steps).
   rrun          - Reset, then run all gates from the start.
   recompile     - Reload and restart CLIQ with the same file.
@@ -628,6 +629,50 @@ Exiting.
 
 `show 0,3` lists qubit 0 first, then qubit 3. Asking for a qubit that does not exist gives a
 helpful message.
+
+### `expect <observable>`: the average of a measurement
+
+`show` gives chances. `expect` gives one number: the **expectation value** of an
+*observable*, which is the average you would get if you measured it many, many times, worked
+out exactly from the current state. Observables are written with the Pauli letters `X`, `Y` and
+`Z`, the same way as a VQE Hamiltonian (chapter 14.3):
+
+* `Z0` is +1 when qubit 0 is `|0⟩` and −1 when it is `|1⟩`, so `<Z0>` goes from −1 to +1.
+* `Z0 Z3` (or `Z0*Z3`) multiplies the two: +1 when the qubits agree, −1 when they disagree.
+* `X0` and `Y0` ask the same question in the other two directions (`|+⟩` gives `<X0> = 1`).
+* A sum with numbers in front, such as `Z0 Z3 + 0.5*X0`, adds the parts up. A number alone is a
+  constant.
+* A **compact string** has one letter per qubit, qubit 0 first: in a 4-qubit circuit `ZZZZ` is
+  `Z0 Z1 Z2 Z3`, and `ZIIZ` is `Z0 Z3` (`I` means "nothing on this qubit").
+
+```text
+$ cliq 25-ghz.cliq
+Defined: N = 4
+Defined Macro: LINK
+
+cliq> frun
+Time elapsed: 0.007 ms (0.000 s)
+
+cliq> expect ZZZZ
+<ZZZZ> = 1
+
+cliq> expect Z0 Z3 + 0.5*X0
+<Z0 Z3 + 0.5*X0> = 1
+        +1 * <Z0 Z3> = 1
+      +0.5 * <X0>    = 0
+
+cliq> expect XXXX
+<XXXX> = 1
+
+cliq> exit
+Exiting.
+```
+
+The GHZ state's qubits always agree, so every `Z` pair gives +1, while a single `<X0>` is 0.
+With more than one part, `expect` also lists each part's value. The Pauli letters must be
+capitals. `expect` reads the state as it is right now, like `show`, so try it after `f` to
+watch a value change gate by gate. To get the same numbers from the command line, use
+`--expect` (chapter 17.4).
 
 ### `draw`: a picture of your circuit
 
@@ -3216,9 +3261,11 @@ $ cliq 02-bell.cliq --json --shots 1000 --seed 42 --qiskit-order
   "seed": 42,
   "statevector": [[0.7071067811865476, 0.0], [0.0, 0.0], [0.0, 0.0], [0.7071067811865476, 0.0]],
   "probabilities": [0.5000000000000001, 0.0, 0.0, 0.5000000000000001],
+  "marginals": [[0.5000000000000001, 0.5000000000000001], [0.5000000000000001, 0.5000000000000001]],
   "measured": {},
   "shots": 1000,
-  "counts": {"00": 497, "11": 503}
+  "counts": {"00": 497, "11": 503},
+  "marginal_counts": [[497, 503], [497, 503]]
 }
 ```
 
@@ -3227,10 +3274,18 @@ $ cliq 02-bell.cliq --json --shots 1000 --seed 42 --qiskit-order
 * `measured` lists the outcome of each qubit measured during that one run (by qubit number).
   With measurements in the circuit, the state vector is the state after them: one possible
   run, not an average.
-* `counts` (with `--shots`) has how often each bitstring came out of the `N` runs.
+* `marginals` has each qubit on its own: `[chance of 0, chance of 1]` for qubit 0, then
+  qubit 1, and so on (what `show 0`, `show 1`, ... print).
+* `counts` (with `--shots`) has how often each bitstring came out of the `N` runs, and
+  `marginal_counts` how often each qubit on its own came out `0` and `1`.
+* `seed` is the seed the run used. Every random choice (measurements in the circuit, noise
+  and the shots) comes from it. Without `--seed`, CLIQ uses `CLIQ_SEED` if it is set and a
+  fresh seed otherwise, and still reports it, so any run can be repeated exactly by passing
+  that number back with `--seed`.
 * **Bit order.** CLIQ writes qubit 0 on the left: `|10⟩` means qubit 0 is 1. Qiskit writes
-  qubit 0 on the right. `--qiskit-order` turns the bitstrings around and orders the state
-  vector the way Qiskit's `Statevector` does, so the two can be compared number by number.
+  qubit 0 on the right. `--bit-order q0-right` (or `--qiskit-order`) turns the bitstrings
+  around and orders the state vector the way Qiskit's `Statevector` does, so the two can be
+  compared number by number. `--bit-order q0-left` is the default.
 
 For example, in Python with Qiskit:
 
@@ -3254,6 +3309,65 @@ CLIQ's gates use the same matrices as Qiskit, global phase included, so the stat
 match exactly (to about 15 digits), not just up to a phase. The script
 `experiments/qasm_qiskit_check.py` checks this on 200 random circuits over Qiskit's standard
 gates, in both OpenQASM versions and back again.
+
+### 17.4 Measurement tools: `--expect`, `--qubits`, `--memory`
+
+`--expect` prints expectation values from the command line, exactly like the `expect` prompt
+command (chapter 6), for the final state of the circuit. Give it as many times as you like:
+
+```text
+$ cliq 02-bell.cliq --expect ZZ --expect "XX - YY + 0.5*Z0"
+<ZZ> = 1
+<XX - YY + 0.5*Z0> = 2
+        +1 * <X0 X1> = 1
+        -1 * <Y0 Y1> = -1
+      +0.5 * <Z0>    = 0
+```
+
+Put the observable in quotes when it has spaces. Together with `--json`, the values go into the
+JSON instead, with every digit. Three more options add to the JSON:
+
+* `--qubits 1` (or `--qubits 2,0`, any list) adds a `subset` with the chances over just those
+  qubits, in the order you list them, and with `--shots` their counts.
+* `--memory` (with `--shots`) lists every shot's bitstring in the order they came out.
+* `--seed N` makes all of it repeatable.
+
+```text
+$ cliq 02-bell.cliq --json --expect ZZ --qubits 1 --shots 8 --memory --seed 42
+{
+  "cliq_version": "2.0.0",
+  "qubits": 2,
+  "bit_order": "q0_leftmost",
+  "seed": 42,
+  "statevector": [[0.7071067811865476, 0.0], [0.0, 0.0], [0.0, 0.0], [0.7071067811865476, 0.0]],
+  "probabilities": [0.5000000000000001, 0.0, 0.0, 0.5000000000000001],
+  "marginals": [[0.5000000000000001, 0.5000000000000001], [0.5000000000000001, 0.5000000000000001]],
+  "measured": {},
+  "expectations": [
+    {"observable": "ZZ", "value": 1.0000000000000002, "terms": [{"pauli": "Z0 Z1", "coeff": 1.0, "value": 1.0000000000000002}]}
+  ],
+  "subset": {
+    "qubits": [1],
+    "probabilities": [0.5000000000000001, 0.5000000000000001],
+    "counts": {"0": 4, "1": 4}
+  },
+  "shots": 8,
+  "counts": {"00": 4, "11": 4},
+  "marginal_counts": [[4, 4], [4, 4]],
+  "memory": ["11", "00", "00", "11", "11", "00", "00", "11"]
+}
+```
+
+Things to know:
+
+* Expectation values are exact: they come from the state vector, not from shots. With
+  measurements or `NOISE` in the circuit, the state is the one from that single run (the
+  `measured` outcomes), so the value belongs to that run. Use `--seed` to pick the run.
+* With `--bit-order q0-right`, compact strings are read the Qiskit way too: the **rightmost**
+  letter is qubit 0, as in Qiskit's `SparsePauliOp("ZI")`. Numbered factors such as `Z0` mean
+  the same qubit in both orders, so they are the safe choice when you mix tools.
+* `experiments/expect_qiskit_check.py` checks `--expect`, `marginals` and `subset` against
+  Qiskit's `Statevector.expectation_value` and `probabilities` on 200 random circuits.
 
 ---
 
@@ -3372,11 +3486,12 @@ Rz(2*@+0.5) [1]
 ```
 
 **Prompt commands:** `f` `b` `state` `r` `run` `run <shots>` `frun` `rrun` `show <qubits>`
-`draw` `recompile` `help` `exit`
+`expect <observable>` `draw` `recompile` `help` `exit`
 
 **Command line:** `cliq <file.cliq> [--vqe]`, with `CLIQ_SEED=<number>` for repeatable luck.
 `cliq file.qasm` opens OpenQASM; `--to-qasm`, `--to-qasm2` and `--to-cliq` convert;
-`--json [--shots N] [--seed N] [--qiskit-order]` prints results for other programs.
+`--json [--shots N] [--seed N] [--bit-order q0-left|q0-right] [--qubits LIST] [--memory]` prints
+results for other programs; `--expect "Z0 Z1 + 0.5*X0"` prints expectation values.
 
 **Release scripts (`release/`):** `build.sh` / `build.bat` (build), `cliq-run` /
 `cliq-run.bat` (run without installing), `setup.sh` / `setup.bat` (install).

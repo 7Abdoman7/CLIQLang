@@ -771,6 +771,7 @@ fn simulate(circuit: &Circuit, init: State, seed: u64) -> State {
         while_iters: std::collections::HashMap::new(),
         jumps: Vec::new(),
         err: String::new(),
+        shot_seed: super::NOISY_SHOTS_SEED,
     };
     while s.step < s.total() {
         s.step_forward();

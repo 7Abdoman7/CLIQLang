@@ -75,6 +75,31 @@ fn expand_compact(text: &str, n: usize, q0_right: bool) -> Result<String, String
     Ok(out)
 }
 
+/// A running sum with Neumaier's compensation: the rounding error of every addition is kept
+/// and added back at the end, so summing 2^n terms of the same size does not drift (a plain
+/// sum lost ~4e-10 on a 24-qubit QFT state).
+#[derive(Clone, Copy, Default)]
+struct Sum {
+    sum: f64,
+    comp: f64,
+}
+
+impl Sum {
+    fn add(&mut self, x: f64) {
+        let t = self.sum + x;
+        if self.sum.abs() >= x.abs() {
+            self.comp += (self.sum - t) + x;
+        } else {
+            self.comp += (x - t) + self.sum;
+        }
+        self.sum = t;
+    }
+
+    fn value(self) -> f64 {
+        self.sum + self.comp
+    }
+}
+
 /// `<psi| P |psi>` for the Pauli string `ops` on an `n`-qubit state (qubit 0 is the most
 /// significant bit of the basis index).
 fn pauli_expectation(ops: &[(char, usize)], amps: &[C], n: usize) -> f64 {
@@ -92,18 +117,19 @@ fn pauli_expectation(ops: &[(char, usize)], amps: &[C], n: usize) -> f64 {
         }
     }
     // P|j> = i^ny (-1)^popcount(j & z) |j ^ x>, so <psi|P|psi> = sum_j conj(a[j^x]) a[j] ...
-    let (mut re, mut im) = (0.0f64, 0.0f64);
+    let (mut re, mut im) = (Sum::default(), Sum::default());
     for (j, a) in amps.iter().enumerate() {
         let b = amps[j ^ x];
         let (tr, ti) = (b.re * a.re + b.im * a.im, b.re * a.im - b.im * a.re);
         if (j & z).count_ones().is_multiple_of(2) {
-            re += tr;
-            im += ti;
+            re.add(tr);
+            im.add(ti);
         } else {
-            re -= tr;
-            im -= ti;
+            re.add(-tr);
+            im.add(-ti);
         }
     }
+    let (re, im) = (re.value(), im.value());
     match ny % 4 {
         0 => re,
         1 => -im,
@@ -169,7 +195,11 @@ pub(super) fn expectation(
                     .join(" ")
             };
             let value = if ops.is_empty() {
-                amps.iter().map(|a| a.mag2()).sum()
+                let mut total = Sum::default();
+                for a in amps {
+                    total.add(a.mag2());
+                }
+                total.value()
             } else {
                 pauli_expectation(&ops, amps, n)
             };
@@ -180,7 +210,11 @@ pub(super) fn expectation(
             }
         })
         .collect();
-    let value = terms.iter().map(|t| t.coeff * t.value).sum();
+    let mut value = Sum::default();
+    for t in &terms {
+        value.add(t.coeff * t.value);
+    }
+    let value = value.value();
     Ok(Expectation { value, terms })
 }
 
@@ -257,6 +291,35 @@ mod tests {
 
     fn close(a: f64, b: f64) {
         assert!((a - b).abs() < 1e-14, "{a} != {b}");
+    }
+
+    /// A state whose amplitudes all have the same size (the QFT of a basis state) makes a
+    /// plain running sum drift: each of the 2^n terms rounds the same way. Every qubit of this
+    /// product state is (|0> + e^{i phi_q}|1>)/sqrt(2), so <X_q> = cos(phi_q) and
+    /// <Y_q> = sin(phi_q) exactly. A plain sum was off by ~1e-11 here (8e-11 at 22 qubits,
+    /// 4e-10 at 24); a compensated one stays at rounding level.
+    #[test]
+    fn equal_magnitude_state_sums_without_drift() {
+        let n = 20;
+        let len = 1usize << n;
+        let x = 0b0101_0101_0101_0101_0101usize;
+        let norm = 1.0 / (len as f64).sqrt();
+        let amps: Vec<C> = (0..len)
+            .map(|k| {
+                // the phase of k, reduced exactly, so the state itself carries no drift
+                let a = 2.0 * std::f64::consts::PI * ((x * k) % len) as f64 / len as f64;
+                c(norm * a.cos(), norm * a.sin())
+            })
+            .collect();
+        let mut worst = 0.0f64;
+        for q in 0..n {
+            let phi = 2.0 * std::f64::consts::PI * ((x << (n - 1 - q)) % len) as f64 / len as f64;
+            for (p, want) in [('X', phi.cos()), ('Y', phi.sin())] {
+                let got = ev(&format!("{p}{q}"), &amps, n);
+                worst = worst.max((got - want).abs());
+            }
+        }
+        assert!(worst < 1e-14, "worst |<P> - exact| = {worst:e}");
     }
 
     #[test]

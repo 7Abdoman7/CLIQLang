@@ -92,6 +92,7 @@ cliq <file.cliq | file.qasm> [options]
 | `--expect OBS` | Print the exact expectation value of a Pauli sum, such as `"Z0 Z1 + 0.5*X0"` or `"ZZ"` (repeatable; added to the JSON with `--json`) |
 | `--shots N` | With `--json`: also sample `N` shots and report the counts, overall and per qubit |
 | `--qubits LIST`, `--memory` | With `--json`: the distribution over some qubits; every shot's bitstring |
+| `--no-state` | With `--json`: leave out the state vector and probabilities (2^n numbers each), when only expectation values, counts or marginals are wanted |
 | `--seed N` | Seed every random choice (measurements, noise, shots); the JSON reports the seed it used |
 | `--bit-order q0-left\|q0-right` | Bit order of bitstrings, state vector and compact Pauli strings; `q0-right` (also `--qiskit-order`) is Qiskit's |
 

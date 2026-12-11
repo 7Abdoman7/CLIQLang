@@ -772,6 +772,7 @@ fn simulate(circuit: &Circuit, init: State, seed: u64) -> State {
         jumps: Vec::new(),
         err: String::new(),
         shot_seed: super::NOISY_SHOTS_SEED,
+        quiet: true,
     };
     while s.step < s.total() {
         s.step_forward();

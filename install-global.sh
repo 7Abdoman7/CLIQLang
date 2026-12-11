@@ -3,12 +3,13 @@
 # Usage: ./install-global.sh
 # Symlinks the built binary to ~/.local/bin/cliq and adds ~/.local/bin to PATH in
 # ~/.bashrc / ~/.zshrc if missing. Safe to re-run. Rebuilds update the command in place.
-# For a system-wide install instead: sudo ln -sf "<repo>/my-maven-project/rust/app/target/release/cliq-1-0-0-cli" /usr/local/bin/cliq
+# For a system-wide install instead: sudo ln -sf "<repo>/my-maven-project/rust/app/target/release/cliq" /usr/local/bin/cliq
+# Or skip the clone: cargo install --git https://github.com/7Abdoman7/CLIQLang cliq
 set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 APP_DIR="$REPO_DIR/my-maven-project/rust/app"
-BIN="$APP_DIR/target/release/cliq-1-0-0-cli"
+BIN="$APP_DIR/target/release/cliq"
 BIN_DIR="$HOME/.local/bin"
 
 command -v cargo >/dev/null || { echo "cargo not found: install Rust from https://rustup.rs" >&2; exit 1; }

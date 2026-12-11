@@ -15,5 +15,5 @@ if %errorLevel% neq 0 (
 cargo build --release --manifest-path "%APP_DIR%\Cargo.toml"
 if %errorLevel% neq 0 exit /b 1
 if not exist "%SCRIPT_DIR%bin" mkdir "%SCRIPT_DIR%bin"
-copy /Y "%APP_DIR%\target\release\cliq-1-0-0-cli.exe" "%SCRIPT_DIR%bin\cliq.exe" >nul
+copy /Y "%APP_DIR%\target\release\cliq.exe" "%SCRIPT_DIR%bin\cliq.exe" >nul
 echo Built %SCRIPT_DIR%bin\cliq.exe

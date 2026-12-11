@@ -24,7 +24,7 @@ open(scr+'/rr.jsonl','w').write('\n'.join(json.dumps(r) for r in rows)+'\n')
 PY
 # Record through a copy named like the docs name and with the saved normalizers, so the
 # stored files need no editing afterwards and their digests stay valid for replay.
-mkdir -p $SCR/bin; cp $ROOT/rust/app/target/release/cliq-1-0-0-cli $SCR/bin/cliq-1.0.0-cli
+mkdir -p $SCR/bin; cp $ROOT/rust/app/target/release/cliq $SCR/bin/cliq-1.0.0-cli
 (cd $SCR && rust-anything app record . --inputs rr.jsonl --no-traps --name cliq-1.0.0-cli \
   --normalize 'elapsed=Time elapsed: [0-9.]+ ms \([0-9.]+ s\)' \
   --normalize 'jlinedate=[A-Z][a-z]{2} [0-9]{2}, [0-9]{4} [0-9]{1,2}:[0-9]{2}:[0-9]{2} [AP]M' \

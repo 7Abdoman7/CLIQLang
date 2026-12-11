@@ -7,7 +7,7 @@ Usage: python3 rust/stat/stat_check.py [command ...]   e.g. java -jar target/CLI
 import math, os, re, subprocess, sys, tempfile
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-CMD = sys.argv[1:] or [os.path.join(ROOT, "rust/app/target/release/cliq-1-0-0-cli")]
+CMD = sys.argv[1:] or [os.path.join(ROOT, "rust/app/target/release/cliq")]
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
 
 

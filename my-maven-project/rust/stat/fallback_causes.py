@@ -5,7 +5,7 @@ import json, os, re, subprocess, sys, tempfile, shutil
 from concurrent.futures import ThreadPoolExecutor
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 CASES = os.path.join(ROOT, "rust", "app-cases")
-RUST = os.path.join(ROOT, "rust", "app", "target", "release", "cliq-1-0-0-cli")
+RUST = os.path.join(ROOT, "rust", "app", "target", "release", "cliq")
 
 def one(name):
     t = open(f"{CASES}/{name}.toml").read()

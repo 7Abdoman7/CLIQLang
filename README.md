@@ -28,15 +28,34 @@ Final State Vector:
 
 ## Install
 
-### Prebuilt binary (Linux x86_64)
+### Prebuilt binary
 
-Download the latest `cliq-*-x86_64-linux.tar.gz` from the
-[Releases page](https://github.com/7Abdoman7/CLIQLang/releases), then:
+Each [release](https://github.com/7Abdoman7/CLIQLang/releases) has an archive per platform:
+
+| Platform | Archive |
+| --- | --- |
+| Linux x86_64 | `cliq-<version>-x86_64-linux.tar.gz` |
+| macOS Apple Silicon | `cliq-<version>-aarch64-macos.tar.gz` |
+| macOS Intel | `cliq-<version>-x86_64-macos.tar.gz` |
+| Windows x86_64 | `cliq-<version>-x86_64-windows.zip` |
+
+Each has a `.sha256` next to it. On Linux or macOS:
 
 ```bash
-tar xzf cliq-*-x86_64-linux.tar.gz
+tar xzf cliq-*-linux.tar.gz                    # or cliq-*-macos.tar.gz
 install -m 755 cliq-*/cliq ~/.local/bin/cliq   # make sure ~/.local/bin is on your PATH
-cliq                                             # prints the usage line
+cliq                                           # prints the usage line
+```
+
+On macOS, a downloaded binary is quarantined; clear it with `xattr -d com.apple.quarantine ~/.local/bin/cliq`.
+On Windows, unzip and put `cliq.exe` in a folder on your `PATH`.
+
+### With cargo
+
+You need Rust (<https://rustup.rs>).
+
+```bash
+cargo install --git https://github.com/7Abdoman7/CLIQLang cliq
 ```
 
 ### Build from source
@@ -133,7 +152,7 @@ the Java implementation. Replay them against your build with
 ```bash
 cargo install rust-anything --version 5.1.1 --locked
 cd my-maven-project
-rust-anything app replay --build rust/app/target/release/cliq-1-0-0-cli .
+rust-anything app replay --build rust/app/target/release/cliq .
 ```
 
 CI runs the build, the unit tests and the full replay on every push and pull request.

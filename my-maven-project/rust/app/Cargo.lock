@@ -3,5 +3,5 @@
 version = 4
 
 [[package]]
-name = "cliq-1-0-0-cli"
-version = "0.1.0"
+name = "cliq"
+version = "2.0.0"

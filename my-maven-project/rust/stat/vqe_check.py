@@ -9,7 +9,7 @@ The gap between them is printed: it is the ansatz's reach, not an error.
 usage: python3 rust/stat/vqe_check.py [seed] [trials] [binary]
 """
 import os
-R=sys.argv[3] if len(sys.argv)>3 else os.path.join(os.path.dirname(os.path.abspath(__file__)),"..","app","target","release","cliq-1-0-0-cli")
+R=sys.argv[3] if len(sys.argv)>3 else os.path.join(os.path.dirname(os.path.abspath(__file__)),"..","app","target","release","cliq")
 P={'I':np.eye(2),'X':np.array([[0,1],[1,0]]),'Y':np.array([[0,-1j],[1j,0]]),'Z':np.diag([1,-1])}
 def mat(n,terms):
     H=np.zeros((2**n,2**n),complex)

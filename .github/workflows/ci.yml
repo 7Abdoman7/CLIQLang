@@ -45,7 +45,7 @@ jobs:
 
       - name: Replay recorded cases
         working-directory: my-maven-project
-        run: rust-anything app replay --build rust/app/target/release/cliq-1-0-0-cli .
+        run: rust-anything app replay --build rust/app/target/release/cliq .
 
       - name: Upload replay report
         if: failure()
@@ -53,3 +53,26 @@ jobs:
         with:
           name: replay-report
           path: my-maven-project/rust/app-cases/replay-report.md
+
+  build-test-other-os:
+    strategy:
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: my-maven-project/rust/app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: my-maven-project/rust/app
+
+      - name: Build
+        run: cargo build --release --locked
+
+      - name: Test
+        run: cargo test --release --locked

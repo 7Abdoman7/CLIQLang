@@ -1,0 +1,9 @@
+# exercise: 3.3
+# Make X out of H and Z.
+# Using only H and Z gates, build a circuit that acts exactly like X on any input.
+#
+# Check it: cliq check 3.3-x-from-hz.cliq
+
+H [0]
+Z [0]
+H [0]

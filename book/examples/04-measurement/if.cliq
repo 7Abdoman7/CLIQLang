@@ -1,0 +1,6 @@
+# Measure a coin; if it showed 1, flip qubit 1 too
+H [0]
+MEASURE [0]
+if [0] == 1:
+    X [1]
+endif

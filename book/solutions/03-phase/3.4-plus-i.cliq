@@ -1,0 +1,8 @@
+# exercise: 3.4
+# The state (|0> + i|1>)/sqrt2.
+# Make qubit 0 an even superposition where the |1> part has phase i.
+#
+# Check it: cliq check 3.4-plus-i.cliq
+
+H [0]
+S [0]

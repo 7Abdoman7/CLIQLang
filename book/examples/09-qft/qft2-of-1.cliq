@@ -1,0 +1,6 @@
+# QFT on 2 qubits, applied to |01> (x = 1)
+X [1]
+H [0]
+P(pi/2) [1] [0]
+H [1]
+SWAP [] [0,1]

@@ -1,0 +1,119 @@
+# 10. Noise and error correction
+
+[Contents](README.md) · Previous: [9. The quantum Fourier transform](09-qft.md) · Next: [11. VQE](11-vqe.md)
+
+Real qubits are fragile. Stray heat, imperfect pulses and leaky wiring all nudge the state a
+little, gate after gate. This chapter shows what noise does to a circuit, and how to protect a
+qubit from it with an **error-correcting code**.
+
+## 10.1 Kinds of noise
+
+Most noise on one qubit can be described as an accidental gate that happens with some
+probability:
+
+* a **bit flip**: an unwanted `X`,
+* a **phase flip**: an unwanted `Z` (invisible to a measurement on its own, but it ruins
+  interference, see chapter 2),
+* **depolarizing** noise: a random `X`, `Y` or `Z`,
+* **amplitude damping**: `|1⟩` slowly leaks to `|0⟩`, like a battery running down,
+* **readout error**: the qubit is fine, but the measurement reports the wrong answer.
+
+CLIQ can add each of these to a circuit with a `NOISE` line at the top (see the
+[Walkthrough, chapter 13](../docs/WALKTHROUGH.md#13-a-shaky-computer-noise)). Here is a Bell
+pair where every gate has a 5% chance of an accidental bit flip on the qubits it touched:
+
+[`examples/10-noise/noisy-bell.cliq`](examples/10-noise/noisy-bell.cliq):
+
+```cliq
+# A Bell pair on a noisy machine: 5% bit flips after each gate
+NOISE BITFLIP = 0.05
+H [0]
+X [0] [1]
+```
+
+```text
+$ cliq noisy-bell.cliq
+Bit flip probability set to: 0.05000000074505806
+
+cliq> run 1000
+Shots: 1000
+Qubits: 2
+Results:
+  bitstring  count  probability
+  ---------  ----------  ------------
+  00         492      0.492000
+  11         465      0.465000
+  10          23      0.023000
+  01          20      0.020000
+
+cliq> exit
+Exiting.
+```
+
+Without noise, `01` and `10` never happen (chapter 5). Now they show up a few percent of the time.
+Change the probability, or try `NOISE PHASEFLIP = 0.05`, and see which results change. (A
+phase flip on a Bell pair changes no counts at all: can you explain why?)
+
+## 10.2 The idea of a code: repetition
+
+The oldest trick against noise is to say things more than once. To send a bit over a noisy
+line, send it three times (`0` → `000`) and take a majority vote: one flipped copy is
+outvoted.
+
+Quantum states seem to forbid this: no-cloning (section 6.1) says `|ψ⟩` cannot be copied into
+`|ψ⟩|ψ⟩|ψ⟩`. But we do not need copies of the state. We need the **basis states** repeated:
+
+```text
+a|0⟩ + b|1⟩   →   a|000⟩ + b|111⟩
+```
+
+That is two CNOTs from qubit 0 onto qubits 1 and 2, and it is allowed: it is an entangled
+state, not three copies.
+
+## 10.3 Finding the error without looking at the data
+
+If one qubit gets flipped, say qubit 1, the state becomes `a|010⟩ + b|101⟩`. Measuring the
+qubits would destroy `a` and `b`. Instead, we ask only a **parity question**: do qubit 0 and
+qubit 1 agree? do qubit 0 and qubit 2 agree? These answers are the same for both parts of the
+superposition, so they reveal **which** qubit flipped without revealing anything about `a` and
+`b`. The answers are called the **syndrome**.
+
+| Error | `q0 XOR q1` | `q0 XOR q2` |
+|---|---|---|
+| none | 0 | 0 |
+| X on qubit 0 | 1 | 1 |
+| X on qubit 1 | 1 | 0 |
+| X on qubit 2 | 0 | 1 |
+
+Running the two encoding CNOTs again writes exactly these two parities into qubits 1 and 2.
+Then qubit 0 needs fixing only when **both** are 1, and a Toffoli `X [1,2] [0]` does just that.
+No measurement needed. That is exercise 10.1.
+
+## 10.4 Phase flips
+
+A phase flip turns `|+⟩` into `|−⟩` and back: it is a bit flip in the `H` picture (section
+3.5). So the phase-flip code is the bit-flip code with an `H` on every qubit after encoding and
+before decoding. That is exercise 10.2.
+
+Real codes go further. **Shor's 9-qubit code** nests the two codes to fix any single-qubit
+error, and the **surface code** used by today's hardware arranges many qubits on a grid. They
+all run on the same idea: measure parities, never the data.
+
+## Exercises
+
+| Exercise | File | Task |
+|---|---|---|
+| 10.1 | [`10.1-bit-flip-code.cliq`](exercises/10-noise/10.1-bit-flip-code.cliq) | Protect qubit 0 from one `X` error. |
+| 10.2 | [`10.2-phase-flip-code.cliq`](exercises/10-noise/10.2-phase-flip-code.cliq) | Protect qubit 0 from one `Z` error. |
+
+The error is the line marked `# <- cliq check swaps this line`, between your encoder and your
+decoder. The checker tries five messages on qubit 0, each with no error and with an error on
+each of the three qubits: 20 tests.
+
+## Summary
+
+* Noise is accidental gates: bit flips, phase flips, damping, readout errors. `NOISE` adds them
+  to a CLIQ circuit; `run <shots>` shows the effect.
+* The bit-flip code stores `a|000⟩ + b|111⟩`, finds the error from parities, and fixes it with
+  a Toffoli.
+* The phase-flip code is the same in the `H` picture.

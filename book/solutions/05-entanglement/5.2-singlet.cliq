@@ -1,0 +1,10 @@
+# exercise: 5.2
+# The singlet.
+# Make (|01> - |10>)/sqrt2.
+#
+# Check it: cliq check 5.2-singlet.cliq
+
+X [0]
+H [0]
+X [0] [1]
+X [1]

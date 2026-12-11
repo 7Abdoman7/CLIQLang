@@ -1,0 +1,8 @@
+# exercise: 2.2
+# The minus state.
+# Make qubit 0 the state |-> = (|0> - |1>)/sqrt2.
+#
+# Check it: cliq check 2.2-minus.cliq
+
+X [0]
+H [0]

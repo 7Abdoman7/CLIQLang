@@ -1,0 +1,10 @@
+# exercise: 11.1
+# VQE: two magnets that want to agree.
+# Write a circuit with @ knobs whose lowest energy for
+#     H = -X0 X1 - Z0 Z1
+# reaches the true ground energy, -2. Try it: cliq 11.1-two-magnets.cliq --vqe
+#
+# Check it: cliq check 11.1-two-magnets.cliq
+
+Ry(@) [0]
+X [0] [1]

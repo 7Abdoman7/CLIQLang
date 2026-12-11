@@ -1,0 +1,10 @@
+# exercise: 11.3
+# VQE: three magnets in a field.
+#     H = -Z0 Z1 - Z1 Z2 - 0.5*X0 - 0.5*X1 - 0.5*X2
+# Neighbours want to agree (the Z Z terms) while a sideways field (the X terms)
+# pulls each one over. Get within 1e-3 of the lowest energy.
+#
+# Check it: cliq check 11.3-ising-chain.cliq
+
+# ---- your circuit below ----
+

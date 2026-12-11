@@ -1,0 +1,14 @@
+# exercise: 10.1
+# The bit-flip code.
+# Qubit 0 holds a message (the checker prepares it). Protect it with qubits 1 and 2
+# so that ONE accidental X on any qubit is undone. The marked line is the error;
+# the checker tries no error and an X on each qubit. Qubit 0 must end as the message.
+#
+# Check it: cliq check 10.1-bit-flip-code.cliq
+
+# ---- encode here ----
+
+X [1]   # <- cliq check swaps this line (the error)
+
+# ---- decode and correct here ----
+

@@ -1,0 +1,8 @@
+# exercise: 9.2
+# The QFT on 3 qubits.
+# Input |x> becomes (1/sqrt8) * sum over k of exp(2*pi*i*x*k/8) |k>.
+#
+# Check it: cliq check 9.2-qft-3.cliq
+
+# ---- your circuit below ----
+

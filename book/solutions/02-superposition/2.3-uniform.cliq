@@ -1,0 +1,7 @@
+# exercise: 2.3
+# Every number at once.
+# Put three qubits in an equal superposition of all 8 numbers 000 ... 111.
+#
+# Check it: cliq check 2.3-uniform.cliq
+
+H [0,1,2]

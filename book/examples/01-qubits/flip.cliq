@@ -1,0 +1,2 @@
+# Flip qubit 0 from |0> to |1>
+X [0]

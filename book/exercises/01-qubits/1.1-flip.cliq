@@ -1,0 +1,8 @@
+# exercise: 1.1
+# Flip a qubit.
+# Qubit 0 starts as |0>. Make it |1>.
+#
+# Check it: cliq check 1.1-flip.cliq
+
+# ---- your circuit below ----
+

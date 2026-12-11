@@ -1,0 +1,9 @@
+# exercise: 4.1
+# Reset a qubit.
+# The checker puts qubit 0 in some state you do not know.
+# Whatever it was, qubit 0 must end as |0>. You will need MEASURE and if.
+#
+# Check it: cliq check 4.1-reset.cliq
+
+# ---- your circuit below ----
+

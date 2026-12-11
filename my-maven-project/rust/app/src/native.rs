@@ -8,6 +8,7 @@ use std::io::{IsTerminal, Write};
 use std::process::ExitCode;
 
 mod banner;
+mod check;
 mod draw;
 mod gates;
 mod observe;
@@ -5180,6 +5181,9 @@ fn unflagged_parameters(src: &str) -> bool {
 /// Runs `cliq <file.cliq> [--vqe]`: the interactive session (commands read from stdin, one
 /// line at a time) or the VQE session.
 pub fn run(args: &[OsString]) -> ExitCode {
+    if args.first().is_some_and(|a| a == "check") {
+        return check::run(&args[1..]);
+    }
     if tools::wanted(args) {
         return tools::run(args);
     }

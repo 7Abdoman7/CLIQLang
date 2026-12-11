@@ -1,0 +1,8 @@
+# exercise: 3.2
+# A loaded coin.
+# Make qubit 0 read 1 one time in four: P(1) = 0.25, with both
+# amplitudes real and positive.
+#
+# Check it: cliq check 3.2-loaded-coin.cliq
+
+Ry(pi/3) [0]

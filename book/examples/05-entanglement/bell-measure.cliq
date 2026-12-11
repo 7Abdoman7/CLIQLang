@@ -1,0 +1,4 @@
+# Measure qubit 0 of a Bell pair: qubit 1 collapses too
+H [0]
+X [0] [1]
+MEASURE [0]

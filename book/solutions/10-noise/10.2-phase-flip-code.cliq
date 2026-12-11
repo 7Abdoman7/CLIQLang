@@ -1,0 +1,16 @@
+# exercise: 10.2
+# The phase-flip code.
+# Same idea, but now the error is an accidental Z (a phase flip) on one qubit.
+#
+# Check it: cliq check 10.2-phase-flip-code.cliq
+
+# encode
+X [0] [1]
+X [0] [2]
+H [0,1,2]
+Z [1]   # <- cliq check swaps this line (the error)
+# decode and correct
+H [0,1,2]
+X [0] [1]
+X [0] [2]
+X [1,2] [0]

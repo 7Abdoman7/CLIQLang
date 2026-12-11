@@ -1,0 +1,7 @@
+# exercise: 2.1
+# A fair coin.
+# Make qubit 0 the state |+> = (|0> + |1>)/sqrt2.
+#
+# Check it: cliq check 2.1-plus.cliq
+
+H [0]

@@ -1,0 +1,4 @@
+# A Bell pair on a noisy machine: 5% bit flips after each gate
+NOISE BITFLIP = 0.05
+H [0]
+X [0] [1]

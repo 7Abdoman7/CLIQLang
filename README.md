@@ -167,6 +167,20 @@ Custom `MATRIX` gates are supported too. For the full guide, start with the begi
 [`docs/examples/`](docs/examples/), from a coin flip up to teleportation, Grover search and
 noisy GHZ states.
 
+## Learn quantum computing with CLIQ
+
+The **[guide book](book/README.md)** is a hands-on course from a single qubit to VQE:
+superposition, measurement, entanglement, teleportation, Deutsch-Jozsa, Grover, the quantum
+Fourier transform, error correction and the hydrogen molecule. Each chapter ends with
+exercises where you write the circuit yourself, and `cliq check` grades it with hints:
+
+```text
+$ cliq check book/exercises/05-entanglement/5.1-bell.cliq
+Exercise 5.1: A Bell pair
+✓ Passed
+$ cliq check --list          # all 33 exercises
+```
+
 ## Development
 
 The source is in [`my-maven-project/rust/app`](my-maven-project/rust/app) (the folder name is

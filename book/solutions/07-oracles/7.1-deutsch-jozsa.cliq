@@ -1,0 +1,15 @@
+# exercise: 7.1
+# Deutsch-Jozsa.
+# f takes 3 bits (qubits 0-2) and is either constant (same answer for every input)
+# or balanced (0 for half the inputs, 1 for the other half). The oracle line flips
+# qubit 3 when f(x) = 1. Write the circuit around it so that qubits 0-2 read 000
+# exactly when f is constant. The checker swaps in five different oracles.
+#
+# Check it: cliq check 7.1-deutsch-jozsa.cliq
+
+X [3]
+H [3]
+H [0,1,2]
+X [0] [3]   # <- cliq check swaps this line
+H [0,1,2]
+MEASURE [0,1,2]

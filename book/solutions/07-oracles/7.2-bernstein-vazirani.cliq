@@ -1,0 +1,15 @@
+# exercise: 7.2
+# Bernstein-Vazirani.
+# The oracle computes f(x) = s.x (mod 2) for a secret 3-bit string s: it flips
+# qubit 3 when an odd number of the bits where s has a 1 are 1 in x.
+# With ONE call to the oracle, make qubits 0-2 read s.
+# The marked line is an example oracle for s = 101.
+#
+# Check it: cliq check 7.2-bernstein-vazirani.cliq
+
+X [3]
+H [3]
+H [0,1,2]
+ORACLE [0,1,2] [3] b[001,011,100,110]   # <- cliq check swaps this line
+H [0,1,2]
+MEASURE [0,1,2]

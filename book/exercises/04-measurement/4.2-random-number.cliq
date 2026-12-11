@@ -1,0 +1,9 @@
+# exercise: 4.2
+# A random number from 0 to 3.
+# Two qubits must give 00, 01, 10 and 11 with equal chance.
+# Try it with `run 1000` in the cliq> prompt.
+#
+# Check it: cliq check 4.2-random-number.cliq
+
+# ---- your circuit below ----
+

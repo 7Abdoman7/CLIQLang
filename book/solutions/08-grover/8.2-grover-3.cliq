@@ -1,0 +1,21 @@
+# exercise: 8.2
+# Grover search on 3 qubits.
+# The oracle marks one secret out of 8 by flipping qubit 3. Two rounds of
+# oracle + diffuser give the secret with chance about 0.95.
+# Write the set-up above the loop and the diffuser inside it.
+#
+# Check it: cliq check 8.2-grover-3.cliq
+
+X [3]
+H [3]
+H [0,1,2]
+for [2]:
+    ORACLE [0,1,2] [3] [5]   # <- cliq check swaps this line
+    H [0,1,2]
+    X [0,1,2]
+    H [2]
+    X [0,1] [2]
+    H [2]
+    X [0,1,2]
+    H [0,1,2]
+endfor

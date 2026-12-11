@@ -1,0 +1,4 @@
+# Superdense coding, Alice's half: she sends the bits 10
+H [0]
+X [0] [1]
+Z [0]

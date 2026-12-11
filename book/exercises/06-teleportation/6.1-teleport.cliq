@@ -1,0 +1,10 @@
+# exercise: 6.1
+# Teleport a qubit.
+# Alice holds a message on qubit 0 (the checker prepares it). Qubit 1 is Alice's
+# half of a shared pair, qubit 2 is Bob's half. Move the message onto qubit 2.
+# Rules: no gate may touch both qubit 0 and qubit 2, no SWAP, and Alice must MEASURE.
+#
+# Check it: cliq check 6.1-teleport.cliq
+
+# ---- your circuit below ----
+

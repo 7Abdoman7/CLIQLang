@@ -1,0 +1,9 @@
+# exercise: 9.1
+# The QFT on 2 qubits.
+# Build the quantum Fourier transform: input |x> becomes
+# (1/2) * sum over k of exp(2*pi*i*x*k/4) |k>. Qubit 0 is the high bit.
+#
+# Check it: cliq check 9.1-qft-2.cliq
+
+# ---- your circuit below ----
+

@@ -1,0 +1,9 @@
+# exercise: 4.3
+# Read the plus/minus basis.
+# The checker starts qubit 0 in |+> or in |->.
+# Measure it so that |+> always reads 0 and |-> always reads 1.
+#
+# Check it: cliq check 4.3-plus-minus-basis.cliq
+
+# ---- your circuit below ----
+

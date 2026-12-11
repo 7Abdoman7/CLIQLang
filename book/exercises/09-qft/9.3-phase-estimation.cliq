@@ -1,0 +1,11 @@
+# exercise: 9.3
+# Phase estimation.
+# P(PHI) multiplies |1> by exp(i*PHI), with PHI = 2*pi*k/8 for a secret k from 0 to 7.
+# Use qubits 0-2 to count and qubit 3 as the eigenstate |1>. Make qubits 0-2 read k
+# in binary. The DEFINE line is the one the checker swaps (it tries several k).
+#
+# Check it: cliq check 9.3-phase-estimation.cliq
+
+DEFINE PHI = 2*pi*3/8   # <- cliq check swaps this line
+# ---- your circuit below ----
+

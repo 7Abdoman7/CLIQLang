@@ -1,0 +1,8 @@
+# exercise: 2.4
+# Three different qubits.
+# Make qubit 0 |+>, qubit 1 |1> and qubit 2 |->, all at once.
+#
+# Check it: cliq check 2.4-three-qubits.cliq
+
+# ---- your circuit below ----
+

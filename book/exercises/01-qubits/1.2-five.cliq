@@ -1,0 +1,9 @@
+# exercise: 1.2
+# Write the number 5.
+# Three qubits start as |000>. Make them |101> (5 in binary).
+# Qubit 0 is the leftmost digit.
+#
+# Check it: cliq check 1.2-five.cliq
+
+# ---- your circuit below ----
+

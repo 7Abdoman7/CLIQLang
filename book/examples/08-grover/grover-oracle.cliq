@@ -1,0 +1,5 @@
+# Grover, first half: the oracle marks 10 with a minus sign
+X [2]
+H [2]
+H [0,1]
+ORACLE [0,1] [2] b[10]

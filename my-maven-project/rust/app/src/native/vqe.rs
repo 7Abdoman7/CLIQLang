@@ -1434,6 +1434,31 @@ fn finish(out: &str, errors: &str, code: u8) -> ExitCode {
     ExitCode::from(code)
 }
 
+/// For `cliq check`: what VQE reaches with the circuit in `src` on the Hamiltonian `ham`.
+/// Returns the optimised energy, the exact ground energy (up to 16 qubits) and the circuit with
+/// its knobs filled in. `Err(None)` means the circuit did not parse (the parser recorded why).
+pub(super) fn reach(src: &str, ham: &str) -> Result<(f64, Option<f64>, String), Option<String>> {
+    VQE_MODE.with(|m| m.set(true));
+    let parsed = parse_circuit(src);
+    VQE_MODE.with(|m| m.set(false));
+    let circuit = parsed.ok_or(None)?;
+    let ansatz = build_ansatz(&circuit).map_err(Some)?;
+    if ansatz.params == 0 {
+        return Err(Some(
+            "The circuit has no knobs yet: mark the angles VQE may turn with @, as in Ry(@) [0]"
+                .into(),
+        ));
+    }
+    let h = parse_hamiltonian(ham).map_err(Some)?;
+    let n = ansatz.qubits.max(h.qubits);
+    if n > MAX_REFERENCE_QUBITS {
+        return Err(Some(format!("{n} qubits is more than this exercise needs")));
+    }
+    let terms = h.compile(n);
+    let run = minimise(&ansatz, &Compiled::new(&terms, n), n, 300, &mut Rng64::new(SEED));
+    Ok((run.energy, ground_energy(&h, n), ansatz.finalize(&run.theta)))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

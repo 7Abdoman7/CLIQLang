@@ -1,0 +1,4 @@
+# Measure qubit 0; qubit 1 keeps its superposition
+H [0]
+Ry(pi/3) [1]
+MEASURE [0]

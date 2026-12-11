@@ -1,0 +1,8 @@
+# exercise: 5.1
+# A Bell pair.
+# Make (|00> + |11>)/sqrt2.
+#
+# Check it: cliq check 5.1-bell.cliq
+
+H [0]
+X [0] [1]

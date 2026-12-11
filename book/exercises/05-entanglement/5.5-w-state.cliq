@@ -1,0 +1,9 @@
+# exercise: 5.5
+# Challenge: the W state.
+# Make (|001> + |010> + |100>)/sqrt3: exactly one qubit is 1, and
+# each of the three is equally likely to be the one.
+#
+# Check it: cliq check 5.5-w-state.cliq
+
+# ---- your circuit below ----
+

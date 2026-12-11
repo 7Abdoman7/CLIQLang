@@ -1,0 +1,8 @@
+# exercise: 5.3
+# A 4-qubit GHZ state.
+# Make (|0000> + |1111>)/sqrt2.
+#
+# Check it: cliq check 5.3-ghz.cliq
+
+# ---- your circuit below ----
+

@@ -1,0 +1,5 @@
+# Phase kickback: f marks the input 11 with a minus sign
+X [2]
+H [2]
+H [0,1]
+ORACLE [0,1] [2] b[11]

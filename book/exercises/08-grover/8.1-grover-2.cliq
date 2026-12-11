@@ -1,0 +1,14 @@
+# exercise: 8.1
+# Grover search on 2 qubits.
+# The oracle marks one secret answer out of 00, 01, 10, 11 by flipping qubit 2.
+# Make qubits 0 and 1 read the secret. One round of oracle + diffuser is enough.
+#
+# Check it: cliq check 8.1-grover-2.cliq
+
+# ---- before the oracle ----
+
+# The oracle (keep this line and its comment):
+ORACLE [0,1] [2] [3]   # <- cliq check swaps this line
+
+# ---- after the oracle ----
+

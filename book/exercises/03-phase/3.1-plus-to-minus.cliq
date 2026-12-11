@@ -1,0 +1,10 @@
+# exercise: 3.1
+# Turn |+> into |->.
+# The checker starts qubit 0 in |+> for you (it runs H [0] before your circuit).
+# Turn it into |->, using only phase gates: Z, S, Sdg, T, Tdg, Rz, P, RPh, Ph.
+# (To try it yourself, add H [0] at the top, then remove it before checking.)
+#
+# Check it: cliq check 3.1-plus-to-minus.cliq
+
+# ---- your circuit below ----
+

@@ -1,0 +1,10 @@
+# exercise: 5.4
+# SWAP from three CNOTs.
+# Build a circuit that swaps qubits 0 and 1, using only X gates with controls
+# (X [a] [b]). The SWAP gate is not allowed.
+#
+# Check it: cliq check 5.4-swap-from-cnots.cliq
+
+X [1] [0]
+X [0] [1]
+X [1] [0]

@@ -1,0 +1,14 @@
+# exercise: 6.2
+# Superdense coding.
+# Qubits 0 and 1 share a Bell pair. Alice encodes two bits by applying I, X, Z or Y
+# to her qubit 0 (the marked line; the checker tries all four). Write Bob's part:
+# after it, qubits 0 and 1 must read Alice's bits: I -> 00, X -> 01, Z -> 10, Y -> 11.
+#
+# Check it: cliq check 6.2-superdense.cliq
+
+H [0]
+X [0] [1]
+# Alice's encoding:
+Z [0]   # <- cliq check swaps this line
+# ---- your circuit below ----
+

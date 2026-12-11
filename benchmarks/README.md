@@ -1,0 +1,97 @@
+# CLIQ benchmarks
+
+Reproducible runtime, memory and correctness comparison of CLIQ against
+[Qiskit Aer](https://github.com/Qiskit/qiskit-aer), [Cirq](https://github.com/quantumlib/Cirq),
+[qsim](https://github.com/quantumlib/qsim) (via `qsimcirq`) and
+[Qulacs](https://github.com/qulacs/qulacs), on state-vector simulation.
+
+The findings, machine specs and headline numbers are in [RESULTS.md](RESULTS.md). The raw data
+is in [results/](results/) (`results.json`, `results.csv`, the QASM files, and the plots).
+
+## Workloads
+
+Each `(workload, qubits)` pair is written **once** as an OpenQASM 2.0 file
+(`results/qasm/<workload>_<n>.qasm`, standard `qelib1.inc` gates only), and that same file is
+loaded by every tool.
+
+| workload | circuit | result compared |
+|---|---|---|
+| `ghz` | `h q[0]` then a CX chain | state vector |
+| `qft` | `x` on every odd qubit, then the textbook QFT (`h`, `cu1`, final `swap`s) | state vector |
+| `random` | 20 layers: a random gate from {h, sx, t, rx, ry, rz} on every qubit, then a brick of CX/CZ (seeded) | state vector |
+| `vqe` | energy of a fixed hardware-efficient ansatz (4 × [RY, RZ on every qubit, CX chain] + RY layer, seeded angles) for the transverse-field Ising Hamiltonian `Σ Z_i Z_{i+1} + 0.7 Σ X_i` (open chain) | ⟨H⟩ |
+
+Qubit sweep: 4, 8, 12, 16, 20, 22, 24.
+
+## How each tool is run
+
+Every measured run is a **fresh process** under `/usr/bin/time`, so each tool pays its own
+process start and its peak memory (max RSS) is its own, and every process is pinned to one
+logical CPU with `taskset` (CPU 4 by default, a P-core on the reference machine).
+
+* **CLIQ**: `cliq FILE.qasm --json --bit-order q0-right` (plus `--expect '<H>'` for `vqe`),
+  stdout written to a file. CLIQ has no in-process timer, so its number is end to end:
+  process start + QASM parse + simulation + writing the JSON (which always contains the whole
+  state vector, also for `vqe`).
+* **Python tools**: `python run.py worker --tool T ...`. Inside that process the worker times
+  imports, QASM load, and simulation (including getting the state vector or energy back as
+  NumPy) separately, so the report has both the end-to-end process time and the
+  simulate-only time.
+  * Qiskit Aer: `qiskit.qasm2.loads`, `AerSimulator(method="statevector", precision="double")`,
+    `save_statevector` / `save_expectation_value`. Aer's default gate fusion is left on.
+  * Cirq: `cirq.contrib.qasm_import.circuit_from_qasm`, `cirq.Simulator(dtype=complex128)`.
+  * qsim: same Cirq circuit, `qsimcirq.QSimSimulator` (single precision, the only one it has),
+    `simulate_expectation_values` for `vqe`.
+  * Qulacs: its own `qulacs.converter.convert_QASM_to_qulacs_circuit` where it can load the file
+    and gives the right state (checked at 4 qubits before the sweep); otherwise (`qft`, since
+    the converter has no `cu1`) the file is loaded by `qiskit.qasm2` and mapped gate by gate
+    to Qulacs. The loader used is in the `loader` column.
+
+Process start and import cost are also measured on their own (`python -c pass`,
+`cliq --version`, and `import`-only runs of each Python tool), see `overhead` in
+`results.json`.
+
+Threads: every process gets `OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS`, `MKL_NUM_THREADS`,
+`NUMEXPR_NUM_THREADS`, `QULACS_NUM_THREADS` and `CLIQ_THREADS` set to `--threads` (default 1),
+plus Aer's `max_parallel_threads` and qsim's `cpu_threads`. CLIQ's circuit simulation is
+single-threaded, so the default is the like-for-like comparison.
+
+Correctness: the first repeat of each run saves its result; everything is compared with Qiskit
+Aer. For state vectors: fidelity |⟨ref|got⟩|² and the max absolute amplitude difference after
+removing a global phase; for `vqe`: |ΔE|. Tolerance 1e-10 (1e-8 for energies), loosened to
+1e-5 (1e-4) for qsim because it computes in complex64. Anything over tolerance is printed as
+`DISAGREEMENT` and has `agrees = False` in the results.
+
+A tool that times out (`--timeout`, 180 s per run by default) at some size is recorded as
+`timeout` and skipped at larger sizes for that workload.
+
+## Reproduce
+
+```bash
+# 1. CLIQ, release build
+cd my-maven-project/rust/app && cargo build --release && cd -
+
+# 2. Python environment (pinned versions)
+python3.10 -m venv benchmarks/.venv
+benchmarks/.venv/bin/pip install -r benchmarks/requirements.txt
+
+# 3. Full sweep (about 45 minutes on the reference machine), then the plots
+benchmarks/.venv/bin/python benchmarks/run.py --out benchmarks/results
+benchmarks/.venv/bin/python benchmarks/plot.py benchmarks/results
+```
+
+Options of `run.py`:
+
+| option | default | |
+|---|---|---|
+| `--tools` | `cliq,qiskit-aer,cirq,qsim,qulacs` | which tools |
+| `--workloads` | `ghz,qft,random,vqe` | which workloads |
+| `--qubits` | `4,8,12,16,20,22,24` | qubit counts |
+| `--repeats` | `3` | runs per point; the median is reported |
+| `--threads` | `1` | threads for every tool |
+| `--cpus` | `4` | `taskset -c` CPU list; `''` turns pinning off |
+| `--timeout` | `180` | seconds per run |
+| `--out` | `benchmarks/results` | output directory |
+| `--cliq` | `my-maven-project/rust/app/target/release/cliq` | CLIQ binary |
+
+A quick smoke test: `run.py --qubits 4,8 --repeats 1 --out /tmp/cliq-bench`.

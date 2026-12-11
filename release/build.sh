@@ -13,6 +13,6 @@ fi
 
 cargo build --release --manifest-path "$APP_DIR/Cargo.toml"
 mkdir -p "$SCRIPT_DIR/bin"
-cp "$APP_DIR/target/release/cliq-1-0-0-cli" "$SCRIPT_DIR/bin/cliq"
+cp "$APP_DIR/target/release/cliq" "$SCRIPT_DIR/bin/cliq"
 chmod 755 "$SCRIPT_DIR/bin/cliq"
 echo "Built $SCRIPT_DIR/bin/cliq"

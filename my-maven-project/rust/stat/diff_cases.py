@@ -9,7 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 JAR = os.path.join(ROOT, "target", "CLIQ-1.0.0-cli.jar")
-RUST = os.path.join(ROOT, "rust", "app", "target", "release", "cliq-1-0-0-cli")
+RUST = os.path.join(ROOT, "rust", "app", "target", "release", "cliq")
 NORM = [
     (re.compile(r"Time elapsed: [0-9.]+ ms \([0-9.]+ s\)"), "|ELAPSED|"),
     (re.compile(r"[A-Z][a-z]{2} [0-9]{2}, [0-9]{4} [0-9]{1,2}:[0-9]{2}:[0-9]{2} [AP]M"), "|DATE|"),

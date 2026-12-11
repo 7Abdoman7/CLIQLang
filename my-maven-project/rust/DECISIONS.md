@@ -15,7 +15,7 @@ Decision: Exact output for parsing, errors and REPL text. Numeric output within 
 Context: timing lines ("Time elapsed") and JLine warning dates are normalized in the recorded cases.
 
 ## ADR-004: Precision
-Status: accepted (2026-12-05)
+Status: accepted (2026-12-05); superseded by ADR-055 (2026-12-11), amplitudes are f64 now.
 Decision: Match Java first (`Complex` uses f32). Moving to f64 is a separate, approved change after the port.
 
 ## ADR-005: Randomness
@@ -360,3 +360,15 @@ Status: accepted (2026-12-10). Asked for by the user after `docs/VQE_AUDIT.md` (
 - `rust/validation-rs` was the pilot port of `CLIQ/VQE/Validation` (wave 0): a JNI library for the Java app, exporting `makeVQECompatible` and `isVQECompatibleGate`. The CLI never linked it, no build script or CI used it, and the Java it served is retired (ADR-047 to ADR-049). Its gate check also accepted any name containing `r`, copied from the Java.
 - Deleted with its recorded cases and Java shims. VQE checks in the CLI live in `app/src/native/vqe.rs`. `audit.jsonl` keeps its history; `MAP.md` and `PORT_MAP.md` mark the unit as deleted. The crate is in git history (before this ADR) if it is ever needed.
 
+
+## ADR-055: f64 statevector amplitudes
+Status: accepted (2026-12-11). Asked for by the user; the separate change ADR-004 left for after the port.
+- `C` (the amplitude type in `app/src/native.rs`) has f64 parts instead of the Java `Complex`'s f32. Gate matrices (`H`, `T`, `Rx/Ry/Rz`, `PH`, `RPH`), `MATRIX:` entries and the normalize scale are built in f64 too. VQE (`native/vqe.rs`) already ran in f64 and only lost the extra conversion. Rounding error per gate drops from ~6e-8 to ~1e-16; a 3-qubit QFT, a GHZ state and Rx/Ry/Rz rotations (and 1000 chained small rotations) now match the exact values to 1e-12 (unit tests `qft_matches_the_dft`, `ghz_state_is_exact`, `rotations_are_exact`).
+- `Complex.toString` printed `i` only when the imaginary part was exactly ±1, so the same state showed as `i` or `1.000i` depending on rounding. It now snaps to ±1 within the existing 0.5e-8 epsilon, as it already did to 0.
+- Unchanged on purpose: `NOISE` values are still read through f32 (`NOISE DEP = 0.3` still echoes `0.30000001192092896`, `e` still `2.7182817459106445`), and angle `pi` is still the original's 3.14159265 (`JAVA_PI`). Neither is an amplitude, and changing them would change every noise and angle echo; they can be a later decision.
+- Re-recorded with `rust/stat/rerecord.sh` (digests kept): 19 of 3279 cases, all because the printed value is now the exact one:
+  - `me-1`, `me-3`, `me2-1`, `me2-3`, `me2-19`: unnormalized `MATRIX:` gates with entries `pi`, `2*pi` or `exp(1)`; `P` is now right in its last digit (`9.869605` -> `9.869604`, pi^2 = 9.8696044; `78.956841` -> `78.956835`, 8 pi^2 = 78.9568352).
+  - `me2-17`, `me2-22`: entries `2^3` and `2*3` after `H`; `P = 127.999992` -> `128.000000` and `71.999992` -> `72.000000`, the exact values.
+  - `x-m-comb-*`: `P = 0.289062` -> `0.289063`; the exact value is 0.2890625 and Java's `%.6f` rounds half up.
+  - `me2-8`, `sb-cfor-4-*`, `sb-cforv-4-*`, `sb-cmacro-4-*`, `z-swap-*`: `1.000i` / `-1.000i` -> `i` / `-i` (an imaginary part of 1 off by one f32 ulp). `z-damp-rr`, which f64 alone would have flipped from `i` to `1.000i`, is unchanged thanks to the snap.
+- Replay 3279/3279.

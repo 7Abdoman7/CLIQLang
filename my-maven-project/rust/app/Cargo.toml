@@ -1,12 +1,15 @@
 [package]
-name = "cliq-1-0-0-cli"
-version = "0.1.0"
+name = "cliq"
+version = "2.0.0"
 edition = "2024"
 publish = false
-description = "CLIQ quantum circuit REPL and VQE runner"
+description = "CLIQ: a quantum circuit language, statevector simulator, REPL and VQE runner"
+license = "MIT"
+repository = "https://github.com/7Abdoman7/CLIQLang"
+rust-version = "1.85"
 
 [[bin]]
-name = "cliq-1-0-0-cli"
+name = "cliq"
 path = "src/main.rs"
 
 [dependencies]

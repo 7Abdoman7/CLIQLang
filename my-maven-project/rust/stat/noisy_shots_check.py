@@ -2,7 +2,7 @@
 """Statistical check of noisy `run <shots>` (ADR-044): rates match the models, runs are identical."""
 import os, re, subprocess, sys, tempfile
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-RUST = os.path.join(ROOT, "rust", "app", "target", "release", "cliq-1-0-0-cli")
+RUST = os.path.join(ROOT, "rust", "app", "target", "release", "cliq")
 SHOTS = 20000
 
 def run(prog):

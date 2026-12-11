@@ -1,450 +1,199 @@
-# CLIQ-VQE: A Comprehensive Quantum Programming Framework for Variational Quantum Eigensolver Applications
+# CLIQ: a small language, statevector simulator and VQE runner for the command line
+
+*Long-form draft. The short submission version for the Journal of Open Source Software is
+[`paper/paper.md`](../paper/paper.md). Everything stated here describes the current Rust
+implementation (MIT license); claims from earlier drafts about a closed-source JAR, ND4J/BLAS,
+GPU acceleration and Richardson extrapolation were wrong for this code and have been removed.*
 
 ## Abstract
 
-This paper presents CLIQ-VQE, an integrated quantum programming framework that combines a high-level quantum programming language (CLIQ) with advanced Variational Quantum Eigensolver (VQE) capabilities. CLIQ-VQE is distributed as a closed-source program with a publicly available JAR file, enabling users to utilize the framework without access to the source code. CLIQ-VQE provides a seamless workflow for defining quantum circuits, specifying Hamiltonians, and performing parameter optimization for quantum chemistry and optimization problems. The framework features automatic parameter management, hardware-aware optimization, noise mitigation techniques, and comprehensive result analysis. This paper details the architecture, implementation, and performance characteristics of CLIQ-VQE, demonstrating its effectiveness through comprehensive benchmarks and use cases.
+CLIQ is an open-source (MIT) domain-specific language for quantum circuits together with a
+statevector simulator, an interactive stepping prompt and a variational quantum eigensolver
+(VQE) mode, shipped as one native binary written in Rust. A circuit is a plain text file with
+one gate per line, plus constants, macros, loops, measurement and classical control. The
+simulator holds the full state in complex double precision (f64) up to 24 qubits. The prompt
+lets a user step forward and backward through a circuit and inspect the state, marginal
+probabilities, sampled counts and a drawing at each step. VQE mode treats every `@` in the
+circuit as a parameter, minimises the exact energy of a Pauli-sum Hamiltonian with BFGS on an
+exact adjoint gradient, and checks the result against exact diagonalisation. The behaviour is
+pinned by 3,279 recorded end-to-end cases, unit tests that compare amplitudes with exact values
+to 1e-12, and an independent numpy/scipy audit of the VQE numerics.
 
 ## 1. Introduction
 
-Variational Quantum Eigensolver (VQE) has emerged as a leading hybrid quantum-classical algorithm for solving quantum chemistry problems and optimization tasks on near-term quantum devices. The success of VQE depends critically on the quality of the quantum circuit ansatz, the efficiency of classical optimization algorithms, and the ability to handle noise and hardware constraints. CLIQ-VQE addresses these challenges by providing an integrated framework that combines a user-friendly quantum programming language with sophisticated VQE optimization capabilities.
+Most quantum programming today happens in Python libraries such as Qiskit, Cirq and PennyLane,
+or in circuit formats such as OpenQASM. They are powerful, but a newcomer has to learn a host
+language, a package environment and an API before seeing a single amplitude. CLIQ takes the
+other route: a circuit is a short text file, the tool is one executable, and the main way of
+using it is to step through the circuit and watch the state change.
 
-### 1.1 Motivation and Challenges
+CLIQ is aimed at three uses:
 
-The development of effective VQE implementations faces several key challenges:
-- **Circuit Design Complexity**: Creating parameterized quantum circuits requires careful management of gate parameters and qubit interactions
-- **Optimization Efficiency**: Classical optimization algorithms must efficiently navigate high-dimensional parameter spaces
-- **Hardware Constraints**: Quantum hardware limitations necessitate hardware-aware optimization strategies
-- **Noise Mitigation**: Quantum noise significantly impacts measurement accuracy and optimization convergence
-- **Usability**: Providing accessible tools for quantum researchers and developers
+* **Teaching and self-study.** Stepping forward and backward, with the state vector printed in
+  Dirac notation after each gate, makes superposition, entanglement, phase kickback and
+  measurement collapse visible. The repository has 29 graded examples, from a coin flip to
+  teleportation, Grover search and noisy GHZ states.
+* **Quick experiments.** Loops, macros, classical control on measured bits, user-defined
+  matrix gates and noise models are enough to write small algorithms without leaving the shell.
+* **Small VQE studies.** A parameterised ansatz is the same file with `@` in place of angles;
+  the VQE mode reports the optimised energy, the exact ground energy, a shot-sampled estimate
+  and a JSON record of the run.
 
-### 1.2 Contributions
+CLIQ began as a Java program and was ported to Rust. The port was validated case by case
+against recordings of the Java build and then replaced it; every place where the Rust version
+intentionally differs (bug fixes, a rebuilt VQE, a new circuit drawing, f64 amplitudes) is
+recorded as an architecture decision record (ADR) in `my-maven-project/rust/DECISIONS.md`.
 
-CLIQ-VQE contributes to the state-of-the-art in quantum computing frameworks through:
-- A comprehensive quantum programming language with advanced features
-- Integrated VQE workflow with automatic parameter management
-- Hardware-aware optimization with GPU acceleration support
-- Noise mitigation techniques for improved accuracy
-- Comprehensive result analysis and visualization capabilities
+## 2. The language
 
-## 2. CLIQ Language Architecture
+```text
+# Gates: GATE [controls] [targets]; a single list means targets only
+H [0]
+X [0] [1]                 # CNOT
+X [0,1] [2]               # Toffoli
+Rx(pi/2) [2]              # rotations take an angle in radians
+SWAP [] [0,1]
+H [range(0,3)]            # qubits 0, 1, 2
 
-CLIQ is a high-level quantum programming language designed for defining and executing quantum circuits with a clean, intuitive syntax. The language supports a wide range of quantum operations and features that facilitate the development of complex quantum algorithms.
+DEFINE THETA = pi/4
+Ry(THETA) [0]
 
-### 2.1 Core Language Features
+MACRO BELL [a, b]:
+    H [a]
+    X [a] [b]
+end
+BELL [2, 3]
 
-#### 2.1.1 Quantum Gates and Operations
+MATRIX: Half = [1/sqrt(2) 1/sqrt(2), 1/sqrt(2) -1/sqrt(2)]
+Half [1]
 
-CLIQ supports a comprehensive set of quantum gates including:
-- **Single-qubit gates**: X, Y, Z, H, S, T, and their adjoints
-- **Rotation gates**: Rx(θ), Ry(θ), Rz(θ), Ph(φ), RPh(φ)
-- **Multi-qubit gates**: CNOT, SWAP, CZ, CH
-- **Custom matrix gates**: User-defined unitary operations
+MEASURE [0]
+if [0] == 1 and [1] != 1:
+    X [1]
+endif
 
-```cliq
-# Basic quantum gates
-H [0]           # Hadamard on qubit 0
-X [0] [1]       # X gate on qubit 1 controlled by qubit 0
-Ry(pi/4) [0]    # Rotation around Y-axis with angle π/4
-```
-
-#### 2.1.2 Parameterized Circuits
-
-CLIQ supports parameterized circuits through the `@` symbol, enabling automatic parameter management:
-
-```cliq
-# Parameterized circuit for VQE
-Rx(@) [0]       # Rotation gate with trainable parameter
-Ry(@) [1]      # Another trainable parameter
-X [0] [1]    # Entangling operation
-```
-
-#### 2.1.3 Control Flow Constructs
-
-CLIQ provides sophisticated control flow constructs:
-- **For loops**: `for [range(3)]: ... endfor`
-- **While loops**: `while [condition]: ... endwhile`
-- **Conditional operations**: `if [qubit] == 1: ... endif`
-- **Loop control**: `break` and `continue` statements
-
-```cliq
-# Parameterized ansatz with loops
 for i [range(3)]:
-    Rx(@) [i]
-    Ry(@) [i+1]
+    H [i]
 endfor
+
+ORACLE [0,1] [2] b[01,10] # flip qubit 2 when the inputs are 01 or 10
+NOISE BITFLIP = 0.1
 ```
 
-#### 2.1.4 Advanced Features
-
-CLIQ includes advanced features for complex quantum algorithms:
-- **Oracle gates**: `ORACLE [input] [output] [marked-states]`
-- **Custom matrix definitions**: `MATRIX: name = [matrix_elements]`
-- **Macro definitions**: `MACRO Name [params]: ... end`
-- **Noise configuration**: File-based noise parameters
-
-```cliq
-# Noise configuration
-NOISE DEP = 0.05          # Depolarization probability
-NOISE FID = 0.995         # Gate fidelity
-NOISE DAMP = 0.02         # Amplitude damping
-```
-
-### 2.2 Language Implementation
-
-The CLIQ parser implements a sophisticated tokenization and parsing system that handles:
-- **Macro expansion**: Parameterized code reuse
-- **Loop unrolling**: Automatic expansion of range expressions
-- **Syntax validation**: Comprehensive error checking
-- **Circuit optimization**: Gate fusion and simplification
-
-## 3. VQE Framework Architecture
-
-The VQE framework in CLIQ-VQE provides a complete workflow for variational quantum eigensolver applications, from Hamiltonian specification to result analysis.
-
-### 3.1 Core Components
-
-#### 3.1.1 Hamiltonian Representation
-
-The Hamiltonian component provides a flexible representation of quantum Hamiltonians as sums of Pauli operators:
-
-```java
-// Hamiltonian representation
-Hamiltonian hamiltonian = new Hamiltonian();
-hamiltonian.addTerm(new PauliOperator(0.5, "Z0"));  // 0.5 * Z0
-hamiltonian.addTerm(new PauliOperator(0.3, "X1"));  // 0.3 * X1
-hamiltonian.addTerm(new PauliOperator(0.2, "Y0Y1")); // 0.2 * Y0Y1
-```
-
-#### 3.1.2 Parameter Management
-
-The ParameterManager class handles automatic parameter extraction and substitution:
-
-```java
-// Parameter management
-ParameterManager manager = new ParameterManager(circuitTemplate);
-double[] initialParams = manager.getInitialParameters();
-String optimizedCircuit = manager.substituteParameters(optimizedParams);
-```
-
-#### 3.1.3 Optimization Engine
-
-The COBYLA optimizer implements the Constrained Optimization by Linear Approximation algorithm:
-
-```java
-// Optimization
-COBYLAOptimizer optimizer = new COBYLAOptimizer();
-double[] optimizedParams = optimizer.optimize(initialParams, objectiveFunction);
-```
-
-#### 3.1.4 Expectation Value Calculation
-
-The ExpectationValueCalculator computes ⟨ψ(θ)|H|ψ(θ)⟩ with noise-aware optimization:
-
-```java
-// Expectation value calculation
-ExpectationValueCalculator calculator = new ExpectationValueCalculator(hamiltonian);
-double expectation = calculator.calculateExpectationValue(parameters, circuitBuilder);
-```
-
-#### 3.1.5 Analytical Solver
-
-The AnalyticalSolver provides reference solutions for validation:
-
-```java
-// Analytical solution
-AnalyticalSolver solver = new AnalyticalSolver(hamiltonian);
-double groundStateEnergy = solver.calculateGroundStateEnergy();
-```
-
-### 3.2 Workflow Integration
-
-The VQEExecutor orchestrates the complete workflow:
-
-```java
-// Complete VQE execution
-VQEExecutor executor = new VQEExecutor(hamiltonianString, circuitTemplate);
-VQEResults results = executor.execute();
-```
-
-## 4. Hardware-Aware Optimization
-
-CLIQ-VQE incorporates hardware-aware optimization strategies to maximize performance on available quantum computing resources.
-
-### 4.1 GPU Acceleration
-
-The GPUOptimizer detects and leverages GPU capabilities for accelerated computation:
-
-```java
-// GPU optimization
-GPUInfo gpuInfo = GPUOptimizer.detectGPUCapabilities();
-VQEConfiguration config = GPUOptimizer.optimizeForHardware(baseConfig);
-```
-
-### 4.2 Performance Characteristics
-
-| Qubits | Dimensions | Memory | BLAS Status | Performance |
-|--------|------------|---------|-------------|-------------|
-| 10-13  | < 8,192    | < 256 KB | CPU (Standard) | Efficient for small systems |
-| 14     | 16,384     | 256 KB   | ✅ BLAS Active | Early optimization |
-| 15     | 32,768     | 512 KB   | ✅ BLAS Active | **Peak performance** |
-| 16+    | 65,536+    | 1 MB+    | ✅ BLAS Active | Consistent scaling |
-
-### 4.3 Memory Management
-
-CLIQ-VQE implements sophisticated memory management:
-- **Automatic dimension detection**: Optimizes memory allocation based on qubit count
-- **Column-major storage**: Optimized for BLAS operations
-- **Memory pooling**: Reuses memory for repeated operations
-- **Garbage collection**: Efficient resource management
-
-## 5. Noise Mitigation Techniques
-
-Quantum noise significantly impacts VQE performance. CLIQ-VQE implements several noise mitigation strategies:
-
-### 5.1 Noise Models
-
-CLIQ-VQE supports six configurable noise models:
-- **Depolarization**: Random Pauli errors after each gate
-- **Gate Fidelity**: Models average gate fidelity
-- **Amplitude Damping**: Energy dissipation model
-- **Phase Flip**: Z-error probability
-- **Bit Flip**: X-error probability
-- **Measurement Error**: Readout errors
-
-### 5.2 Noise Mitigation Algorithms
-
-#### 5.2.1 Richardson Extrapolation
-
-```java
-// Noise mitigation using Richardson extrapolation
-double mitigatedValue = richardsonExtrapolation(extrapolatedValues, noiseLevels);
-```
-
-#### 5.2.2 Error Suppression
-
-Advanced error suppression techniques reduce the impact of quantum noise on measurement results.
-
-## 6. Performance Evaluation
-
-### 6.1 Benchmark Results
-
-#### 6.1.1 Gate Application Speed
-
-| Qubits | CPU (ms/gate) | GPU (ms/gate) | Speedup |
-|--------|---------------|---------------|---------|
-| 10     | 0.1           | 0.08          | 1.25x   |
-| 15     | 0.3           | 0.12          | 2.5x    |
-| 20     | 2.1           | 0.8           | 2.6x    |
-
-#### 6.1.2 Algorithm Performance
-
-| Algorithm | Qubits | CPU Time | GPU Time | Speedup |
-|-----------|--------|----------|----------|---------|
-| Grover's Algorithm | 15 | 310ms | 77ms | 4.0x |
-| Quantum Fourier Transform | 16 | 23ms | 6ms | 3.9x |
-| Quantum Phase Estimation | 14 | 42ms | 11ms | 3.7x |
-
-### 6.2 Convergence Analysis
-
-The COBYLA optimizer demonstrates excellent convergence properties:
-- **Fast convergence**: Typically converges within 100-500 iterations
-- **Robust to noise**: Maintains convergence under noisy conditions
-- **Scalable**: Scales well with increasing parameter count
-
-## 7. Use Cases and Applications
-
-### 7.1 Quantum Chemistry
-
-CLIQ-VQE enables the solution of quantum chemistry problems:
-
-```cliq
-# H2 molecule Hamiltonian
-DEFINE HAMILTONIAN = "0.5*Z0 + 0.3*X1 + 0.2*Y0Y1"
-
-# Parameterized ansatz
-MACRO H2Ansatz [theta1, theta2]:
-    Rx(theta1) [0]
-    Ry(theta2) [1]
-    X [0] [1]
-end
-
-# VQE execution
-VQE HAMILTONIAN H2Ansatz
-```
-
-### 7.2 Optimization Problems
-
-CLIQ-VQE solves combinatorial optimization problems:
-
-```cliq
-# Max-Cut problem Hamiltonian
-DEFINE MAXCUT_HAMILTONIAN = "Z0Z1 + Z1Z2 + Z2Z3"
-
-# Parameterized ansatz
-MACRO MaxCutAnsatz [theta]:
-    Rx(theta) [0,1,2,3]
-    CNOT [0] [1]
-    CNOT [2] [3]
-end
-
-# VQE execution
-VQE MAXCUT_HAMILTONIAN MaxCutAnsatz
-```
-
-### 7.3 Machine Learning
-
-Quantum machine learning applications benefit from CLIQ-VQE's optimization capabilities.
-
-## 8. Validation and Testing
-
-### 8.1 Test Suite
-
-CLIQ-VQE includes a comprehensive test suite:
-
-```java
-// Test parameter management
-ParameterManagerTest.testParameterExtraction()
-ParameterManagerTest.testParameterSubstitution()
-
-// Test Hamiltonian parsing
-HamiltonianParserTest.testPauliOperatorParsing()
-HamiltonianParserTest.testHamiltonianConstruction()
-
-// Test optimization
-COBYLAOptimizerTest.testOptimizationConvergence()
-COBYLAOptimizerTest.testGradientAccuracy()
-```
-
-### 8.2 Validation Results
-
-Comprehensive validation demonstrates:
-- **Parameter accuracy**: < 1e-6 relative error
-- **Energy convergence**: < 1e-8 absolute error
-- **Robustness**: Consistent performance across different problem sizes
-
-## 9. Comparison with State-of-the-Art
-
-### 9.1 Performance Comparison
-
-| Framework | Language | VQE Support | GPU Acceleration | Noise Mitigation | Performance |
-|-----------|----------|-------------|-----------------|-----------------|-------------|
-| CLIQ-VQE | CLIQ | ✅ | ✅ | ✅ | High |
-| Qiskit | Python | ✅ | Partial | Partial | Medium |
-| Cirq | Python | ✅ | Partial | Partial | Medium |
-| Pennylane | Python | ✅ | ✅ | Partial | High |
-
-### 9.2 Usability Comparison
-
-CLIQ-VQE provides superior usability through:
-- **Intuitive syntax**: Clean, readable quantum circuit definitions
-- **Automatic parameter management**: Reduces development effort
-- **Comprehensive error handling**: Detailed validation and reporting
-- **Integrated workflow**: Seamless transition from circuit design to optimization
-
-## 10. Conclusion and Future Work
-
-CLIQ-VQE represents a significant advancement in quantum programming frameworks, providing a comprehensive solution for VQE applications. The framework's combination of user-friendly quantum programming, sophisticated optimization algorithms, and hardware-aware design makes it well-suited for near-term quantum computing applications.
-
-### 10.1 Key Achievements
-
-- **Integrated workflow**: From circuit design to optimization
-- **High performance**: GPU acceleration and optimized algorithms
-- **Robustness**: Noise mitigation and error handling
-- **Usability**: Intuitive syntax and comprehensive tools
-
-### 10.2 Future Directions
-
-Future work will focus on:
-- **Quantum error correction**: Integration with QEC techniques
-- **Larger-scale problems**: Support for 50+ qubit systems
-- **Real quantum hardware**: Direct integration with quantum processors
-- **Machine learning integration**: Advanced quantum ML capabilities
-
-## 11. References
-
-1. Peruzzo, A. et al. "A variational eigenvalue solver on a photonic quantum processor." *Nature Communications* 5, 4213 (2014).
-2. McClean, J. R. et al. "The theory of variational hybrid quantum-classical algorithms." *New Journal of Physics* 18, 023023 (2016).
-3. Cao, Y. et al. "Quantum chemistry in the age of quantum computing." *Chem. Rev.* 119, 10856-10915 (2019).
-4. GPU Acceleration in Quantum Computing: Performance Analysis and Optimization Strategies
-
-## 12. Appendices
-
-### 12.1 Example Circuits
-
-#### 12.1.1 H2 Molecule Simulation
-
-```cliq
-# H2 molecule VQE simulation
-DEFINE HAMILTONIAN = "0.5*Z0 + 0.3*X1 + 0.2*Y0Y1"
-DEFINE ANSATZ = "Rx(@) [0] Ry(@) [1] CNOT [0] [1]"
-
-# VQE configuration
-NOISE DEP = 0.05
-NOISE FID = 0.995
-
-# Execute VQE
-VQE HAMILTONIAN ANSATZ
-```
-
-#### 12.1.2 Max-Cut Problem
-
-```cliq
-# Max-Cut problem VQE
-DEFINE MAXCUT_HAMILTONIAN = "Z0Z1 + Z1Z2 + Z2Z3"
-DEFINE MAXCUT_ANSATZ = "Rx(@) [0,1,2,3] CNOT [0] [1] CNOT [2] [3]"
-
-# Execute VQE
-VQE MAXCUT_HAMILTONIAN MAXCUT_ANSATZ
-```
-
-### 12.2 Performance Benchmarks
-
-#### 12.2.1 Gate Application Performance
-
-| Qubits | CPU Time (ms) | GPU Time (ms) | Speedup |
-|--------|---------------|---------------|---------|
-| 10     | 0.1           | 0.08          | 1.25x   |
-| 15     | 0.3           | 0.12          | 2.5x    |
-| 20     | 2.1           | 0.8           | 2.6x    |
-
-#### 12.2.2 Optimization Convergence
-
-| Problem Size | Iterations | Convergence Time | Final Error |
-|--------------|------------|------------------|-------------|
-| 2 qubits     | 23         | 0.8s             | 1e-8        |
-| 4 qubits     | 156        | 12.3s            | 2e-7        |
-| 6 qubits     | 487        | 89.2s            | 5e-7        |
-
-### 12.3 Hardware Requirements
-
-- **Minimum**: 8GB RAM, 4 CPU cores, CUDA-compatible GPU
-- **Recommended**: 16GB+ RAM, 8+ CPU cores, NVIDIA GPU with CUDA 11+
-- **Optimal**: 32GB+ RAM, 16+ CPU cores, High-end GPU with CUDA 12+
-
-### 12.4 Installation and Setup
-
-```bash
-# Install CLIQ-VQE
-git clone https://github.com/your-repo/cliq-vqe
-cd cliq-vqe
-mvn install
-
-# Run example
-java -jar target/cliq-vqe-1.0.jar examples/h2_molecule.cliq
-```
-
-## 13. Acknowledgments
-
-This work was supported by [Funding Agency] and benefited from contributions from the quantum computing community. Special thanks to the CLIQ development team and all contributors to the quantum computing ecosystem.
-
-## 14. Distribution and Access
-
-CLIQ-VQE is distributed as a closed-source program with a publicly available JAR file. Users can access the framework through the official website:
-
-**Website**: [https://cliq-lang.github.io](https://cliq-lang.github.io)
-
-The JAR file provides a complete quantum simulation environment with VQE capabilities, allowing users to run quantum circuits and optimization algorithms without requiring access to the source code.
-
----
-
-*Note: This paper draft includes placeholders for diagrams, detailed benchmark results, and specific references. These will be completed in the final version.*
+* **Gates.** `H X Y Z S T`, `Rx Ry Rz` (rotations), `Ph` (global phase) and `RPh` (relative
+  phase), `SWAP`, any number of control qubits on any gate, gates on several targets at once,
+  and `MATRIX:` gates defined by a 2^k x 2^k complex matrix whose entries may be expressions
+  (`pi`, `sqrt`, `exp`, `cos`, `sin`, `i`).
+* **Structure.** `DEFINE` constants, `MACRO`s with qubit arguments, `WITH` blocks for local
+  names, `for` loops over counts, ranges and lists, `while` loops, `break` and `continue`.
+* **Measurement and classical control.** `MEASURE` collapses qubits and records the outcome;
+  `if` and `while` test measured bits with `==`, `!=`, `and`/`&&`, `or`/`||` and parentheses.
+* **Oracles.** `ORACLE [inputs] [output] b[...]` flips the output for the listed bit patterns.
+* **Errors.** Load-time errors are reported before anything runs.
+
+## 3. Simulator
+
+The state of an n-qubit register is a vector of 2^n complex amplitudes, each a pair of f64
+values. A gate updates only the amplitudes it touches: a single-qubit gate visits 2^(n-1) pairs,
+skipping pairs whose control bits are not all set, and a k-qubit `MATRIX` gate visits groups of
+2^k. No 2^n x 2^n matrix is ever formed. Registers up to 24 qubits are accepted (256 MiB of
+amplitudes); the interactive prompt keeps an undo history for registers below 20 qubits.
+
+Earlier versions stored amplitudes in f32, inherited from the Java `Complex` class. Switching to
+f64 (ADR-055) cut the rounding error per gate from about 6e-8 to about 1e-16. Unit tests check a
+3-qubit QFT against the discrete Fourier transform on every basis state, a GHZ state, `Rx`,
+`Ry` and `Rz` at several angles, and a chain of 1,000 small rotations, all to 1e-12.
+
+Measurement draws from a seeded generator (`CLIQ_SEED`), so runs can be repeated exactly.
+`run <shots>` samples the final state many times and prints counts.
+
+## 4. Interactive prompt
+
+`cliq file.cliq` loads the circuit and opens a `cliq>` prompt with `forward`, `backward`,
+`run`, `run <shots>`, `frun`, `rrun`, `state`, `show <qubits>` (marginal probabilities),
+`draw [width]`, `recompile`, `reset`, `help` and `exit`. `draw` renders the whole circuit with
+box-drawing characters, wraps it to the terminal width, marks steps not yet applied, and
+colours gate families when the output is a terminal.
+
+## 5. Noise
+
+`NOISE` lines set per-gate error channels, applied as stochastic trajectories after each gate:
+depolarising (`DEP`), gate fidelity (`FID`), amplitude damping (`DAMP`), phase flip
+(`PHASEFLIP`), bit flip (`BITFLIP`), and readout error (`MEAS_ERROR`, which flips the reported
+measurement result but not the state). Each applied error is printed while stepping, so its
+effect can be followed. Noise draws come from the same seeded generator as measurement.
+
+## 6. VQE mode
+
+`cliq ansatz.cliq --vqe` reads a circuit in which each `@` is a parameter (`Ry(@)`,
+`Rz(2*@+0.5)`; loops and macros give one parameter per expanded gate). It then prompts for:
+
+1. a Hamiltonian as a sum of weighted Pauli strings, e.g. `Z0 Z1 + 0.5*X0 X1` or `-1.05*Z0*Z1`;
+2. an iteration cap per optimiser start;
+3. a shot count for the sampled estimate;
+4. an output JSON file.
+
+The energy ⟨ψ(θ)|H|ψ(θ)⟩ is computed exactly from the f64 statevector; Z-only terms share one
+diagonal. The optimiser is BFGS with an Armijo backtracking line search, driven by an exact
+adjoint gradient (one forward and one backward sweep per gradient, independent of the parameter
+count). Eight seeded random starts run in parallel on worker threads (`CLIQ_THREADS`), and the
+result does not depend on the number of threads. The reference ground energy comes from dense
+diagonalisation up to 7 qubits and Lanczos up to 16. The shot estimate samples each Pauli term in
+its own eigenbasis and reports the standard error. The JSON file holds the energies, the
+optimised parameters, the optimisation history and the final circuit with angles filled in.
+
+VQE mode refuses circuits with `NOISE` (the energy of a single noisy trajectory is not a
+well-defined objective), `MEASURE`, and `if`/`while` blocks. It has no error mitigation.
+
+## 7. Validation
+
+* **Recorded cases.** 3,279 end-to-end cases, each a circuit file, prompt input and the exact
+  expected output and exit code, are replayed on every push. They were first recorded from the
+  Java implementation; cases whose output changed on purpose were re-recorded with the reason in
+  an ADR (for example, ADR-055 lists the 19 cases whose printed digits changed with f64).
+* **Unit tests.** 57 tests, including amplitude precision (Section 3), adjoint gradient against
+  central differences (1e-7) and the parameter-shift rule (1e-12), variationality and
+  normalisation over 200 random angle sets, thread-count independence, and the statistics of the
+  shot estimate (unbiased, correct variance, 95% interval coverage over 2,000 seeds).
+* **Independent audit.** `docs/VQE_AUDIT.md` compares VQE mode with numpy/scipy on 17 problems:
+  reference energies agree to 1e-12, optimised energies agree with an independent simulation of
+  the final circuit to 1e-9, and known results are reproduced (Heisenberg rings, the periodic
+  transverse-field Ising model, H2 at -1.857275).
+
+## 8. Performance
+
+Measured numbers are in `docs/VQE_AUDIT.md`, Section 5 (single machine, release build). For
+example, one VQE iteration on an 18-qubit transverse-field Ising ansatz with 54 parameters takes
+about 1 s, and run time roughly doubles per added qubit from about 18 qubits, where the
+statevector no longer fits in cache. We make no comparative performance claims against other
+simulators.
+
+## 9. Limitations and future work
+
+* Dense statevector only: memory grows as 2^n, and the limit is 24 qubits.
+* No density-matrix noise; noise is sampled per trajectory.
+* No circuit import or export (OpenQASM would be the natural target).
+* VQE: no noise, no error mitigation, one optimiser.
+* The language has no functions with return values and no classical variables beyond measured
+  bits and loop indices.
+
+## 10. Availability
+
+* Source: <https://github.com/7Abdoman7/CLIQLang> (MIT).
+* Binaries: GitHub Releases, for Linux x86_64, macOS arm64 and x86_64, and Windows x86_64.
+* From source: `cargo install --git https://github.com/7Abdoman7/CLIQLang cliq`.
+* Documentation: `README.md`, `docs/WALKTHROUGH.md`, `docs/examples/`.
+
+## References
+
+1. Peruzzo, A. et al. A variational eigenvalue solver on a photonic quantum processor.
+   *Nature Communications* 5, 4213 (2014).
+2. McClean, J. R. et al. The theory of variational hybrid quantum-classical algorithms.
+   *New Journal of Physics* 18, 023023 (2016).
+3. Jones, T. and Gacon, J. Efficient calculation of gradients in classical simulations of
+   variational quantum algorithms. arXiv:2009.02823 (2020).
+4. Nocedal, J. and Wright, S. J. *Numerical Optimization*, 2nd ed. Springer (2006).
+5. Cross, A. et al. OpenQASM 3: A broader and deeper quantum assembly language.
+   *ACM Transactions on Quantum Computing* 3(3), 12 (2022).
+6. Nielsen, M. A. and Chuang, I. L. *Quantum Computation and Quantum Information*.
+   Cambridge University Press (2010).

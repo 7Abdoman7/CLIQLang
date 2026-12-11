@@ -66,7 +66,7 @@ cliq> [36mRunning from step [0m[94m1 to end...[0m
 [32m--> Applying Step 2/7: [0m[36mL7: X C[0] T[1][0m
   [noise] Applied depolarizing Y on qubit [1]
 [36mNew State Vector:[0m
-  [37m|010⟩[0m : [94m1.000i[0m ([36mP = 1.000000[0m)
+  [37m|010⟩[0m : [94mi[0m ([36mP = 1.000000[0m)
 [32m--> Applying Step 3/7: [0m[36mL8: SWAP C[] T[0,1][0m
   [noise] Applied depolarizing Z on qubit [0]
   [noise] Applied depolarizing Y on qubit [1]

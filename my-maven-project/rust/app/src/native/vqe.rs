@@ -50,7 +50,7 @@ impl Z {
 type M2 = [[Z; 2]; 2];
 
 fn widen(m: &Mat2) -> M2 {
-    let z = |c: C| Z::new(f64::from(c.re), f64::from(c.im));
+    let z = |c: C| Z::new(c.re, c.im);
     [[z(m[0][0]), z(m[0][1])], [z(m[1][0]), z(m[1][1])]]
 }
 

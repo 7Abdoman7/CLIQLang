@@ -205,12 +205,12 @@ fn fmt_f(x: f64, dec: usize) -> String {
     }
 }
 
-// ---- Complex (Engine.Complex: f32 parts) -----------------------------------------------------
+// ---- Complex (Engine.Complex had f32 parts; f64 here, ADR-055) ------------------------------
 
 #[derive(Clone, Copy, PartialEq)]
 struct C {
-    re: f32,
-    im: f32,
+    re: f64,
+    im: f64,
 }
 
 impl C {
@@ -228,15 +228,22 @@ impl C {
             im: self.im + o.im,
         }
     }
-    fn mag2(self) -> f32 {
+    fn mag2(self) -> f64 {
         self.re * self.re + self.im * self.im
     }
-    /// Complex.toString (simple mode, 4 digits, epsilon 0.5e-8).
+    /// Complex.toString (simple mode, 4 digits, epsilon 0.5e-8; ADR-055 adds the snap to +-i).
     fn show(self) -> String {
-        const EPS: f32 = 0.5e-8;
+        const EPS: f64 = 0.5e-8;
         let re = if self.re.abs() < EPS { 0.0 } else { self.re };
-        let im = if self.im.abs() < EPS { 0.0 } else { self.im };
-        let g = |v: f32| fmt_g(f64::from(v), 4);
+        // snap to 0 and to +-1 within EPS, so `i` prints the same whatever the rounding
+        let im = if self.im.abs() < EPS {
+            0.0
+        } else if (self.im.abs() - 1.0).abs() < EPS {
+            self.im.signum()
+        } else {
+            self.im
+        };
+        let g = |v: f64| fmt_g(v, 4);
         if re == 0.0 && im == 0.0 {
             "0".into()
         } else if im == 0.0 {
@@ -270,8 +277,8 @@ impl C {
 type Mat2 = [[C; 2]; 2];
 
 fn gate_matrix(name: &str) -> Option<Mat2> {
-    let h = (1.0f64 / 2.0f64.sqrt()) as f32;
-    let c = |re: f32, im: f32| C { re, im };
+    let h = std::f64::consts::FRAC_1_SQRT_2;
+    let c = |re: f64, im: f64| C { re, im };
     Some(match name {
         "H" => [[c(h, 0.0), c(h, 0.0)], [c(h, 0.0), c(-h, 0.0)]],
         "X" => [[C::ZERO, C::ONE], [C::ONE, C::ZERO]],
@@ -287,8 +294,8 @@ fn gate_matrix(name: &str) -> Option<Mat2> {
             [
                 C::ZERO,
                 c(
-                    std::f32::consts::FRAC_1_SQRT_2,
-                    std::f32::consts::FRAC_1_SQRT_2,
+                    std::f64::consts::FRAC_1_SQRT_2,
+                    std::f64::consts::FRAC_1_SQRT_2,
                 ),
             ],
         ],
@@ -816,10 +823,10 @@ fn parametric(token: &str) -> Option<(String, Mat2)> {
     } else {
         parse_angle(expr)?
     };
-    let c = |re: f32, im: f32| C { re, im };
+    let c = |re: f64, im: f64| C { re, im };
     let zero = C::ZERO;
-    let (cos, sin) = (angle.cos() as f32, angle.sin() as f32);
-    let (hc, hs) = ((angle / 2.0).cos() as f32, (angle / 2.0).sin() as f32);
+    let (cos, sin) = (angle.cos(), angle.sin());
+    let (hc, hs) = ((angle / 2.0).cos(), (angle / 2.0).sin());
     let m: Mat2 = match name.to_ascii_uppercase().as_str() {
         "PH" => [[c(cos, sin), zero], [zero, c(cos, sin)]],
         "RPH" => [[C::ONE, zero], [zero, c(cos, sin)]],
@@ -828,8 +835,8 @@ fn parametric(token: &str) -> Option<(String, Mat2)> {
         "RZ" => {
             let h = angle / 2.0;
             [
-                [c((-h).cos() as f32, (-h).sin() as f32), zero],
-                [zero, c(h.cos() as f32, h.sin() as f32)],
+                [c((-h).cos(), (-h).sin()), zero],
+                [zero, c(h.cos(), h.sin())],
             ]
         }
         _ => return None,
@@ -1116,19 +1123,19 @@ const RESERVED: [&str; 28] = [
     "register",
 ];
 
-fn plain_number(s: &str) -> Option<f32> {
+fn plain_number(s: &str) -> Option<f64> {
     let (int, frac) = s.split_once('.').unwrap_or((s, ""));
     let digits = |p: &str| p.bytes().all(|b| b.is_ascii_digit());
     if int.is_empty() || !digits(int) || !digits(frac) || (s.contains('.') && frac.is_empty()) {
         return None;
     }
-    s.parse::<f64>().ok().map(|v| v as f32)
+    s.parse::<f64>().ok()
 }
 
 /// One matrix element: `1`, `-0.5`, `i`, `-i`, `0.5i`, `0.5+0.5i`, `1-2i` (no spaces).
 fn matrix_element(tok: &str) -> Option<C> {
     let (sign, body) = match tok.strip_prefix('-') {
-        Some(rest) => (-1.0f32, rest),
+        Some(rest) => (-1.0f64, rest),
         None => (1.0, tok.strip_prefix('+').unwrap_or(tok)),
     };
     let Some(body) = body.strip_suffix('i') else {
@@ -1194,8 +1201,8 @@ fn eval_entry(tok: &str) -> Option<C> {
     let mut pos = 0;
     let v = ex_sum(&t, &mut pos)?;
     (pos == t.len() && v.0.is_finite() && v.1.is_finite()).then_some(C {
-        re: v.0 as f32,
-        im: v.1 as f32,
+        re: v.0,
+        im: v.1,
     })
 }
 
@@ -3349,7 +3356,7 @@ fn parse_inner(src: &str, prelude: &mut String) -> Option<Circuit> {
                 // numbers): a value, or a failure on stderr and 0.
                 let numeric = text.bytes().all(|b| b.is_ascii_digit() || b".+-*/".contains(&b));
                 match eval_entry(&text).filter(|c| numeric && c.im == 0.0) {
-                    Some(c) => f64::from(c.re),
+                    Some(c) => f64::from(c.re as f32), // noise values stay f32-parsed (ADR-055)
                     None => {
                         PARSE_WARNINGS.with(|w| {
                             let _ = writeln!(
@@ -3668,7 +3675,7 @@ impl State {
             .iter()
             .enumerate()
             .filter(|(i, _)| i & bit == 0)
-            .map(|(_, a)| f64::from(a.mag2()))
+            .map(|(_, a)| a.mag2())
             .sum();
         let to_zero = rng.next_f64() < zero_prob;
         for (i, a) in self.amps.iter_mut().enumerate() {
@@ -3681,22 +3688,22 @@ impl State {
         let (mut p0, mut p1) = (0.0f64, 0.0f64);
         for (i, a) in self.amps.iter().enumerate() {
             if i & bit != 0 {
-                p1 += f64::from(a.mag2());
+                p1 += a.mag2();
             } else {
-                p0 += f64::from(a.mag2());
+                p0 += a.mag2();
             }
         }
         u8::from(p1 > p0)
     }
 
-    /// `QuantumState.normalize` (f32 scale, skipped when already within epsilon of 1).
+    /// `QuantumState.normalize` (f64 scale; the original used f32), skipped when already within epsilon of 1.
     fn normalize(&mut self) {
         const EPS: f64 = 0.5e-8;
-        let norm_sq: f64 = self.amps.iter().map(|a| f64::from(a.mag2())).sum();
+        let norm_sq: f64 = self.amps.iter().map(|a| a.mag2()).sum();
         if norm_sq > EPS * EPS && (norm_sq - 1.0).abs() > EPS {
             let norm = norm_sq.sqrt();
             if norm > 0.0 {
-                let inv = 1.0f32 / (norm as f32);
+                let inv = 1.0f64 / norm;
                 for a in &mut self.amps {
                     a.re *= inv;
                     a.im *= inv;
@@ -3829,17 +3836,17 @@ impl State {
                 moved
             } else {
                 let sum = prev.add(moved);
-                if f64::from(sum.mag2()).sqrt() < 1e-12 {
+                if sum.mag2().sqrt() < 1e-12 {
                     let (pm, mm) = (
-                        f64::from(prev.mag2()).sqrt(),
-                        f64::from(moved.mag2()).sqrt(),
+                        prev.mag2().sqrt(),
+                        moved.mag2().sqrt(),
                     );
                     let comb = (pm * pm + mm * mm).sqrt();
                     let src = if pm >= mm { prev } else { moved };
-                    let phase = f64::from(src.im).atan2(f64::from(src.re));
+                    let phase = src.im.atan2(src.re);
                     C {
-                        re: (comb * phase.cos()) as f32,
-                        im: (comb * phase.sin()) as f32,
+                        re: (comb * phase.cos()),
+                        im: (comb * phase.sin()),
                     }
                 } else {
                     sum
@@ -4370,13 +4377,13 @@ impl Session<'_> {
         let mut sb = String::new();
         for (i, a) in self.state.amps.iter().enumerate() {
             let p = a.mag2();
-            if f64::from(p) > 1e-10 {
+            if p > 1e-10 {
                 let bits = format!("{:0width$b}", i, width = self.state.n);
                 let _ = writeln!(
                     sb,
                     "  {WHITE}|{bits}\u{27E9}{RESET} : {BRIGHT_BLUE}{}{RESET} ({CYAN}P = {}{RESET})",
                     a.show(),
-                    fmt_f(f64::from(p), 6)
+                    fmt_f(p, 6)
                 );
             }
         }
@@ -4635,11 +4642,11 @@ impl Session<'_> {
             st
         };
         let sample = |st: &State, rng: &mut Rng| -> usize {
-            let total: f64 = st.amps.iter().map(|a| f64::from(a.mag2())).sum();
+            let total: f64 = st.amps.iter().map(|a| a.mag2()).sum();
             let r = rng.next_f64() * total;
             let mut acc = 0.0;
             for (i, a) in st.amps.iter().enumerate() {
-                acc += f64::from(a.mag2());
+                acc += a.mag2();
                 if r < acc {
                     return i;
                 }
@@ -4703,7 +4710,7 @@ impl Session<'_> {
             let st = run_once(&mut self.rng);
             if optimized && shots < 1000 {
                 // OptimizedShotExecutor.sampleSequential on the shared seeded generator.
-                let probs: Vec<f64> = st.amps.iter().map(|a| f64::from(a.mag2())).collect();
+                let probs: Vec<f64> = st.amps.iter().map(|a| a.mag2()).collect();
                 for _ in 0..shots {
                     let r = self.java_rng.next_double();
                     let mut acc = 0.0;
@@ -4771,7 +4778,7 @@ impl Session<'_> {
         let k = qubits.len();
         let mut probs = vec![0.0f64; 1 << k];
         for (i, a) in self.state.amps.iter().enumerate() {
-            let p = f64::from(a.mag2());
+            let p = a.mag2();
             if p == 0.0 {
                 continue;
             }
@@ -5427,7 +5434,7 @@ mod tests {
         else {
             panic!("kept");
         };
-        assert!((m.elems[0].re - 0.707_106_8).abs() < 1e-6 && m.bad.is_none());
+        assert!((m.elems[0].re - std::f64::consts::FRAC_1_SQRT_2).abs() < 1e-12 && m.bad.is_none());
         let Some(MatrixDef::Matrix(_, m)) = parse_matrix_def("MATRIX: AB = [abc 0 0 1]", 1) else {
             panic!("kept");
         };
@@ -5659,13 +5666,102 @@ mod tests {
         assert!(parse_circuit("if [0] == 1:\nif [0] == 1:\nX [] [0]\nend\n").is_none());
     }
 
-    fn final_probs(src: &str) -> Vec<f32> {
+    fn final_probs(src: &str) -> Vec<f64> {
         let c = parse_circuit(src).unwrap();
         let mut st = State::zero(c.qubits);
         let mut meas = Outcomes::new();
         let mut rng = Rng(7);
         run_plain(&mut st, &mut meas, &c.ops, &mut rng, false);
         st.amps.iter().map(|a| a.mag2()).collect()
+    }
+
+    fn final_amps(src: &str) -> Vec<C> {
+        let c = parse_circuit(src).unwrap();
+        let mut st = State::zero(c.qubits);
+        let mut meas = Outcomes::new();
+        let mut rng = Rng(7);
+        run_plain(&mut st, &mut meas, &c.ops, &mut rng, false);
+        st.amps
+    }
+
+    /// Every amplitude within 1e-12 of the exact value (ADR-055: f64 amplitudes).
+    fn assert_amps(got: &[C], want: &[(f64, f64)]) {
+        assert_eq!(got.len(), want.len());
+        for (k, (g, w)) in got.iter().zip(want).enumerate() {
+            let err = ((g.re - w.0).powi(2) + (g.im - w.1).powi(2)).sqrt();
+            assert!(
+                err < 1e-12,
+                "amp {k}: got {}{:+}i, want {}{:+}i (err {err:e})",
+                g.re,
+                g.im,
+                w.0,
+                w.1
+            );
+        }
+    }
+
+    #[test]
+    fn ghz_state_is_exact() {
+        let h = std::f64::consts::FRAC_1_SQRT_2;
+        let got = final_amps("H [] [0]\nX [0] [1]\nX [1] [2]\n");
+        let mut want = vec![(0.0, 0.0); 8];
+        want[0] = (h, 0.0);
+        want[7] = (h, 0.0);
+        assert_amps(&got, &want);
+    }
+
+    #[test]
+    fn rotations_are_exact() {
+        for theta in [0.1_f64, 0.7, 1.234_567_890_123, 2.5, -3.0] {
+            let (c, s) = ((theta / 2.0).cos(), (theta / 2.0).sin());
+            assert_amps(
+                &final_amps(&format!("Ry({theta}) [] [0]\n")),
+                &[(c, 0.0), (s, 0.0)],
+            );
+            assert_amps(
+                &final_amps(&format!("Rx({theta}) [] [0]\n")),
+                &[(c, 0.0), (0.0, -s)],
+            );
+            assert_amps(
+                &final_amps(&format!("H [] [0]\nRz({theta}) [] [0]\n")),
+                &[
+                    (c / 2f64.sqrt(), -s / 2f64.sqrt()),
+                    (c / 2f64.sqrt(), s / 2f64.sqrt()),
+                ],
+            );
+        }
+        // 1000 small rotations add up to one big one with no drift
+        let mut src = String::new();
+        for _ in 0..1000 {
+            src.push_str("Ry(0.001) [] [0]\n");
+        }
+        assert_amps(
+            &final_amps(&src),
+            &[(0.5f64.cos(), 0.0), (0.5f64.sin(), 0.0)],
+        );
+    }
+
+    #[test]
+    fn qft_matches_the_dft() {
+        // 3-qubit QFT (qubit 0 is the high bit) on every basis state |x>:
+        // amplitude k = exp(2 pi i x k / 8) / sqrt(8)
+        let qft = "H [] [0]\nS [1] [0]\nT [2] [0]\nH [] [1]\nS [2] [1]\nH [] [2]\nSWAP [] [0,2]\n";
+        for x in 0..8usize {
+            let mut src = String::new();
+            for q in 0..3 {
+                if x >> q & 1 == 1 {
+                    src.push_str(&format!("X [] [{}]\n", 2 - q));
+                }
+            }
+            src.push_str(qft);
+            let want: Vec<(f64, f64)> = (0..8)
+                .map(|k| {
+                    let a = 2.0 * std::f64::consts::PI * (x * k) as f64 / 8.0;
+                    (a.cos() / 8f64.sqrt(), a.sin() / 8f64.sqrt())
+                })
+                .collect();
+            assert_amps(&final_amps(&src), &want);
+        }
     }
 
     #[test]

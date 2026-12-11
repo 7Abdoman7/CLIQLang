@@ -7,6 +7,7 @@ use std::fmt::Write as _;
 use std::io::{IsTerminal, Write};
 use std::process::ExitCode;
 
+pub mod api;
 mod banner;
 mod check;
 mod draw;

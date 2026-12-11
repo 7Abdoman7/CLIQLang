@@ -23,7 +23,8 @@ jobs:
         os: [ubuntu-latest, macos-latest, windows-latest]
         python: ["3.12"]
         include:
-          - os: ubuntu-latest
+          # the oldest Python the abi3 wheel claims; ubuntu-latest no longer ships 3.9
+          - os: ubuntu-24.04
             python: "3.9"
     runs-on: ${{ matrix.os }}
     defaults:
@@ -59,12 +60,14 @@ jobs:
         working-directory: my-maven-project/rust/app
         run: cargo build --release --locked
 
+      # Run from python/tests so `import cliq` finds the installed wheel, not the python/cliq
+      # source folder (which has no compiled extension in a fresh checkout).
       - name: Test
         run: |
-          exe=my-maven-project/rust/app/target/release/cliq
-          [[ "${{ runner.os }}" == "Windows" ]] && exe="$exe.exe"
-          export CLIQ_BIN="$PWD/$exe"
-          cd python && python -m pytest -v tests
+          exe="$PWD/my-maven-project/rust/app/target/release/cliq"
+          if [[ "${{ runner.os }}" == "Windows" ]]; then exe="$(cygpath -w "$exe.exe")"; fi
+          export CLIQ_BIN="$exe"
+          cd python/tests && python -m pytest -v .
 
   wheels:
     name: wheels (${{ matrix.target }})

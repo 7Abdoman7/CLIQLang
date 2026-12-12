@@ -12,7 +12,9 @@ mod banner;
 mod check;
 mod draw;
 mod gates;
+mod kernels;
 mod observe;
+mod par;
 mod qasm;
 mod tools;
 mod vqe;
@@ -3837,12 +3839,7 @@ impl State {
         if op.gate == "SWAP" {
             let cmask: usize = op.controls.iter().map(|&q| self.bit(q)).sum();
             let (a, b) = (self.bit(op.targets[0]), self.bit(op.targets[1]));
-            for i in 0..self.amps.len() {
-                if i & cmask == cmask && i & a != 0 && i & b == 0 {
-                    self.amps.swap(i, (i ^ a) | b);
-                    self.present.swap(i, (i ^ a) | b);
-                }
-            }
+            kernels::swap(&mut self.amps, &mut self.present, a, b, cmask);
             return;
         }
         if let Some(big) = &op.big {
@@ -3873,20 +3870,7 @@ impl State {
                 .map(|(_, b)| b)
                 .sum();
         }
-        for base in 0..self.amps.len() {
-            if base & all != 0 || base & cmask != cmask {
-                continue;
-            }
-            let v: Vec<C> = idx.iter().map(|d| self.amps[base | d]).collect();
-            for (r, d) in idx.iter().enumerate() {
-                let mut acc = C::ZERO;
-                for (c, x) in v.iter().enumerate() {
-                    acc = acc.add(m[r * dim + c].mul(*x));
-                }
-                self.amps[base | d] = acc;
-                self.present[base | d] = true;
-            }
-        }
+        kernels::dense(&mut self.amps, &mut self.present, m, &idx, all, cmask);
     }
 
     /// The op's single-qubit matrix on one target (with its controls).
@@ -3900,26 +3884,7 @@ impl State {
 
     fn matrix(&mut self, m: &Mat2, t: usize, cmask: usize) {
         let tb = self.bit(t);
-        let tiny = |c: C| c.re.abs() <= 1e-15 && c.im.abs() <= 1e-15;
-        if tiny(m[0][1]) && tiny(m[1][0]) {
-            // Diagonal fast path: only existing amplitudes are scaled.
-            for i in 0..self.amps.len() {
-                if i & cmask == cmask && self.present[i] {
-                    let d = if i & tb == 0 { m[0][0] } else { m[1][1] };
-                    self.amps[i] = d.mul(self.amps[i]);
-                }
-            }
-            return;
-        }
-        for i in 0..self.amps.len() {
-            if i & tb == 0 && i & cmask == cmask {
-                let (a0, a1) = (self.amps[i], self.amps[i | tb]);
-                self.amps[i] = m[0][0].mul(a0).add(m[0][1].mul(a1));
-                self.amps[i | tb] = m[1][0].mul(a0).add(m[1][1].mul(a1));
-                self.present[i] = true;
-                self.present[i | tb] = true;
-            }
-        }
+        kernels::single(&mut self.amps, &mut self.present, m, tb, cmask);
     }
 
     /// `QuantumDecoherence.decohere`: with `r > p_remain`, amplitude of |1> on `t` moves to |0>.

@@ -95,6 +95,27 @@ jobs:
           name: cliq-lang-vsix
           path: editors/vscode/cliq-lang.vsix
 
+  vscode-integration:
+    # Starts a real VS Code, activates the extension, and talks to the real `cliq lsp`.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: my-maven-project/rust/app
+      - run: cargo build --release --locked
+        working-directory: my-maven-project/rust/app
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci
+        working-directory: editors/vscode
+      - run: xvfb-run -a npm run test:integration
+        working-directory: editors/vscode
+        env:
+          CLIQ_BIN: ${{ github.workspace }}/my-maven-project/rust/app/target/release/cliq
+
   playground:
     runs-on: ubuntu-latest
     steps:

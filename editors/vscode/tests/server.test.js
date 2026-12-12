@@ -14,7 +14,7 @@ test('server command honours the path setting', () => {
 
 test('extension entry loads its helpers and declares the client dependency', () => {
   const pkg = require('../package.json');
-  assert.equal(pkg.main, './src/extension.js');
+  assert.equal(pkg.main, './dist/extension.js'); // bundled from src/extension.js by `npm run build`
   assert.ok(pkg.dependencies['vscode-languageclient']);
   assert.ok(pkg.contributes.configuration.properties['cliq.server.path']);
   assert.deepEqual(pkg.activationEvents, ['onLanguage:cliq']);

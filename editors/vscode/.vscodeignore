@@ -6,5 +6,6 @@
 !language-configuration.json
 !syntaxes/**
 !snippets/**
-!src/**
-!node_modules/**
+!images/**
+!walkthrough/**
+!dist/extension.js

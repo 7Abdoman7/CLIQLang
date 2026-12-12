@@ -1,0 +1,60 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { quote, shellKind, commandLine, BACKENDS, backendArgs } = require('../src/commands');
+
+test('plain words and paths stay unquoted', () => {
+  assert.equal(quote('bell.cliq'), 'bell.cliq');
+  assert.equal(quote('/home/me/q/bell.cliq'), '/home/me/q/bell.cliq');
+  assert.equal(quote('--shots'), '--shots');
+});
+
+test('POSIX quoting survives spaces, quotes and shell metacharacters', () => {
+  assert.equal(quote('my circuit.cliq'), "'my circuit.cliq'");
+  assert.equal(quote("it's.cliq"), "'it'\\''s.cliq'");
+  assert.equal(quote('$(rm -rf ~).cliq'), "'$(rm -rf ~).cliq'");
+  assert.equal(quote('a;b'), "'a;b'");
+  assert.equal(quote(''), "''");
+});
+
+test('PowerShell and cmd quote their own way', () => {
+  assert.equal(quote('C:\\my dir\\a.cliq', 'powershell'), "'C:\\my dir\\a.cliq'");
+  assert.equal(quote("it's", 'powershell'), "'it''s'");
+  assert.equal(quote('C:\\my dir\\a.cliq', 'cmd'), '"C:\\my dir\\a.cliq"');
+  assert.equal(quote('C:\\q\\a.cliq', 'cmd'), 'C:\\q\\a.cliq');
+});
+
+test('shell kind from the shell path', () => {
+  assert.equal(shellKind('/bin/bash'), 'posix');
+  assert.equal(shellKind('/usr/bin/zsh'), 'posix');
+  assert.equal(shellKind('C:\\Program Files\\PowerShell\\7\\pwsh.exe'), 'powershell');
+  assert.equal(shellKind('C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe'), 'powershell');
+  assert.equal(shellKind('C:\\Windows\\System32\\cmd.exe'), 'cmd');
+  assert.equal(shellKind('', 'win32'), 'powershell');
+  assert.equal(shellKind('', 'linux'), 'posix');
+});
+
+test('command lines', () => {
+  assert.equal(commandLine({ args: ['bell.cliq'] }), 'cliq bell.cliq');
+  assert.equal(commandLine({ args: ['a b.cliq', '--vqe'] }), "cliq 'a b.cliq' --vqe");
+  // a program path with spaces needs & in PowerShell, and nothing special elsewhere
+  assert.equal(
+    commandLine({ cliq: 'C:\\Program Files\\cliq\\cliq.exe', args: ['a.cliq'], shell: 'powershell' }),
+    "& 'C:\\Program Files\\cliq\\cliq.exe' a.cliq");
+  assert.equal(
+    commandLine({ cliq: 'C:\\Program Files\\cliq\\cliq.exe', args: ['a.cliq'], shell: 'cmd' }),
+    '"C:\\Program Files\\cliq\\cliq.exe" a.cliq');
+  assert.equal(commandLine({ cliq: 'cliq', args: ['check', 'x.cliq'], shell: 'powershell' }), 'cliq check x.cliq');
+});
+
+test('every backend has arguments, and unknown ones are refused', () => {
+  for (const b of BACKENDS) assert.ok(Array.isArray(backendArgs(b.id, { shots: 10 })), b.id);
+  assert.deepEqual(backendArgs('statevector', { shots: 100 }), ['--json', '--shots', '100']);
+  assert.deepEqual(backendArgs('statevector', {}), ['--json']);
+  assert.deepEqual(backendArgs('density'), ['--density', '--json']);
+  assert.deepEqual(backendArgs('stabilizer', { shots: 5 }), ['--backend', 'stabilizer', '--json', '--no-state', '--shots', '5']);
+  assert.deepEqual(backendArgs('mps', { shots: 5, bondDim: '16' }),
+    ['--backend', 'mps', '--bond-dim', '16', '--json', '--no-state', '--shots', '5']);
+  assert.deepEqual(backendArgs('vqe'), ['--vqe']);
+  assert.throws(() => backendArgs('gpu'), /unknown backend/);
+});

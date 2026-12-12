@@ -1,6 +1,6 @@
 [package]
 name = "cliq"
-version = "2.1.0"
+version = "2.2.0"
 edition = "2024"
 publish = false
 description = "CLIQ: a quantum circuit language, statevector simulator, REPL and VQE runner"

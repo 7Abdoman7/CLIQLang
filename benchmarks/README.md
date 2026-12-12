@@ -33,10 +33,14 @@ logical CPU with `taskset` (CPU 4 by default, a P-core on the reference machine)
   `frun` (the prompt's fast run) is piped in: `printf 'frun\nexit\n' | cliq FILE.qasm`, with
   `expect <H>` before `exit` for `vqe`. The process time is end to end. `frun` prints its own
   elapsed time, which is recorded as CLIQ's simulate-only time.
-* **CLIQ `--json`** (`cliq-json`, kept as a separate finding):
-  `cliq FILE.qasm --json --bit-order q0-right` (plus `--expect '<H>'` for `vqe`), stdout
-  written to a file. This mode prints every intermediate state and always writes the whole
-  state vector, which makes it much slower than `frun` (see RESULTS.md).
+* **CLIQ `--json`** (`cliq-json`): `cliq FILE.qasm --json --bit-order q0-right` (plus
+  `--expect '<H>'` for `vqe`), stdout written to a file. The JSON holds the whole state
+  vector and the probabilities (2ⁿ numbers each), so its time includes writing that out.
+* **CLIQ `--json --no-state`** (`cliq-json-nostate`): the same, with `--no-state`, so the JSON
+  holds only the summary (and the `--expect` values). For the correctness check an untimed
+  second process adds `--expect` with the check observables (see below).
+* `cliq-json-2.1.0`: `--json` rows from CLIQ 2.1.0, before the `--json` fix, kept in
+  `results.json` for the before/after comparison in RESULTS.md (not rerun by `run.py`).
 * **Python tools**: `python run.py worker --tool T ...`. Inside that process the worker times
   imports, QASM load, and simulation (including getting the state vector or energy back as
   NumPy) separately, so the report has both the end-to-end process time and the
@@ -64,7 +68,8 @@ Correctness: the first repeat of each run saves its result; everything is compar
 Aer. For state vectors: fidelity |⟨ref|got⟩|² and the max absolute amplitude difference after
 removing a global phase; for `vqe`: |ΔE|. CLIQ's prompt can't print the state in full precision,
 so for `cliq` an untimed second process runs `frun` and then `expect` on X, Y, Z of every
-qubit and Z Z of every neighbouring pair. Those values (printed to 12 decimals) are compared
+qubit and Z Z of every neighbouring pair (`cliq-json-nostate` does the same with
+`--expect`, which prints them at full precision). Those values are compared
 with the same values computed from Aer's state, `check_max_abs_diff`, tolerance 1e-10. Tolerance 1e-10 (1e-8 for energies), loosened to
 1e-5 (1e-4) for qsim because it computes in complex64. Anything over tolerance is printed as
 `DISAGREEMENT` and has `agrees = False` in the results.
@@ -82,8 +87,7 @@ cd my-maven-project/rust/app && cargo build --release && cd -
 python3.10 -m venv benchmarks/.venv
 benchmarks/.venv/bin/pip install -r benchmarks/requirements.txt
 
-# 3. Full sweep (about 45 minutes on the reference machine, most of it cliq-json
-#    timeouts; add --tools cliq,qiskit-aer,cirq,qsim,qulacs to skip those), then the plots
+# 3. Full sweep (about half an hour on the reference machine), then the plots
 benchmarks/.venv/bin/python benchmarks/run.py --out benchmarks/results
 benchmarks/.venv/bin/python benchmarks/plot.py benchmarks/results
 ```
@@ -92,7 +96,7 @@ Options of `run.py`:
 
 | option | default | |
 |---|---|---|
-| `--tools` | `cliq,cliq-json,qiskit-aer,cirq,qsim,qulacs` | which tools |
+| `--tools` | `cliq,cliq-json,cliq-json-nostate,qiskit-aer,cirq,qsim,qulacs` | which tools |
 | `--workloads` | `ghz,qft,random,vqe` | which workloads |
 | `--qubits` | `4,8,12,16,20,22,24` | qubit counts |
 | `--repeats` | `3` | runs per point; the median is reported |

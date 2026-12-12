@@ -23,6 +23,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 STYLE = {  # one fixed colour and marker per tool, in every figure
     "cliq": ("#d1495b", "o"),
     "cliq-json": ("#8c2d3a", "X"),
+    "cliq-json-nostate": ("#e07a8a", "P"),
+    "cliq-json-2.1.0": ("#bbbbbb", "x"),  # --json before the fix, kept for comparison
     "qiskit-aer": ("#2e86ab", "s"),
     "cirq": ("#7a7a7a", "^"),
     "qsim": ("#edae49", "D"),

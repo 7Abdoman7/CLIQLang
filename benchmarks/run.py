@@ -39,7 +39,8 @@ DEFAULT_CLIQ = os.path.join(ROOT, "my-maven-project/rust/app/target/release/cliq
 
 # "cliq" pipes `frun` (the REPL's fast run) into the interactive prompt; "cliq-json" is the
 # one-shot `cliq FILE --json` mode, which also prints every intermediate state (see RESULTS.md)
-TOOLS = ["cliq", "cliq-json", "qiskit-aer", "cirq", "qsim", "qulacs"]
+# "cliq-json-nostate" adds --no-state: the same run without writing the state vector
+TOOLS = ["cliq", "cliq-json", "cliq-json-nostate", "qiskit-aer", "cirq", "qsim", "qulacs"]
 WORKLOADS = ["ghz", "qft", "random", "vqe"]
 DEFAULT_QUBITS = [4, 8, 12, 16, 20, 22, 24]
 
@@ -398,19 +399,29 @@ def timed(cmd, env, timeout, stdout_path=None, stdin_text=None):
 
 
 def parse_cliq_json(path):
-    """Reads CLIQ's --json output without building 2^n Python lists (fast at 24 qubits)."""
+    """Reads CLIQ's --json output without building 2^n Python objects.
+
+    At 24 qubits the file is 1.2 GB. Splitting it into Python strings took ~6 GB, which pushed
+    the machine into swap and slowed the timed repeats that followed; this keeps the peak to
+    about two copies of the bytes plus the array."""
+    import gc
     import numpy as np
-    with open(path) as f:
+    with open(path, "rb") as f:
         text = f.read()
-    a = text.index('"statevector": [') + len('"statevector": [')
-    b = text.index('],\n  "probabilities"', a)
-    flat = np.array(text[a:b].replace("[", " ").replace("]", " ").split(","), dtype=float)
+    a = text.index(b'"statevector": [') + len(b'"statevector": [')
+    b = text.index(b'],\n  "probabilities"', a)
+    body = text[a:b].translate(None, b"[] \n")
+    flat = np.fromstring(body, dtype=float, sep=",")
+    del body
     sv = flat[0::2] + 1j * flat[1::2]
+    del flat
     energy = None
-    k = text.find('"expectations"')
+    k = text.find(b'"expectations"')
     if k >= 0:
-        tail = json.loads("{" + text[k:].rstrip().rstrip("}") + "}")
+        tail = json.loads("{" + text[k:].decode().rstrip().rstrip("}") + "}")
         energy = tail["expectations"][0]["value"]
+    del text
+    gc.collect()
     return sv, energy
 
 
@@ -510,6 +521,12 @@ def main():
     me = os.path.abspath(__file__)
 
     info = machine_info(args.cliq)
+    try:
+        info["cliq_commit"] = subprocess.run(
+            ["git", "-C", os.path.dirname(os.path.abspath(args.cliq)), "rev-parse", "--short",
+             "HEAD"], capture_output=True, text=True).stdout.strip() or None
+    except OSError:
+        info["cliq_commit"] = None
     info["threads"] = args.threads
     info["cpus"] = args.cpus
     info["repeats"] = args.repeats
@@ -602,6 +619,25 @@ def main():
                                         stdin_text=f"frun\nexpect {pauli_cliq(check_terms(n))}"
                                                    "\nexit\n")
                                     np.save(res_path, np.array(parse_cliq_expect(chk)[1]))
+                        elif tool == "cliq-json-nostate":
+                            row["loader"] = "cliq --json --no-state"
+                            cmd = [args.cliq, qpath, "--json", "--no-state", "--bit-order",
+                                   "q0-right"]
+                            if wl == "vqe":
+                                cmd += ["--expect", tfim_cliq(n)]
+                            wall, mb, out = timed(cmd, env, args.timeout)
+                            row["out_bytes"] = len(out.encode())
+                            if rep == 0:
+                                if wl == "vqe":
+                                    vals = [json.loads(out)["expectations"][0]["value"]]
+                                else:
+                                    # untimed second process: the check observables
+                                    _, _, chk = timed(
+                                        cmd + ["--expect", pauli_cliq(check_terms(n))], env,
+                                        args.timeout)
+                                    vals = [t["value"] for t in
+                                            json.loads(chk)["expectations"][0]["terms"]]
+                                np.save(res_path, np.array(vals))
                         elif tool == "cliq-json":
                             row["loader"] = "cliq --json"
                             cmd = [args.cliq, qpath, "--json", "--bit-order", "q0-right"]
@@ -659,7 +695,7 @@ def main():
                 if ref is None or not os.path.exists(p):
                     continue
                 got = np.load(p)
-                if row["tool"] == "cliq" and wl != "vqe":
+                if row["tool"] in ("cliq", "cliq-json-nostate") and wl != "vqe":
                     want = np.array(pauli_values(ref, check_terms(n)))
                     if got.shape != want.shape:
                         c = {"check_max_abs_diff": float("inf")}
@@ -668,7 +704,7 @@ def main():
                     row.update(c)
                     row["agrees"] = bool(c["check_max_abs_diff"] <= 1e-10)
                     if not row["agrees"]:
-                        print(f"DISAGREEMENT {wl} n={n} cliq: {c}", flush=True)
+                        print(f"DISAGREEMENT {wl} n={n} {row['tool']}: {c}", flush=True)
                     continue
                 c = compare(ref, got, wl)
                 if wl == "vqe":

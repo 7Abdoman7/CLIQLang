@@ -28,3 +28,7 @@ hs_err_pid*
 
 # Local scratch test circuits (never committed)
 test/
+
+# Hardware credentials and job history (never commit these)
+credentials.json
+jobs.jsonl

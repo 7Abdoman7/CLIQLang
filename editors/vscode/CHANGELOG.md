@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- Commands for real hardware work, all read-only (none of them can submit a job): `CLIQ: Estimate Memory, Time and Cost`, `Check for a Quantum Device (dry run)` (IBM, IonQ or Braket: checks the circuit and shows what would be sent), `List Quantum Devices`, `Show Tokens` and `Explain Circuit`. They show `cliq`'s report beside the editor. Submit from a terminal with `cliq run FILE --device ...`, where `cliq` asks for confirmation.
+
 ## 0.3.0
 - Marketplace polish: the CLIQ logo as extension icon and `.cliq` file icon, gallery banner, categories, keywords, links, a fuller README.
 - Commands: `CLIQ: Run File` (play button in the editor title, `Ctrl+Alt+R`), `Run with Backend...` (state vector, density matrix, stabilizer, matrix product state, VQE), `Run VQE`, `Check Exercise`, `Show as OpenQASM`, `Open Getting Started`, `Open the Walkthrough (docs)`, `Open the Guide Book`.

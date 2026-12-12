@@ -436,3 +436,46 @@ Status: accepted (2026-12-12). A polish pass before the hardware-backend step. N
 ## ADR-062: one-shot runs report the lines they skip
 Status: accepted (2026-12-12). Found by `tests/combos.rs`. A line CLIQ cannot read (`H 0`, `CNOT 0 1`) is skipped with `Warning: Unrecognized syntax on line N: ...` on stderr. The prompt and `--vqe` printed it, but the one-shot paths (`--json`, `--expect`, `--density`, `--backend`, `--to-qasm`) parsed the file without printing it, so a circuit of old-style lines gave an empty state with exit 0 and no hint. They now write the same text to stderr, before any output, and the exit status stays 0 (a skipped line is a warning, as in the prompt). Replay 3323/3323 before and after. The Python API already returned these as `Result.warnings`.
 - **Tests** (`app/tests/combos.rs`, 10): the warning in every one-shot mode; a 16-qubit circuit gives the same expectation values and marginals with `CLIQ_THREADS`, `CLIQ_FUSION` and `CLIQ_NO_SIMD` varied; every deterministic example in `docs/examples`, `book/examples` and `test` gives the same marginals after `--to-qasm` / `--to-qasm2` and a re-read; compact Pauli strings flip with `--bit-order` on the state vector, density, MPS and stabilizer runs; the same seed repeats and another differs on all three backends; `--density` equals the average of 4000 sampled noisy shots; empty, comment-only and CRLF files; nonsensical option mixes are refused with a reason; an OpenQASM GHZ circuit on every simulator.
+
+## ADR-063: real hardware: IBM Quantum, IonQ and Amazon Braket over REST, through `curl`
+
+**Context.** The roadmap's last step: run a circuit on a real quantum computer, from the CLI,
+without a new dependency and without any way to spend money by accident.
+
+**Decisions.**
+- *HTTP through `curl`.* The binary has one dependency (rayon) and no TLS stack. Windows 10+, macOS
+  and Linux ship `curl`; it also signs AWS requests (`--aws-sigv4`), so Braket needs no SDK. Each
+  request is written to curl's stdin as a config file, so credentials never appear in the process
+  list and the body needs no temporary file. GETs retry (3 times, backing off); a submit is sent
+  exactly once, because repeating it could bill a job twice.
+- *Providers.* IBM: IAM token from the API key, then `POST /api/v1/jobs` with a `sampler` PUB whose
+  circuit is OpenQASM 3 on physical qubits (`$n`) in the device's native gates (IBM requires ISA
+  circuits). IonQ: `POST /v0.4/jobs`, `ionq.qasm3.v1`; results are probabilities (qubit 0 is the low
+  bit), turned into counts by the largest-remainder rule and labelled as derived. Braket: a signed
+  `POST /quantum-task` with a `braket.ir.openqasm.program`; the result is `results.json` in the
+  user's S3 bucket, read with a signed GET; Braket compiles for the device, so the logical circuit is
+  sent.
+- *Translation.* `classify` (the OpenQASM exporter's classifier) lowers every gate to one-qubit
+  matrices and CNOTs: controlled gates by the A-B-C construction and a square-root recursion,
+  Toffoli with six CNOTs, SWAP, RXX/RYY/RZZ and iSWAP by identities. One-qubit runs are merged and
+  written as named gates or, for IBM, as `rz`/`sx`/`x`. IBM placement looks for an exact subgraph fit
+  of the interaction graph on the coupling map and otherwise places greedily and routes with SWAPs;
+  `--layout` overrides. Every step is tested against CLIQ's own simulator on 22 circuits (up to a
+  global phase), including routing on a line.
+- *Safety.* A real submission shows the estimate and asks `[y/N]`; without a terminal it refuses
+  unless `--yes`. `--dry-run` never touches the network. Credentials come from the environment or an
+  owner-only `credentials.json` in the settings folder, are shown only as `****1234`, and are removed
+  from every error message. IonQ's free simulator is the one device sent without asking.
+- *Estimates* are labelled as such everywhere: list prices (December 2026) and rules of thumb for
+  time, replaced by IonQ's own estimate endpoint with `--online`. IBM has no price API: pay-as-you-go
+  seconds times $1.60. Queue waits are only known online.
+- *Not supported yet:* IF/WHILE (classical feedback), measuring a qubit twice, ECR-only devices,
+  `NOISE` (a warning says it is not sent), `--expect` on hardware.
+
+**Verification.** 44 unit tests (translation, placement, payloads, bit order) and 38 CLI tests that
+run the real binary and real `curl` against mock IBM, IonQ and Braket servers on 127.0.0.1: success
+paths, polling, failure, 401/429/5xx, no retry of a submit, no credentials, missing `curl`, refused
+submission, credentials never in any output. Nothing was ever sent to a real service while building
+this. Braket's SigV4 signing is checked only for its shape (`AWS4-HMAC-SHA256`, region, service);
+IonQ's qubit order and Braket's result layout follow the documentation and are the first things to
+check on a first real run (use IonQ's free simulator, or Braket's `sv1`).

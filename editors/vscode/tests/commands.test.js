@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { quote, shellKind, commandLine, BACKENDS, backendArgs } = require('../src/commands');
+const { quote, shellKind, commandLine, BACKENDS, backendArgs, DEVICES, reportArgs } = require('../src/commands');
 
 test('plain words and paths stay unquoted', () => {
   assert.equal(quote('bell.cliq'), 'bell.cliq');
@@ -57,4 +57,21 @@ test('every backend has arguments, and unknown ones are refused', () => {
     ['--backend', 'mps', '--bond-dim', '16', '--json', '--no-state', '--shots', '5']);
   assert.deepEqual(backendArgs('vqe'), ['--vqe']);
   assert.throws(() => backendArgs('gpu'), /unknown backend/);
+});
+
+test('report commands are read-only and name the file and device', () => {
+  assert.deepEqual(reportArgs('estimate', 'a.cliq'), ['estimate', 'a.cliq']);
+  assert.deepEqual(reportArgs('estimate', 'a.cliq', { shots: 50 }), ['estimate', 'a.cliq', '--shots', '50']);
+  assert.deepEqual(reportArgs('preflight', 'a.cliq', { device: 'ibm:ibm_fez' }), ['preflight', 'a.cliq', '--device', 'ibm:ibm_fez']);
+  assert.deepEqual(reportArgs('devices'), ['devices']);
+  assert.deepEqual(reportArgs('tokens', 'a.cliq'), ['tokens', 'a.cliq']);
+  assert.deepEqual(reportArgs('explain', 'a.cliq'), ['explain', 'a.cliq']);
+  assert.throws(() => reportArgs('preflight', 'a.cliq'), /device is needed/);
+  assert.throws(() => reportArgs('run', 'a.cliq'), /unknown report/);
+  // the editor never builds a command that submits: no `run`, no `--yes`
+  for (const kind of ['estimate', 'preflight', 'devices', 'tokens', 'explain']) {
+    const args = reportArgs(kind, 'a.cliq', { device: 'ionq:simulator' });
+    assert.ok(!args.includes('run') && !args.includes('--yes'), kind);
+  }
+  for (const d of DEVICES) assert.match(d.id, /^(ibm|ionq|braket):\S+$/);
 });

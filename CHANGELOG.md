@@ -6,6 +6,19 @@ The VS Code extension has its own [changelog](editors/vscode/CHANGELOG.md).
 
 ## Unreleased (since 2.2.0)
 
+- **Real quantum hardware** (ADR-063): `cliq run FILE --device ibm:ibm_fez | ionq:qpu.forte-1 |
+  braket:sv1` (also `cliq FILE --backend hardware:PROVIDER:DEVICE`) submits a circuit to IBM
+  Quantum, IonQ or Amazon Braket through their REST APIs, using `curl` (no new dependency). CLIQ
+  lowers the circuit to one-qubit gates and CNOTs, rewrites it for IBM's native gates, places it on
+  the device's coupling map (adding SWAPs when needed) and sends OpenQASM 3. It asks before every
+  submission (`--yes` without a terminal), polls with progress, and prints the result as the
+  simulator's `run <shots>` table or `--json`. `--dry-run` (or `cliq preflight`) checks the circuit
+  and shows exactly what would be sent with no network and no credentials. Also `cliq devices`,
+  `cliq job status|results|wait|cancel`, `cliq jobs`, `cliq login|logout` (credentials from the
+  environment or an owner-only file, never printed or logged).
+- **Helper commands**: `cliq tokens` (lexer tokens), `cliq stats`, `cliq estimate` (simulator memory
+  and time per backend, hardware run time and cost per provider, clearly labelled as estimates;
+  `--online` uses IonQ's own estimate), `cliq explain` and `cliq doctor`.
 - **Faster simulation** (ADR-058): kernels that touch only the amplitudes a gate changes, a thread
   pool from 2^17 amplitudes (`CLIQ_THREADS`), gate fusion into blocks of up to 5 qubits
   (`CLIQ_FUSION`), AVX2/FMA kernels (`CLIQ_NO_SIMD`). Benchmarks against Qiskit Aer, Cirq, qsim and

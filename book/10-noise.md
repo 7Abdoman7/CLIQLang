@@ -127,6 +127,14 @@ sampled run, `cliq noisy-bell.cliq --expect "Z0 Z1"`, only ever shows one histor
 1 or -1 and you would need many runs to see 0.9. `--density` works up to 13 qubits; add `--json`
 to see the `purity` (1 for a clean state, lower as noise mixes it).
 
+## 10.5 The real thing
+
+A real chip has noise of its own, so the way to see it is to run the Bell pair there and compare
+with your model. `cliq run noisy-bell.cliq --device ionq:simulator` is free but noiseless;
+an IBM or Amazon Braket device shows the real thing. (`NOISE` lines are not sent: the hardware's
+noise replaces them, and `cliq` says so.) Begin with `--dry-run` and `cliq estimate`, which cost
+nothing ([Walkthrough, chapter 19](../docs/WALKTHROUGH.md#19-real-quantum-hardware)).
+
 ## Summary
 
 * Noise is accidental gates: bit flips, phase flips, damping, readout errors. `NOISE` adds them

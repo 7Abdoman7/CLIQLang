@@ -1702,7 +1702,7 @@ struct Exporter {
 }
 
 /// What an op is, for export.
-enum Kind {
+pub(super) enum Kind {
     One {
         name: &'static str,
         params: Vec<f64>,
@@ -1714,7 +1714,7 @@ enum Kind {
     Two(&'static str, Vec<f64>),
 }
 
-fn classify(op: &Op) -> Result<Kind, String> {
+pub(super) fn classify(op: &Op) -> Result<Kind, String> {
     let label = op.gate.as_str();
     let line = op.line;
     if label.contains('@') {

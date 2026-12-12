@@ -155,6 +155,29 @@ the block size, and `CLIQ_NO_SIMD=1` uses the plain loops. Stepping with `forwar
 is unchanged. Numbers against Qiskit Aer, Cirq, qsim and Qulacs are in
 [benchmarks/RESULTS.md](benchmarks/RESULTS.md).
 
+## Real quantum hardware
+
+CLIQ can send a circuit to IBM Quantum, IonQ or Amazon Braket, through their REST APIs (it calls
+the `curl` program that Windows 10+, macOS and Linux ship with, so there is nothing extra to
+install). It writes the circuit as OpenQASM, translates it to the device's native gates and
+connectivity, checks it, and prints the result in the same table or `--json` the simulator uses.
+
+```bash
+cliq run bell.cliq --device ibm:ibm_fez --dry-run   # checks + exactly what would be sent; no network, no credentials
+cliq estimate bell.cliq                              # simulator memory/time, hardware time and cost (estimates)
+cliq doctor --online                                 # check curl and the credentials
+cliq login ibm                                       # or set IQP_API_TOKEN + CLIQ_IBM_CRN / IONQ_API_KEY / AWS_* in the environment
+cliq devices                                         # what each service offers
+cliq run bell.cliq --device ionq:simulator           # asks before it submits (or add --yes)
+cliq job status last                                 # also: job results | wait | cancel, and cliq jobs
+```
+
+Nothing is submitted without your confirmation (a prompt, or `--yes` without a terminal), and
+credentials are only read from the environment or an owner-only file, never printed or logged.
+`cliq tokens`, `cliq stats` and `cliq explain` show a circuit's lexer tokens, statistics and a
+plain-words walk-through. Devices, limits and what is not supported yet (`if`/`while` on
+hardware, `NOISE`) are in the [Walkthrough, chapter 19](docs/WALKTHROUGH.md#19-real-quantum-hardware).
+
 ## The language at a glance
 
 ```text
@@ -238,7 +261,7 @@ $ cliq check --list               # all 33 exercises
 
 ## Editor tools
 
-- **VS Code** ([`editors/vscode`](editors/vscode/README.md)): syntax highlighting, snippets, a language client for `cliq lsp`, a play button and **CLIQ: Run with Backend...** (state vector, density matrix, stabilizer, MPS, VQE), OpenQASM export, exercise checking and a getting-started page. Build and install with `npm run package`, then `code --install-extension cliq-lang.vsix`.
+- **VS Code** ([`editors/vscode`](editors/vscode/README.md)): syntax highlighting, snippets, a language client for `cliq lsp`, a play button and **CLIQ: Run with Backend...** (state vector, density matrix, stabilizer, MPS, VQE), OpenQASM export, cost estimates and hardware dry runs, exercise checking and a getting-started page. Build and install with `npm run package`, then `code --install-extension cliq-lang.vsix`.
 - **Language server**: `cliq lsp` speaks the Language Server Protocol over stdio. Diagnostics come from CLIQ's own parser, plus hover, completion, document symbols and go-to-definition. Any LSP client can use it.
 - **Playground** (`editors/playground`): the simulator compiled to WebAssembly, with an editor, live diagnostics, state vector, shots and OpenQASM export in the browser. `editors/playground/build.sh`, then serve `web/`.
 

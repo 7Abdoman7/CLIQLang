@@ -1,7 +1,7 @@
 {
   "name": "cliq-lang",
   "displayName": "CLIQ",
-  "description": "CLIQ quantum circuit language (.cliq): syntax highlighting, snippets, diagnostics, hover and completion via `cliq lsp`, and commands to run circuits on the state vector, stabilizer, MPS or density-matrix simulators",
+  "description": "CLIQ quantum circuit language (.cliq): syntax highlighting, snippets, diagnostics, hover and completion via `cliq lsp`, commands to run circuits on the state vector, stabilizer, MPS or density-matrix simulators, and to estimate cost and check a circuit for IBM, IonQ or Braket hardware",
   "version": "0.3.0",
   "publisher": "7Abdoman7",
   "license": "MIT",
@@ -113,6 +113,31 @@
         "category": "CLIQ"
       },
       {
+        "command": "cliq.estimate",
+        "title": "Estimate Memory, Time and Cost",
+        "category": "CLIQ"
+      },
+      {
+        "command": "cliq.preflight",
+        "title": "Check for a Quantum Device (dry run)",
+        "category": "CLIQ"
+      },
+      {
+        "command": "cliq.devices",
+        "title": "List Quantum Devices",
+        "category": "CLIQ"
+      },
+      {
+        "command": "cliq.tokens",
+        "title": "Show Tokens",
+        "category": "CLIQ"
+      },
+      {
+        "command": "cliq.explain",
+        "title": "Explain Circuit",
+        "category": "CLIQ"
+      },
+      {
         "command": "cliq.restartServer",
         "title": "Restart Language Server",
         "category": "CLIQ"
@@ -182,6 +207,22 @@
         },
         {
           "command": "cliq.exportQasm",
+          "when": "resourceLangId == cliq"
+        },
+        {
+          "command": "cliq.estimate",
+          "when": "resourceLangId == cliq"
+        },
+        {
+          "command": "cliq.preflight",
+          "when": "resourceLangId == cliq"
+        },
+        {
+          "command": "cliq.tokens",
+          "when": "resourceLangId == cliq"
+        },
+        {
+          "command": "cliq.explain",
           "when": "resourceLangId == cliq"
         }
       ]

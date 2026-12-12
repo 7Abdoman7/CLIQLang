@@ -16,6 +16,7 @@ mod density;
 mod draw;
 mod fusion;
 mod gates;
+mod hw;
 mod json;
 mod kernels;
 mod lsp;
@@ -5342,6 +5343,9 @@ fn vqe_options(args: &[OsString]) -> Result<(Vec<OsString>, vqe::Options), ExitC
 pub fn run(args: &[OsString]) -> ExitCode {
     if args.first().is_some_and(|a| a == "check") {
         return check::run(&args[1..]);
+    }
+    if hw::cmd::wanted(args) {
+        return hw::cmd::run(args);
     }
     if args.first().is_some_and(|a| a == "lsp") && args[1..].iter().all(|a| a == "--stdio") {
         return lsp::run();

@@ -128,8 +128,13 @@ You have gone from a single `X` to a variational eigensolver. Some directions fr
   a graph problem; run either with `--vqe`. `cliq hamiltonian --openfermion file.txt` converts
   a Hamiltonian from OpenFermion. Other optimisers are `--optimizer lbfgs|cobyla|spsa`
   ([Walkthrough, chapter 14](../docs/WALKTHROUGH.md#14-finding-the-lowest-energy-vqe-mode)).
-* **Export your circuits** to OpenQASM with `cliq file.cliq --to-qasm` and run them in Qiskit or
-  on real hardware ([Walkthrough, chapter 17](../docs/WALKTHROUGH.md#17-working-with-other-tools-openqasm-and-json)).
+* **Run on a real quantum computer.** `cliq run file.cliq --device ionq:simulator` (free), or an
+  IBM or Amazon Braket device, sends a circuit to the service, asks before it submits anything and
+  prints the counts like `run 1000` does. `cliq run file.cliq --device ibm:ibm_fez --dry-run`
+  first shows what would be sent, and `cliq estimate file.cliq` what it would cost
+  ([Walkthrough, chapter 19](../docs/WALKTHROUGH.md#19-real-quantum-hardware)).
+* **Export your circuits** to OpenQASM with `cliq file.cliq --to-qasm` and run them in Qiskit
+  ([Walkthrough, chapter 17](../docs/WALKTHROUGH.md#17-working-with-other-tools-openqasm-and-json)).
 * **Shor's algorithm** is phase estimation (chapter 9) applied to modular multiplication.
 * **Quantum Computation and Quantum Information** by Nielsen and Chuang is the standard textbook
   for everything in this book and much more.

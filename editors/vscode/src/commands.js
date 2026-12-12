@@ -52,4 +52,28 @@ function backendArgs(id, { shots, bondDim } = {}) {
   }
 }
 
-module.exports = { quote, shellKind, commandLine, BACKENDS, backendArgs };
+/** Devices offered by "CLIQ: Check for a Quantum Device"; any `provider:device` can be typed instead. */
+const DEVICES = [
+  { id: 'ionq:simulator', label: 'IonQ simulator (free)', detail: '29 qubits, any pair of qubits' },
+  { id: 'ibm:ibm_fez', label: 'IBM ibm_fez', detail: '156 qubits, heavy-hex connectivity, native gates cz rz sx x' },
+  { id: 'ibm:ibm_torino', label: 'IBM ibm_torino', detail: '133 qubits' },
+  { id: 'ionq:qpu.forte-1', label: 'IonQ Forte 1', detail: '36 trapped-ion qubits' },
+  { id: 'braket:sv1', label: 'Amazon Braket SV1 simulator', detail: '34 qubits, billed by the minute' },
+];
+
+/** The arguments of the read-only report commands. None of them can submit a job. */
+function reportArgs(kind, file, { device, shots } = {}) {
+  const shotArgs = shots ? ['--shots', String(shots)] : [];
+  switch (kind) {
+    case 'estimate': return ['estimate', file, ...shotArgs];
+    case 'preflight':
+      if (!device) throw new Error('a device is needed');
+      return ['preflight', file, '--device', device, ...shotArgs];
+    case 'devices': return ['devices'];
+    case 'tokens': return ['tokens', file];
+    case 'explain': return ['explain', file];
+    default: throw new Error(`unknown report "${kind}"`);
+  }
+}
+
+module.exports = { quote, shellKind, commandLine, BACKENDS, backendArgs, DEVICES, reportArgs };

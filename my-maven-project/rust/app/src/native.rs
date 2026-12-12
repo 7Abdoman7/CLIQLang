@@ -10,6 +10,7 @@ use std::process::ExitCode;
 pub mod api;
 mod banner;
 mod check;
+mod density;
 mod draw;
 mod fusion;
 mod gates;

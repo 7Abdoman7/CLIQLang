@@ -21,6 +21,24 @@ pub(super) struct Gate {
     m: Vec<C>,
 }
 
+impl Gate {
+    /// `m` (row-major, `2^k x 2^k`) on `qubits` (ascending, the lowest the most significant
+    /// bit of the matrix index).
+    pub(super) fn new(qubits: Vec<usize>, m: Vec<C>) -> Gate {
+        debug_assert_eq!(m.len(), 1 << (2 * qubits.len()));
+        Gate { qubits, m }
+    }
+
+    /// The complex conjugate of the gate, on qubits `by` higher (a density matrix's column
+    /// half, `density.rs`).
+    pub(super) fn conj_shifted(&self, by: usize) -> Gate {
+        Gate {
+            qubits: self.qubits.iter().map(|q| q + by).collect(),
+            m: self.m.iter().map(|c| C { re: c.re, im: -c.im }).collect(),
+        }
+    }
+}
+
 /// Local bit of `qubit` in a matrix on `qubits` (ascending, lowest qubit most significant).
 fn local_bit(qubits: &[usize], qubit: usize) -> usize {
     let p = qubits.iter().position(|&q| q == qubit).expect("qubit in block");

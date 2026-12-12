@@ -36,6 +36,10 @@ fn bit_positions(mask: usize) -> Vec<u32> {
 /// Smallest number of amplitudes worth a task of its own.
 const PAR_GRAIN: usize = 1 << 13;
 
+/// Smallest kernel (amplitudes visited) that goes to the worker threads: below it, waking
+/// the pool costs more than the work.
+pub(super) const PAR_FROM: usize = 1 << 17;
+
 /// Calls `f(start, len)` for every run of indices `< total` whose `fixed` bits are all 0:
 /// `start` has those bits clear and `start..start + len` are all such indices. The runs are
 /// cut into tasks for the worker threads when the state is large enough (`par::threads`).
@@ -45,8 +49,9 @@ fn for_each_run(total: usize, fixed: usize, f: &(dyn Fn(usize, usize) + Sync)) {
     let run = 1usize << low;
     let count = total >> (low + bits.len() as u32); // number of runs
     let threads = super::par::threads();
-    let work = count * run;
-    if threads <= 1 || work < 2 * PAR_GRAIN {
+    // amplitudes the kernel visits: each run start stands for one per pattern of the fixed bits
+    let work = total;
+    if threads <= 1 || work < PAR_FROM {
         for k in 0..count {
             f(insert_zeros(k << low, &bits), run);
         }
@@ -203,4 +208,196 @@ pub(super) fn dense(
             }
         }
     });
+}
+
+/// Multiplies the amplitudes whose `all` bits form `idx[j]` by `d[j]`, in one pass.
+pub(super) fn diagonal(amps: &mut [C], d: &[C], idx: &[usize], all: usize) {
+    let total = amps.len();
+    let p = Ptr(amps.as_mut_ptr());
+    let pairs: Vec<(usize, C)> = idx
+        .iter()
+        .zip(d)
+        .filter(|(_, x)| **x != C::ONE)
+        .map(|(i, x)| (*i, *x))
+        .collect();
+    let pairs = &pairs;
+    for_each_run(total, all, &move |start, len| {
+        let p = p;
+        for &(o, x) in pairs {
+            // SAFETY: as in `single`.
+            let s = unsafe { std::slice::from_raw_parts_mut(p.0.add(start + o), len) };
+            for a in s {
+                *a = x.mul(*a);
+            }
+        }
+    });
+}
+
+/// `dense` for a fused block (no controls, no `present`), with the matrix size fixed at
+/// compile time so the loops unroll: `D` = 2^k for k = 1..=5. On x86_64 CPUs with AVX2 and
+/// FMA (checked at run time) a build of the same loops for those instructions is used
+/// (PERF_PLAN.md step 3).
+pub(super) fn dense_fused(amps: &mut [C], m: &[C], idx: &[usize], all: usize) {
+    match idx.len() {
+        2 => dense_k::<2>(amps, m, idx, all),
+        4 => dense_k::<4>(amps, m, idx, all),
+        8 => dense_k::<8>(amps, m, idx, all),
+        16 => dense_k::<16>(amps, m, idx, all),
+        32 => dense_k::<32>(amps, m, idx, all),
+        _ => dense(amps, &mut [], m, idx, all, 0),
+    }
+}
+
+fn has_fma() -> bool {
+    #[cfg(target_arch = "x86_64")]
+    {
+        static FMA: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+        *FMA.get_or_init(|| {
+            std::env::var_os("CLIQ_NO_SIMD").is_none()
+                && is_x86_feature_detected!("avx2")
+                && is_x86_feature_detected!("fma")
+        })
+    }
+    #[cfg(not(target_arch = "x86_64"))]
+    {
+        false
+    }
+}
+
+/// The matrix split into real and imaginary parts, column-major, so the inner loop runs
+/// down a column (over rows, which are independent) and vectorises without reordering any
+/// sum.
+struct Split<const D: usize> {
+    re: [[f64; D]; D],
+    im: [[f64; D]; D],
+}
+
+fn dense_k<const D: usize>(amps: &mut [C], m: &[C], idx: &[usize], all: usize) {
+    let total = amps.len();
+    let p = Ptr(amps.as_mut_ptr());
+    let mut sm = Split::<D> {
+        re: [[0.0; D]; D],
+        im: [[0.0; D]; D],
+    };
+    for r in 0..D {
+        for c in 0..D {
+            sm.re[c][r] = m[r * D + c].re;
+            sm.im[c][r] = m[r * D + c].im;
+        }
+    }
+    let off: [usize; D] = std::array::from_fn(|r| idx[r]);
+    let fma = has_fma();
+    let sm = &sm;
+    for_each_run(total, all, &move |start, len| {
+        let p = p;
+        // SAFETY: as in `single`; the FMA build only runs where the CPU has AVX2 and FMA.
+        unsafe {
+            #[cfg(target_arch = "x86_64")]
+            if fma {
+                return dense_run_fma::<D>(p.0, start, len, &off, sm);
+            }
+            let _ = fma;
+            dense_run::<D, false>(p.0, start, len, &off, sm);
+        }
+    });
+}
+
+/// The AVX2+FMA build: four rows at a time in one register, a column's matrix entries
+/// loaded as vectors and the amplitude it multiplies broadcast. `D` of 2 uses the plain loop
+/// (two rows do not fill a register).
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2,fma")]
+unsafe fn dense_run_fma<const D: usize>(
+    p: *mut C,
+    start: usize,
+    len: usize,
+    off: &[usize; D],
+    sm: &Split<D>,
+) {
+    use std::arch::x86_64::*;
+    if D < 4 {
+        unsafe { dense_run::<D, true>(p, start, len, off, sm) };
+        return;
+    }
+    let lanes = D / 4;
+    for j in 0..len {
+        let base = start + j;
+        let mut vr = [0.0f64; D];
+        let mut vi = [0.0f64; D];
+        unsafe {
+            for r in 0..D {
+                let a = *p.add(base + off[r]);
+                vr[r] = a.re;
+                vi[r] = a.im;
+            }
+            let mut re = [_mm256_setzero_pd(); 8];
+            let mut im = [_mm256_setzero_pd(); 8];
+            for c in 0..D {
+                let xr = _mm256_set1_pd(vr[c]);
+                let xi = _mm256_set1_pd(vi[c]);
+                let (cr, ci) = (sm.re[c].as_ptr(), sm.im[c].as_ptr());
+                for l in 0..lanes {
+                    let mr = _mm256_loadu_pd(cr.add(4 * l));
+                    let mi = _mm256_loadu_pd(ci.add(4 * l));
+                    re[l] = _mm256_fmadd_pd(mr, xr, re[l]);
+                    re[l] = _mm256_fnmadd_pd(mi, xi, re[l]);
+                    im[l] = _mm256_fmadd_pd(mr, xi, im[l]);
+                    im[l] = _mm256_fmadd_pd(mi, xr, im[l]);
+                }
+            }
+            let mut or = [0.0f64; D];
+            let mut oi = [0.0f64; D];
+            for l in 0..lanes {
+                _mm256_storeu_pd(or.as_mut_ptr().add(4 * l), re[l]);
+                _mm256_storeu_pd(oi.as_mut_ptr().add(4 * l), im[l]);
+            }
+            for r in 0..D {
+                *p.add(base + off[r]) = C { re: or[r], im: oi[r] };
+            }
+        }
+    }
+}
+
+#[inline(always)]
+fn madd<const FMA: bool>(a: f64, b: f64, c: f64) -> f64 {
+    if FMA { a.mul_add(b, c) } else { a * b + c }
+}
+
+#[inline(always)]
+unsafe fn dense_run<const D: usize, const FMA: bool>(
+    p: *mut C,
+    start: usize,
+    len: usize,
+    off: &[usize; D],
+    sm: &Split<D>,
+) {
+    for j in 0..len {
+        let base = start + j;
+        let mut vr = [0.0f64; D];
+        let mut vi = [0.0f64; D];
+        unsafe {
+            for r in 0..D {
+                let a = *p.add(base + off[r]);
+                vr[r] = a.re;
+                vi[r] = a.im;
+            }
+        }
+        let mut re = [0.0f64; D];
+        let mut im = [0.0f64; D];
+        for c in 0..D {
+            let (xr, xi) = (vr[c], vi[c]);
+            let (cr, ci) = (&sm.re[c], &sm.im[c]);
+            for r in 0..D {
+                re[r] = madd::<FMA>(cr[r], xr, re[r]);
+                re[r] = madd::<FMA>(-ci[r], xi, re[r]);
+                im[r] = madd::<FMA>(cr[r], xi, im[r]);
+                im[r] = madd::<FMA>(ci[r], xr, im[r]);
+            }
+        }
+        unsafe {
+            for r in 0..D {
+                *p.add(base + off[r]) = C { re: re[r], im: im[r] };
+            }
+        }
+    }
 }

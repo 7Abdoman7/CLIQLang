@@ -1,8 +1,8 @@
 //! Worker threads for the state-vector kernels (PERF_PLAN.md step 2, ADR-058).
 //!
 //! One rayon pool for the whole process, sized by `CLIQ_THREADS` (the same variable VQE
-//! reads) or else by the number of logical CPUs. Kernels split their work only from 2^14
-//! amplitudes up (`kernels::PAR_GRAIN`), the size where Qiskit Aer also turns OpenMP on.
+//! reads) or else by the number of logical CPUs. Kernels split their work only from 2^17
+//! amplitudes up (`kernels::PAR_FROM`); below that, waking the pool costs more than it saves.
 //! Every amplitude is computed by the same arithmetic whichever thread runs it, so results do
 //! not depend on the thread count.
 

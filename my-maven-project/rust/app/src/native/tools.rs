@@ -423,7 +423,13 @@ pub(super) fn final_run(circuit: &Circuit, seed: u64) -> Session<'_> {
         err: String::new(),
         shot_seed: splitmix(seed) | 1,
         quiet: true,
+        replay: None,
     };
+    // from 14 qubits (where Qiskit Aer starts fusing too) the gates run fused
+    if s.fused_run(FUSE_FROM) {
+        s.step = s.total();
+        s.out.clear();
+    }
     while s.step < s.total() {
         s.step_forward();
         s.history.clear();
@@ -431,6 +437,9 @@ pub(super) fn final_run(circuit: &Circuit, seed: u64) -> Session<'_> {
     }
     s
 }
+
+/// Smallest circuit the one-shot run fuses.
+const FUSE_FROM: usize = 14;
 
 /// `jnum(x)` appended to `j` without an intermediate String (the state vector has 2^n of them).
 fn push_jnum(j: &mut String, x: f64) {

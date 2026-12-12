@@ -1,0 +1,5 @@
+bin.name = "cliq-1.0.0-cli"
+args = ["c.cliq", "--backend", "stabilizer", "--json", "--bond-dim", "4"]
+status.code = 1
+fs.sandbox = true
+fs.base = "bk-bad-options.in"

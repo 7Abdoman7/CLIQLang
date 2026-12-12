@@ -1,0 +1,1 @@
+[31mError: the stabilizer backend only runs Clifford gates, and line 2 has 2 controls: use --backend mps (or the default state vector) for this circuit[0m

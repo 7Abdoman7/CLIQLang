@@ -578,7 +578,7 @@ pub(super) fn parse_hamiltonian(text: &str) -> Result<Hamiltonian, String> {
             if !matches!(p, 'X' | 'Y' | 'Z' | 'I')
                 || idx.is_empty()
                 || !idx.bytes().all(|b| b.is_ascii_digit())
-                || idx.len() > 3
+                || idx.len() > super::max_digits()
             {
                 return Err(format!("Invalid Pauli term: {factor}"));
             }

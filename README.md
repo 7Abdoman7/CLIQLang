@@ -98,6 +98,8 @@ cliq <file.cliq | file.qasm> [options]
 | `--qubits LIST`, `--memory` | With `--json`: the distribution over some qubits; every shot's bitstring |
 | `--no-state` | With `--json`: leave out the state vector and probabilities (2^n numbers each), when only expectation values, counts or marginals are wanted |
 | `--density` | With `--json` or `--expect`: evolve the density matrix, so `NOISE` is applied as exact channels instead of sampled; up to 13 qubits. The JSON has `density_matrix`, `purity` and `trace` in place of `statevector` |
+| `--backend stabilizer\|mps` | With `--json` or `--expect`: run on a stabilizer tableau (Clifford circuits, thousands of qubits) or a matrix product state (low entanglement, tens to hundreds of qubits); the default is the state vector. No `NOISE`, no `--qubits`, no `--density` |
+| `--bond-dim N`, `--cutoff X` | With `--backend mps`: keep at most `N` singular values per cut (default 1024) and drop values while the discarded weight stays below `X` (default 1e-16); the JSON reports `max_bond`, `truncation_error` and `fidelity_estimate` |
 | `--seed N` | Seed every random choice (measurements, noise, shots); the JSON reports the seed it used |
 | `--bit-order q0-left\|q0-right` | Bit order of bitstrings, state vector and compact Pauli strings; `q0-right` (also `--qiskit-order`) is Qiskit's |
 
@@ -106,6 +108,8 @@ cliq bell.qasm --json --shots 1000 --seed 1 --qiskit-order   # compare with Qisk
 cliq bell.cliq --expect "ZZ" --expect "XX - YY"               # exact expectation values
 cliq circuit.cliq --to-qasm > circuit.qasm                     # take a CLIQ circuit elsewhere
 cliq noisy.cliq --density --expect "Z0"                        # exact noisy expectation value
+cliq ghz2000.cliq --backend stabilizer --json --shots 1000 --no-state   # Clifford circuit, 2000 qubits
+cliq chain.cliq --backend mps --bond-dim 32 --json --no-state --expect "Z0 Z49"
 ```
 
 The OpenQASM import covers registers, every gate of `qelib1.inc` and `stdgates.inc`, `gate`

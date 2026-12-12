@@ -11,6 +11,7 @@ pub mod api;
 mod banner;
 mod check;
 mod chem;
+mod backend;
 mod density;
 mod draw;
 mod fusion;
@@ -18,8 +19,10 @@ mod gates;
 mod kernels;
 mod observe;
 mod optim;
+mod mps;
 mod par;
 mod qasm;
+mod stabilizer;
 mod tools;
 mod vqe;
 
@@ -29,7 +32,20 @@ thread_local! {
         const { std::cell::RefCell::new((0, String::new())) };
     /// VQE mode: `@` is accepted as an angle and kept as a parameter slot.
     static VQE_MODE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    /// Wide circuits (`--backend stabilizer|mps`): qubit numbers of up to 6 digits and no
+    /// 24-qubit limit. Off for every other run, so recorded behaviour is unchanged.
+    static WIDE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
+
+/// Most digits of a qubit number in a list, and most qubits of a circuit.
+fn max_digits() -> usize {
+    if WIDE.with(std::cell::Cell::get) { 6 } else { 3 }
+}
+fn max_qubits_allowed() -> usize {
+    if WIDE.with(std::cell::Cell::get) { WIDE_MAX_QUBITS } else { MAX_QUBITS }
+}
+/// Largest circuit the wide backends take.
+const WIDE_MAX_QUBITS: usize = 100_000;
 
 // ---- ANSI helpers (ColorUtils.java) ----------------------------------------------------------
 const RESET: &str = "\u{1b}[0m";
@@ -594,7 +610,7 @@ fn parse_list(tok: &str) -> Option<Vec<usize>> {
         return Some(vec![]);
     }
     let num = |s: &str| -> Option<usize> {
-        if s.is_empty() || s.len() > 3 || !s.bytes().all(|b| b.is_ascii_digit()) {
+        if s.is_empty() || s.len() > max_digits() || !s.bytes().all(|b| b.is_ascii_digit()) {
             return None;
         }
         s.parse().ok()
@@ -1620,7 +1636,7 @@ fn oracle_states(marked: &str, line_no: usize) -> Option<Vec<usize>> {
     if let Some(args) = inner.strip_prefix("range(").and_then(|r| r.strip_suffix(')')) {
         let mut nums: Vec<usize> = Vec::new();
         for a in args.split(',').map(str::trim) {
-            if a.is_empty() || !a.bytes().all(|b| b.is_ascii_digit()) || a.len() > 3 {
+            if a.is_empty() || !a.bytes().all(|b| b.is_ascii_digit()) || a.len() > max_digits() {
                 jar_error(&format!(
                     "Error parsing ORACLE on line {line_no}: Invalid range format in marked states: {inner}"
                 ));
@@ -3733,13 +3749,14 @@ fn parse_inner(src: &str, prelude: &mut String) -> Option<Circuit> {
         }
     }
     let qubits = max_qubit(&ops).map_or(1, |m| m + 1);
-    if qubits > MAX_QUBITS {
+    if qubits > max_qubits_allowed() {
         set_fail(format!(
             "{}\n",
             paint(
                 RED,
                 &format!(
-                    "Error: The circuit uses {qubits} qubits; at most {MAX_QUBITS} are supported"
+                    "Error: The circuit uses {qubits} qubits; at most {} are supported",
+                    max_qubits_allowed()
                 )
             )
         ));

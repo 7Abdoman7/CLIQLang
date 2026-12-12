@@ -1,0 +1,5 @@
+bin.name = "cliq-1.0.0-cli"
+args = ["c.cliq", "--backend", "stabilizer", "--expect", "ZIZ + 0.5 XXI", "--expect", "YYI"]
+status.code = 0
+fs.sandbox = true
+fs.base = "bk-stab-expect.in"

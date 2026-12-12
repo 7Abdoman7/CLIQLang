@@ -1,0 +1,5 @@
+bin.name = "cliq-1.0.0-cli"
+args = ["c.cliq", "--backend", "stabilizer", "--json", "--no-state", "--seed", "3", "--shots", "4", "--memory"]
+status.code = 0
+fs.sandbox = true
+fs.base = "bk-stab-measure.in"

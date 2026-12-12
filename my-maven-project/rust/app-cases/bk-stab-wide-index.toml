@@ -1,0 +1,5 @@
+bin.name = "cliq-1.0.0-cli"
+args = ["c.cliq", "--backend", "stabilizer", "--expect", "Z1500 Z1501"]
+status.code = 0
+fs.sandbox = true
+fs.base = "bk-stab-wide-index.in"

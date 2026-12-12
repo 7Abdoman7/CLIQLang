@@ -1,0 +1,16 @@
+{
+  "cliq_version": "2.2.0",
+  "mode": "mps",
+  "qubits": 10,
+  "bit_order": "q0_leftmost",
+  "seed": 1,
+  "bond_dimensions": [2, 2, 2, 2, 2, 2, 2, 2, 2],
+  "max_bond": 2,
+  "truncation_error": [..],
+  "fidelity_estimate": [..],
+  "marginals": [..],
+  "measured": {},
+  "shots": 3,
+  "counts": {"0000000100": 1, "0000100110": 1, "0001000100": 1},
+  "marginal_counts": [[3, 0], [3, 0], [3, 0], [2, 1], [2, 1], [3, 0], [3, 0], [0, 3], [2, 1], [3, 0]]
+}

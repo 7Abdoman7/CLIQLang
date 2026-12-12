@@ -1,0 +1,1 @@
+[31mError: NOISE is not supported by the MPS backend: it needs the state vector run (or --density)[0m

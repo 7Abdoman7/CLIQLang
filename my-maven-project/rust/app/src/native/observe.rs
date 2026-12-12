@@ -212,7 +212,7 @@ fn pauli_expectation_rho(ops: &[(char, usize)], rho: &[C], n: usize) -> f64 {
 
 /// `expectation`, with each Pauli string's value (the identity's too, as an empty string)
 /// from `value`.
-fn expectation_with(
+pub(super) fn expectation_with(
     text: &str,
     n: usize,
     q0_right: bool,
@@ -255,7 +255,7 @@ fn expectation_with(
     }
     // each term is one pass over the state; on a big state the terms run on the pool
     // (every term is still summed in its own order, so the values do not change)
-    let big = (1usize << n) >= super::kernels::PAR_FROM;
+    let big = n >= 40 || (1usize << n) >= super::kernels::PAR_FROM;
     let values = super::par::map(h.terms.len(), big, &|i| {
         let mut ops = h.terms[i].1.clone();
         ops.sort_by_key(|&(_, q)| q);

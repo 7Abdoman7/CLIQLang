@@ -58,3 +58,14 @@ pub(super) fn split(count: usize, threads: usize, body: &(dyn Fn(usize, usize) +
         }
     });
 }
+
+/// `f(0..count)` in order, on the pool when `parallel` (and there is one).
+pub(super) fn map<T: Send>(count: usize, parallel: bool, f: &(dyn Fn(usize) -> T + Sync)) -> Vec<T> {
+    use rayon::prelude::*;
+    match pool() {
+        Some(pool) if parallel && count > 1 => {
+            pool.install(|| (0..count).into_par_iter().map(f).collect())
+        }
+        _ => (0..count).map(f).collect(),
+    }
+}

@@ -216,7 +216,7 @@ fn expectation_with(
     text: &str,
     n: usize,
     q0_right: bool,
-    value: &dyn Fn(&[(char, usize)]) -> f64,
+    value: &(dyn Fn(&[(char, usize)]) -> f64 + Sync),
 ) -> Result<Expectation, String> {
     if text.trim().is_empty() {
         return Err("The observable is empty: write a Pauli sum such as 'Z0 Z1 + 0.5*X0'".into());
@@ -253,10 +253,19 @@ fn expectation_with(
             n.saturating_sub(1)
         ));
     }
+    // each term is one pass over the state; on a big state the terms run on the pool
+    // (every term is still summed in its own order, so the values do not change)
+    let big = (1usize << n) >= super::kernels::PAR_FROM;
+    let values = super::par::map(h.terms.len(), big, &|i| {
+        let mut ops = h.terms[i].1.clone();
+        ops.sort_by_key(|&(_, q)| q);
+        value(&ops)
+    });
     let terms: Vec<TermValue> = h
         .terms
         .iter()
-        .map(|(coeff, ops)| {
+        .zip(values)
+        .map(|((coeff, ops), value)| {
             let mut ops = ops.clone();
             ops.sort_by_key(|&(_, q)| q);
             let label = if ops.is_empty() {
@@ -267,7 +276,6 @@ fn expectation_with(
                     .collect::<Vec<_>>()
                     .join(" ")
             };
-            let value = value(&ops);
             TermValue {
                 coeff: *coeff,
                 label,

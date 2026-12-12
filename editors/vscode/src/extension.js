@@ -1,9 +1,20 @@
 'use strict';
+const path = require('node:path');
+const { execFile } = require('node:child_process');
 const vscode = require('vscode');
 const { LanguageClient, TransportKind } = require('vscode-languageclient/node');
 const { serverCommand } = require('./server');
+const { commandLine, shellKind, BACKENDS, backendArgs } = require('./commands');
 
 let client;
+let terminal;
+
+const walkthroughUrl = 'https://github.com/7Abdoman7/CLIQLang/blob/main/docs/WALKTHROUGH.md';
+const bookUrl = 'https://github.com/7Abdoman7/CLIQLang/blob/main/book/README.md';
+
+function cliqPath() {
+  return vscode.workspace.getConfiguration('cliq.server').get('path') || 'cliq';
+}
 
 async function start() {
   const cfg = vscode.workspace.getConfiguration('cliq.server');
@@ -25,17 +36,127 @@ async function start() {
   }
 }
 
+/** The saved CLIQ file of the active editor, or undefined (after telling the user). */
+async function activeFile() {
+  const editor = vscode.window.activeTextEditor;
+  const isCircuit = editor && (editor.document.languageId === 'cliq' || /\.(cliq|qasm)$/i.test(editor.document.fileName));
+  if (!isCircuit) {
+    vscode.window.showInformationMessage('CLIQ: open a .cliq file first.');
+    return undefined;
+  }
+  const doc = editor.document;
+  if (doc.isUntitled) {
+    vscode.window.showInformationMessage('CLIQ: save the file first, so cliq can read it.');
+    return undefined;
+  }
+  if (doc.isDirty && !(await doc.save())) return undefined;
+  return doc.fileName;
+}
+
+/** Type `cliq <file> <args>` in the CLIQ terminal (created on demand, reused after). */
+function runInTerminal(file, args) {
+  if (!terminal || terminal.exitStatus !== undefined) {
+    terminal = vscode.window.createTerminal({ name: 'CLIQ', cwd: path.dirname(file) });
+  }
+  const extra = vscode.workspace.getConfiguration('cliq.run').get('extraArgs', []);
+  const line = commandLine({
+    cliq: cliqPath(),
+    args: [file, ...args, ...extra],
+    shell: shellKind(vscode.env.shell),
+  });
+  terminal.show(true);
+  terminal.sendText(line);
+}
+
+async function runWithBackend() {
+  const file = await activeFile();
+  if (!file) return;
+  const pick = await vscode.window.showQuickPick(
+    BACKENDS.map((b) => ({ label: b.label, detail: b.detail, id: b.id, needsShots: b.needsShots })),
+    { title: 'CLIQ: run with backend', placeHolder: 'Choose how to simulate this circuit' });
+  if (!pick) return;
+  let shots;
+  if (pick.needsShots) {
+    const answer = await vscode.window.showInputBox({
+      title: 'Shots', prompt: 'How many shots to sample (0 for none)?', value: '1000',
+      validateInput: (v) => (/^\d+$/.test(v.trim()) ? undefined : 'Enter a whole number'),
+    });
+    if (answer === undefined) return;
+    shots = Number(answer) || undefined;
+  }
+  let bondDim;
+  if (pick.id === 'mps') {
+    const answer = await vscode.window.showInputBox({
+      title: 'Bond dimension', prompt: 'Keep at most this many singular values per cut (empty for the default, 1024)', value: '32',
+      validateInput: (v) => (v.trim() === '' || /^[1-9]\d*$/.test(v.trim()) ? undefined : 'Enter a positive whole number'),
+    });
+    if (answer === undefined) return;
+    bondDim = answer.trim() || undefined;
+  }
+  runInTerminal(file, backendArgs(pick.id, { shots, bondDim }));
+}
+
+function exportQasm() {
+  return activeFile().then((file) => {
+    if (!file) return;
+    execFile(cliqPath(), [file, '--to-qasm'], { maxBuffer: 1 << 26 }, async (err, stdout, stderr) => {
+      if (err) {
+        vscode.window.showErrorMessage(`CLIQ: could not export OpenQASM: ${(stderr || err.message).trim().split('\n')[0]}`);
+        return;
+      }
+      const doc = await vscode.workspace.openTextDocument({ content: stdout, language: 'plaintext' });
+      await vscode.window.showTextDocument(doc, vscode.ViewColumn.Beside);
+    });
+  });
+}
+
+function register(context, id, fn) {
+  context.subscriptions.push(vscode.commands.registerCommand(id, fn));
+}
+
+// Starts and restarts run one after another: stopping a client that is still starting throws.
+let serverQueue = Promise.resolve();
+function restartServer() {
+  serverQueue = serverQueue.then(async () => {
+    if (client) await client.stop().catch(() => {});
+    client = undefined;
+    await start();
+  });
+  return serverQueue;
+}
+
 function activate(context) {
-  start();
+  restartServer();
+  register(context, 'cliq.restartServer', restartServer);
+  register(context, 'cliq.runFile', async () => {
+    const file = await activeFile();
+    if (file) runInTerminal(file, []);
+  });
+  register(context, 'cliq.runWithBackend', runWithBackend);
+  register(context, 'cliq.runVqe', async () => {
+    const file = await activeFile();
+    if (file) runInTerminal(file, ['--vqe']);
+  });
+  register(context, 'cliq.check', async () => {
+    const file = await activeFile();
+    if (!file) return;
+    // `cliq check` takes the file as its first argument, no flags before it.
+    if (!terminal || terminal.exitStatus !== undefined) {
+      terminal = vscode.window.createTerminal({ name: 'CLIQ', cwd: path.dirname(file) });
+    }
+    terminal.show(true);
+    terminal.sendText(commandLine({ cliq: cliqPath(), args: ['check', file], shell: shellKind(vscode.env.shell) }));
+  });
+  register(context, 'cliq.exportQasm', exportQasm);
+  register(context, 'cliq.openWalkthrough', () =>
+    vscode.commands.executeCommand('workbench.action.openWalkthrough', '7Abdoman7.cliq-lang#cliq.gettingStarted', false));
+  register(context, 'cliq.openDocs', () => vscode.env.openExternal(vscode.Uri.parse(walkthroughUrl)));
+  register(context, 'cliq.openGuideBook', () => vscode.env.openExternal(vscode.Uri.parse(bookUrl)));
   context.subscriptions.push(
-    vscode.commands.registerCommand('cliq.restartServer', async () => {
-      if (client) await client.stop().catch(() => {});
-      client = undefined;
-      await start();
-    }),
     vscode.workspace.onDidChangeConfiguration((e) => {
       if (e.affectsConfiguration('cliq.server')) vscode.commands.executeCommand('cliq.restartServer');
     }),
+    vscode.window.onDidCloseTerminal((t) => { if (t === terminal) terminal = undefined; }),
   );
 }
 

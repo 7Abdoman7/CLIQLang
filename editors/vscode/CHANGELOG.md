@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0
+- Marketplace polish: the CLIQ logo as extension icon and `.cliq` file icon, gallery banner, categories, keywords, links, a fuller README.
+- Commands: `CLIQ: Run File` (play button in the editor title, `Ctrl+Alt+R`), `Run with Backend...` (state vector, density matrix, stabilizer, matrix product state, VQE), `Run VQE`, `Check Exercise`, `Show as OpenQASM`, `Open Getting Started`, `Open the Walkthrough (docs)`, `Open the Guide Book`.
+- Setting `cliq.run.extraArgs`.
+- A "Get started with CLIQ" walkthrough.
+- Tests: command-line quoting for POSIX, PowerShell and cmd, manifest checks (every command registered and contributed, every referenced file packaged), and an integration test that activates the extension in a real VS Code.
+
 ## 0.2.0
 - Language client for `cliq lsp`: diagnostics, hover, completion, symbols, go-to-definition. Settings `cliq.server.enabled` and `cliq.server.path`; command `CLIQ: Restart Language Server`.
 

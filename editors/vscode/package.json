@@ -1,8 +1,8 @@
 {
   "name": "cliq-lang",
   "displayName": "CLIQ",
-  "description": "CLIQ quantum circuit files (.cliq): syntax highlighting, snippets, and diagnostics/hover/completion through `cliq lsp`",
-  "version": "0.2.0",
+  "description": "CLIQ quantum circuit language (.cliq): syntax highlighting, snippets, diagnostics, hover and completion via `cliq lsp`, and commands to run circuits on the state vector, stabilizer, MPS or density-matrix simulators",
+  "version": "0.3.0",
   "publisher": "7Abdoman7",
   "license": "MIT",
   "repository": {
@@ -15,14 +15,20 @@
   },
   "categories": [
     "Programming Languages",
-    "Snippets"
+    "Snippets",
+    "Education",
+    "Other"
   ],
   "keywords": [
     "cliq",
     "quantum",
+    "quantum computing",
     "qubit",
     "circuit",
-    "vqe"
+    "openqasm",
+    "vqe",
+    "simulator",
+    "language server"
   ],
   "contributes": {
     "languages": [
@@ -35,7 +41,11 @@
         "extensions": [
           ".cliq"
         ],
-        "configuration": "./language-configuration.json"
+        "configuration": "./language-configuration.json",
+        "icon": {
+          "light": "./images/file-light.png",
+          "dark": "./images/file-dark.png"
+        }
       }
     ],
     "grammars": [
@@ -63,29 +73,214 @@
           "type": "string",
           "default": "cliq",
           "description": "Path to the cliq executable."
+        },
+        "cliq.run.extraArgs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "Extra arguments added to every `cliq` run from the editor, for example [\"--seed\", \"7\"] or [\"--bit-order\", \"q0-right\"]."
         }
       }
     },
     "commands": [
       {
+        "command": "cliq.runFile",
+        "title": "Run File",
+        "category": "CLIQ",
+        "icon": "$(play)"
+      },
+      {
+        "command": "cliq.runWithBackend",
+        "title": "Run with Backend...",
+        "category": "CLIQ",
+        "icon": "$(server-process)"
+      },
+      {
+        "command": "cliq.runVqe",
+        "title": "Run VQE",
+        "category": "CLIQ"
+      },
+      {
+        "command": "cliq.check",
+        "title": "Check Exercise",
+        "category": "CLIQ"
+      },
+      {
+        "command": "cliq.exportQasm",
+        "title": "Show as OpenQASM",
+        "category": "CLIQ"
+      },
+      {
         "command": "cliq.restartServer",
-        "title": "CLIQ: Restart Language Server"
+        "title": "Restart Language Server",
+        "category": "CLIQ"
+      },
+      {
+        "command": "cliq.openWalkthrough",
+        "title": "Open Getting Started",
+        "category": "CLIQ"
+      },
+      {
+        "command": "cliq.openDocs",
+        "title": "Open the Walkthrough (docs)",
+        "category": "CLIQ"
+      },
+      {
+        "command": "cliq.openGuideBook",
+        "title": "Open the Guide Book",
+        "category": "CLIQ"
+      }
+    ],
+    "menus": {
+      "editor/title/run": [
+        {
+          "command": "cliq.runFile",
+          "when": "resourceLangId == cliq",
+          "group": "navigation@1"
+        },
+        {
+          "command": "cliq.runWithBackend",
+          "when": "resourceLangId == cliq",
+          "group": "navigation@2"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "cliq.runFile",
+          "when": "resourceLangId == cliq",
+          "group": "cliq@1"
+        },
+        {
+          "command": "cliq.runWithBackend",
+          "when": "resourceLangId == cliq",
+          "group": "cliq@2"
+        },
+        {
+          "command": "cliq.exportQasm",
+          "when": "resourceLangId == cliq",
+          "group": "cliq@3"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "cliq.runFile",
+          "when": "resourceLangId == cliq"
+        },
+        {
+          "command": "cliq.runWithBackend",
+          "when": "resourceLangId == cliq"
+        },
+        {
+          "command": "cliq.runVqe",
+          "when": "resourceLangId == cliq"
+        },
+        {
+          "command": "cliq.check",
+          "when": "resourceLangId == cliq"
+        },
+        {
+          "command": "cliq.exportQasm",
+          "when": "resourceLangId == cliq"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "cliq.runFile",
+        "key": "ctrl+alt+r",
+        "mac": "cmd+alt+r",
+        "when": "editorLangId == cliq"
+      }
+    ],
+    "walkthroughs": [
+      {
+        "id": "cliq.gettingStarted",
+        "title": "Get started with CLIQ",
+        "description": "Install CLIQ, write a Bell pair, run it, and pick a simulator for bigger circuits.",
+        "steps": [
+          {
+            "id": "cliq.install",
+            "title": "Install the cliq command",
+            "description": "The extension colours your code by itself. Running circuits and the language server need the `cliq` program on your PATH.\n[Open the install instructions](https://github.com/7Abdoman7/CLIQLang#install)",
+            "media": {
+              "markdown": "walkthrough/install.md"
+            }
+          },
+          {
+            "id": "cliq.write",
+            "title": "Write a circuit",
+            "description": "Make a file ending in `.cliq` and type `bell`, then press Tab. Snippets fill in whole circuits.",
+            "media": {
+              "markdown": "walkthrough/write.md"
+            }
+          },
+          {
+            "id": "cliq.run",
+            "title": "Run it",
+            "description": "Press the play button at the top right of the editor, or `Ctrl+Alt+R`. CLIQ opens its stepping prompt in a terminal.\n[Run File](command:cliq.runFile)",
+            "media": {
+              "markdown": "walkthrough/run.md"
+            },
+            "completionEvents": [
+              "onCommand:cliq.runFile"
+            ]
+          },
+          {
+            "id": "cliq.backends",
+            "title": "Pick a simulator",
+            "description": "State vector, density matrix, stabilizer or matrix product state, each for a different kind of circuit.\n[Run with Backend](command:cliq.runWithBackend)",
+            "media": {
+              "markdown": "walkthrough/backends.md"
+            },
+            "completionEvents": [
+              "onCommand:cliq.runWithBackend"
+            ]
+          },
+          {
+            "id": "cliq.learn",
+            "title": "Learn quantum computing",
+            "description": "A hands-on course from one qubit to VQE, graded by `cliq check`.\n[Open the guide book](command:cliq.openGuideBook)",
+            "media": {
+              "markdown": "walkthrough/learn.md"
+            },
+            "completionEvents": [
+              "onCommand:cliq.openGuideBook"
+            ]
+          }
+        ]
       }
     ]
   },
   "scripts": {
+    "build": "esbuild src/extension.js --bundle --platform=node --target=node18 --external:vscode --outfile=dist/extension.js",
+    "vscode:prepublish": "npm run build",
     "test": "node --test tests/*.test.js",
+    "test:integration": "npm run build && node tests/integration/run.js",
     "package": "npx --yes @vscode/vsce@3 package -o cliq-lang.vsix"
   },
   "devDependencies": {
+    "@vscode/test-electron": "^2.5.2",
+    "esbuild": "^0.25.12",
     "vscode-oniguruma": "^2.0.1",
     "vscode-textmate": "^9.1.0"
   },
-  "main": "./src/extension.js",
+  "main": "./dist/extension.js",
   "activationEvents": [
     "onLanguage:cliq"
   ],
   "dependencies": {
     "vscode-languageclient": "^9.0.1"
-  }
+  },
+  "icon": "images/icon.png",
+  "galleryBanner": {
+    "color": "#0B1220",
+    "theme": "dark"
+  },
+  "homepage": "https://github.com/7Abdoman7/CLIQLang/tree/main/editors/vscode#readme",
+  "bugs": {
+    "url": "https://github.com/7Abdoman7/CLIQLang/issues"
+  },
+  "qna": "https://github.com/7Abdoman7/CLIQLang/discussions"
 }

@@ -24,6 +24,7 @@ The VS Code extension has its own [changelog](editors/vscode/CHANGELOG.md).
 - The CLIQ logo set (`assets/logo`), used in the README, the website and the VS Code extension.
 - `cliq --help` lists the VQE options, the other commands (`check`, `ansatz`, `hamiltonian`, `lsp`)
   and the environment variables.
+- Fixed: `--json`, `--expect`, `--density`, `--backend` and `--to-qasm` silently skipped lines CLIQ did not recognise (`H 0`); they now print the same `Warning: Unrecognized syntax on line N` on stderr as the prompt (ADR-062).
 - Docs: Walkthrough chapters on exact noise, speed, and editors/Python/the guide book (new chapter
   18; the old 18 and 19 are now 19 and 20); the Python and paper pages describe the new backends;
   the Java-era documents moved to `docs/history/`. Code blocks in the README, Walkthrough and guide

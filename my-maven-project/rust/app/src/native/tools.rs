@@ -386,6 +386,10 @@ pub(super) fn run(args: &[OsString]) -> ExitCode {
     let Some(circuit) = parse_circuit(&src) else {
         return report_parse_failure();
     };
+    // lines CLIQ skipped ("Unrecognized syntax"): the prompt says so, and so must a one-shot run
+    if !circuit.warnings.is_empty() {
+        let _ = std::io::stderr().lock().write_all(circuit.warnings.as_bytes());
+    }
     match out {
         Some(flag @ ("--to-qasm" | "--to-qasm2")) => {
             match qasm::export(&circuit, flag == "--to-qasm") {

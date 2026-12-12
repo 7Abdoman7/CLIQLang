@@ -8,19 +8,17 @@ tags:
   - variational quantum eigensolver
   - education
 authors:
-  - name: Abdelrahman Elsayed Ahmed
-    orcid: 0000-0000-0000-0000 # TODO: replace with the author's ORCID
-    affiliation: 1
+  - given-names: Abdelrahman E.
+    surname: Ahmed
+    orcid: 0009-0009-1618-2404
+    affiliation: "1"
 affiliations:
-  - name: TODO, affiliation, City, Country
+  - name: Alexandria University, Alexandria, Egypt
     index: 1
-date: 11 December 2026
+    ror: 00mzz1w90
+date: 12 December 2026
 bibliography: paper.bib
 ---
-
-<!-- Draft for the Journal of Open Source Software. Before submitting: fill in the ORCID,
-affiliation and research impact statement, check the AI usage disclosure, and build the PDF
-with the openjournals/inara Docker image or the JOSS GitHub Action. -->
 
 # Summary
 
@@ -39,13 +37,20 @@ and compares the result with the exact ground energy.
 # Statement of need
 
 Learning quantum computing with today's main tools means first learning a host language, a
-package environment and a library API. That is the right trade-off for research code but a
-barrier for students and for quick experiments. CLIQ is for people who want to write a few lines
-of circuit, see what every gate does to the state, and change the file and look again, with
-nothing to install beyond one executable. Its target users are students and instructors in
-introductory quantum computing courses, self-learners working through textbook circuits
-[@Nielsen2010], and researchers who want a quick, scriptable check of a small circuit or a small
-VQE problem without setting up a Python environment.
+package environment and a library API. That is the right trade-off for large research codes, but
+it is a barrier for students and it slows down quick experiments: on the benchmark machine
+described below, importing Qiskit and Qiskit Aer takes 0.67 s and importing Cirq 2.7 s before a
+single gate is simulated, while the `cliq` binary starts in 2 ms. CLIQ is for people who want to
+write a few lines of circuit, see what every gate does to the state, change the file and look
+again, with nothing to install beyond one executable.
+
+Its target users are students and instructors in introductory quantum computing courses,
+self-learners working through textbook circuits [@Nielsen2010], and researchers who need a
+quick, scriptable and exact check of a small or medium circuit or VQE problem. For that last
+group CLIQ reads and writes OpenQASM 2.0 and 3.0 [@Cross2022] using Qiskit's gate matrices
+(global phase included), writes results as JSON with full-precision expectation values, and has
+a Python package with converters from Qiskit and Cirq circuits, so a result from another
+toolchain can be cross-checked number by number with an independent simulator.
 
 # State of the field
 
@@ -85,22 +90,60 @@ states and rotations), check the adjoint gradient against finite differences and
 parameter-shift rule, and test the statistics of the shot estimate. An independent numpy/scipy
 audit of VQE mode is included in the repository.
 
+Performance was measured against Qiskit Aer [@Qiskit2024], Cirq [@Cirq], qsim [@qsim] and
+Qulacs [@Qulacs2021] on the same OpenQASM files (GHZ, QFT, random and VQE-ansatz circuits of
+4 to 24 qubits, one thread, median of three runs on an Intel i7-12700H laptop), with CLIQ run
+through its prompt's `frun` command, which executes the circuit without printing and fuses
+consecutive one-qubit gates on the same qubit. Counting the whole process, CLIQ was the fastest
+of the five tools on the GHZ and QFT circuits at every size (QFT on 20 qubits: 0.20 s, against
+0.79 s for Qulacs and 0.98 s for Aer) and on the VQE energy up to 22 qubits. Measuring the
+simulation alone, CLIQ is in the same class as Aer and Qulacs (random 24-qubit circuit: 15.5 s,
+against 13.5 s for Aer and 13.4 s for Qulacs), and qsim, which fuses gates into larger blocks
+and works in single precision, is fastest from 20 qubits up (2.15 s). At 20 to 24 qubits CLIQ
+had the smallest peak memory of all tools (276 MB at 24 qubits, against 353 MB for Aer). Every
+CLIQ result agreed with Aer: amplitudes to $1.6 \times 10^{-15}$, energies to
+$4.8 \times 10^{-13}$. The harness, raw data and full tables are in `benchmarks/` and can be
+rerun with one command.
+
 # Research impact statement
 
-TODO (author): describe realised or near-term use, for example courses or workshops where CLIQ
-has been used, students or groups using it, and any work that cites or builds on it. JOSS asks
-for concrete evidence here.
+CLIQ is a young project, so this statement is about near-term significance, backed by material
+in the repository that others can check and reuse.
+
+* **Teaching material that is ready to use.** The repository includes an eleven-chapter course
+  (`book/`) that goes from a single qubit through superposition, phase, measurement,
+  entanglement, teleportation, oracles, Grover search, the quantum Fourier transform and noise
+  to VQE. It has 33 exercises in which the learner writes the circuit, and `cliq check` grades
+  each attempt automatically against the expected state or statistics, so an instructor can use
+  it for a course or a lab without writing a grader.
+* **Reproducible, verified benchmarks.** `benchmarks/run.py` compares CLIQ with four widely used
+  simulators on shared OpenQASM files, checks every result against Qiskit Aer, and records the
+  machine, library versions and every repeat. It also documented interoperability problems in
+  other tools' OpenQASM importers (for example, Cirq's importer rejects the `cp` gate and
+  Qulacs' converter does not support `cu1` and drops gates written on the same line), which is
+  useful to anyone exchanging circuits between these libraries.
+* **Interoperability and validation.** OpenQASM 2.0/3.0 input and output, JSON results, and a
+  Python package with Qiskit and Cirq converters let CLIQ act as an independent second simulator
+  in other projects' test suites. The implementation is checked by 3,279 recorded end-to-end
+  cases, unit tests against exact values and an independent numpy/scipy audit of VQE mode, all
+  run in continuous integration.
+* **Community readiness.** CLIQ is MIT-licensed, has tagged releases with prebuilt binaries for
+  Linux, macOS and Windows, and builds with `cargo install` from source.
 
 # AI usage disclosure
 
-TODO (author): check and complete. Generative AI (Anthropic's Claude, through Claude Code) was
-used to port the Java implementation to Rust, to write tests and documentation, and to draft
-this paper. The port was validated against 3,279 cases recorded from the original program and
-by independent numerical checks (unit tests against exact values and a numpy/scipy audit); the
-author reviewed and approved each change.
+Generative AI (Anthropic's Claude Opus models, through Claude Code, 2026) was used to port the
+original Java implementation to Rust, to write tests, the benchmark harness, the Python bindings,
+the course book and documentation, and to draft this paper. The author designed the language and
+the original Java implementation, directed the work, and reviewed and approved each change. The
+correctness of AI-assisted code was checked by replaying 3,279 cases recorded from the original
+Java program, by unit tests against exact analytic values, by an independent numpy/scipy audit of
+VQE mode, and by comparing every benchmark result with Qiskit Aer. The text of this paper was
+reviewed and edited by the author, and every number in it was taken from the repository's
+recorded results.
 
 # Acknowledgements
 
-TODO (author).
+This work received no specific funding.
 
 # References

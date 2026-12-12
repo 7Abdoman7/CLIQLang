@@ -94,6 +94,7 @@ cliq <file.cliq | file.qasm> [options]
 | `--shots N` | With `--json`: also sample `N` shots and report the counts, overall and per qubit |
 | `--qubits LIST`, `--memory` | With `--json`: the distribution over some qubits; every shot's bitstring |
 | `--no-state` | With `--json`: leave out the state vector and probabilities (2^n numbers each), when only expectation values, counts or marginals are wanted |
+| `--density` | With `--json` or `--expect`: evolve the density matrix, so `NOISE` is applied as exact channels instead of sampled; up to 13 qubits. The JSON has `density_matrix`, `purity` and `trace` in place of `statevector` |
 | `--seed N` | Seed every random choice (measurements, noise, shots); the JSON reports the seed it used |
 | `--bit-order q0-left\|q0-right` | Bit order of bitstrings, state vector and compact Pauli strings; `q0-right` (also `--qiskit-order`) is Qiskit's |
 
@@ -101,6 +102,7 @@ cliq <file.cliq | file.qasm> [options]
 cliq bell.qasm --json --shots 1000 --seed 1 --qiskit-order   # compare with Qiskit
 cliq bell.cliq --expect "ZZ" --expect "XX - YY"               # exact expectation values
 cliq circuit.cliq --to-qasm > circuit.qasm                     # take a CLIQ circuit elsewhere
+cliq noisy.cliq --density --expect "Z0"                        # exact noisy expectation value
 ```
 
 The OpenQASM import covers registers, every gate of `qelib1.inc` and `stdgates.inc`, `gate`
@@ -124,8 +126,20 @@ Inside the `cliq>` prompt:
 | `reset`, `help`, `exit` | Start over, list commands, quit |
 
 Useful environment variables: `CLIQ_SEED` makes measurements repeatable, `CLIQ_THREADS`
-sets VQE threads, `CLIQ_COLOR=always|never` (or `NO_COLOR`) controls colour, `CLIQ_DRAW_WIDTH`
-sets the drawing width.
+sets how many threads the simulator and VQE use (default: all logical CPUs),
+`CLIQ_COLOR=always|never` (or `NO_COLOR`) controls colour, `CLIQ_DRAW_WIDTH` sets the drawing
+width.
+
+### Speed
+
+`frun` and the one-shot `--json`/`--expect` run are the fast paths. From 12 qubits (`frun`) or
+14 (`--json`) they fuse neighbouring gates into blocks of up to 4 qubits (5 on several threads
+past 20 qubits) and apply each block in one pass over the state, with AVX2/FMA kernels on CPUs
+that have them. From 2^17 amplitudes the kernels run on all cores. Results agree with the
+gate-by-gate run to about 1e-17. `CLIQ_FUSION=0` turns fusion off, `CLIQ_FUSION=2..5` sets
+the block size, and `CLIQ_NO_SIMD=1` uses the plain loops. Stepping with `forward`/`backward`
+is unchanged. Numbers against Qiskit Aer, Cirq, qsim and Qulacs are in
+[benchmarks/RESULTS.md](benchmarks/RESULTS.md).
 
 ## The language at a glance
 

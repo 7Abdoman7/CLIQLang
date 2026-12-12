@@ -21,6 +21,14 @@ visits all 2^n indices and tests the control and target bits on each, and it als
 about 20 ms, which is close to memory bandwidth, so the remaining wins are fewer passes
 (fusion), skipping indices a gate does not touch, and more cores.
 
+## Status
+
+All six steps are done (ADR-058). Two changes from the order below: fusion came before SIMD,
+because without fusion every gate is a pass over memory and wider arithmetic cannot help; and
+SIMD went into the fused block kernel, the only one that is limited by arithmetic. One step
+was added: `frun` below 20 qubits no longer copies the state after every step (see the
+optional item at the end). Measured results are in `benchmarks/RESULTS.md`.
+
 ## Steps, in order
 
 1. **Kernels.** New `kernels.rs`: loops that enumerate only the indices a gate touches (insert
@@ -36,8 +44,8 @@ about 20 ms, which is close to memory bandwidth, so the remaining wins are fewer
    of rounding, so this step is checked against the 1e-12 rule and the replay cases.
 4. **Gate fusion.** (a) `frun` already groups runs of one-qubit gates on one qubit; multiply
    each group into one 2×2 matrix and apply it once. (b) Where no per-step history is kept
-   (`frun` from 20 qubits, the one-shot `--json` run and shot runs), fuse neighbouring unitary
-   gates into dense blocks of up to 3 qubits (qsim's greedy rule), never across a
+   (`frun`, the one-shot `--json` run), fuse neighbouring unitary
+   gates into dense blocks of up to 4–5 qubits (qsim's greedy rule), never across a
    measurement, condition, loop jump or noise. The step counter `frun` reports is kept.
 5. **Density-matrix mode.** `--density` (with `--json`, `--expect`): ρ held as a 2N-qubit
    vector and evolved with the same kernels; noise as exact channels instead of sampled
@@ -48,5 +56,5 @@ about 20 ms, which is close to memory bandwidth, so the remaining wins are fewer
 6. **Check and document.** Accuracy against Aer (1e-12), replay, `frun` benchmarks at 1
    thread and all threads, an ADR in DECISIONS.md, README and RESULTS.md updates.
 
-Optional later: `frun` below 20 qubits clones the whole state after every step for `back`;
+Optional later (done): `frun` below 20 qubits clones the whole state after every step for `back`;
 storing checkpoints and replaying would remove most of that cost and memory.

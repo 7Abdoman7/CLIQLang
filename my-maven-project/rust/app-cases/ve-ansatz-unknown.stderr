@@ -1,0 +1,9 @@
+Error: unknown ansatz 'vqe': use uccsd or qaoa
+Usage: cliq ansatz uccsd --electrons E --qubits N
+       cliq ansatz qaoa (--maxcut EDGES | --ising HAMILTONIAN) [--layers P] [--qubits N]
+
+  uccsd   print the UCCSD circuit (Jordan-Wigner) for E electrons in N spin orbitals
+  qaoa    print the QAOA circuit with P layers (default 1) for MaxCut on a graph
+          (EDGES like 0-1,1-2:2.5) or for a Hamiltonian made of Z terms
+          (like 'Z0 Z1 + 0.5*Z2'); with --ising, --qubits sets the register size
+The circuit goes to standard output; run it with cliq FILE --vqe.

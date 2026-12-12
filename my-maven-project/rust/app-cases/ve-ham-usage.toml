@@ -1,0 +1,5 @@
+bin.name = "cliq-1.0.0-cli"
+args = ["hamiltonian"]
+status.code = 1
+fs.sandbox = true
+fs.base = "ve-ham-usage.in"

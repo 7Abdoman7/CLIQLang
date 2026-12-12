@@ -1,0 +1,9 @@
+Error: give exactly one of --openfermion and --maxcut
+Usage: cliq hamiltonian --openfermion FILE
+       cliq hamiltonian --maxcut EDGES
+
+  --openfermion FILE   convert an OpenFermion QubitOperator (the text of str(op))
+  --maxcut EDGES       the MaxCut energy of a graph (EDGES like 0-1,1-2:2.5); its
+                       lowest value is minus the largest cut
+The Hamiltonian goes to standard output, ready for the VQE prompt. At that prompt,
+@FILE reads a Hamiltonian (OpenFermion text or CLIQ syntax) from a file.

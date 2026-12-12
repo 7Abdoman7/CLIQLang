@@ -86,6 +86,9 @@ cliq <file.cliq | file.qasm> [options]
 |---|---|
 | (none) | Open the circuit in the interactive `cliq>` prompt (`.qasm` files are read as OpenQASM) |
 | `--vqe` | Run a circuit with `@` parameters in VQE mode |
+| `--optimizer NAME`, `--init zero` | With `--vqe`: `bfgs` (default), `lbfgs`, `cobyla` or `spsa`; start the first run at zero |
+| `cliq ansatz uccsd` / `qaoa` | Print a UCCSD or QAOA circuit for VQE |
+| `cliq hamiltonian --openfermion FILE` / `--maxcut EDGES` | Print a Hamiltonian for the VQE prompt (`@FILE` also reads one there) |
 | `--qasm` | Read the file as OpenQASM whatever its name |
 | `--to-qasm`, `--to-qasm2` | Print the circuit as OpenQASM 3.0 / 2.0 |
 | `--to-cliq` | Print an OpenQASM file as CLIQ source |

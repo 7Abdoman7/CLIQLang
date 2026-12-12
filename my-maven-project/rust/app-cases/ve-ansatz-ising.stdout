@@ -1,0 +1,10 @@
+# QAOA ansatz: 3 qubits, 1 layer(s), 2 knobs: g<l> in the cost unitary, b<l> in the mixer
+H [0,1,2]
+X [0] [1]
+Rz(3*@g0) [1]
+X [0] [1]
+X [1] [2]
+Rz(-1*@g0) [2]
+X [1] [2]
+Rz(1.6*@g0) [2]
+Rx(2*@b0) [0,1,2]

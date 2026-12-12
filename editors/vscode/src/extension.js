@@ -4,7 +4,7 @@ const { execFile } = require('node:child_process');
 const vscode = require('vscode');
 const { LanguageClient, TransportKind } = require('vscode-languageclient/node');
 const { serverCommand } = require('./server');
-const { commandLine, shellKind, BACKENDS, backendArgs } = require('./commands');
+const { commandLine, shellKind, BACKENDS, backendArgs, DEVICES, reportArgs } = require('./commands');
 
 let client;
 let terminal;
@@ -110,6 +110,43 @@ function exportQasm() {
   });
 }
 
+/** Runs a read-only `cliq` report (it never submits a job) and shows its output beside the editor. */
+function showReport(args, cwd) {
+  const env = { ...process.env, CLIQ_COLOR: 'never' };
+  return new Promise((resolve) => {
+    execFile(cliqPath(), args, { cwd, env, maxBuffer: 1 << 26 }, async (err, stdout, stderr) => {
+      const text = `${stdout}${stderr ? `\n${stderr}` : ''}`.trim();
+      if (!text) {
+        vscode.window.showErrorMessage(`CLIQ: could not run "cliq ${args[0]}" (${err ? err.message : 'no output'}).`);
+        return resolve();
+      }
+      const doc = await vscode.workspace.openTextDocument({ content: text, language: 'plaintext' });
+      await vscode.window.showTextDocument(doc, vscode.ViewColumn.Beside, true);
+      resolve();
+    });
+  });
+}
+
+async function report(kind) {
+  const file = kind === 'devices' ? path.dirname(vscode.window.activeTextEditor?.document.fileName || process.cwd()) : await activeFile();
+  if (!file) return;
+  let device;
+  if (kind === 'preflight') {
+    const pick = await vscode.window.showQuickPick(
+      [...DEVICES.map((d) => ({ label: d.label, detail: d.detail, id: d.id })), { label: 'Another device...', detail: 'type provider:device, for example ibm:ibm_marrakesh', id: '' }],
+      { title: 'CLIQ: check for a quantum device', placeHolder: 'Nothing is sent: this is a dry run' });
+    if (!pick) return;
+    device = pick.id;
+    if (!device) {
+      device = await vscode.window.showInputBox({ title: 'Device', prompt: 'provider:device (ibm:..., ionq:..., braket:...)', validateInput: (v) => (/^(ibm|ionq|braket):\S+$/.test(v.trim()) ? undefined : 'Write it as provider:device') });
+      if (!device) return;
+      device = device.trim();
+    }
+  }
+  const cwd = kind === 'devices' ? file : path.dirname(file);
+  await showReport(reportArgs(kind, kind === 'devices' ? undefined : file, { device }), cwd);
+}
+
 function register(context, id, fn) {
   context.subscriptions.push(vscode.commands.registerCommand(id, fn));
 }
@@ -148,6 +185,11 @@ function activate(context) {
     terminal.sendText(commandLine({ cliq: cliqPath(), args: ['check', file], shell: shellKind(vscode.env.shell) }));
   });
   register(context, 'cliq.exportQasm', exportQasm);
+  register(context, 'cliq.estimate', () => report('estimate'));
+  register(context, 'cliq.preflight', () => report('preflight'));
+  register(context, 'cliq.devices', () => report('devices'));
+  register(context, 'cliq.tokens', () => report('tokens'));
+  register(context, 'cliq.explain', () => report('explain'));
   register(context, 'cliq.openWalkthrough', () =>
     vscode.commands.executeCommand('workbench.action.openWalkthrough', '7Abdoman7.cliq-lang#cliq.gettingStarted', false));
   register(context, 'cliq.openDocs', () => vscode.env.openExternal(vscode.Uri.parse(walkthroughUrl)));

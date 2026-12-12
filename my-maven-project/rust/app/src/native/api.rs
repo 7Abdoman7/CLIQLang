@@ -65,7 +65,7 @@ fn lines(text: &str) -> Vec<String> {
 }
 
 /// Parses `src`; the error is the message `cliq` would print.
-fn parse(src: &str) -> Result<(super::Circuit, Vec<String>), String> {
+pub(super) fn parse(src: &str) -> Result<(super::Circuit, Vec<String>), String> {
     PARSE_WARNINGS.with(|w| w.borrow_mut().clear());
     let _ = PARSE_ERROR.with(|e| e.borrow_mut().take());
     if unflagged_parameters(src) {

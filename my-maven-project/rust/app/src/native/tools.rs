@@ -86,6 +86,10 @@ Other commands:
   cliq hamiltonian --openfermion FILE | --maxcut EDGES
                           print a Hamiltonian from OpenFermion text or a MaxCut graph
   cliq lsp                language server for editors (stdio)
+  cliq run FILE --device ibm:ibm_fez   run on real hardware (IBM, IonQ, Braket): cliq hardware
+  cliq tokens|stats|explain FILE       the lexer's tokens, circuit statistics, a plain-words walk-through
+  cliq estimate FILE      simulator memory and time, hardware time and cost (estimates)
+  cliq devices | jobs | doctor         devices a provider offers, submitted jobs, install check
 
 Environment: CLIQ_SEED, CLIQ_THREADS, CLIQ_COLOR, CLIQ_DRAW_WIDTH, CLIQ_FUSION, CLIQ_NO_SIMD.
 ";

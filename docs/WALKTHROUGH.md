@@ -33,8 +33,9 @@ your computer.
 16. [Big projects: complete examples](#16-big-projects-complete-examples)
 17. [Working with other tools: OpenQASM and JSON](#17-working-with-other-tools-openqasm-and-json)
 18. [Editors, Python, and the guide book](#18-editors-python-and-the-guide-book)
-19. [Tips, tricks and things to know](#19-tips-tricks-and-things-to-know)
-20. [Cheat sheet](#20-cheat-sheet)
+19. [Real quantum hardware](#19-real-quantum-hardware)
+20. [Tips, tricks and things to know](#20-tips-tricks-and-things-to-know)
+21. [Cheat sheet](#21-cheat-sheet)
 
 ---
 
@@ -1205,7 +1206,7 @@ Exiting.
 ```
 
 Measurements are random, so **your result may be different**. To get the same luck as this
-guide, start CLIQ with the `CLIQ_SEED` setting (see [chapter 19](#19-tips-tricks-and-things-to-know)):
+guide, start CLIQ with the `CLIQ_SEED` setting (see [chapter 20](#20-tips-tricks-and-things-to-know)):
 every example in this guide was run with `CLIQ_SEED=42`, unless it says otherwise.
 
 ```bash
@@ -3550,6 +3551,9 @@ the command palette:
 | Run File (the play button, `Ctrl+Alt+R`) | opens the file in the stepping `cliq>` prompt in a terminal |
 | Run with Backend... | runs with the state vector, density matrix, stabilizer or MPS simulator, or VQE, and prints JSON |
 | Show as OpenQASM | opens the circuit as OpenQASM 3 beside the editor |
+| Estimate Memory, Time and Cost | opens `cliq estimate` (simulator and hardware estimates) beside the editor |
+| Check for a Quantum Device (dry run) | opens `cliq preflight` for an IBM, IonQ or Braket device; nothing is submitted (19.2) |
+| List Quantum Devices, Show Tokens, Explain Circuit | open `cliq devices`, `cliq tokens` and `cliq explain` |
 | Check Exercise | grades the open file with `cliq check` (see 18.4) |
 
 Build and install it with `cd editors/vscode && npm install && npm run package`, then
@@ -3605,7 +3609,151 @@ It is not on PyPI yet; build it with `cd python && pip install .`.
 
 ---
 
-## 19. Tips, tricks and things to know
+## 19. Real quantum hardware
+
+Everything so far ran on a simulator: your computer pretending to be a quantum computer. CLIQ can
+also send a circuit to a real one. It supports three services, each of which has its own sign-up:
+
+| Service | Devices | Name to use |
+|---|---|---|
+| IBM Quantum | superconducting chips of 100+ qubits (`ibm_fez`, `ibm_torino`, ...) | `ibm:ibm_fez` |
+| IonQ | trapped-ion machines (`qpu.forte-1`) and a free cloud simulator | `ionq:qpu.forte-1`, `ionq:simulator` |
+| Amazon Braket | IonQ, Rigetti, IQM, AQT chips and on-demand simulators, through AWS | `braket:sv1`, or a device ARN |
+
+Nothing is sent to any of them unless you run `cliq run` and answer yes. Everything in 19.1 and 19.2 is free and works offline.
+
+### 19.1 Look at the circuit first
+
+```bash
+cliq tokens bell.cliq     # the lexer's view: every token with its line, column and kind
+cliq stats bell.cliq      # qubits, gates by name, depth, Clifford or not (--json for scripts)
+cliq explain bell.cliq    # the circuit in words, one step at a time
+```
+
+`cliq estimate bell.cliq --shots 1000` answers "how big is this and what will it cost?". It prints
+the memory and time each simulator backend needs on this machine, then, for a few devices of each
+service, the gates the circuit becomes there, the run time and the price. Every number is an
+**estimate**: the prices are the services' list prices as of December 2026 (they change and
+contracts differ) and the times are rules of thumb. Waiting in a queue cannot be predicted offline;
+`--online` (with credentials) asks IonQ for its own estimate and IBM for its queue length.
+
+### 19.2 Check it for a device: `--dry-run`
+
+```bash
+cliq run bell.cliq --device ibm:ibm_fez --dry-run
+cliq preflight bell.cliq --device ionq:qpu.forte-1      # the same thing
+```
+
+A dry run uses no network and no credentials. It checks the circuit against the device (qubits,
+shots, gates the device cannot do, connectivity), rewrites it the way it would be sent, and shows
+exactly what would be sent: the HTTP method, the address, the body and the program text. It ends
+with "Nothing was sent". With `--json` the same report is machine-readable. A device CLIQ has
+never seen is checked against the circuit only, and the report says so; `cliq devices ibm:ibm_fez`
+(with credentials) saves the device's real size and connectivity for later offline checks.
+
+### 19.3 Sign in
+
+Each service needs credentials. Put them in the environment:
+
+```bash
+export IQP_API_TOKEN=...            # IBM: your API key
+export CLIQ_IBM_CRN=crn:v1:...      # IBM: the CRN of your instance (Instances page)
+export IONQ_API_KEY=...             # IonQ
+export AWS_ACCESS_KEY_ID=...        # Braket (plus AWS_SECRET_ACCESS_KEY)
+export CLIQ_BRAKET_S3_BUCKET=amazon-braket-...   # where Braket writes results
+```
+
+or save them once with `cliq login ibm` (or `ionq`, `braket`). `cliq login` asks for each value
+(hidden as you type on macOS and Linux), and writes `credentials.json` in CLIQ's settings folder
+(`~/.config/cliq`, or `%APPDATA%\cliq` on Windows) readable only by you. It is outside any
+project, so it cannot be committed by accident. The environment wins over the file. CLIQ never prints a credential
+or writes one to a log: `cliq login` with no name shows only the last four characters, and error
+messages from the services are scrubbed of them. `cliq doctor` checks the whole setup (add
+`--online` to test the credentials), `cliq logout ibm` forgets one.
+
+### 19.4 See the devices
+
+```bash
+cliq devices                  # every service you are signed in to (the built-in list for the rest)
+cliq devices ionq             # one service
+cliq devices ibm:ibm_fez      # one device: qubits, native gates, limits
+```
+
+### 19.5 Run it
+
+```bash
+cliq run bell.cliq --device ionq:simulator --shots 1000
+```
+
+CLIQ checks the circuit, shows the report and the estimate, and asks before sending:
+
+```text
+Submit this job to qpu.forte-1 now? It may cost about $80.30. [y/N]
+```
+
+Without a terminal it refuses unless you add `--yes`, so a script cannot spend money by accident.
+(IonQ's free simulator is the one device that is sent without asking.) After the answer it
+prints the job id (`ionq:7c1f...`), saves it to a local history, and waits, printing a line each
+time the state changes (queued, running, completed), until the result is in. Ctrl-C stops
+waiting, not the job. The result is the same table `run 1000` prints at the prompt, or, with
+`--json`, the same JSON `cliq --json --shots` prints plus a `hardware` object naming the service,
+device and job:
+
+```text
+Hardware: IonQ on simulator (job ionq:7c1f...)
+Shots: 1000
+Qubits: 2
+Results:
+  bitstring      count   probability
+  ---------  ----------  ------------
+  00                503      0.503000
+  11                497      0.497000
+```
+
+Useful options: `--shots N` (default 1000), `--no-wait` (submit and stop), `--timeout SECONDS`
+(stop waiting; the job keeps going), `--layout 5,6,7` (IBM: choose the physical qubits yourself).
+`cliq FILE --backend hardware:ibm:ibm_fez` means the same as `cliq run FILE --device ibm:ibm_fez`.
+
+### 19.6 Jobs
+
+```bash
+cliq job status ibm:cx2v...    # or: cliq job status last
+cliq job wait last
+cliq job results last --json
+cliq job cancel last
+cliq jobs                      # what you submitted from this computer
+```
+
+### 19.7 What CLIQ changes in your circuit
+
+Hardware does not run your gates as written. CLIQ does the translation itself, and checks it
+against the simulator in its tests:
+
+* Gates with controls, `SWAP`, `RXX`/`RYY`/`RZZ`, `ISWAP` and your own `MATRIX` gates become
+  one-qubit gates and CNOTs; runs of one-qubit gates are merged.
+* For IBM, the CNOTs become the chip's `cz`, the one-qubit gates become `rz`, `sx` and `x`, and
+  the qubits are placed on the device's coupling map: CLIQ looks for a placement where every
+  two-qubit gate lands on a coupled pair, and if there is none it inserts SWAPs (the report says
+  how many). This router is basic; for a deep circuit export with `--to-qasm` and use Qiskit's
+  transpiler. IonQ and Braket accept any pair of qubits and compile for their device themselves.
+* A circuit with no `MEASURE` has every qubit measured at the end, as a simulator's shots do.
+* Bitstrings come back in CLIQ's order: qubit 0 is the leftmost character.
+
+What is not supported yet: `if`/`while` blocks (classical feedback), measuring a qubit twice,
+`NOISE` (a warning says it is not sent: real chips have their own), and `--expect` (compute it from
+the counts). IonQ returns probabilities, not shots, so its counts are the probabilities times the
+shots, and the output says so.
+
+### 19.8 Trying it without spending much
+
+* IonQ's cloud simulator is free: `cliq run bell.cliq --device ionq:simulator`.
+* IBM's Open plan includes 10 free QPU minutes per 28 days; a small circuit takes seconds.
+* Braket's on-demand simulator `sv1` costs a few thousandths of a dollar for a small circuit.
+* Start with `--dry-run`, keep `--shots` small, and read the estimate before you answer `y`.
+
+---
+
+## 20. Tips, tricks and things to know
 
 * **Same luck every time: `CLIQ_SEED`.** Measurements use a random number generator. Set the
   environment variable `CLIQ_SEED` to any whole number to make the luck repeatable:
@@ -3630,7 +3778,7 @@ It is not on PyPI yet; build it with `cd python && pip install .`.
 
 ---
 
-## 20. Cheat sheet
+## 21. Cheat sheet
 
 ```cliq
 # ---------- comments ----------
@@ -3738,6 +3886,9 @@ results for other programs; `--expect "Z0 Z1 + 0.5*X0"` prints expectation value
 `--vqe [--optimizer bfgs|lbfgs|cobyla|spsa] [--init zero]` tunes `@` angles.
 Other commands: `cliq ansatz uccsd|qaoa`, `cliq hamiltonian --openfermion FILE|--maxcut EDGES`,
 `cliq check FILE` (guide book exercises), `cliq lsp` (editor server).
+Hardware (chapter 19): `cliq run FILE --device ibm:ibm_fez|ionq:qpu.forte-1|braket:sv1 [--dry-run]
+[--shots N] [--yes]`, `cliq devices`, `cliq job status|results|wait|cancel ID`, `cliq jobs`,
+`cliq login|logout`, and the helpers `cliq tokens|stats|estimate|explain FILE` and `cliq doctor`.
 Environment: `CLIQ_SEED`, `CLIQ_THREADS`, `CLIQ_FUSION`, `CLIQ_NO_SIMD`, `CLIQ_COLOR`, `CLIQ_DRAW_WIDTH`.
 
 **Release scripts (`release/`):** `build.sh` / `build.bat` (build), `cliq-run` /

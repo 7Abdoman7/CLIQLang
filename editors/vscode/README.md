@@ -31,6 +31,10 @@ MEASURE [0, 1]
 | `CLIQ: Run VQE` | Tune the `@` angles of the circuit to find the lowest energy |
 | `CLIQ: Check Exercise` | Grade the open file with `cliq check`, for the [guide book](https://github.com/7Abdoman7/CLIQLang/blob/main/book/README.md) exercises |
 | `CLIQ: Show as OpenQASM` | Open the circuit as OpenQASM 3.0 beside the editor |
+| `CLIQ: Estimate Memory, Time and Cost` | `cliq estimate`: simulator memory and time per backend, hardware run time and price (estimates) |
+| `CLIQ: Check for a Quantum Device (dry run)` | `cliq preflight`: checks the circuit for an IBM, IonQ or Braket device and shows what would be sent; nothing is submitted |
+| `CLIQ: List Quantum Devices` | `cliq devices` |
+| `CLIQ: Show Tokens`, `CLIQ: Explain Circuit` | `cliq tokens` and `cliq explain` |
 | `CLIQ: Restart Language Server` | Restart `cliq lsp` |
 | `CLIQ: Open Getting Started` | The walkthrough (also on the Welcome page) |
 

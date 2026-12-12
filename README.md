@@ -212,7 +212,9 @@ r.expectation("Z0 Z1")    # 1.0
 cliq.run(qiskit_circuit, shots=1000, bit_order="qiskit")
 ```
 
-It is not on PyPI yet: build it with `cd python && pip install .` (needs Rust). See the
+It is not on PyPI yet: build it with `cd python && pip install .` (needs Rust). It runs the
+state vector simulator; the density-matrix, stabilizer and MPS backends and VQE are in the `cliq`
+command (see the [package docs](python/README.md#not-in-the-package-yet)). See the
 [quick-start notebook](python/examples/quickstart.ipynb).
 
 ## Learn quantum computing with CLIQ
@@ -223,15 +225,20 @@ Fourier transform, error correction and the hydrogen molecule. Each chapter ends
 exercises where you write the circuit yourself, and `cliq check` grades it with hints:
 
 ```text
-$ cliq check book/exercises/05-entanglement/5.1-bell.cliq
+$ cliq check 5.1-bell.cliq        # the starter file: no gates yet
+Exercise 5.1: A Bell pair
+✗ Not yet.
+  The circuit has no gates yet. Write your answer below the comments in the file.
+Hint 1 of 2: Put qubit 0 in a superposition, then copy its value onto qubit 1 with a controlled X.
+$ cliq check 5.1-bell.cliq        # after you add H [0] and X [0] [1]
 Exercise 5.1: A Bell pair
 ✓ Passed
-$ cliq check --list          # all 33 exercises
+$ cliq check --list               # all 33 exercises
 ```
 
 ## Editor tools
 
-- **VS Code** (`editors/vscode`): syntax highlighting, snippets, and a language client for `cliq lsp`. Build and install with `npm run package`, then `code --install-extension cliq-lang.vsix`.
+- **VS Code** ([`editors/vscode`](editors/vscode/README.md)): syntax highlighting, snippets, a language client for `cliq lsp`, a play button and **CLIQ: Run with Backend...** (state vector, density matrix, stabilizer, MPS, VQE), OpenQASM export, exercise checking and a getting-started page. Build and install with `npm run package`, then `code --install-extension cliq-lang.vsix`.
 - **Language server**: `cliq lsp` speaks the Language Server Protocol over stdio. Diagnostics come from CLIQ's own parser, plus hover, completion, document symbols and go-to-definition. Any LSP client can use it.
 - **Playground** (`editors/playground`): the simulator compiled to WebAssembly, with an editor, live diagnostics, state vector, shots and OpenQASM export in the browser. `editors/playground/build.sh`, then serve `web/`.
 
@@ -246,7 +253,7 @@ cargo build --release
 cargo test --release
 ```
 
-Behaviour is pinned by 3,279 recorded end-to-end cases in
+Behaviour is pinned by 3,323 recorded end-to-end cases in
 [`my-maven-project/rust/app-cases`](my-maven-project/rust/app-cases), originally recorded from
 the Java implementation. Replay them against your build with
 [rust-anything](https://crates.io/crates/rust-anything):
@@ -263,6 +270,10 @@ The unit tests check the standard gates against matrices printed by Qiskit
 OpenQASM through CLIQ. With Qiskit installed, `python3 experiments/qasm_qiskit_check.py`
 compares CLIQ with Qiskit on 200 random circuits.
 Design decisions are recorded in [`my-maven-project/rust/DECISIONS.md`](my-maven-project/rust/DECISIONS.md).
+
+## Changes
+
+Every release is listed in [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 

@@ -44,6 +44,8 @@ Usage: cliq <file.cliq | file.qasm> [options]
 
   (no option)      open the circuit in the interactive cliq> prompt
   --vqe            run a circuit with '@' parameters in VQE mode
+  --optimizer N    with --vqe: bfgs (default), lbfgs, cobyla or spsa
+  --init zero      with --vqe: start the first run at all zeros
   --qasm           read the file as OpenQASM 2.0/3.0 (automatic for .qasm files)
   --to-qasm        print the circuit as OpenQASM 3.0
   --to-qasm2       print the circuit as OpenQASM 2.0
@@ -77,6 +79,15 @@ Usage: cliq <file.cliq | file.qasm> [options]
   --version        print the version
 
 Without --seed, CLIQ_SEED is used, and without that a fresh seed.
+
+Other commands:
+  cliq check FILE         grade a guide-book exercise (cliq check --list)
+  cliq ansatz uccsd|qaoa  print a UCCSD or QAOA circuit to run with --vqe
+  cliq hamiltonian --openfermion FILE | --maxcut EDGES
+                          print a Hamiltonian from OpenFermion text or a MaxCut graph
+  cliq lsp                language server for editors (stdio)
+
+Environment: CLIQ_SEED, CLIQ_THREADS, CLIQ_COLOR, CLIQ_DRAW_WIDTH, CLIQ_FUSION, CLIQ_NO_SIMD.
 ";
 
 fn flag_name(a: &OsString) -> String {

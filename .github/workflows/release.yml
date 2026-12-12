@@ -63,7 +63,7 @@ jobs:
             cp "$bin_dir/cliq" "dist/$name/cliq"
             strip "dist/$name/cliq"
           fi
-          cp README.md LICENSE "dist/$name/"
+          cp README.md LICENSE CHANGELOG.md "dist/$name/"
           cp -r docs/examples "dist/$name/examples"
           cd dist
           if [[ "${{ runner.os }}" == "Windows" ]]; then

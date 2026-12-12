@@ -153,6 +153,32 @@ from CNOTs. Recall the trick for swapping two numbers without a spare variable:
 controlled `Ry`. Use the hints if you get stuck; a W state is worth the effort, since it stays
 entangled even after one of its qubits is lost, unlike GHZ.
 
+## Going further: a thousand qubits
+
+A state vector of 1000 qubits would need more numbers than there are atoms in the universe, yet
+a GHZ state is easy to describe. Circuits made only of Clifford gates (`H`, `S`, CNOT, `SWAP`,
+`X`, `Y`, `Z`, ...) can be simulated by tracking a few Pauli strings instead of all the
+amplitudes. CLIQ's **stabilizer backend** does that, so this runs instantly:
+
+```cliq stabilizer
+# A 1000-qubit GHZ state
+H [0]
+for q [range(1, 1000)]:
+    X [q-1] [q]
+endfor
+```
+
+```text
+$ cliq ghz1000.cliq --backend stabilizer --expect "Z0 Z999"
+<Z0 Z999> = 1
+$ cliq ghz1000.cliq --backend stabilizer --expect "Z0"
+<Z0> = 0
+```
+
+The two far-apart qubits always agree (`⟨Z0 Z999⟩ = 1`), though each alone is random
+(`⟨Z0⟩ = 0`). Gates that are not Clifford, such as `T`, are refused by this backend. See the
+[Walkthrough, section 17.5](../docs/WALKTHROUGH.md#175-big-circuits---backend-stabilizer-and---backend-mps).
+
 ## Summary
 
 * `X [c] [t]` is a CNOT; any gate takes controls, and `X [a,b] [t]` is a Toffoli.

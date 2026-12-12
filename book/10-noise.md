@@ -110,6 +110,23 @@ The error is the line marked `# <- cliq check swaps this line`, between your enc
 decoder. The checker tries five messages on qubit 0, each with no error and with an error on
 each of the three qubits: 20 tests.
 
+## Going further: exact noise
+
+`run <shots>` samples noise: each run is one lucky or unlucky history. To get the exact average
+with no sampling, give CLIQ `--density`: it follows the mixture of all histories (a *density
+matrix*) at once. For the noisy Bell pair from the start of this chapter:
+
+```text
+$ cliq noisy-bell.cliq --density --expect "Z0 Z1"
+<Z0 Z1> = 0.89999999851
+```
+
+A perfect Bell pair gives `⟨Z0 Z1⟩ = 1` (the qubits always agree). The 5% bit flips after each
+gate drag it down to 0.9, because now and then they leave the two qubits disagreeing. A single
+sampled run, `cliq noisy-bell.cliq --expect "Z0 Z1"`, only ever shows one history, so it prints
+1 or -1 and you would need many runs to see 0.9. `--density` works up to 13 qubits; add `--json`
+to see the `purity` (1 for a clean state, lower as noise mixes it).
+
 ## Summary
 
 * Noise is accidental gates: bit flips, phase flips, damping, readout errors. `NOISE` adds them

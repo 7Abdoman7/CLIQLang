@@ -1,6 +1,8 @@
+> **Historical: the plan that started the Rust port (status line below is from the start). The port is finished; see `my-maven-project/rust/DECISIONS.md` for what was done and why.**
+
 # CLIQ → Rust migration plan
 
-Source: `my-maven-project/` (Java 17, ~22.5k lines in 115 files, 43 test files). Raw tool output: `rust-migration-analysis.md`.
+Source: `my-maven-project/` (Java 17, ~22.5k lines in 115 files, 43 test files). Raw tool output: `rust-migration-analysis.md` (same folder).
 Tool: `rust-anything` v5.1.1 (whole-app mode). Status: **plan only, nothing ported yet.**
 
 ## Goal

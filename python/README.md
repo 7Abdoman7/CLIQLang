@@ -5,15 +5,9 @@ Cirq circuits on CLIQ's statevector simulator from Python and Jupyter. The simul
 same Rust code as the `cliq` command, so a run with the same seed gives the same state, counts
 and expectation values as `cliq FILE --json --seed N`.
 
-```bash
-pip install cliq-lang                 # numpy is the only dependency
-pip install "cliq-lang[qiskit,cirq]"  # with the converters' libraries
-```
-
-The package is `cliq-lang` on PyPI (the name `cliq` there belongs to an unrelated project) and
-is imported as `cliq`.
-
-Until wheels are on PyPI, build it from a checkout (needs Rust):
+The package is named `cliq-lang` (the name `cliq` on PyPI belongs to an unrelated project) and
+is imported as `cliq`. **It is not published on PyPI yet**, so build it from a checkout (needs
+Rust):
 
 ```bash
 cd python
@@ -108,6 +102,27 @@ Both go through OpenQASM. A Qiskit gate CLIQ does not read (a `UnitaryGate`, `QF
 is first transpiled to `u` and `cx`. Cirq qubits are taken in sorted order, so
 `LineQubit(i)` is CLIQ qubit `i`. `reset` and classical control from other frameworks are not
 supported yet.
+
+## Not in the package yet
+
+The package runs the state vector simulator. These are in the `cliq` command only; call it with
+`subprocess` and read its `--json` output (the numbers are the same, seed for seed):
+
+| Want | Command |
+|---|---|
+| exact noise (density matrix) | `cliq c.cliq --density --json` |
+| Clifford circuits with thousands of qubits | `cliq c.cliq --backend stabilizer --json --no-state` |
+| low-entanglement circuits with many qubits | `cliq c.cliq --backend mps --bond-dim 32 --json --no-state` |
+| VQE, UCCSD and QAOA circuits, OpenFermion import | `cliq c.cliq --vqe`, `cliq ansatz ...`, `cliq hamiltonian ...` |
+
+```python
+import json, subprocess
+out = subprocess.run(["cliq", "c.cliq", "--density", "--json", "--expect", "Z0"],
+                     capture_output=True, text=True, check=True).stdout
+result = json.loads(out)
+```
+
+The simulator uses all cores for large states (`CLIQ_THREADS=N` limits it), as `cliq` does.
 
 ## Example notebook
 

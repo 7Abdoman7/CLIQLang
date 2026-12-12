@@ -1,3 +1,5 @@
+> **Historical (Dec 2026): this describes deploying the Java/Spring Boot web API, which was dropped when CLIQ moved to a single Rust binary (ADR-047 to ADR-049 in `my-maven-project/rust/DECISIONS.md`). The website now only hosts static pages and the WebAssembly playground (`editors/playground`).**
+
 # Deployment Guide: Cloudflare Pages (Website) + Google Cloud Run (Spring Boot API)
 
 This document describes a low-cost, low-ops deployment setup for this project:

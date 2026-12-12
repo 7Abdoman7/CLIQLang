@@ -36,6 +36,9 @@ state before your circuit runs, run your circuit on every basis state, or swap i
 oracle or error on the line marked `# <- cliq check swaps this line`. Keep that marker in your
 file. A circuit that measures is run 200 times, so it must work for every measurement outcome.
 
+Editing in VS Code? The [CLIQ extension](../editors/vscode/README.md) highlights `.cliq` files,
+underlines mistakes, runs the file with a click and has a **CLIQ: Check Exercise** command.
+
 ## Contents
 
 | Chapter | You learn | Exercises |

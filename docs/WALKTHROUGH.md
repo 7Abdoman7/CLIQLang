@@ -32,8 +32,9 @@ your computer.
 15. [When things go wrong: errors and warnings](#15-when-things-go-wrong-errors-and-warnings)
 16. [Big projects: complete examples](#16-big-projects-complete-examples)
 17. [Working with other tools: OpenQASM and JSON](#17-working-with-other-tools-openqasm-and-json)
-18. [Tips, tricks and things to know](#18-tips-tricks-and-things-to-know)
-19. [Cheat sheet](#19-cheat-sheet)
+18. [Editors, Python, and the guide book](#18-editors-python-and-the-guide-book)
+19. [Tips, tricks and things to know](#19-tips-tricks-and-things-to-know)
+20. [Cheat sheet](#20-cheat-sheet)
 
 ---
 
@@ -1204,7 +1205,7 @@ Exiting.
 ```
 
 Measurements are random, so **your result may be different**. To get the same luck as this
-guide, start CLIQ with the `CLIQ_SEED` setting (see [chapter 18](#18-tips-tricks-and-things-to-know)):
+guide, start CLIQ with the `CLIQ_SEED` setting (see [chapter 19](#19-tips-tricks-and-things-to-know)):
 every example in this guide was run with `CLIQ_SEED=42`, unless it says otherwise.
 
 ```bash
@@ -2168,6 +2169,41 @@ The first two readings were right. The third was a mistake: the line `[meas-erro
 is 1 but was read as 0` tells you so, and the state vector still shows the true `|1⟩`. In the
 1000-shot experiment, every shot's final reading can also be wrong, so about a third of the
 shots (319 here) show `0` even though the qubit is always 1.
+
+### Exact noise instead of luck: `--density`
+
+By default noise is sampled: each run flips a coin for every noisy gate, so one run is one
+possible history, and you need many shots to see the average. With `--density`, CLIQ instead
+follows the whole *mixture* of histories at once (a density matrix), so the answer is the exact
+average and does not depend on luck. It works with `--json` and `--expect`, up to 13 qubits.
+
+```cliq
+# A bit flip that happens 10% of the time
+NOISE BITFLIP = 0.1
+X [0]
+```
+
+```text
+$ cliq flip.cliq --density --expect Z0
+<Z0> = -0.79999999702
+$ cliq flip.cliq --density --json --no-state
+{
+  "mode": "density",
+  "qubits": 1,
+  "purity": 0.8199999976158141,
+  "marginals": [[0.10000000149011612, 0.8999999985098839]],
+  ...
+}
+```
+
+The qubit ends as 1 with probability 0.9, so `<Z0> = 0.1 - 0.9 = -0.8`. The `purity` is 1 for
+a clean state and falls toward `1/2^n` as noise mixes it; without `--no-state` the JSON has the
+whole `density_matrix` and `probabilities` in place of `statevector`. (Noise strengths are kept
+in single precision, which is why 0.1 shows as 0.10000000149.)
+
+Two things to know: `--density` cannot follow a measurement that later gates depend on, so
+circuits with `if`/`while` on measured bits are refused (`MEASURE` itself is fine and removes
+coherence), and `--backend stabilizer|mps` do not take `NOISE`.
 
 ---
 
@@ -3477,9 +3513,99 @@ repeat exactly; the OpenQASM import and `--bit-order` work as before.
 `experiments/backend_qiskit_check.py` compares both with Qiskit (and Stim when installed), and
 `benchmarks/backends.py` times them.
 
+### 17.6 Speed: threads, SIMD and gate fusion
+
+`frun`, `--json` and `--expect` run the whole circuit in one go, and for bigger circuits CLIQ
+makes that fast in three ways. None of them changes the answer (results agree with the
+gate-by-gate run to about 1e-17):
+
+* **Gate fusion.** From 12 qubits (`frun`) or 14 (`--json`), neighbouring gates are merged into
+  blocks of up to 4 qubits (5 past 20 qubits) and applied in one pass over the state.
+  `CLIQ_FUSION=0` turns it off; `CLIQ_FUSION=2` to `5` sets the block size.
+* **SIMD.** On CPUs with AVX2 and FMA the gate loops use them. `CLIQ_NO_SIMD=1` uses the plain
+  loops.
+* **Threads.** From 2^17 amplitudes (17 qubits) the state is split across all logical CPUs, and
+  VQE runs its starts in parallel. `CLIQ_THREADS=N` sets the count (`1` for a single thread).
+
+Stepping with `forward`/`backward` is unchanged: it applies one gate at a time so you can watch
+it. Measured numbers against Qiskit Aer, Cirq, qsim and Qulacs are in
+[`benchmarks/RESULTS.md`](../benchmarks/RESULTS.md).
+
 ---
 
-## 18. Tips, tricks and things to know
+## 18. Editors, Python, and the guide book
+
+CLIQ comes with tools around the command line.
+
+### 18.1 VS Code
+
+The extension in [`editors/vscode`](../editors/vscode/README.md) colours `.cliq` files, adds
+snippets (type `bell`, `ghz`, `for`, `macro`, `vqe`, then Tab) and talks to `cliq lsp` for
+underlined mistakes as you type, hover help for every gate, completion, an outline of your
+`DEFINE`s and `MACRO`s, and go to definition. It also adds commands, found by typing `CLIQ` in
+the command palette:
+
+| Command | What it does |
+|---|---|
+| Run File (the play button, `Ctrl+Alt+R`) | opens the file in the stepping `cliq>` prompt in a terminal |
+| Run with Backend... | runs with the state vector, density matrix, stabilizer or MPS simulator, or VQE, and prints JSON |
+| Show as OpenQASM | opens the circuit as OpenQASM 3 beside the editor |
+| Check Exercise | grades the open file with `cliq check` (see 18.4) |
+
+Build and install it with `cd editors/vscode && npm install && npm run package`, then
+`code --install-extension cliq-lang.vsix`. It needs `cliq` on your PATH (or the setting
+`cliq.server.path`).
+
+### 18.2 Any editor: `cliq lsp`
+
+`cliq lsp` is a Language Server Protocol server on standard input and output. Point your
+editor's LSP client at that command for `.cliq` files (Neovim's `vim.lsp.start`, Emacs's
+`eglot`, Helix, Sublime LSP, ...). It reports the same errors and warnings the compiler gives,
+with the line and column.
+
+### 18.3 The browser playground
+
+[`editors/playground`](../editors/playground/README.md) compiles CLIQ to WebAssembly: an editor
+with live diagnostics, the state vector, shot counts and OpenQASM export, all in a web page with
+no server. Run `editors/playground/build.sh`, then serve the `web/` folder with any static file
+server.
+
+### 18.4 The guide book and `cliq check`
+
+The [guide book](../book/README.md) is a course from one qubit to VQE with 33 exercises. You
+write a circuit in a starter file and grade it:
+
+```text
+$ cliq check 5.1-bell.cliq        # the starter file: no gates yet
+Exercise 5.1: A Bell pair
+✗ Not yet.
+  The circuit has no gates yet. Write your answer below the comments in the file.
+Hint 1 of 2: Put qubit 0 in a superposition, then copy its value onto qubit 1 with a controlled X.
+$ cliq check 5.1-bell.cliq        # after you add H [0] and X [0] [1]
+Exercise 5.1: A Bell pair
+✓ Passed
+$ cliq check --list               # all 33 exercises
+$ cliq check 5.1-bell.cliq --hint 2   # the next hint when it does not pass
+```
+
+The file says which exercise it is on a line like `# exercise: 5.1`.
+
+### 18.5 Python and Jupyter
+
+The [`python/`](../python/README.md) package runs CLIQ, OpenQASM, Qiskit and Cirq circuits on the
+same simulator from Python, with the same seeds and numbers as `cliq --json`:
+
+```python
+import cliq
+r = cliq.run("H [0]\nX [0] [1]\n", shots=1000, seed=7)
+r.counts, r.expectation("Z0 Z1")
+```
+
+It is not on PyPI yet; build it with `cd python && pip install .`.
+
+---
+
+## 19. Tips, tricks and things to know
 
 * **Same luck every time: `CLIQ_SEED`.** Measurements use a random number generator. Set the
   environment variable `CLIQ_SEED` to any whole number to make the luck repeatable:
@@ -3491,8 +3617,11 @@ repeat exactly; the OpenQASM import and `--bit-order` work as before.
 * **`draw` shows everything.** Steps that have not run yet are drawn on a dotted wire `┄`.
 * **The amplitudes show about 4 digits.** CLIQ keeps the state in double precision (about 16
   digits) and prints 4 of them. `--json` (chapter 17) prints every digit.
-* **Big circuits.** Up to 24 qubits work. Each extra qubit doubles the memory and time. From 20
-  qubits up, `backward` cannot undo steps, because saving every step would use too much memory.
+* **Big circuits.** Up to 24 qubits work in the prompt and with the default simulator. Each extra
+  qubit doubles the memory and time. From 20 qubits up, `backward` cannot undo steps, because
+  saving every step would use too much memory. Special circuits can be far bigger: Clifford
+  circuits with `--backend stabilizer`, barely entangled ones with `--backend mps` (17.5).
+* **Speed.** `CLIQ_THREADS`, `CLIQ_FUSION` and `CLIQ_NO_SIMD` tune the simulator (17.6).
 * **Windows line endings and odd characters.** Files saved on Windows work fine. Letters that
   are not plain English (like `é`) are only allowed in comments.
 * **Leaving a loop early.** Use `break` and `continue` inside an `if` (chapter 9.3).
@@ -3501,7 +3630,7 @@ repeat exactly; the OpenQASM import and `--bit-order` work as before.
 
 ---
 
-## 19. Cheat sheet
+## 20. Cheat sheet
 
 ```cliq
 # ---------- comments ----------
@@ -3568,7 +3697,9 @@ MACRO BELL [a, b]:
 end                   # or: endmacro
 BELL [0, 1]
 BELL [b=3, a=2]
-BELL [i-1, i]         # maths is fine in a call (here inside a loop over i)
+for i [range(1,4)]:
+    BELL [i-1, i]     # maths is fine in a call
+endfor
 WITH a=0, b=1:
     X [a] [b]
 end                   # or: endwith
@@ -3579,8 +3710,10 @@ MyGate [0]
 ORACLE [0,1] [2] [3]          # flip qubit 2 when qubits 0,1 hold 3 (binary 11)
 ORACLE [0,1] [2] b[01,10]
 ORACLE [range(0,3)] [3] [5]   # inputs as a range
+```
 
-# ---------- noise (put at the top) ----------
+```cliq
+# ---------- noise (put at the top of a circuit) ----------
 NOISE BITFLIP = 0.01
 NOISE PHASEFLIP = 0.01
 NOISE DEP = 0.01
@@ -3599,7 +3732,13 @@ Rz(2*@+0.5) [1]
 **Command line:** `cliq <file.cliq> [--vqe]`, with `CLIQ_SEED=<number>` for repeatable luck.
 `cliq file.qasm` opens OpenQASM; `--to-qasm`, `--to-qasm2` and `--to-cliq` convert;
 `--json [--shots N] [--seed N] [--bit-order q0-left|q0-right] [--qubits LIST] [--memory] [--no-state]` prints
-results for other programs; `--expect "Z0 Z1 + 0.5*X0"` prints expectation values.
+results for other programs; `--expect "Z0 Z1 + 0.5*X0"` prints expectation values;
+`--density` evolves the density matrix (exact noise, up to 13 qubits);
+`--backend stabilizer|mps [--bond-dim N] [--cutoff X]` runs Clifford or barely entangled circuits of any size;
+`--vqe [--optimizer bfgs|lbfgs|cobyla|spsa] [--init zero]` tunes `@` angles.
+Other commands: `cliq ansatz uccsd|qaoa`, `cliq hamiltonian --openfermion FILE|--maxcut EDGES`,
+`cliq check FILE` (guide book exercises), `cliq lsp` (editor server).
+Environment: `CLIQ_SEED`, `CLIQ_THREADS`, `CLIQ_FUSION`, `CLIQ_NO_SIMD`, `CLIQ_COLOR`, `CLIQ_DRAW_WIDTH`.
 
 **Release scripts (`release/`):** `build.sh` / `build.bat` (build), `cliq-run` /
 `cliq-run.bat` (run without installing), `setup.sh` / `setup.bat` (install).

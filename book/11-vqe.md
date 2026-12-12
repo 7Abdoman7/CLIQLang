@@ -123,6 +123,11 @@ then check it.
 
 You have gone from a single `X` to a variational eigensolver. Some directions from here:
 
+* **Ready-made ansatzes.** `cliq ansatz uccsd --electrons 2 --qubits 4` prints the chemistry
+  circuit (UCCSD) for H₂, and `cliq ansatz qaoa --maxcut 0-1,1-2,2-0` prints a QAOA circuit for
+  a graph problem; run either with `--vqe`. `cliq hamiltonian --openfermion file.txt` converts
+  a Hamiltonian from OpenFermion. Other optimisers are `--optimizer lbfgs|cobyla|spsa`
+  ([Walkthrough, chapter 14](../docs/WALKTHROUGH.md#14-finding-the-lowest-energy-vqe-mode)).
 * **Export your circuits** to OpenQASM with `cliq file.cliq --to-qasm` and run them in Qiskit or
   on real hardware ([Walkthrough, chapter 17](../docs/WALKTHROUGH.md#17-working-with-other-tools-openqasm-and-json)).
 * **Shor's algorithm** is phase estimation (chapter 9) applied to modular multiplication.

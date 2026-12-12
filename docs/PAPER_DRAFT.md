@@ -134,7 +134,7 @@ effect can be followed. Noise draws come from the same seeded generator as measu
 4. an output JSON file.
 
 The energy ⟨ψ(θ)|H|ψ(θ)⟩ is computed exactly from the f64 statevector; Z-only terms share one
-diagonal. The optimiser is BFGS with an Armijo backtracking line search, driven by an exact
+diagonal. The default optimiser is BFGS (L-BFGS, COBYLA and SPSA are options, `--optimizer`) with an Armijo backtracking line search, driven by an exact
 adjoint gradient (one forward and one backward sweep per gradient, independent of the parameter
 count). Eight seeded random starts run in parallel on worker threads (`CLIQ_THREADS`), and the
 result does not depend on the number of threads. The reference ground energy comes from dense
@@ -170,10 +170,15 @@ simulators.
 
 ## 9. Limitations and future work
 
-* Dense statevector only: memory grows as 2^n, and the limit is 24 qubits.
-* No density-matrix noise; noise is sampled per trajectory.
-* No circuit import or export (OpenQASM would be the natural target).
-* VQE: no noise, no error mitigation, one optimiser.
+* The default simulator is a dense statevector: memory grows as 2^n, and the limit is 24 qubits.
+  Two other backends go further for restricted circuits: a stabilizer tableau (Clifford gates
+  only, thousands of qubits) and a matrix product state (little entanglement, tens to hundreds
+  of qubits). Neither takes `NOISE`.
+* Noise is sampled per trajectory by default. `--density` evolves the density matrix for exact
+  noise, up to 13 qubits.
+* OpenQASM 2 and 3 import and export exist (`--qasm`, `--to-qasm`, `--to-cliq`); `reset`, `for`,
+  classical variables and timing are not read.
+* VQE: no noise and no error mitigation. Optimisers are BFGS, L-BFGS, COBYLA and SPSA.
 * The language has no functions with return values and no classical variables beyond measured
   bits and loop indices.
 

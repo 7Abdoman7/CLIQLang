@@ -1,3 +1,5 @@
+> **Historical: a code review of the original Java implementation (January 2026). Many findings no longer apply to the Rust code. Kept for the record; for current design decisions see `my-maven-project/rust/DECISIONS.md`.**
+
 # Code Review Report
 **Date**: 2026-01-23
 **Reviewer Perspectives**: Senior Engineer | Quantum Computing Researcher | HPC Developer

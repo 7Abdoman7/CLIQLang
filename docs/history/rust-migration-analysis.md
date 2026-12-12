@@ -1,3 +1,5 @@
+> **Historical: raw output of the `rust-anything` analysis of the Java code that began the Rust port. The port is finished and the Java code is retired.**
+
 # Rust migration plan: my-maven-project (Java)
 
 1 package, 115 source files (22542 lines), 43 test files, 0 UI files, grouped into 13 units.

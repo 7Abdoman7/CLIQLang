@@ -1,0 +1,58 @@
+# Changelog
+
+Notable changes to CLIQ, newest first. Design decisions and their reasons are in
+[`my-maven-project/rust/DECISIONS.md`](my-maven-project/rust/DECISIONS.md) (the ADR numbers below).
+The VS Code extension has its own [changelog](editors/vscode/CHANGELOG.md).
+
+## Unreleased (since 2.2.0)
+
+- **Faster simulation** (ADR-058): kernels that touch only the amplitudes a gate changes, a thread
+  pool from 2^17 amplitudes (`CLIQ_THREADS`), gate fusion into blocks of up to 5 qubits
+  (`CLIQ_FUSION`), AVX2/FMA kernels (`CLIQ_NO_SIMD`). Benchmarks against Qiskit Aer, Cirq, qsim and
+  Qulacs in `benchmarks/RESULTS.md`.
+- **`--density`** (ADR-058): evolve the density matrix, so `NOISE` is applied as exact channels,
+  up to 13 qubits; the JSON has `density_matrix`, `purity` and `trace`.
+- **VQE extras** (ADR-059): `--optimizer lbfgs|cobyla|spsa`, `--init zero`, tied knobs (`@name`),
+  `cliq ansatz uccsd|qaoa`, `cliq hamiltonian --openfermion|--maxcut`, and `@FILE` at the
+  Hamiltonian prompt.
+- **Stabilizer and MPS backends** (ADR-060): `--backend stabilizer` (Clifford circuits, thousands
+  of qubits) and `--backend mps [--bond-dim N] [--cutoff X]` (low entanglement, tens to hundreds of
+  qubits), with `--json` and `--expect`.
+- **Editor tools**: `cliq lsp` (diagnostics, hover, completion, symbols, go to definition), a VS Code
+  extension (`editors/vscode`), and a browser playground compiled to WebAssembly
+  (`editors/playground`).
+- The CLIQ logo set (`assets/logo`), used in the README, the website and the VS Code extension.
+- `cliq --help` lists the VQE options, the other commands (`check`, `ansatz`, `hamiltonian`, `lsp`)
+  and the environment variables.
+- Fixed: `--json`, `--expect`, `--density`, `--backend` and `--to-qasm` silently skipped lines CLIQ did not recognise (`H 0`); they now print the same `Warning: Unrecognized syntax on line N` on stderr as the prompt (ADR-062).
+- Docs: Walkthrough chapters on exact noise, speed, and editors/Python/the guide book (new chapter
+  18; the old 18 and 19 are now 19 and 20); the Python and paper pages describe the new backends;
+  the Java-era documents moved to `docs/history/`. Code blocks in the README, Walkthrough and guide
+  book are run by the tests, and their links are checked.
+
+## 2.2.0 (2026-12-12)
+
+- Zenodo DOI, `CITATION.cff` and the JOSS paper (`paper/`).
+- Reproducible benchmarks against Qiskit Aer, Cirq, qsim and Qulacs (`benchmarks/`).
+- `--json` is fast on big states; `--no-state` leaves out the state vector and probabilities.
+
+## 2.1.0 (2026-12-11)
+
+- The Python package `cliq` (PyO3 and maturin): run CLIQ, OpenQASM, Qiskit and Cirq circuits.
+- The guide book (`book/`) and the `cliq check` exercise grader with hints (33 exercises).
+- Measurement tools (ADR-057): `--expect`, the prompt's `expect`, `--qubits`, `--memory`,
+  `--bit-order`, one `--seed` for every random choice.
+- OpenQASM 2.0 and 3.0 import and export, `--json`, and the standard gates with Qiskit's matrices
+  (ADR-056).
+
+## 2.0.0 (2026-12-10)
+
+- The Java implementation is retired: CLIQ is one native Rust binary. The web API is dropped.
+- Complex amplitudes in f64 (ADR-055); the VQE audit (ADR-052 to ADR-054, `docs/VQE_AUDIT.md`);
+  the circuit drawing renderer (ADR-051).
+- Prebuilt binaries for Linux, macOS (Apple Silicon and Intel) and Windows; MIT licence.
+- 3,279 recorded end-to-end cases (3,323 today) replayed in CI against every build.
+
+## 1.0.0 and 0.1.0-preview
+
+The original Java implementation (a language, an interactive prompt, a simulator and a VQE mode).

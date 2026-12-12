@@ -14,7 +14,9 @@ This page is the overview for readers coming from the paper (`docs/PAPER_DRAFT.m
   number of qubits, `ORACLE`), any number of controls, qubit ranges, `DEFINE` constants,
   `MACRO`s, `WITH` blocks, `for` / `while` loops with `break` / `continue`, `MEASURE` and
   classical `if` / `while` on measured bits (`and`, `or`, `&&`, `||`, `!=`).
-* **Simulator.** Dense statevector in f64 (complex double precision) up to 24 qubits. Each gate
+* **Simulator.** Dense statevector in f64 (complex double precision) up to 24 qubits, plus a
+  density-matrix mode for exact noise (`--density`, up to 13 qubits), a stabilizer backend and a
+  matrix product state backend (`--backend stabilizer|mps`) for bigger circuits. Each gate
   updates only the amplitudes it touches (pairs, or groups of 2^k for a k-qubit `MATRIX` gate);
   no full-size matrices are built.
 * **Interactive prompt.** `forward` / `backward` through the circuit, `run`, `run <shots>` for
@@ -37,11 +39,12 @@ To correct claims made by earlier drafts of this page:
 * CLIQ is open source (MIT). It is not distributed as a closed-source JAR, and it does not need
   Java. The original Java implementation was retired after the Rust port
   (`my-maven-project/rust/DECISIONS.md`, ADR-047 to ADR-049).
-* It does not use ND4J, BLAS or explicit SIMD, and it has no GPU support.
+* It does not use ND4J or BLAS, and it has no GPU support. Large states use hand-written AVX2/FMA kernels, gate fusion and all CPU cores (see "Speed" in the README).
 * VQE mode has no error mitigation (no Richardson extrapolation), and it refuses circuits with
   `NOISE` (the energy of a noisy trajectory is not defined), `MEASURE` or `if`/`while` blocks.
-* There are no published benchmark comparisons with other frameworks. The measured VQE timings
-  in [`docs/VQE_AUDIT.md`](VQE_AUDIT.md) are the only performance numbers we stand behind.
+* Benchmarks against other simulators are in [`benchmarks/RESULTS.md`](../benchmarks/RESULTS.md),
+  with the machine, library versions and every repeat. The VQE timings in
+  [`docs/VQE_AUDIT.md`](VQE_AUDIT.md) are measured separately.
 
 ## Install
 
@@ -98,7 +101,7 @@ Analytical Energy: -1.50000000
 
 ## How correctness is checked
 
-* 3,279 recorded end-to-end cases (circuit file, prompt input, exact expected output) replayed on
+* 3,323 recorded end-to-end cases (circuit file, prompt input, exact expected output) replayed on
   every push; they were first recorded from the Java implementation, and every intentional
   difference since is recorded in `my-maven-project/rust/DECISIONS.md`.
 * Unit tests, including statevector precision against exact values to 1e-12 (QFT against the

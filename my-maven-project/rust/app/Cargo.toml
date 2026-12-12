@@ -17,5 +17,6 @@ name = "cliq"
 path = "src/main.rs"
 
 [dependencies]
+rayon = "1"
 
 [workspace]

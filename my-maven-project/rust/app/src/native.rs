@@ -10,9 +10,13 @@ use std::process::ExitCode;
 pub mod api;
 mod banner;
 mod check;
+mod density;
 mod draw;
+mod fusion;
 mod gates;
+mod kernels;
 mod observe;
+mod par;
 mod qasm;
 mod tools;
 mod vqe;
@@ -3837,12 +3841,7 @@ impl State {
         if op.gate == "SWAP" {
             let cmask: usize = op.controls.iter().map(|&q| self.bit(q)).sum();
             let (a, b) = (self.bit(op.targets[0]), self.bit(op.targets[1]));
-            for i in 0..self.amps.len() {
-                if i & cmask == cmask && i & a != 0 && i & b == 0 {
-                    self.amps.swap(i, (i ^ a) | b);
-                    self.present.swap(i, (i ^ a) | b);
-                }
-            }
+            kernels::swap(&mut self.amps, &mut self.present, a, b, cmask);
             return;
         }
         if let Some(big) = &op.big {
@@ -3873,20 +3872,7 @@ impl State {
                 .map(|(_, b)| b)
                 .sum();
         }
-        for base in 0..self.amps.len() {
-            if base & all != 0 || base & cmask != cmask {
-                continue;
-            }
-            let v: Vec<C> = idx.iter().map(|d| self.amps[base | d]).collect();
-            for (r, d) in idx.iter().enumerate() {
-                let mut acc = C::ZERO;
-                for (c, x) in v.iter().enumerate() {
-                    acc = acc.add(m[r * dim + c].mul(*x));
-                }
-                self.amps[base | d] = acc;
-                self.present[base | d] = true;
-            }
-        }
+        kernels::dense(&mut self.amps, &mut self.present, m, &idx, all, cmask);
     }
 
     /// The op's single-qubit matrix on one target (with its controls).
@@ -3900,26 +3886,7 @@ impl State {
 
     fn matrix(&mut self, m: &Mat2, t: usize, cmask: usize) {
         let tb = self.bit(t);
-        let tiny = |c: C| c.re.abs() <= 1e-15 && c.im.abs() <= 1e-15;
-        if tiny(m[0][1]) && tiny(m[1][0]) {
-            // Diagonal fast path: only existing amplitudes are scaled.
-            for i in 0..self.amps.len() {
-                if i & cmask == cmask && self.present[i] {
-                    let d = if i & tb == 0 { m[0][0] } else { m[1][1] };
-                    self.amps[i] = d.mul(self.amps[i]);
-                }
-            }
-            return;
-        }
-        for i in 0..self.amps.len() {
-            if i & tb == 0 && i & cmask == cmask {
-                let (a0, a1) = (self.amps[i], self.amps[i | tb]);
-                self.amps[i] = m[0][0].mul(a0).add(m[0][1].mul(a1));
-                self.amps[i | tb] = m[1][0].mul(a0).add(m[1][1].mul(a1));
-                self.present[i] = true;
-                self.present[i | tb] = true;
-            }
-        }
+        kernels::single(&mut self.amps, &mut self.present, m, tb, cmask);
     }
 
     /// `QuantumDecoherence.decohere`: with `r > p_remain`, amplitude of |1> on `t` moves to |0>.
@@ -3996,6 +3963,7 @@ impl Session<'_> {
 /// Seed of the noisy `run <shots>` sampler.
 const NOISY_SHOTS_SEED: u64 = 0x00c0_ffee_5eed_0042;
 
+#[derive(Clone)]
 struct Rng(u64);
 
 impl Rng {
@@ -4028,6 +3996,7 @@ impl Rng {
 
 /// `java.util.Random` (48-bit LCG): the original seeds its shared generator with 42, and the
 /// noiseless `run <shots>` path draws from it, so counts are reproducible below 1000 shots.
+#[derive(Clone)]
 struct JavaRandom(u64);
 
 impl JavaRandom {
@@ -4115,7 +4084,21 @@ struct Session<'a> {
     /// keeps no undo history and writes no text, so a gate costs only its own work instead of
     /// also formatting the whole state vector. The gates, noise and measurements are the same.
     quiet: bool,
+    /// How a fused `frun` below 20 qubits started, to rebuild its history on demand.
+    replay: Option<Box<Replay>>,
 }
+
+/// Where a fused `frun` started (see `Session::materialize`).
+struct Replay {
+    start: State,
+    rng: Rng,
+    java_rng: JavaRandom,
+    noise_rng: JavaRandom,
+    meas: Outcomes,
+}
+
+/// Smallest circuit `frun` fuses (smaller ones take microseconds either way).
+const FRUN_FUSE_FROM: usize = 12;
 
 /// What a `break`/`continue` hands to the code running its loop.
 #[derive(Clone, Copy, PartialEq)]
@@ -4514,6 +4497,7 @@ impl Session<'_> {
     }
 
     fn reset(&mut self) {
+        self.replay = None;
         self.state = State::zero(self.circuit.qubits);
         self.step = 0;
         self.history.clear();
@@ -4531,6 +4515,7 @@ impl Session<'_> {
             self.println(&warning("End of circuit reached."));
             return;
         }
+        self.materialize();
         let circuit = self.circuit;
         let op = &circuit.ops[self.step];
         if !self.quiet && self.state.n < HISTORY_MAX_QUBITS {
@@ -4605,6 +4590,7 @@ impl Session<'_> {
     }
 
     fn step_backward(&mut self) {
+        self.materialize();
         if self.step == 0 {
             self.println(&warning("Already at the start of the circuit."));
             return;
@@ -4676,6 +4662,35 @@ impl Session<'_> {
     /// then indexes the fused list with the circuit's own step counter (so `step` ends at the
     /// fused count, even when it started above zero). Reproduced as is.
     fn frun_all(&mut self, elapsed_ms: f64) {
+        self.materialize();
+        let circuit = self.circuit;
+        let groups = self.frun_groups();
+        if self.step == 0 && circuit.qubits >= FRUN_FUSE_FROM {
+            // below 20 qubits `backward` needs each step's state: rather than copy the whole
+            // state after every step, keep how the run started and replay it if asked
+            let snap = (circuit.qubits < HISTORY_MAX_QUBITS).then(|| Replay {
+                start: self.state.clone(),
+                rng: self.rng.clone(),
+                java_rng: self.java_rng.clone(),
+                noise_rng: self.noise_rng.clone(),
+                meas: self.meas.clone(),
+            });
+            if self.fused_run(0) {
+                self.step = groups.len();
+                self.replay = snap.map(Box::new);
+            }
+        }
+        self.frun_steps(&groups);
+        let l = format!(
+            "Time elapsed: {} ms ({} s)",
+            fmt_f(elapsed_ms, 3),
+            fmt_f(elapsed_ms / 1000.0, 3)
+        );
+        self.println(&l);
+    }
+
+    /// `frun`'s steps: runs of one-qubit gates on the same qubit with the same controls.
+    fn frun_groups(&self) -> Vec<Vec<usize>> {
         let circuit = self.circuit;
         let mut groups: Vec<Vec<usize>> = Vec::new();
         let nz = circuit.noise;
@@ -4706,6 +4721,12 @@ impl Session<'_> {
             groups.push((i..j).collect());
             i = j;
         }
+        groups
+    }
+
+    /// `frun`'s steps from the current one to the end, keeping the history below 20 qubits.
+    fn frun_steps(&mut self, groups: &[Vec<usize>]) {
+        let circuit = self.circuit;
         while self.step < groups.len() {
             if circuit.qubits < HISTORY_MAX_QUBITS {
                 self.history.push(self.state.clone());
@@ -4730,12 +4751,66 @@ impl Session<'_> {
             }
             self.step = jump.unwrap_or(self.step + 1);
         }
-        let l = format!(
-            "Time elapsed: {} ms ({} s)",
-            fmt_f(elapsed_ms, 3),
-            fmt_f(elapsed_ms / 1000.0, 3)
-        );
-        self.println(&l);
+    }
+
+    /// Builds the history a fused `frun` skipped, by running its steps again one by one
+    /// from where it started (same generators, so the same measurements), before anything
+    /// reads or extends the history.
+    fn materialize(&mut self) {
+        let Some(r) = self.replay.take() else {
+            return;
+        };
+        let groups = self.frun_groups();
+        let state = std::mem::replace(&mut self.state, r.start);
+        let rng = std::mem::replace(&mut self.rng, r.rng);
+        let java_rng = std::mem::replace(&mut self.java_rng, r.java_rng);
+        let noise_rng = std::mem::replace(&mut self.noise_rng, r.noise_rng);
+        let meas = std::mem::replace(&mut self.meas, r.meas);
+        let (step, out_len) = (self.step, self.out.len());
+        self.step = 0;
+        self.frun_steps(&groups);
+        self.out.truncate(out_len);
+        self.step = step;
+        self.state = state;
+        self.rng = rng;
+        self.java_rng = java_rng;
+        self.noise_rng = noise_rng;
+        self.meas = meas;
+    }
+
+    /// The whole circuit with its gates fused (`fusion.rs`), when nothing can tell the
+    /// difference from the step-by-step run: at least `min_qubits` qubits (`frun` keeps a
+    /// history below 20), no noise, no `if`/`while` and no `break`/`continue`. Returns
+    /// whether it ran.
+    pub(super) fn fused_run(&mut self, min_qubits: usize) -> bool {
+        let circuit = self.circuit;
+        let max = fusion::max_qubits(circuit.qubits);
+        if max < 2
+            || circuit.qubits < min_qubits
+            || circuit.noise.any()
+            || circuit
+                .ops
+                .iter()
+                .any(|o| o.cond.is_some() || is_loop_control_gate(&o.gate))
+        {
+            return false;
+        }
+        let mut f = fusion::Fuser::new(max);
+        for op in &circuit.ops {
+            match fusion::gates(op) {
+                Some(gates) => {
+                    for g in gates {
+                        f.push(&mut self.state, g);
+                    }
+                }
+                None => {
+                    f.flush(&mut self.state);
+                    self.exec(op, false);
+                }
+            }
+        }
+        f.flush(&mut self.state);
+        true
     }
 
     /// `run <shots>`: fresh runs of the whole circuit, then a full measurement; the table the
@@ -5314,6 +5389,7 @@ fn session(src: &str, abs_path: &str, qasm: bool) -> ExitCode {
                 err: String::new(),
                 shot_seed: NOISY_SHOTS_SEED,
                 quiet: false,
+                replay: None,
             };
             if !interactive {
                 err.push_str(&legacy_jline_warning());
@@ -6049,5 +6125,66 @@ mod tests {
         assert!(c.prelude.starts_with("Noise depolarization set to: 0.5\n"));
         assert!(parse_circuit("NOISE DEP = abc\nH [] [0]\n").is_some());
         assert!(parse_circuit("noise dep = 0.5\nH [] [0]\n").is_some());
+    }
+
+    /// Fusion (any block size) gives the gate-by-gate state on random circuits with controls,
+    /// several targets, SWAPs and custom two-qubit matrices.
+    #[test]
+    fn fusion_matches_gate_by_gate() {
+        let mut seed = 0x1234_5678_9abc_def0u64;
+        let mut rnd = |m: usize| {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            (seed % m as u64) as usize
+        };
+        for case in 0..44 {
+            // the last few are big enough for the kernels to split work across threads
+            let n = if case < 40 { 3 + case % 4 } else { 15 + case % 2 };
+            let mut src = String::from(
+                "MATRIX: QQ = [0.5 0.5 0.5 0.5 0.5 0.5i 0-0.5 0-0.5i 0.5 0-0.5 0.5 0-0.5 0.5 0-0.5i 0-0.5 0.5i]\n",
+            );
+            for _ in 0..30 {
+                let mut qs: Vec<usize> = (0..n).collect();
+                for i in (1..n).rev() {
+                    qs.swap(i, rnd(i + 1));
+                }
+                let list = |v: &[usize]| {
+                    v.iter().map(ToString::to_string).collect::<Vec<_>>().join(",")
+                };
+                let nc = rnd(3).min(n - 2);
+                let (ctl, rest) = qs.split_at(nc);
+                let line = match rnd(7) {
+                    0 => format!("SWAP [{}] [{}]", list(ctl), list(&rest[..2])),
+                    1 => format!("QQ [{}] [{}]", list(ctl), list(&rest[..2])),
+                    2 => format!("H [{}] [{}]", list(ctl), list(&rest[..1 + rnd(2)])),
+                    3 => format!("Rx({}) [{}] [{}]", rnd(100) as f64 / 17.0, list(ctl), list(&rest[..1])),
+                    4 => format!("Ry({}) [{}] [{}]", rnd(100) as f64 / 13.0, list(ctl), list(&rest[..1])),
+                    5 => format!("T [{}] [{}]", list(ctl), list(&rest[..1])),
+                    _ => format!("X [{}] [{}]", list(ctl), list(&rest[..1])),
+                };
+                src.push_str(&line);
+                src.push('\n');
+            }
+            let c = parse_circuit(&src).expect("parses");
+            let mut want = State::zero(c.qubits);
+            for op in &c.ops {
+                want.apply(op);
+            }
+            for max in 2..=5 {
+                let mut got = State::zero(c.qubits);
+                let mut f = fusion::Fuser::new(max);
+                for op in &c.ops {
+                    for g in fusion::gates(op).expect("plain gate") {
+                        f.push(&mut got, g);
+                    }
+                }
+                f.flush(&mut got);
+                for (a, b) in want.amps.iter().zip(&got.amps) {
+                    let d = (a.re - b.re).abs().max((a.im - b.im).abs());
+                    assert!(d < 1e-12, "case {case}, max {max}: {d}\n{src}");
+                }
+            }
+        }
     }
 }

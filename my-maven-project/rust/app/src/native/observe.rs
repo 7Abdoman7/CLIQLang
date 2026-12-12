@@ -145,6 +145,79 @@ pub(super) fn expectation(
     n: usize,
     q0_right: bool,
 ) -> Result<Expectation, String> {
+    let norm = || {
+        let mut total = Sum::default();
+        for a in amps {
+            total.add(a.mag2());
+        }
+        total.value()
+    };
+    expectation_with(text, n, q0_right, &|ops: &[(char, usize)]| {
+        if ops.is_empty() {
+            norm()
+        } else {
+            pauli_expectation(ops, amps, n)
+        }
+    })
+}
+
+/// The expectation value of `text` in the density matrix `rho` of `n` qubits, stored as
+/// `rho[(row << n) | col]` (`density.rs`): `Tr(rho P)` for each Pauli string `P`.
+pub(super) fn expectation_rho(
+    text: &str,
+    rho: &[C],
+    n: usize,
+    q0_right: bool,
+) -> Result<Expectation, String> {
+    expectation_with(text, n, q0_right, &|ops: &[(char, usize)]| {
+        pauli_expectation_rho(ops, rho, n)
+    })
+}
+
+/// `Tr(rho P)`: P|k> = i^ny (-1)^popcount(k & z) |k ^ x>, so the trace is the sum over k of
+/// that phase times rho[k][k ^ x].
+fn pauli_expectation_rho(ops: &[(char, usize)], rho: &[C], n: usize) -> f64 {
+    let (mut x, mut z, mut ny) = (0usize, 0usize, 0u32);
+    for &(p, q) in ops {
+        let b = 1usize << (n - 1 - q);
+        match p {
+            'X' => x |= b,
+            'Z' => z |= b,
+            _ => {
+                x |= b;
+                z |= b;
+                ny += 1;
+            }
+        }
+    }
+    let (mut re, mut im) = (Sum::default(), Sum::default());
+    for k in 0..1usize << n {
+        let a = rho[(k << n) | (k ^ x)];
+        if (k & z).count_ones().is_multiple_of(2) {
+            re.add(a.re);
+            im.add(a.im);
+        } else {
+            re.add(-a.re);
+            im.add(-a.im);
+        }
+    }
+    let (re, im) = (re.value(), im.value());
+    match ny % 4 {
+        0 => re,
+        1 => -im,
+        2 => -re,
+        _ => im,
+    }
+}
+
+/// `expectation`, with each Pauli string's value (the identity's too, as an empty string)
+/// from `value`.
+fn expectation_with(
+    text: &str,
+    n: usize,
+    q0_right: bool,
+    value: &(dyn Fn(&[(char, usize)]) -> f64 + Sync),
+) -> Result<Expectation, String> {
     if text.trim().is_empty() {
         return Err("The observable is empty: write a Pauli sum such as 'Z0 Z1 + 0.5*X0'".into());
     }
@@ -180,10 +253,19 @@ pub(super) fn expectation(
             n.saturating_sub(1)
         ));
     }
+    // each term is one pass over the state; on a big state the terms run on the pool
+    // (every term is still summed in its own order, so the values do not change)
+    let big = (1usize << n) >= super::kernels::PAR_FROM;
+    let values = super::par::map(h.terms.len(), big, &|i| {
+        let mut ops = h.terms[i].1.clone();
+        ops.sort_by_key(|&(_, q)| q);
+        value(&ops)
+    });
     let terms: Vec<TermValue> = h
         .terms
         .iter()
-        .map(|(coeff, ops)| {
+        .zip(values)
+        .map(|((coeff, ops), value)| {
             let mut ops = ops.clone();
             ops.sort_by_key(|&(_, q)| q);
             let label = if ops.is_empty() {
@@ -193,15 +275,6 @@ pub(super) fn expectation(
                     .map(|(p, q)| format!("{p}{q}"))
                     .collect::<Vec<_>>()
                     .join(" ")
-            };
-            let value = if ops.is_empty() {
-                let mut total = Sum::default();
-                for a in amps {
-                    total.add(a.mag2());
-                }
-                total.value()
-            } else {
-                pauli_expectation(&ops, amps, n)
             };
             TermValue {
                 coeff: *coeff,

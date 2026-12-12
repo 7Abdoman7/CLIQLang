@@ -11,11 +11,12 @@ use std::io::Write as _;
 use std::process::ExitCode;
 
 use super::{
-    Circuit, JavaRandom, Outcomes, RED, Rng, Session, State, YELLOW, observe, paint, parse_circuit,
+    Circuit, JavaRandom, density, Outcomes, RED, Rng, Session, State, YELLOW, observe, paint, parse_circuit,
     qasm, report_parse_failure, session, unflagged_parameters,
 };
 
-const FLAGS: [&str; 16] = [
+const FLAGS: [&str; 17] = [
+    "--density",
     "--qasm",
     "--to-qasm",
     "--to-qasm2",
@@ -54,6 +55,9 @@ Usage: cliq <file.cliq | file.qasm> [options]
   --no-state       with --json: leave out the state vector and the probabilities
                    (2^n numbers each), for example when only --expect, --shots
                    or --qubits are wanted
+  --density        with --json or --expect: evolve the density matrix instead of
+                   sampling one run, so noise is exact (up to 13 qubits); the
+                   JSON then has density_matrix and purity in place of statevector
   --seed N         seed every random choice (measurements, noise, shots); the
                    JSON always reports the seed it used
   --bit-order O    q0-left (default) or q0-right (Qiskit's order, also
@@ -100,6 +104,7 @@ struct Opts {
     qubits: Option<Vec<usize>>,
     memory: bool,
     no_state: bool,
+    density: bool,
     qiskit: bool,
     bit_order_set: bool,
 }
@@ -158,6 +163,7 @@ fn parse_args(args: &[OsString]) -> Result<Opts, String> {
             "--expect" => o.expect.push(value("--expect")?),
             "--memory" => o.memory = true,
             "--no-state" => o.no_state = true,
+            "--density" => o.density = true,
             "--qubits" => {
                 let v = value("--qubits")?;
                 let list: Option<Vec<usize>> = v
@@ -246,6 +252,7 @@ pub(super) fn run(args: &[OsString]) -> ExitCode {
         }
         if !expect {
             for (set, name) in [
+                (o.density, "--density"),
                 (o.seed.is_some(), "--seed"),
                 (o.bit_order_set, "--bit-order"),
             ] {
@@ -339,6 +346,7 @@ pub(super) fn run(args: &[OsString]) -> ExitCode {
                 return error(&format!("--qubits names qubit {} twice", q.1));
             }
             let opts = JsonOpts {
+                density: o.density,
                 shots: o.shots,
                 seed: o.seed.unwrap_or_else(default_seed),
                 qiskit: o.qiskit,
@@ -347,6 +355,30 @@ pub(super) fn run(args: &[OsString]) -> ExitCode {
                 memory: o.memory,
                 state: !o.no_state,
             };
+            if opts.density {
+                let rho = match density::run(&circuit) {
+                    Ok(r) => r,
+                    Err(e) => return error(&e),
+                };
+                if out == Some("--json") {
+                    return match density_json(&circuit, &rho.amps, &opts) {
+                        Ok(j) => {
+                            print!("{j}");
+                            ExitCode::SUCCESS
+                        }
+                        Err(e) => error(&e),
+                    };
+                }
+                let mut text = String::new();
+                for obs in &o.expect {
+                    match observe::expectation_rho(obs, &rho.amps, circuit.qubits, o.qiskit) {
+                        Ok(e) => text.push_str(&observe::describe(obs, &e)),
+                        Err(e) => return error(&e),
+                    }
+                }
+                print!("{text}");
+                return ExitCode::SUCCESS;
+            }
             if out == Some("--json") {
                 match json_with(&circuit, &opts) {
                     Ok(j) => {
@@ -402,6 +434,8 @@ pub(super) struct JsonOpts<'a> {
     pub memory: bool,
     /// Write the state vector and the probabilities (off with `--no-state`).
     pub state: bool,
+    /// `--density`: evolve the density matrix (`density.rs`).
+    pub density: bool,
 }
 
 /// A session for `circuit` with every generator seeded from `seed`, run once from |0...0>
@@ -423,7 +457,13 @@ pub(super) fn final_run(circuit: &Circuit, seed: u64) -> Session<'_> {
         err: String::new(),
         shot_seed: splitmix(seed) | 1,
         quiet: true,
+        replay: None,
     };
+    // from 14 qubits (where Qiskit Aer starts fusing too) the gates run fused
+    if s.fused_run(FUSE_FROM) {
+        s.step = s.total();
+        s.out.clear();
+    }
     while s.step < s.total() {
         s.step_forward();
         s.history.clear();
@@ -431,6 +471,9 @@ pub(super) fn final_run(circuit: &Circuit, seed: u64) -> Session<'_> {
     }
     s
 }
+
+/// Smallest circuit the one-shot run fuses.
+const FUSE_FROM: usize = 14;
 
 /// `jnum(x)` appended to `j` without an intermediate String (the state vector has 2^n of them).
 fn push_jnum(j: &mut String, x: f64) {
@@ -568,6 +611,186 @@ pub(super) fn json_with(circuit: &Circuit, o: &JsonOpts) -> Result<String, Strin
         let mut p = vec![0.0f64; 1 << k];
         for (i, a) in amps.iter().enumerate() {
             p[observe::sub_index(i, n, qs)] += a.mag2();
+        }
+        let mut ordered = vec![0.0f64; 1 << k];
+        for (i, v) in p.iter().enumerate() {
+            ordered[if qiskit { reverse_bits(i, k) } else { i }] = *v;
+        }
+        let ps: Vec<String> = ordered.iter().map(|v| jnum(*v)).collect();
+        let ql: Vec<String> = qs.iter().map(usize::to_string).collect();
+        let _ = write!(
+            j,
+            ",\n  \"subset\": {{\n    \"qubits\": [{}],\n    \"probabilities\": [{}]",
+            ql.join(", "),
+            ps.join(", ")
+        );
+        if let Some(samples) = &samples {
+            let mut c = std::collections::BTreeMap::new();
+            for &idx in samples {
+                *c.entry(bits(observe::sub_index(idx, n, qs), k))
+                    .or_insert(0usize) += 1;
+            }
+            let c: Vec<String> = c.iter().map(|(b, c)| format!("\"{b}\": {c}")).collect();
+            let _ = write!(j, ",\n    \"counts\": {{{}}}", c.join(", "));
+        }
+        j.push_str("\n  }");
+    }
+    if let (Some(k), Some(samples)) = (o.shots, &samples) {
+        let mut c = std::collections::BTreeMap::new();
+        let mut per_qubit = vec![[0usize; 2]; n];
+        for &idx in samples {
+            *c.entry(bits(idx, n)).or_insert(0usize) += 1;
+            for (q, slot) in per_qubit.iter_mut().enumerate() {
+                slot[(idx >> (n - 1 - q)) & 1] += 1;
+            }
+        }
+        let c: Vec<String> = c.iter().map(|(b, c)| format!("\"{b}\": {c}")).collect();
+        let pq: Vec<String> = per_qubit
+            .iter()
+            .map(|[a, b]| format!("[{a}, {b}]"))
+            .collect();
+        let _ = write!(
+            j,
+            ",\n  \"shots\": {k},\n  \"counts\": {{{}}},\n  \"marginal_counts\": [{}]",
+            c.join(", "),
+            pq.join(", ")
+        );
+        if o.memory {
+            let mem: Vec<String> = samples
+                .iter()
+                .map(|&i| format!("\"{}\"", bits(i, n)))
+                .collect();
+            let _ = write!(j, ",\n  \"memory\": [{}]", mem.join(", "));
+        }
+    }
+    j.push_str("\n}\n");
+    Ok(j)
+}
+
+/// `--json --density`: the density matrix the circuit ends in, with its noise as exact
+/// channels (`density.rs`), and what follows from it.
+fn density_json(circuit: &Circuit, rho: &[super::C], o: &JsonOpts) -> Result<String, String> {
+    let n = circuit.qubits;
+    let qiskit = o.qiskit;
+    let dim = 1usize << n;
+    let order = |i: usize| if qiskit { reverse_bits(i, n) } else { i };
+    let bits = |idx: usize, width: usize| -> String {
+        let b = format!("{idx:0width$b}");
+        if qiskit { b.chars().rev().collect() } else { b }
+    };
+    let probs = density::probabilities(rho, n);
+    let readout = density::with_readout_error(&probs, n, circuit.noise.meas);
+    let expectations = o
+        .expect
+        .iter()
+        .map(|obs| observe::expectation_rho(obs, rho, n, qiskit).map(|e| (obs, e)))
+        .collect::<Result<Vec<_>, _>>()?;
+    let mut j = String::from("{\n");
+    let _ = writeln!(j, "  \"cliq_version\": \"{}\",", env!("CARGO_PKG_VERSION"));
+    let _ = writeln!(j, "  \"mode\": \"density\",");
+    let _ = writeln!(j, "  \"qubits\": {n},");
+    let _ = writeln!(
+        j,
+        "  \"bit_order\": \"{}\",",
+        if qiskit { "qiskit" } else { "q0_leftmost" }
+    );
+    let _ = writeln!(j, "  \"seed\": {},", o.seed);
+    if o.state {
+        j.push_str("  \"density_matrix\": [");
+        for r in 0..dim {
+            j.push_str(if r == 0 { "[" } else { ",\n    [" });
+            for c in 0..dim {
+                let a = rho[(order(r) << n) | order(c)];
+                j.push_str(if c == 0 { "[" } else { ", [" });
+                push_jnum(&mut j, a.re);
+                j.push_str(", ");
+                push_jnum(&mut j, a.im);
+                j.push(']');
+            }
+            j.push(']');
+        }
+        j.push_str("],\n  \"probabilities\": [");
+        for i in 0..dim {
+            if i > 0 {
+                j.push_str(", ");
+            }
+            push_jnum(&mut j, probs[order(i)]);
+        }
+        j.push_str("],\n");
+        if circuit.noise.meas > 0.0 {
+            j.push_str("  \"readout_probabilities\": [");
+            for i in 0..dim {
+                if i > 0 {
+                    j.push_str(", ");
+                }
+                push_jnum(&mut j, readout[order(i)]);
+            }
+            j.push_str("],\n");
+        }
+    }
+    let trace: f64 = probs.iter().sum();
+    let _ = writeln!(j, "  \"trace\": {},", jnum(trace));
+    let _ = writeln!(j, "  \"purity\": {},", jnum(density::purity(rho)));
+    let mut marg = vec![[0.0f64; 2]; n];
+    for (i, p) in probs.iter().enumerate() {
+        for (q, slot) in marg.iter_mut().enumerate() {
+            slot[(i >> (n - 1 - q)) & 1] += p;
+        }
+    }
+    let marg: Vec<String> = marg
+        .iter()
+        .map(|[p0, p1]| format!("[{}, {}]", jnum(*p0), jnum(*p1)))
+        .collect();
+    let _ = write!(j, "  \"marginals\": [{}]", marg.join(", "));
+    if !expectations.is_empty() {
+        let items: Vec<String> = expectations
+            .iter()
+            .map(|(obs, e)| {
+                let terms: Vec<String> = e
+                    .terms
+                    .iter()
+                    .map(|t| {
+                        format!(
+                            "{{\"pauli\": {}, \"coeff\": {}, \"value\": {}}}",
+                            jstr(&t.label),
+                            jnum(t.coeff),
+                            jnum(t.value)
+                        )
+                    })
+                    .collect();
+                format!(
+                    "    {{\"observable\": {}, \"value\": {}, \"terms\": [{}]}}",
+                    jstr(obs.trim()),
+                    jnum(e.value),
+                    terms.join(", ")
+                )
+            })
+            .collect();
+        let _ = write!(j, ",\n  \"expectations\": [\n{}\n  ]", items.join(",\n"));
+    }
+    // shots are drawn from what the readout reports
+    let samples: Option<Vec<usize>> = o.shots.map(|k| {
+        let mut rng = Rng(splitmix(o.seed) | 1);
+        let total: f64 = readout.iter().sum();
+        (0..k)
+            .map(|_| {
+                let r = rng.next_f64() * total;
+                let mut acc = 0.0;
+                for (i, p) in readout.iter().enumerate() {
+                    acc += p;
+                    if r < acc {
+                        return i;
+                    }
+                }
+                dim - 1
+            })
+            .collect()
+    });
+    if let Some(qs) = o.qubits {
+        let k = qs.len();
+        let mut p = vec![0.0f64; 1 << k];
+        for (i, v) in probs.iter().enumerate() {
+            p[observe::sub_index(i, n, qs)] += v;
         }
         let mut ordered = vec![0.0f64; 1 << k];
         for (i, v) in p.iter().enumerate() {

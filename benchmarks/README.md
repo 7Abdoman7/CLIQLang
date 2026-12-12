@@ -61,8 +61,9 @@ Process start and import cost are also measured on their own (`python -c pass`,
 
 Threads: every process gets `OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS`, `MKL_NUM_THREADS`,
 `NUMEXPR_NUM_THREADS`, `QULACS_NUM_THREADS` and `CLIQ_THREADS` set to `--threads` (default 1),
-plus Aer's `max_parallel_threads` and qsim's `cpu_threads`. CLIQ's circuit simulation is
-single-threaded, so the default is the like-for-like comparison.
+plus Aer's `max_parallel_threads` and qsim's `cpu_threads`. CLIQ itself uses a thread pool for
+large states, so the default of 1 is the like-for-like comparison; `--threads 20 --cpus ''` runs the
+all-cores comparison (`results-threads/`).
 
 Correctness: the first repeat of each run saves its result; everything is compared with Qiskit
 Aer. For state vectors: fidelity |⟨ref|got⟩|² and the max absolute amplitude difference after

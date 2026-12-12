@@ -72,6 +72,8 @@ function reportArgs(kind, file, { device, shots } = {}) {
     case 'devices': return ['devices'];
     case 'tokens': return ['tokens', file];
     case 'explain': return ['explain', file];
+    case 'stats': return ['stats', file];
+    case 'doctor': return ['doctor'];
     default: throw new Error(`unknown report "${kind}"`);
   }
 }

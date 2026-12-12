@@ -66,10 +66,12 @@ test('report commands are read-only and name the file and device', () => {
   assert.deepEqual(reportArgs('devices'), ['devices']);
   assert.deepEqual(reportArgs('tokens', 'a.cliq'), ['tokens', 'a.cliq']);
   assert.deepEqual(reportArgs('explain', 'a.cliq'), ['explain', 'a.cliq']);
+  assert.deepEqual(reportArgs('stats', 'a.cliq'), ['stats', 'a.cliq']);
+  assert.deepEqual(reportArgs('doctor'), ['doctor']);
   assert.throws(() => reportArgs('preflight', 'a.cliq'), /device is needed/);
   assert.throws(() => reportArgs('run', 'a.cliq'), /unknown report/);
   // the editor never builds a command that submits: no `run`, no `--yes`
-  for (const kind of ['estimate', 'preflight', 'devices', 'tokens', 'explain']) {
+  for (const kind of ['estimate', 'preflight', 'devices', 'tokens', 'explain', 'stats', 'doctor']) {
     const args = reportArgs(kind, 'a.cliq', { device: 'ionq:simulator' });
     assert.ok(!args.includes('run') && !args.includes('--yes'), kind);
   }

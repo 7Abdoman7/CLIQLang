@@ -174,6 +174,7 @@ cliq job status last                                 # also: job results | wait 
 
 Nothing is submitted without your confirmation (a prompt, or `--yes` without a terminal), and
 credentials are only read from the environment or an owner-only file, never printed or logged.
+**Status:** the hardware path is tested against mock servers with the real `curl`, and has not been run against the live services yet. Try IonQ's free simulator (or Braket's `sv1`, a few cents) first and report what you see.
 `cliq tokens`, `cliq stats` and `cliq explain` show a circuit's lexer tokens, statistics and a
 plain-words walk-through. Devices, limits and what is not supported yet (`if`/`while` on
 hardware, `NOISE`) are in the [Walkthrough, chapter 19](docs/WALKTHROUGH.md#19-real-quantum-hardware).

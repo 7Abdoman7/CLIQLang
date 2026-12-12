@@ -128,7 +128,8 @@ function showReport(args, cwd) {
 }
 
 async function report(kind) {
-  const file = kind === 'devices' ? path.dirname(vscode.window.activeTextEditor?.document.fileName || process.cwd()) : await activeFile();
+  const noFile = kind === 'devices' || kind === 'doctor';
+  const file = noFile ? path.dirname(vscode.window.activeTextEditor?.document.fileName || process.cwd()) : await activeFile();
   if (!file) return;
   let device;
   if (kind === 'preflight') {
@@ -143,8 +144,8 @@ async function report(kind) {
       device = device.trim();
     }
   }
-  const cwd = kind === 'devices' ? file : path.dirname(file);
-  await showReport(reportArgs(kind, kind === 'devices' ? undefined : file, { device }), cwd);
+  const cwd = noFile ? file : path.dirname(file);
+  await showReport(reportArgs(kind, noFile ? undefined : file, { device }), cwd);
 }
 
 function register(context, id, fn) {
@@ -190,6 +191,8 @@ function activate(context) {
   register(context, 'cliq.devices', () => report('devices'));
   register(context, 'cliq.tokens', () => report('tokens'));
   register(context, 'cliq.explain', () => report('explain'));
+  register(context, 'cliq.stats', () => report('stats'));
+  register(context, 'cliq.doctor', () => report('doctor'));
   register(context, 'cliq.openWalkthrough', () =>
     vscode.commands.executeCommand('workbench.action.openWalkthrough', '7Abdoman7.cliq-lang#cliq.gettingStarted', false));
   register(context, 'cliq.openDocs', () => vscode.env.openExternal(vscode.Uri.parse(walkthroughUrl)));

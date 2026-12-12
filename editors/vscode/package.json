@@ -138,6 +138,16 @@
         "category": "CLIQ"
       },
       {
+        "command": "cliq.stats",
+        "title": "Show Circuit Statistics",
+        "category": "CLIQ"
+      },
+      {
+        "command": "cliq.doctor",
+        "title": "Check the CLIQ Installation",
+        "category": "CLIQ"
+      },
+      {
         "command": "cliq.restartServer",
         "title": "Restart Language Server",
         "category": "CLIQ"
@@ -223,6 +233,10 @@
         },
         {
           "command": "cliq.explain",
+          "when": "resourceLangId == cliq"
+        },
+        {
+          "command": "cliq.stats",
           "when": "resourceLangId == cliq"
         }
       ]
@@ -323,5 +337,5 @@
   "bugs": {
     "url": "https://github.com/7Abdoman7/CLIQLang/issues"
   },
-  "qna": "https://github.com/7Abdoman7/CLIQLang/discussions"
+  "qna": "https://github.com/7Abdoman7/CLIQLang/issues"
 }

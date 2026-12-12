@@ -207,7 +207,11 @@ pub fn run(args: &[OsString]) -> ExitCode {
         }
     }
     if a.iter().any(|x| x == "--help" || x == "-h") && a.first().is_some_and(|f| !f.starts_with('-')) {
-        print!("{USAGE}");
+        if a.first().is_some_and(|f| super::inspect::COMMANDS.contains(&f.as_str())) {
+            print!("{}", super::inspect::USAGE);
+        } else {
+            print!("{USAGE}");
+        }
         return ExitCode::SUCCESS;
     }
     let sub = a.first().filter(|f| COMMANDS.contains(&f.as_str())).cloned();

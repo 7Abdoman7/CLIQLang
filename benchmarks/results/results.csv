@@ -1,32 +1,32 @@
 workload,tool,qubits,status,loader,wall_s_median,sim_s_median,load_s_median,import_s_median,max_rss_mb_median,fidelity,max_abs_diff,check_max_abs_diff,energy,energy_abs_diff,agrees,out_bytes
-ghz,cliq,4,ok,cliq (prompt: frun),0.00221337,6e-06,,,3.34375,,,2.22045e-16,,,True,
-ghz,cliq,8,ok,cliq (prompt: frun),0.00212124,1.3e-05,,,3.34375,,,2.22045e-16,,,True,
-ghz,cliq,12,ok,cliq (prompt: frun),0.00213218,9.1e-05,,,3.46875,,,2.22045e-16,,,True,
-ghz,cliq,16,ok,cliq (prompt: frun),0.00426046,0.001279,,,5.4375,,,2.22045e-16,,,True,
-ghz,cliq,20,ok,cliq (prompt: frun),0.0313801,0.022994,,,19.2773,,,2.22045e-16,,,True,
-ghz,cliq,22,ok,cliq (prompt: frun),0.1214,0.096015,,,67.375,,,2.22045e-16,,,True,
-ghz,cliq,24,ok,cliq (prompt: frun),0.539202,0.447843,,,259.379,,,2.22045e-16,,,True,
-ghz,cliq-json,4,ok,cliq --json,0.0023988,,,,3.28516,1,1.11022e-16,,,,True,658
-ghz,cliq-json,8,ok,cliq --json,0.0024586,,,,3.29688,1,1.11022e-16,,,,True,4906
-ghz,cliq-json,12,ok,cliq --json,0.00258687,,,,3.48828,1,1.11022e-16,,,,True,70355
-ghz,cliq-json,16,ok,cliq --json,0.00831123,,,,5.49219,1,1.11022e-16,,,,True,1115003
-ghz,cliq-json,20,ok,cliq --json,0.263427,,,,36.3828,1,1.11022e-16,,,,True,17826851
-ghz,cliq-json,22,ok,cliq --json,1.11384,,,,135.438,1,1.11022e-16,,,,True,71304311
-ghz,cliq-json,24,ok,cliq --json,4.71587,,,,531.391,1,1.11022e-16,,,,True,285213899
-ghz,cliq-json-nostate,4,ok,cliq --json --no-state,0.0022095,,,,3.33984,,,2.22045e-16,,,True,286
-ghz,cliq-json-nostate,8,ok,cliq --json --no-state,0.00231055,,,,3.25,,,2.22045e-16,,,True,454
-ghz,cliq-json-nostate,12,ok,cliq --json --no-state,0.00219186,,,,3.375,,,2.22045e-16,,,True,623
-ghz,cliq-json-nostate,16,ok,cliq --json --no-state,0.00382974,,,,4.46484,,,2.22045e-16,,,True,791
-ghz,cliq-json-nostate,20,ok,cliq --json --no-state,0.0378206,,,,19.3086,,,2.22045e-16,,,True,959
-ghz,cliq-json-nostate,22,ok,cliq --json --no-state,0.130889,,,,67.2109,,,2.22045e-16,,,True,1043
-ghz,cliq-json-nostate,24,ok,cliq --json --no-state,0.528959,,,,259.316,,,2.22045e-16,,,True,1127
-ghz,qiskit-aer,4,ok,qiskit.qasm2,0.262658,0.00128729,0.000179843,0.179909,78,1,0,,,,True,
-ghz,qiskit-aer,8,ok,qiskit.qasm2,0.247925,0.0011538,0.000207123,0.17429,78.0156,1,0,,,,True,
-ghz,qiskit-aer,12,ok,qiskit.qasm2,0.253877,0.00139994,0.000200197,0.178554,78.1367,1,0,,,,True,
-ghz,qiskit-aer,16,ok,qiskit.qasm2,0.251259,0.00527209,0.00023927,0.173952,79.082,1,0,,,,True,
-ghz,qiskit-aer,20,ok,qiskit.qasm2,0.331672,0.0800967,0.00021436,0.174756,94.1211,1,0,,,,True,
-ghz,qiskit-aer,22,ok,qiskit.qasm2,0.597032,0.34327,0.000239044,0.17564,142.047,1,0,,,,True,
-ghz,qiskit-aer,24,ok,qiskit.qasm2,1.7962,1.52121,0.000406565,0.180165,334.137,1,0,,,,True,
+ghz,cliq,4,ok,cliq (prompt: frun),0.00213702,4e-06,,,4.08594,,,2.22045e-16,,,True,
+ghz,cliq,8,ok,cliq (prompt: frun),0.00202694,1e-05,,,4.14453,,,2.22045e-16,,,True,
+ghz,cliq,12,ok,cliq (prompt: frun),0.00229757,8.1e-05,,,4.375,,,2.22045e-16,,,True,
+ghz,cliq,16,ok,cliq (prompt: frun),0.00356716,0.001114,,,6.37109,,,2.22045e-16,,,True,
+ghz,cliq,20,ok,cliq (prompt: frun),0.0253912,0.017967,,,20.3789,,,2.22045e-16,,,True,
+ghz,cliq,22,ok,cliq (prompt: frun),0.105616,0.082623,,,68.3047,,,2.22045e-16,,,True,
+ghz,cliq,24,ok,cliq (prompt: frun),0.44985,0.365137,,,260.223,,,2.22045e-16,,,True,
+ghz,cliq-json,4,ok,cliq --json,0.00240927,,,,4.29297,1,1.11022e-16,,,,True,658
+ghz,cliq-json,8,ok,cliq --json,0.00215048,,,,4.03125,1,1.11022e-16,,,,True,4906
+ghz,cliq-json,12,ok,cliq --json,0.00249565,,,,4.31641,1,1.11022e-16,,,,True,70355
+ghz,cliq-json,16,ok,cliq --json,0.00764398,,,,6.33203,1,1.11022e-16,,,,True,1115003
+ghz,cliq-json,20,ok,cliq --json,0.125906,,,,37.332,1,1.11022e-16,,,,True,17826851
+ghz,cliq-json,22,ok,cliq --json,0.952783,,,,136.418,1,1.11022e-16,,,,True,71304311
+ghz,cliq-json,24,ok,cliq --json,4.15455,,,,532.309,1,1.11022e-16,,,,True,285213899
+ghz,cliq-json-nostate,4,ok,cliq --json --no-state,0.00284401,,,,4.18359,,,2.22045e-16,,,True,286
+ghz,cliq-json-nostate,8,ok,cliq --json --no-state,0.00328925,,,,4.20312,,,2.22045e-16,,,True,454
+ghz,cliq-json-nostate,12,ok,cliq --json --no-state,0.00278846,,,,4.18359,,,2.22045e-16,,,True,623
+ghz,cliq-json-nostate,16,ok,cliq --json --no-state,0.00311916,,,,5.24609,,,2.22045e-16,,,True,791
+ghz,cliq-json-nostate,20,ok,cliq --json --no-state,0.0256929,,,,20.2969,,,2.22045e-16,,,True,959
+ghz,cliq-json-nostate,22,ok,cliq --json --no-state,0.108689,,,,68.3438,,,2.22045e-16,,,True,1043
+ghz,cliq-json-nostate,24,ok,cliq --json --no-state,0.556893,,,,260.316,,,2.22045e-16,,,True,1127
+ghz,qiskit-aer,4,ok,qiskit.qasm2,0.214249,0.000881045,0.000143007,0.155373,78.0234,1,0,,,,True,
+ghz,qiskit-aer,8,ok,qiskit.qasm2,0.213924,0.000986028,0.000163723,0.156129,78.0938,1,0,,,,True,
+ghz,qiskit-aer,12,ok,qiskit.qasm2,0.213215,0.00107623,0.000159637,0.156762,78.168,1,0,,,,True,
+ghz,qiskit-aer,16,ok,qiskit.qasm2,0.216725,0.00465462,0.000174251,0.156463,79.1094,1,0,,,,True,
+ghz,qiskit-aer,20,ok,qiskit.qasm2,0.291236,0.0738588,0.000192562,0.156043,94.1016,1,0,,,,True,
+ghz,qiskit-aer,22,ok,qiskit.qasm2,0.545735,0.32585,0.00018536,0.1571,142.094,1,0,,,,True,
+ghz,qiskit-aer,24,ok,qiskit.qasm2,1.63641,1.40975,0.000199202,0.157392,334.016,1,0,,,,True,
 ghz,cirq,4,ok,cirq.contrib.qasm_import,2.73138,0.00107358,0.00663294,2.52751,179.691,1,1.11022e-16,,,,True,
 ghz,cirq,8,ok,cirq.contrib.qasm_import,2.72743,0.00142592,0.00687549,2.52794,180.004,1,1.11022e-16,,,,True,
 ghz,cirq,12,ok,cirq.contrib.qasm_import,2.73048,0.00190103,0.00709451,2.53051,179.91,1,1.11022e-16,,,,True,
@@ -55,34 +55,34 @@ ghz,cliq-json-2.1.0,16,ok,cliq --json (CLIQ 2.1.0; before the fix),0.0183928,,,,
 ghz,cliq-json-2.1.0,20,ok,cliq --json (CLIQ 2.1.0; before the fix),0.265191,,,,186.172,1,1.11022e-16,,,,True,17826851
 ghz,cliq-json-2.1.0,22,ok,cliq --json (CLIQ 2.1.0; before the fix),1.13658,,,,735.133,1,1.11022e-16,,,,True,71304311
 ghz,cliq-json-2.1.0,24,ok,cliq --json (CLIQ 2.1.0; before the fix),4.71389,,,,2931.18,1,1.11022e-16,,,,True,285213899
-qft,cliq,4,ok,cliq (prompt: frun),0.00306306,1.3e-05,,,3.48828,,,4.52527e-13,,,True,
-qft,cliq,8,ok,cliq (prompt: frun),0.00372938,0.0001,,,3.67969,,,4.54858e-13,,,True,
-qft,cliq,12,ok,cliq (prompt: frun),0.00312304,0.000339,,,3.67969,,,4.55302e-13,,,True,
-qft,cliq,16,ok,cliq (prompt: frun),0.00773191,0.004442,,,5.57422,,,4.8761e-13,,,True,
-qft,cliq,20,ok,cliq (prompt: frun),0.128304,0.114153,,,19.5859,,,4.88054e-13,,,True,
-qft,cliq,22,ok,cliq (prompt: frun),0.665708,0.63946,,,67.6758,,,4.88942e-13,,,True,
-qft,cliq,24,ok,cliq (prompt: frun),3.05853,2.96148,,,259.637,,,4.87055e-13,,,True,
-qft,cliq-json,4,ok,cliq --json,0.00211301,,,,3.40234,1,1.58298e-16,,,,True,1324
-qft,cliq-json,8,ok,cliq --json,0.00248592,,,,3.49609,1,9.86812e-17,,,,True,17904
-qft,cliq-json,12,ok,cliq --json,0.0042009,,,,3.83203,1,3.60973e-17,,,,True,289029
-qft,cliq-json,16,ok,cliq --json,0.0283421,,,,9.16797,1,1.29379e-17,,,,True,4650729
-qft,cliq-json,20,ok,cliq --json,0.632974,,,,90.5664,1,4.61009e-18,,,,True,74243041
-qft,cliq-json,22,ok,cliq --json,2.94371,,,,356.473,1,2.76099e-18,,,,True,302622733
-qft,cliq-json,24,ok,cliq --json,12.4422,,,,1403.96,1,1.3805e-18,,,,True,1199346505
-qft,cliq-json-nostate,4,ok,cliq --json --no-state,0.00236399,,,,3.48438,,,4.44089e-16,,,True,286
-qft,cliq-json-nostate,8,ok,cliq --json --no-state,0.00221185,,,,3.41797,,,1.55431e-15,,,True,454
-qft,cliq-json-nostate,12,ok,cliq --json --no-state,0.00261629,,,,3.62109,,,1.9984e-15,,,True,623
-qft,cliq-json-nostate,16,ok,cliq --json --no-state,0.00832999,,,,4.5625,,,2.77556e-15,,,True,791
-qft,cliq-json-nostate,20,ok,cliq --json --no-state,0.140698,,,,19.5039,,,3.9968e-15,,,True,959
-qft,cliq-json-nostate,22,ok,cliq --json --no-state,0.716147,,,,67.7266,,,5.21805e-15,,,True,1043
-qft,cliq-json-nostate,24,ok,cliq --json --no-state,3.27002,,,,259.777,,,5.88418e-15,,,True,1127
-qft,qiskit-aer,4,ok,qiskit.qasm2,0.252654,0.00114735,0.000319736,0.176813,78.207,1,0,,,,True,
-qft,qiskit-aer,8,ok,qiskit.qasm2,0.2523,0.00150039,0.000569137,0.176612,78.3555,1,0,,,,True,
-qft,qiskit-aer,12,ok,qiskit.qasm2,0.255796,0.00298251,0.000973143,0.179157,78.5,1,0,,,,True,
-qft,qiskit-aer,16,ok,qiskit.qasm2,0.274716,0.0181502,0.00161528,0.181685,79.5742,1,0,,,,True,
-qft,qiskit-aer,20,ok,qiskit.qasm2,0.609316,0.35003,0.00237896,0.184141,94.7031,1,0,,,,True,
-qft,qiskit-aer,22,ok,qiskit.qasm2,1.93796,1.67247,0.00272076,0.180325,142.867,1,0,,,,True,
-qft,qiskit-aer,24,ok,qiskit.qasm2,8.02462,7.74205,0.00317103,0.177981,335.039,1,0,,,,True,
+qft,cliq,4,ok,cliq (prompt: frun),0.00219692,7e-06,,,4.29688,,,4.52527e-13,,,True,
+qft,cliq,8,ok,cliq (prompt: frun),0.00232897,5.7e-05,,,4.50391,,,4.54858e-13,,,True,
+qft,cliq,12,ok,cliq (prompt: frun),0.00273551,0.0003,,,4.54297,,,4.55302e-13,,,True,
+qft,cliq,16,ok,cliq (prompt: frun),0.00715843,0.004114,,,6.48438,,,4.8761e-13,,,True,
+qft,cliq,20,ok,cliq (prompt: frun),0.102678,0.094302,,,20.5742,,,4.88054e-13,,,True,
+qft,cliq,22,ok,cliq (prompt: frun),0.520565,0.497254,,,68.5898,,,4.88942e-13,,,True,
+qft,cliq,24,ok,cliq (prompt: frun),2.4513,2.36565,,,260.668,,,4.87055e-13,,,True,
+qft,cliq-json,4,ok,cliq --json,0.00262658,,,,4.35938,1,1.58298e-16,,,,True,1324
+qft,cliq-json,8,ok,cliq --json,0.00237168,,,,4.33984,1,9.86812e-17,,,,True,17904
+qft,cliq-json,12,ok,cliq --json,0.00381223,,,,4.76172,1,3.60973e-17,,,,True,289029
+qft,cliq-json,16,ok,cliq --json,0.0258637,,,,10.0078,1,1.29379e-17,,,,True,4650729
+qft,cliq-json,20,ok,cliq --json,0.436015,,,,91.5039,1,4.61009e-18,,,,True,74243041
+qft,cliq-json,22,ok,cliq --json,2.45583,,,,357.332,1,2.76099e-18,,,,True,302622733
+qft,cliq-json,24,ok,cliq --json,21.3268,,,,1404.89,1,1.3805e-18,,,,True,1199346505
+qft,cliq-json-nostate,4,ok,cliq --json --no-state,0.00640867,,,,4.41016,,,4.44089e-16,,,True,286
+qft,cliq-json-nostate,8,ok,cliq --json --no-state,0.00531233,,,,4.35156,,,1.55431e-15,,,True,454
+qft,cliq-json-nostate,12,ok,cliq --json --no-state,0.00367347,,,,4.46484,,,1.9984e-15,,,True,623
+qft,cliq-json-nostate,16,ok,cliq --json --no-state,0.00715386,,,,5.66016,,,2.77556e-15,,,True,791
+qft,cliq-json-nostate,20,ok,cliq --json --no-state,0.11584,,,,20.6914,,,3.9968e-15,,,True,959
+qft,cliq-json-nostate,22,ok,cliq --json --no-state,0.564595,,,,68.5508,,,5.21805e-15,,,True,1043
+qft,cliq-json-nostate,24,ok,cliq --json --no-state,2.56718,,,,260.668,,,5.88418e-15,,,True,1127
+qft,qiskit-aer,4,ok,qiskit.qasm2,0.211301,0.000936137,0.000249251,0.153859,78.4102,1,0,,,,True,
+qft,qiskit-aer,8,ok,qiskit.qasm2,0.212425,0.00123085,0.000482732,0.154767,78.3281,1,0,,,,True,
+qft,qiskit-aer,12,ok,qiskit.qasm2,0.212044,0.0025058,0.000864404,0.15389,78.5273,1,0,,,,True,
+qft,qiskit-aer,16,ok,qiskit.qasm2,0.226986,0.0164019,0.00140896,0.15372,79.5352,1,0,,,,True,
+qft,qiskit-aer,20,ok,qiskit.qasm2,0.532536,0.3202,0.00209662,0.154471,94.7305,1,0,,,,True,
+qft,qiskit-aer,22,ok,qiskit.qasm2,1.74207,1.51331,0.00248427,0.154126,142.883,1,0,,,,True,
+qft,qiskit-aer,24,ok,qiskit.qasm2,7.40247,7.07452,0.00293121,0.154599,335.086,1,0,,,,True,
 qft,cirq,4,ok,cirq.contrib.qasm_import,2.72417,0.00249114,0.00755669,2.52287,179.969,1,1.55158e-16,,,,True,
 qft,cirq,8,ok,cirq.contrib.qasm_import,2.73193,0.00696493,0.00958582,2.52464,180.277,1,6.39734e-17,,,,True,
 qft,cirq,12,ok,cirq.contrib.qasm_import,2.74571,0.0149248,0.0128961,2.52652,179.949,1,2.81626e-17,,,,True,
@@ -111,34 +111,34 @@ qft,cliq-json-2.1.0,16,ok,cliq --json (CLIQ 2.1.0; before the fix),0.653303,,,,2
 qft,cliq-json-2.1.0,20,ok,cliq --json (CLIQ 2.1.0; before the fix),12.0008,,,,433.949,1,4.1629e-18,,,,True,74236489
 qft,cliq-json-2.1.0,22,ok,cliq --json (CLIQ 2.1.0; before the fix),53.6379,,,,1744.41,1,2.39635e-18,,,,True,302504105
 qft,cliq-json-2.1.0,24,timeout (>180s),cliq --json (CLIQ 2.1.0; before the fix),,,,,,,,,,,,
-random,cliq,4,ok,cliq (prompt: frun),0.00231107,3.8e-05,,,3.5625,,,4.17329e-13,,,True,
-random,cliq,8,ok,cliq (prompt: frun),0.00334626,0.000354,,,4.58203,,,4.95787e-13,,,True,
-random,cliq,12,ok,cliq (prompt: frun),0.00382825,0.000691,,,3.74219,,,4.97311e-13,,,True,
-random,cliq,16,ok,cliq (prompt: frun),0.0126747,0.008543,,,5.75391,,,4.96908e-13,,,True,
-random,cliq,20,ok,cliq (prompt: frun),0.190794,0.180482,,,19.8438,,,4.93323e-13,,,True,
-random,cliq,22,ok,cliq (prompt: frun),0.997905,0.970085,,,67.8828,,,4.8969e-13,,,True,
-random,cliq,24,ok,cliq (prompt: frun),4.26559,4.16554,,,259.887,,,4.9839e-13,,,True,
-random,cliq-json,4,ok,cliq --json,0.00283302,,,,3.55859,1,1.56641e-15,,,,True,1376
-random,cliq-json,8,ok,cliq --json,0.00305283,,,,3.54297,1,7.29904e-16,,,,True,18058
-random,cliq-json,12,ok,cliq --json,0.00614392,,,,4.08984,1,3.40307e-16,,,,True,288112
-random,cliq-json,16,ok,cliq --json,0.03344,,,,9.46094,1,1.66985e-16,,,,True,4635854
-random,cliq-json,20,ok,cliq --json,0.745171,,,,91.5039,1,7.68631e-17,,,,True,74940949
-random,cliq-json,22,ok,cliq --json,3.41771,,,,354.617,1,4.01209e-17,,,,True,300348017
-random,cliq-json,24,ok,cliq --json,14.8916,,,,1398.21,1,3.62357e-17,,,,True,1193531114
-random,cliq-json-nostate,4,ok,cliq --json --no-state,0.00231094,,,,3.41016,,,3.16414e-15,,,True,288
-random,cliq-json-nostate,8,ok,cliq --json --no-state,0.00261564,,,,3.67578,,,1.60982e-15,,,True,456
-random,cliq-json-nostate,12,ok,cliq --json --no-state,0.00484108,,,,3.53125,,,3.10862e-15,,,True,629
-random,cliq-json-nostate,16,ok,cliq --json --no-state,0.0129733,,,,4.69141,,,3.85803e-15,,,True,792
-random,cliq-json-nostate,20,ok,cliq --json --no-state,0.196781,,,,19.8867,,,5.21805e-15,,,True,962
-random,cliq-json-nostate,22,ok,cliq --json --no-state,1.02096,,,,67.8477,,,3.35842e-15,,,True,1051
-random,cliq-json-nostate,24,ok,cliq --json --no-state,4.406,,,,259.801,,,4.94049e-15,,,True,1134
-random,qiskit-aer,4,ok,qiskit.qasm2,0.256,0.00233997,0.000483975,0.178875,78.7109,1,0,,,,True,
-random,qiskit-aer,8,ok,qiskit.qasm2,0.254711,0.00353433,0.000766389,0.179432,78.8438,1,0,,,,True,
-random,qiskit-aer,12,ok,qiskit.qasm2,0.259633,0.00696319,0.00109092,0.177476,79.1641,1,0,,,,True,
-random,qiskit-aer,16,ok,qiskit.qasm2,0.305793,0.0414339,0.00133845,0.176942,80.0117,1,0,,,,True,
-random,qiskit-aer,20,ok,qiskit.qasm2,1.07177,0.810177,0.00169229,0.183144,95.3281,1,0,,,,True,
-random,qiskit-aer,22,ok,qiskit.qasm2,3.70133,3.44203,0.0017936,0.179131,143.254,1,0,,,,True,
-random,qiskit-aer,24,ok,qiskit.qasm2,15.433,15.1606,0.00192959,0.175717,335.43,1,0,,,,True,
+random,cliq,4,ok,cliq (prompt: frun),0.00255239,3.2e-05,,,4.48438,,,4.17329e-13,,,True,
+random,cliq,8,ok,cliq (prompt: frun),0.00272034,0.0003,,,5.32812,,,4.95787e-13,,,True,
+random,cliq,12,ok,cliq (prompt: frun),0.00326449,0.000603,,,4.70312,,,4.97311e-13,,,True,
+random,cliq,16,ok,cliq (prompt: frun),0.0112804,0.00795,,,6.72266,,,4.96908e-13,,,True,
+random,cliq,20,ok,cliq (prompt: frun),0.171896,0.163084,,,20.7852,,,4.93323e-13,,,True,
+random,cliq,22,ok,cliq (prompt: frun),0.7905,0.764575,,,68.8398,,,4.8969e-13,,,True,
+random,cliq,24,ok,cliq (prompt: frun),3.4559,3.36552,,,260.832,,,4.9839e-13,,,True,
+random,cliq-json,4,ok,cliq --json,0.00293223,,,,4.28516,1,1.56641e-15,,,,True,1376
+random,cliq-json,8,ok,cliq --json,0.003141,,,,4.57031,1,7.29904e-16,,,,True,18058
+random,cliq-json,12,ok,cliq --json,0.00582397,,,,5.01172,1,3.40307e-16,,,,True,288112
+random,cliq-json,16,ok,cliq --json,0.0310161,,,,10.5664,1,1.66985e-16,,,,True,4635854
+random,cliq-json,20,ok,cliq --json,0.526384,,,,92.5352,1,7.68631e-17,,,,True,74940949
+random,cliq-json,22,ok,cliq --json,2.95761,,,,355.371,1,4.01209e-17,,,,True,300348017
+random,cliq-json,24,ok,cliq --json,22.1538,,,,1399.21,1,3.62357e-17,,,,True,1193531114
+random,cliq-json-nostate,4,ok,cliq --json --no-state,0.0129989,,,,4.25781,,,3.16414e-15,,,True,288
+random,cliq-json-nostate,8,ok,cliq --json --no-state,0.00745347,,,,4.5,,,1.60982e-15,,,True,456
+random,cliq-json-nostate,12,ok,cliq --json --no-state,0.00442705,,,,4.59766,,,3.10862e-15,,,True,629
+random,cliq-json-nostate,16,ok,cliq --json --no-state,0.0114147,,,,5.67578,,,3.85803e-15,,,True,792
+random,cliq-json-nostate,20,ok,cliq --json --no-state,0.173034,,,,20.7969,,,5.21805e-15,,,True,962
+random,cliq-json-nostate,22,ok,cliq --json --no-state,0.792102,,,,68.9453,,,3.35842e-15,,,True,1051
+random,cliq-json-nostate,24,ok,cliq --json --no-state,3.74898,,,,260.707,,,4.94049e-15,,,True,1134
+random,qiskit-aer,4,ok,qiskit.qasm2,0.208438,0.0017203,0.000400922,0.152328,78.7188,1,0,,,,True,
+random,qiskit-aer,8,ok,qiskit.qasm2,0.210712,0.00280925,0.000708584,0.152218,78.8555,1,0,,,,True,
+random,qiskit-aer,12,ok,qiskit.qasm2,0.214928,0.00646531,0.000984191,0.152749,79.1445,1,0,,,,True,
+random,qiskit-aer,16,ok,qiskit.qasm2,0.249768,0.0406818,0.00122233,0.152698,80.0781,1,0,,,,True,
+random,qiskit-aer,20,ok,qiskit.qasm2,0.923563,0.709528,0.00153075,0.152553,95.3203,1,0,,,,True,
+random,qiskit-aer,22,ok,qiskit.qasm2,3.28014,3.05783,0.00167414,0.152482,143.223,1,0,,,,True,
+random,qiskit-aer,24,ok,qiskit.qasm2,13.8662,13.596,0.00181018,0.153223,335.438,1,0,,,,True,
 random,cirq,4,ok,cirq.contrib.qasm_import,2.84677,0.0056245,0.0120345,2.62137,180.492,1,9.3477e-16,,,,True,
 random,cirq,8,ok,cirq.contrib.qasm_import,2.8637,0.0109721,0.0177038,2.62871,180.234,1,3.04364e-16,,,,True,
 random,cirq,12,ok,cirq.contrib.qasm_import,2.86516,0.0197807,0.0231403,2.61427,180.57,1,1.62704e-16,,,,True,
@@ -167,34 +167,34 @@ random,cliq-json-2.1.0,16,ok,cliq --json (CLIQ 2.1.0; before the fix),19.8967,,,
 random,cliq-json-2.1.0,20,timeout (>180s),cliq --json (CLIQ 2.1.0; before the fix),,,,,,,,,,,,
 random,cliq-json-2.1.0,22,skipped (timed out at fewer qubits),cliq --json (CLIQ 2.1.0; before the fix),,,,,,,,,,,,
 random,cliq-json-2.1.0,24,skipped (timed out at fewer qubits),cliq --json (CLIQ 2.1.0; before the fix),,,,,,,,,,,,
-vqe,cliq,4,ok,cliq (prompt: frun),0.00260254,1.5e-05,,,3.42578,,,,0.11658,2.51896e-13,True,
-vqe,cliq,8,ok,cliq (prompt: frun),0.00288568,0.000139,,,3.84766,,,,-0.515576,2.55351e-14,True,
-vqe,cliq,12,ok,cliq (prompt: frun),0.00392931,0.000441,,,3.66797,,,,-0.327006,3.38396e-13,True,
-vqe,cliq,16,ok,cliq (prompt: frun),0.0139064,0.005055,,,5.73438,,,,0.424347,1.87017e-13,True,
-vqe,cliq,20,ok,cliq (prompt: frun),0.237577,0.118764,,,19.582,,,,0.362401,9.14269e-14,True,
-vqe,cliq,22,ok,cliq (prompt: frun),1.12437,0.612974,,,67.6406,,,,-0.510263,3.62821e-13,True,
-vqe,cliq,24,ok,cliq (prompt: frun),5.20595,2.82326,,,259.633,,,,-0.52033,4.76508e-13,True,
-vqe,cliq-json,4,ok,cliq --json,0.00270259,,,,3.47656,,,,0.11658,1.38778e-17,True,1968
-vqe,cliq-json,8,ok,cliq --json,0.00276766,,,,3.47266,,,,-0.515576,2.22045e-16,True,19241
-vqe,cliq-json,12,ok,cliq --json,0.00497169,,,,3.97656,,,,-0.327006,1.11022e-16,True,289879
-vqe,cliq-json,16,ok,cliq --json,0.0364256,,,,9.21484,,,,0.424347,5.55112e-15,True,4642699
-vqe,cliq-json,20,ok,cliq --json,0.809859,,,,91.1758,,,,0.362401,2.83107e-14,True,74956134
-vqe,cliq-json,22,ok,cliq --json,3.5489,,,,353.75,,,,-0.510263,1.33227e-14,True,299846303
-vqe,cliq-json,24,ok,cliq --json,15.139,,,,1395.58,,,,-0.52033,2.27596e-14,True,1191071816
-vqe,cliq-json-nostate,4,ok,cliq --json --no-state,0.00241002,,,,3.56641,,,,0.11658,1.38778e-17,True,885
-vqe,cliq-json-nostate,8,ok,cliq --json --no-state,0.00254956,,,,3.37891,,,,-0.515576,2.22045e-16,True,1634
-vqe,cliq-json-nostate,12,ok,cliq --json --no-state,0.00366911,,,,3.59766,,,,-0.327006,1.11022e-16,True,2414
-vqe,cliq-json-nostate,16,ok,cliq --json --no-state,0.015371,,,,4.69141,,,,0.424347,5.55112e-15,True,3204
-vqe,cliq-json-nostate,20,ok,cliq --json --no-state,0.267238,,,,19.5273,,,,0.362401,2.83107e-14,True,3998
-vqe,cliq-json-nostate,22,ok,cliq --json --no-state,1.20326,,,,67.6914,,,,-0.510263,1.33227e-14,True,4392
-vqe,cliq-json-nostate,24,ok,cliq --json --no-state,5.24839,,,,259.688,,,,-0.52033,2.27596e-14,True,4756
-vqe,qiskit-aer,4,ok,qiskit.qasm2,0.252727,0.00188561,0.000355966,0.176763,78.6758,,,,0.11658,0,True,
-vqe,qiskit-aer,8,ok,qiskit.qasm2,0.25136,0.00254339,0.000494313,0.176485,78.7812,,,,-0.515576,0,True,
-vqe,qiskit-aer,12,ok,qiskit.qasm2,0.253978,0.00462373,0.000659372,0.176621,79.0469,,,,-0.327006,0,True,
-vqe,qiskit-aer,16,ok,qiskit.qasm2,0.275529,0.0246544,0.000834397,0.176323,79.9531,,,,0.424347,0,True,
-vqe,qiskit-aer,20,ok,qiskit.qasm2,0.658258,0.411064,0.00101257,0.174232,95.2109,,,,0.362401,0,True,
-vqe,qiskit-aer,22,ok,qiskit.qasm2,2.1206,1.87295,0.00105727,0.175675,143.105,,,,-0.510263,0,True,
-vqe,qiskit-aer,24,ok,qiskit.qasm2,8.27561,8.01792,0.00129745,0.180334,334.984,,,,-0.52033,0,True,
+vqe,cliq,4,ok,cliq (prompt: frun),0.00222044,1.3e-05,,,4.30469,,,,0.11658,2.51896e-13,True,
+vqe,cliq,8,ok,cliq (prompt: frun),0.00253419,0.000105,,,4.64062,,,,-0.515576,2.55351e-14,True,
+vqe,cliq,12,ok,cliq (prompt: frun),0.00318172,0.000375,,,4.63672,,,,-0.327006,3.38396e-13,True,
+vqe,cliq,16,ok,cliq (prompt: frun),0.0132555,0.005112,,,6.6875,,,,0.424347,1.87017e-13,True,
+vqe,cliq,20,ok,cliq (prompt: frun),0.212622,0.106241,,,20.6055,,,,0.362401,9.14269e-14,True,
+vqe,cliq,22,ok,cliq (prompt: frun),0.958012,0.489415,,,68.5195,,,,-0.510263,3.62821e-13,True,
+vqe,cliq,24,ok,cliq (prompt: frun),4.31306,2.27865,,,260.652,,,,-0.52033,4.76508e-13,True,
+vqe,cliq-json,4,ok,cliq --json,0.00244343,,,,4.30859,,,,0.11658,1.38778e-17,True,1968
+vqe,cliq-json,8,ok,cliq --json,0.00264411,,,,4.46875,,,,-0.515576,2.22045e-16,True,19241
+vqe,cliq-json,12,ok,cliq --json,0.00460883,,,,4.91406,,,,-0.327006,1.11022e-16,True,289879
+vqe,cliq-json,16,ok,cliq --json,0.0315832,,,,10.0898,,,,0.424347,5.55112e-15,True,4642699
+vqe,cliq-json,20,ok,cliq --json,0.567634,,,,92.2422,,,,0.362401,2.83107e-14,True,74956134
+vqe,cliq-json,22,ok,cliq --json,2.95223,,,,354.707,,,,-0.510263,1.33227e-14,True,299846303
+vqe,cliq-json,24,ok,cliq --json,13.5954,,,,1396.63,,,,-0.52033,2.27596e-14,True,1191071816
+vqe,cliq-json-nostate,4,ok,cliq --json --no-state,0.00238573,,,,4.25391,,,,0.11658,1.38778e-17,True,885
+vqe,cliq-json-nostate,8,ok,cliq --json --no-state,0.00245169,,,,4.28906,,,,-0.515576,2.22045e-16,True,1634
+vqe,cliq-json-nostate,12,ok,cliq --json --no-state,0.0036649,,,,4.39844,,,,-0.327006,1.11022e-16,True,2414
+vqe,cliq-json-nostate,16,ok,cliq --json --no-state,0.0126291,,,,5.57422,,,,0.424347,5.55112e-15,True,3204
+vqe,cliq-json-nostate,20,ok,cliq --json --no-state,0.209689,,,,20.5508,,,,0.362401,2.83107e-14,True,3998
+vqe,cliq-json-nostate,22,ok,cliq --json --no-state,0.9678,,,,68.5742,,,,-0.510263,1.33227e-14,True,4392
+vqe,cliq-json-nostate,24,ok,cliq --json --no-state,4.40179,,,,260.605,,,,-0.52033,2.27596e-14,True,4756
+vqe,qiskit-aer,4,ok,qiskit.qasm2,0.209582,0.00156985,0.000292683,0.153283,78.6445,,,,0.11658,0,True,
+vqe,qiskit-aer,8,ok,qiskit.qasm2,0.211521,0.00214265,0.000458687,0.154157,78.7539,,,,-0.515576,0,True,
+vqe,qiskit-aer,12,ok,qiskit.qasm2,0.212405,0.00404383,0.000591949,0.152849,78.9492,,,,-0.327006,0,True,
+vqe,qiskit-aer,16,ok,qiskit.qasm2,0.230533,0.0225923,0.000736485,0.15261,79.9141,,,,0.424347,0,True,
+vqe,qiskit-aer,20,ok,qiskit.qasm2,0.589419,0.379574,0.000883759,0.152671,95.0625,,,,0.362401,0,True,
+vqe,qiskit-aer,22,ok,qiskit.qasm2,1.90612,1.69494,0.00098069,0.153017,143.168,,,,-0.510263,0,True,
+vqe,qiskit-aer,24,ok,qiskit.qasm2,7.80208,7.58961,0.00106487,0.152765,335.086,,,,-0.52033,0,True,
 vqe,cirq,4,ok,cirq.contrib.qasm_import,2.81439,0.0038111,0.00925141,2.60071,180.352,,,,0.11658,4.16334e-16,True,
 vqe,cirq,8,ok,cirq.contrib.qasm_import,2.82859,0.00711486,0.0118966,2.60533,179.891,,,,-0.515576,2.22045e-16,True,
 vqe,cirq,12,ok,cirq.contrib.qasm_import,2.84231,0.0117104,0.0144002,2.60756,180.555,,,,-0.327006,3.88578e-16,True,

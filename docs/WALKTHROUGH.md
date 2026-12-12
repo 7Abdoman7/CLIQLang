@@ -239,8 +239,14 @@ CLIQ has built-in tests. From the `my-maven-project/rust/app` folder:
 
 ```text
 $ cargo test --release
-test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+...
+test result: ok. 201 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.65s
+...
 ```
+
+The run prints one `test result` line per test file (the unit tests, then the integration tests
+for the backends, the docs, the hardware commands, the language server and so on); every one
+should say `ok`. The recorded end-to-end cases are replayed separately, as the README explains.
 
 ---
 
@@ -3553,7 +3559,8 @@ the command palette:
 | Show as OpenQASM | opens the circuit as OpenQASM 3 beside the editor |
 | Estimate Memory, Time and Cost | opens `cliq estimate` (simulator and hardware estimates) beside the editor |
 | Check for a Quantum Device (dry run) | opens `cliq preflight` for an IBM, IonQ or Braket device; nothing is submitted (19.2) |
-| List Quantum Devices, Show Tokens, Explain Circuit | open `cliq devices`, `cliq tokens` and `cliq explain` |
+| List Quantum Devices, Show Tokens, Explain Circuit, Show Circuit Statistics | open `cliq devices`, `cliq tokens`, `cliq explain` and `cliq stats` |
+| Check the CLIQ Installation | opens `cliq doctor` (the version, `curl`, which providers have credentials) |
 | Check Exercise | grades the open file with `cliq check` (see 18.4) |
 
 Build and install it with `cd editors/vscode && npm install && npm run package`, then
@@ -3619,6 +3626,8 @@ also send a circuit to a real one. It supports three services, each of which has
 | IBM Quantum | superconducting chips of 100+ qubits (`ibm_fez`, `ibm_torino`, ...) | `ibm:ibm_fez` |
 | IonQ | trapped-ion machines (`qpu.forte-1`) and a free cloud simulator | `ionq:qpu.forte-1`, `ionq:simulator` |
 | Amazon Braket | IonQ, Rigetti, IQM, AQT chips and on-demand simulators, through AWS | `braket:sv1`, or a device ARN |
+
+**Status:** this part of CLIQ is tested against mock servers (with the real `curl`), not yet against the live services. Start with IonQ's free simulator, or Braket's `sv1` (a few cents), and report anything that looks wrong.
 
 Nothing is sent to any of them unless you run `cliq run` and answer yes. Everything in 19.1 and 19.2 is free and works offline.
 

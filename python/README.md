@@ -114,6 +114,8 @@ The package runs the state vector simulator. These are in the `cliq` command onl
 | Clifford circuits with thousands of qubits | `cliq c.cliq --backend stabilizer --json --no-state` |
 | low-entanglement circuits with many qubits | `cliq c.cliq --backend mps --bond-dim 32 --json --no-state` |
 | VQE, UCCSD and QAOA circuits, OpenFermion import | `cliq c.cliq --vqe`, `cliq ansatz ...`, `cliq hamiltonian ...` |
+| a run on IBM Quantum, IonQ or Amazon Braket | `cliq run c.cliq --device ionq:simulator` (dry run: `--dry-run`; it asks before it submits) |
+| memory, time and cost estimates, circuit statistics | `cliq estimate c.cliq`, `cliq stats c.cliq` (both take `--json`) |
 
 ```python
 import json, subprocess

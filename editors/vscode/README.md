@@ -34,7 +34,8 @@ MEASURE [0, 1]
 | `CLIQ: Estimate Memory, Time and Cost` | `cliq estimate`: simulator memory and time per backend, hardware run time and price (estimates) |
 | `CLIQ: Check for a Quantum Device (dry run)` | `cliq preflight`: checks the circuit for an IBM, IonQ or Braket device and shows what would be sent; nothing is submitted |
 | `CLIQ: List Quantum Devices` | `cliq devices` |
-| `CLIQ: Show Tokens`, `CLIQ: Explain Circuit` | `cliq tokens` and `cliq explain` |
+| `CLIQ: Show Tokens`, `CLIQ: Explain Circuit`, `CLIQ: Show Circuit Statistics` | `cliq tokens`, `cliq explain` and `cliq stats` |
+| `CLIQ: Check the CLIQ Installation` | `cliq doctor`: the version, `curl` and which providers have credentials (offline) |
 | `CLIQ: Restart Language Server` | Restart `cliq lsp` |
 | `CLIQ: Open Getting Started` | The walkthrough (also on the Welcome page) |
 

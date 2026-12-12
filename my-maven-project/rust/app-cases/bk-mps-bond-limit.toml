@@ -1,0 +1,5 @@
+bin.name = "cliq-1.0.0-cli"
+args = ["c.cliq", "--backend", "mps", "--json", "--no-state", "--bond-dim", "2", "--shots", "3", "--seed", "1"]
+status.code = 0
+fs.sandbox = true
+fs.base = "bk-mps-bond-limit.in"

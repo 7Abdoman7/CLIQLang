@@ -10,12 +10,16 @@ use std::fmt::Write as _;
 use std::io::Write as _;
 use std::process::ExitCode;
 
+use super::backend;
 use super::{
     Circuit, JavaRandom, density, Outcomes, RED, Rng, Session, State, YELLOW, observe, paint, parse_circuit,
     qasm, report_parse_failure, session, unflagged_parameters,
 };
 
-const FLAGS: [&str; 17] = [
+const FLAGS: [&str; 20] = [
+    "--backend",
+    "--bond-dim",
+    "--cutoff",
     "--density",
     "--qasm",
     "--to-qasm",
@@ -58,6 +62,13 @@ Usage: cliq <file.cliq | file.qasm> [options]
   --density        with --json or --expect: evolve the density matrix instead of
                    sampling one run, so noise is exact (up to 13 qubits); the
                    JSON then has density_matrix and purity in place of statevector
+  --backend B      statevector (default), stabilizer (Clifford circuits, thousands
+                   of qubits) or mps (matrix product state, low entanglement, many
+                   qubits); with --json or --expect, no NOISE
+  --bond-dim N     with --backend mps: keep at most N singular values per cut
+                   (default 1024)
+  --cutoff X       with --backend mps: also drop singular values while the
+                   discarded weight stays below X (default 1e-16)
   --seed N         seed every random choice (measurements, noise, shots); the
                    JSON always reports the seed it used
   --bit-order O    q0-left (default) or q0-right (Qiskit's order, also
@@ -105,6 +116,9 @@ struct Opts {
     memory: bool,
     no_state: bool,
     density: bool,
+    backend: Option<backend::Kind>,
+    bond_dim: Option<usize>,
+    cutoff: Option<f64>,
     qiskit: bool,
     bit_order_set: bool,
 }
@@ -164,6 +178,31 @@ fn parse_args(args: &[OsString]) -> Result<Opts, String> {
             "--memory" => o.memory = true,
             "--no-state" => o.no_state = true,
             "--density" => o.density = true,
+            "--backend" => {
+                let v = inline.clone().or_else(|| it.next()).ok_or("--backend needs statevector, stabilizer or mps")?;
+                o.backend = match v.to_ascii_lowercase().as_str() {
+                    "statevector" | "sv" => None,
+                    "stabilizer" | "clifford" => Some(backend::Kind::Stabilizer),
+                    "mps" => Some(backend::Kind::Mps),
+                    _ => {
+                        return Err(format!(
+                            "--backend is statevector, stabilizer or mps, not '{v}'"
+                        ));
+                    }
+                };
+            }
+            "--bond-dim" => {
+                let v = value("--bond-dim")?;
+                o.bond_dim = Some(v.parse().ok().filter(|&n: &usize| n > 0).ok_or_else(|| {
+                    format!("--bond-dim needs a positive whole number, not '{v}'")
+                })?);
+            }
+            "--cutoff" => {
+                let v = value("--cutoff")?;
+                o.cutoff = Some(v.parse().ok().filter(|x: &f64| (0.0..1.0).contains(x)).ok_or_else(|| {
+                    format!("--cutoff needs a number from 0 up to 1 (a discarded weight), not '{v}'")
+                })?);
+            }
             "--qubits" => {
                 let v = value("--qubits")?;
                 let list: Option<Vec<usize>> = v
@@ -265,6 +304,29 @@ pub(super) fn run(args: &[OsString]) -> ExitCode {
     if o.memory && o.shots.is_none() {
         return error("--memory lists the shots: add --shots N");
     }
+    if o.backend.is_none() {
+        for (set, name) in [(o.bond_dim.is_some(), "--bond-dim"), (o.cutoff.is_some(), "--cutoff")] {
+            if set {
+                return error(&format!("{name} only goes with --backend mps"));
+            }
+        }
+    } else {
+        if out != Some("--json") && !expect {
+            return error("--backend stabilizer and mps print results with --json or --expect");
+        }
+        if o.density {
+            return error("--density needs the state vector backend");
+        }
+        if o.backend == Some(backend::Kind::Stabilizer) {
+            for (set, name) in [(o.bond_dim.is_some(), "--bond-dim"), (o.cutoff.is_some(), "--cutoff")] {
+                if set {
+                    return error(&format!("{name} only goes with --backend mps"));
+                }
+            }
+        }
+        // these circuits may be wider than 24 qubits and name qubits past 999
+        super::WIDE.with(|w| w.set(true));
+    }
     let is_qasm = o.qasm || file.to_ascii_lowercase().ends_with(".qasm");
     if o.vqe {
         return error(
@@ -355,6 +417,16 @@ pub(super) fn run(args: &[OsString]) -> ExitCode {
                 memory: o.memory,
                 state: !o.no_state,
             };
+            if let Some(kind) = o.backend {
+                let lim = backend::default_limits(o.bond_dim, o.cutoff);
+                return match backend::run(&circuit, kind, lim, &opts, out == Some("--json")) {
+                    Ok(t) => {
+                        print!("{t}");
+                        ExitCode::SUCCESS
+                    }
+                    Err(e) => error(&e),
+                };
+            }
             if opts.density {
                 let rho = match density::run(&circuit) {
                     Ok(r) => r,
@@ -417,7 +489,7 @@ pub(super) fn default_seed() -> u64 {
         })
 }
 
-fn splitmix(x: u64) -> u64 {
+pub(super) fn splitmix(x: u64) -> u64 {
     let mut z = x.wrapping_add(0x9e37_79b9_7f4a_7c15);
     z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
     z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
@@ -482,7 +554,7 @@ fn push_jnum(j: &mut String, x: f64) {
 }
 
 /// `x` as a JSON number (shortest text that reads back as the same f64).
-fn jnum(x: f64) -> String {
+pub(super) fn jnum(x: f64) -> String {
     let x = if x == 0.0 { 0.0 } else { x };
     let s = format!("{x:?}");
     s
@@ -498,7 +570,7 @@ fn reverse_bits(i: usize, n: usize) -> usize {
 }
 
 /// A JSON string literal.
-fn jstr(s: &str) -> String {
+pub(super) fn jstr(s: &str) -> String {
     let mut o = String::from("\"");
     for c in s.chars() {
         match c {

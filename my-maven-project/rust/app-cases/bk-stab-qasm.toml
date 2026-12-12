@@ -1,0 +1,5 @@
+bin.name = "cliq-1.0.0-cli"
+args = ["w.qasm", "--backend", "stabilizer", "--json", "--no-state", "--shots", "4", "--seed", "5"]
+status.code = 0
+fs.sandbox = true
+fs.base = "bk-stab-qasm.in"

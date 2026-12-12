@@ -1,0 +1,5 @@
+bin.name = "cliq-1.0.0-cli"
+args = ["ghz.cliq", "--backend", "stabilizer", "--json", "--no-state", "--shots", "6", "--seed", "7"]
+status.code = 0
+fs.sandbox = true
+fs.base = "bk-stab-ghz100-json.in"

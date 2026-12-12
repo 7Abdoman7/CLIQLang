@@ -3437,6 +3437,46 @@ Things to know:
 * `experiments/expect_qiskit_check.py` checks `--expect`, `marginals` and `subset` against
   Qiskit's `Statevector.expectation_value` and `probabilities` on 200 random circuits.
 
+### 17.5 Big circuits: `--backend stabilizer` and `--backend mps`
+
+The state vector holds 2^n numbers, so it stops at 24 qubits. Two other backends take circuits
+that are wider, when the circuit is special enough. They run with `--json` or `--expect`, and
+only then do they lift the 24-qubit limit (qubit numbers up to 99999).
+
+**Stabilizer** (`--backend stabilizer`) runs circuits made only of Clifford gates: `H`, `S`,
+`Sdg`, `X`, `Y`, `Z`, `SX`, `CX`/`CY`/`CZ` (one control), `SWAP`, `ISWAP`, `Rz(pi/2)` and so on;
+a gate is accepted when it turns Pauli operators into Pauli operators, whatever it is called.
+A GHZ state on 2000 qubits takes 0.2 seconds:
+
+```bash
+cliq ghz2000.cliq --backend stabilizer --json --shots 1000 --no-state
+cliq ghz2000.cliq --backend stabilizer --expect "Z0 Z1999"        # prints <Z0 Z1999> = 1
+```
+
+The JSON has `stabilizers` (one `+XX`/`-ZY...` string per generator, leave them out with
+`--no-state`), `marginals`, `counts` and `memory`. Measurements and `if`/`while` blocks work
+(each shot then runs the whole circuit). A gate that is not Clifford (`T`, `Rz(0.3)`, a
+Toffoli) stops the run with a message that names its line.
+
+**MPS** (`--backend mps`) keeps the state as a chain of small tensors, so cost grows with how
+entangled the state is, not with the number of qubits. Any gate works, including controls on
+distant qubits (up to 8 qubits per gate with its controls). `--bond-dim N` limits the chain's
+bond dimension (default 1024) and `--cutoff X` drops the smallest Schmidt values while the lost
+weight stays below `X` (default 1e-16). The JSON says what that cost:
+
+```bash
+cliq chain.cliq --backend mps --bond-dim 16 --json --no-state --shots 100
+#   "max_bond": 16, "truncation_error": 0.0213, "fidelity_estimate": 0.9788
+```
+
+With 20 qubits or fewer the JSON also has the state vector (to compare with the default
+backend), and with no truncation it equals it to 1e-14. `--expect` uses the chain directly.
+
+Things to know: neither backend takes `NOISE`, `--density` or `--qubits`; with `--seed` both
+repeat exactly; the OpenQASM import and `--bit-order` work as before.
+`experiments/backend_qiskit_check.py` compares both with Qiskit (and Stim when installed), and
+`benchmarks/backends.py` times them.
+
 ---
 
 ## 18. Tips, tricks and things to know

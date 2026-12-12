@@ -1,0 +1,1 @@
+[31mError: --backend is statevector, stabilizer or mps, not 'gpu'[0m

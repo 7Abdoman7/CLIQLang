@@ -1,0 +1,15 @@
+{
+  "cliq_version": "2.2.0",
+  "mode": "mps",
+  "qubits": 3,
+  "bit_order": "q0_leftmost",
+  "seed": 1,
+  "bond_dimensions": [2, 2],
+  "max_bond": 2,
+  "truncation_error": [..],
+  "fidelity_estimate": [..],
+  "statevector": [..],
+  "probabilities": [..],
+  "marginals": [..],
+  "measured": {}
+}

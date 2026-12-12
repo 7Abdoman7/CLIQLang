@@ -1,0 +1,46 @@
+{
+  "comments": {
+    "lineComment": "#"
+  },
+  "brackets": [
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ]
+  ],
+  "autoClosingPairs": [
+    {
+      "open": "[",
+      "close": "]"
+    },
+    {
+      "open": "(",
+      "close": ")"
+    }
+  ],
+  "surroundingPairs": [
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ]
+  ],
+  "indentationRules": {
+    "increaseIndentPattern": "^\\s*(?:[iI][fF]|[wW][hH][iI][lL][eE]|[fF][oO][rR]|[wW][iI][tT][hH]|[mM][aA][cC][rR][oO])\\b[^#]*:\\s*(#.*)?$",
+    "decreaseIndentPattern": "^\\s*(?:[eE][nN][dD][fF][oO][rR]|[eE][nN][dD][iI][fF]|[eE][nN][dD][wW][hH][iI][lL][eE]|[eE][nN][dD][wW][iI][tT][hH]|[eE][nN][dD][mM][aA][cC][rR][oO]|[eE][nN][dD])\\s*(#.*)?$"
+  },
+  "folding": {
+    "markers": {
+      "start": "^\\s*(?:[iI][fF]|[wW][hH][iI][lL][eE]|[fF][oO][rR]|[wW][iI][tT][hH]|[mM][aA][cC][rR][oO])\\b[^#]*:\\s*(#.*)?$",
+      "end": "^\\s*(?:[eE][nN][dD][fF][oO][rR]|[eE][nN][dD][iI][fF]|[eE][nN][dD][wW][hH][iI][lL][eE]|[eE][nN][dD][wW][iI][tT][hH]|[eE][nN][dD][mM][aA][cC][rR][oO]|[eE][nN][dD])\\s*(#.*)?$"
+    }
+  },
+  "wordPattern": "[A-Za-z_][A-Za-z0-9_]*|[0-9]+(\\.[0-9]+)?"
+}

@@ -1,0 +1,266 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "CLIQ",
+  "scopeName": "source.cliq",
+  "fileTypes": [
+    "cliq"
+  ],
+  "patterns": [
+    {
+      "include": "#comment"
+    },
+    {
+      "include": "#define"
+    },
+    {
+      "include": "#noise"
+    },
+    {
+      "include": "#matrix"
+    },
+    {
+      "include": "#macro"
+    },
+    {
+      "include": "#block-open"
+    },
+    {
+      "include": "#block-end"
+    },
+    {
+      "include": "#loop-control"
+    },
+    {
+      "include": "#statement-keyword"
+    },
+    {
+      "include": "#gate-line"
+    },
+    {
+      "include": "#expression"
+    }
+  ],
+  "repository": {
+    "comment": {
+      "patterns": [
+        {
+          "name": "comment.line.number-sign.cliq",
+          "match": "#.*$"
+        }
+      ]
+    },
+    "define": {
+      "match": "^\\s*((?i:define))\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*(=)",
+      "captures": {
+        "1": {
+          "name": "keyword.other.define.cliq"
+        },
+        "2": {
+          "name": "variable.other.constant.cliq"
+        },
+        "3": {
+          "name": "keyword.operator.assignment.cliq"
+        }
+      }
+    },
+    "noise": {
+      "match": "^\\s*((?i:noise))\\s+(DEP|FID|DAMP|PHASEFLIP|BITFLIP|MEAS_ERROR|(?i:dep|fid|damp|phaseflip|bitflip|meas_error))\\s*(=)",
+      "captures": {
+        "1": {
+          "name": "keyword.other.noise.cliq"
+        },
+        "2": {
+          "name": "support.constant.noise-kind.cliq"
+        },
+        "3": {
+          "name": "keyword.operator.assignment.cliq"
+        }
+      }
+    },
+    "matrix": {
+      "match": "^\\s*((?i:matrix))\\s*(:)\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*(=)",
+      "captures": {
+        "1": {
+          "name": "keyword.other.matrix.cliq"
+        },
+        "2": {
+          "name": "punctuation.separator.colon.cliq"
+        },
+        "3": {
+          "name": "entity.name.function.gate.user.cliq"
+        },
+        "4": {
+          "name": "keyword.operator.assignment.cliq"
+        }
+      }
+    },
+    "macro": {
+      "match": "^\\s*((?i:macro))\\s+([A-Za-z_][A-Za-z0-9_]*)",
+      "captures": {
+        "1": {
+          "name": "keyword.control.macro.cliq"
+        },
+        "2": {
+          "name": "entity.name.function.macro.cliq"
+        }
+      }
+    },
+    "block-open": {
+      "match": "^\\s*((?i:if|while|for|with))(?=\\s|\\(|$)",
+      "captures": {
+        "1": {
+          "name": "keyword.control.block.cliq"
+        }
+      }
+    },
+    "block-end": {
+      "match": "^\\s*((?i:endfor|endif|endwhile|endwith|endmacro|end))\\b",
+      "captures": {
+        "1": {
+          "name": "keyword.control.end.cliq"
+        }
+      }
+    },
+    "loop-control": {
+      "match": "^\\s*((?i:break|continue))\\b",
+      "captures": {
+        "1": {
+          "name": "keyword.control.loop.cliq"
+        }
+      }
+    },
+    "statement-keyword": {
+      "match": "^\\s*((?i:measure|oracle))\\b",
+      "captures": {
+        "1": {
+          "name": "keyword.other.statement.cliq"
+        }
+      }
+    },
+    "gate-line": {
+      "patterns": [
+        {
+          "name": "support.function.gate.cliq",
+          "match": "^\\s*\\b(H|X|Y|Z|S|T|SWAP|Sdg|Tdg|SX|SXdg|ISWAP|Rx|Ry|Rz|Ph|RPh|P|U1|U2|U3|U|RXX|RYY|RZZ)\\b(?=\\s*[\\[(])"
+        },
+        {
+          "name": "entity.name.function.gate.user.cliq",
+          "match": "^\\s*[A-Za-z_][A-Za-z0-9_]*(?=\\s*[\\[(])"
+        }
+      ]
+    },
+    "expression": {
+      "patterns": [
+        {
+          "include": "#bitstring"
+        },
+        {
+          "include": "#knob"
+        },
+        {
+          "include": "#number"
+        },
+        {
+          "include": "#constant"
+        },
+        {
+          "include": "#function"
+        },
+        {
+          "include": "#logic-word"
+        },
+        {
+          "include": "#operator"
+        },
+        {
+          "include": "#named-argument"
+        },
+        {
+          "include": "#identifier"
+        },
+        {
+          "include": "#punctuation"
+        }
+      ]
+    },
+    "knob": {
+      "name": "variable.parameter.knob.cliq",
+      "match": "@[A-Za-z_][A-Za-z0-9_]*|@"
+    },
+    "number": {
+      "name": "constant.numeric.cliq",
+      "match": "(?<![A-Za-z_0-9.])(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][+-]?\\d+)?"
+    },
+    "constant": {
+      "name": "constant.language.cliq",
+      "match": "\\b(?:pi|sqrt2|i|e)\\b"
+    },
+    "function": {
+      "name": "support.function.builtin.cliq",
+      "match": "\\b(?:range|sqrt|sin|cos|exp)\\b(?=\\s*\\()"
+    },
+    "logic-word": {
+      "name": "keyword.operator.logical.cliq",
+      "match": "\\b(?i:and|or|not)\\b"
+    },
+    "operator": {
+      "patterns": [
+        {
+          "name": "keyword.operator.logical.cliq",
+          "match": "&&|\\|\\||!(?!=)"
+        },
+        {
+          "name": "keyword.operator.comparison.cliq",
+          "match": "==|!=|<=|>=|<|>"
+        },
+        {
+          "name": "keyword.operator.assignment.cliq",
+          "match": "="
+        },
+        {
+          "name": "keyword.operator.arithmetic.cliq",
+          "match": "[-+*/%^]"
+        }
+      ]
+    },
+    "named-argument": {
+      "match": "\\b([A-Za-z_][A-Za-z0-9_]*)\\s*(=)(?!=)",
+      "captures": {
+        "1": {
+          "name": "variable.parameter.cliq"
+        },
+        "2": {
+          "name": "keyword.operator.assignment.cliq"
+        }
+      }
+    },
+    "identifier": {
+      "name": "variable.other.cliq",
+      "match": "\\b[A-Za-z_][A-Za-z0-9_]*\\b"
+    },
+    "punctuation": {
+      "patterns": [
+        {
+          "name": "punctuation.definition.list.cliq",
+          "match": "[\\[\\]]"
+        },
+        {
+          "name": "punctuation.section.parens.cliq",
+          "match": "[()]"
+        },
+        {
+          "name": "punctuation.separator.comma.cliq",
+          "match": ","
+        },
+        {
+          "name": "punctuation.separator.colon.cliq",
+          "match": ":"
+        }
+      ]
+    },
+    "bitstring": {
+      "name": "storage.type.bitstring.cliq",
+      "match": "\\bb(?=\\[[01,\\s]*\\])"
+    }
+  }
+}

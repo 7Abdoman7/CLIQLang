@@ -51,10 +51,15 @@ Run it with:
 ## Command Line
 
 ```
-cliq <file.cliq> [--vqe]
+cliq <file.cliq | file.qasm> [options]
 ```
 
+- no option: open the circuit in the interactive `cliq>` prompt
 - `--vqe`: run in Variational Quantum Eigensolver mode (the circuit needs `@` parameters)
+- `--json`, `--expect`, `--shots`, `--density`, `--backend stabilizer|mps`, `--to-qasm`: one-shot runs
+  (`cliq --help` lists every option and command, including `cliq run FILE --device ...` for real hardware)
 - `--skip-config`: accepted and ignored, for older scripts
 
-Circuits of up to 24 qubits are supported. For more details, see the full manual.
+Circuits of up to 24 qubits run on the state vector simulator (more with the stabilizer and MPS
+backends). For everything else, see `cliq --help` and the
+[Walkthrough](https://github.com/7Abdoman7/CLIQLang/blob/main/docs/WALKTHROUGH.md).

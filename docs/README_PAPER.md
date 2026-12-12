@@ -31,6 +31,18 @@ This page is the overview for readers coming from the paper (`docs/PAPER_DRAFT.m
   8 seeded random starts run in parallel, compares the result with the exact ground energy (dense
   diagonalisation up to 7 qubits, Lanczos up to 16), reports a shot-sampled estimate with its
   standard error, and writes energies, parameters, history and the final circuit to JSON.
+  L-BFGS, COBYLA and SPSA are available (`--optimizer`), `cliq ansatz uccsd|qaoa` prints
+  chemistry and MaxCut circuits, and `cliq hamiltonian --openfermion` reads OpenFermion text.
+* **Interoperability.** OpenQASM 2.0 and 3.0 import and export with Qiskit's gate matrices,
+  `--json` and `--expect` for one-shot runs and exact Pauli expectation values, and a Python
+  package (`python/`) with Qiskit and Cirq converters.
+* **Real hardware.** `cliq run FILE --device ibm:...|ionq:...|braket:...` sends a circuit to IBM
+  Quantum, IonQ or Amazon Braket through their REST APIs. It checks the circuit, shows what would
+  be sent (`--dry-run`), and asks before it submits. `cliq estimate` gives simulator and
+  hardware cost estimates. This path has been tested against mock servers, not against the real
+  services.
+* **Tools.** A language server (`cliq lsp`), a VS Code extension, a WebAssembly playground, a
+  guide book with 33 exercises graded by `cliq check`, and `cliq tokens|stats|explain|doctor`.
 
 ## What it does not do
 

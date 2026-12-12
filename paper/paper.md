@@ -73,6 +73,13 @@ matrix is ever formed. Noise channels (depolarising, gate fidelity, amplitude da
 flip, bit flip and readout error) are sampled as stochastic trajectories from a seeded generator,
 so runs are repeatable.
 
+For big states, consecutive gates are fused into blocks of up to five qubits and applied in one pass
+with AVX2/FMA kernels on a thread pool. Noise can instead be applied exactly on a density matrix
+(up to 13 qubits), and two further backends, a stabilizer tableau and a matrix product state,
+run Clifford circuits of thousands of qubits and low-entanglement circuits of hundreds. A circuit
+can also be sent to IBM Quantum, IonQ or Amazon Braket after a dry run that shows what would be
+sent; that path is tested against mock servers only.
+
 In VQE mode the energy $\langle\psi(\theta)|H|\psi(\theta)\rangle$ is computed exactly from the
 statevector. The optimiser is BFGS with a backtracking line search [@Nocedal2006], driven by an
 exact adjoint gradient [@Jones2020] whose cost does not grow with the number of parameters.
@@ -81,9 +88,9 @@ reference ground energy comes from dense diagonalisation for small registers and
 method [@Lanczos1950] up to 16 qubits. A shot-sampled estimate with its standard error is also
 reported, and the full run is written to JSON.
 
-CLIQ was first written in Java and later ported to Rust. The port was checked against 3,279
-end-to-end cases recorded from the Java build (circuit file, prompt input, exact expected
-output), which are replayed in continuous integration. Each intentional difference from the Java
+CLIQ was first written in Java and later ported to Rust. The port was checked against 3,323
+end-to-end cases (circuit file, prompt input, exact expected output), 3,279 of them recorded from
+the Java build and the rest added since, which are replayed in continuous integration. Each intentional difference from the Java
 behaviour is recorded as an architecture decision. Unit tests compare amplitudes with exact
 values to $10^{-12}$ (a quantum Fourier transform against the discrete Fourier transform, GHZ
 states and rotations), check the adjoint gradient against finite differences and the
@@ -92,18 +99,17 @@ audit of VQE mode is included in the repository.
 
 Performance was measured against Qiskit Aer [@Qiskit2024], Cirq [@Cirq], qsim [@qsim] and
 Qulacs [@Qulacs2021] on the same OpenQASM files (GHZ, QFT, random and VQE-ansatz circuits of
-4 to 24 qubits, one thread, median of three runs on an Intel i7-12700H laptop), with CLIQ run
-through its prompt's `frun` command, which executes the circuit without printing and fuses
-consecutive one-qubit gates on the same qubit. Counting the whole process, CLIQ was the fastest
-of the five tools on the GHZ and QFT circuits at every size (QFT on 20 qubits: 0.20 s, against
-0.79 s for Qulacs and 0.98 s for Aer) and on the VQE energy up to 22 qubits. Measuring the
-simulation alone, CLIQ is in the same class as Aer and Qulacs (random 24-qubit circuit: 15.5 s,
-against 13.5 s for Aer and 13.4 s for Qulacs), and qsim, which fuses gates into larger blocks
-and works in single precision, is fastest from 20 qubits up (2.15 s). At 20 to 24 qubits CLIQ
-had the smallest peak memory of all tools (276 MB at 24 qubits, against 353 MB for Aer). Every
-CLIQ result agreed with Aer: amplitudes to $1.6 \times 10^{-15}$, energies to
-$4.8 \times 10^{-13}$. The harness, raw data and full tables are in `benchmarks/` and can be
-rerun with one command.
+4 to 24 qubits, median of three runs on an Intel i7-12700H laptop), with CLIQ run through its
+prompt's `frun` command, which executes the circuit without printing. On one thread, counting the
+whole process, CLIQ was the fastest of the five tools on every circuit and size (random 24-qubit
+circuit: 3.5 s, against 13.9 s for Aer, 13.6 s for Qulacs and 46 s for Cirq; QFT on 24 qubits:
+2.5 s, against 7.4 s for Aer) and had the smallest peak memory at 20 to 24 qubits (261 MB at
+24 qubits on the random circuit, against 335 MB for Aer). Measuring the simulation alone, qsim,
+which works in single precision, is ahead on the random circuits from 20 qubits (2.15 s against
+3.4 s at 24 qubits); CLIQ is ahead of Aer, Qulacs and Cirq. On all 20 threads CLIQ runs the
+24-qubit random circuit in 1.8 s, against 4.9 s for Aer. Every CLIQ result agreed with Aer to
+$5 \times 10^{-13}$ on every checked observable. The harness, raw data and full tables are in
+`benchmarks/` and can be rerun with one command.
 
 # Research impact statement
 
@@ -124,7 +130,7 @@ in the repository that others can check and reuse.
   useful to anyone exchanging circuits between these libraries.
 * **Interoperability and validation.** OpenQASM 2.0/3.0 input and output, JSON results, and a
   Python package with Qiskit and Cirq converters let CLIQ act as an independent second simulator
-  in other projects' test suites. The implementation is checked by 3,279 recorded end-to-end
+  in other projects' test suites. The implementation is checked by 3,323 recorded end-to-end
   cases, unit tests against exact values and an independent numpy/scipy audit of VQE mode, all
   run in continuous integration.
 * **Community readiness.** CLIQ is MIT-licensed, has tagged releases with prebuilt binaries for
@@ -136,9 +142,9 @@ Generative AI (Anthropic's Claude Opus models, through Claude Code, 2026) was us
 original Java implementation to Rust, to write tests, the benchmark harness, the Python bindings,
 the course book and documentation, and to draft this paper. The author designed the language and
 the original Java implementation, directed the work, and reviewed and approved each change. The
-correctness of AI-assisted code was checked by replaying 3,279 cases recorded from the original
-Java program, by unit tests against exact analytic values, by an independent numpy/scipy audit of
-VQE mode, and by comparing every benchmark result with Qiskit Aer. The text of this paper was
+correctness of AI-assisted code was checked by replaying 3,323 recorded cases (3,279 of them
+from the original Java program), by unit tests against exact analytic values, by an independent
+numpy/scipy audit of VQE mode, and by comparing every benchmark result with Qiskit Aer. The text of this paper was
 reviewed and edited by the author, and every number in it was taken from the repository's
 recorded results.
 

@@ -359,6 +359,11 @@ fn numbers_stated_in_the_docs_match_the_code() {
     let readme = read("README.md");
     assert!(readme.contains(&stated), "README should say `{stated}` (the count of cases in app-cases)");
     assert!(read("docs/README_PAPER.md").contains(&stated), "docs/README_PAPER.md should say `{stated}`");
+    let total = group_thousands(cases);
+    for f in ["paper/paper.md", "docs/PAPER_DRAFT.md"] {
+        let text = read(f).replace("\n", " ");
+        assert!(text.contains(&format!("{total} ")), "{f} should state the case count {total}");
+    }
 
     // exercises
     let list = cliq(&["check", "--list"]).out;
@@ -396,6 +401,9 @@ fn version_is_the_same_everywhere() {
     };
     assert_eq!(toml_version(&read("python/Cargo.toml")), v, "python/Cargo.toml");
     assert!(read("CITATION.cff").contains(&format!("version: {v}")), "CITATION.cff");
+    for line in read("docs/WALKTHROUGH.md").lines().filter(|l| l.contains("\"cliq_version\"")) {
+        assert!(line.contains(&format!("\"{v}\"")), "the Walkthrough's JSON sample says {line}, the version is {v}");
+    }
     let changelog = read("CHANGELOG.md");
     assert!(changelog.contains(&format!("## {v} ")) || changelog.contains(&format!("## {v}\n")), "CHANGELOG.md has no entry for {v}");
 }

@@ -16,7 +16,7 @@ lets a user step forward and backward through a circuit and inspect the state, m
 probabilities, sampled counts and a drawing at each step. VQE mode treats every `@` in the
 circuit as a parameter, minimises the exact energy of a Pauli-sum Hamiltonian with BFGS on an
 exact adjoint gradient, and checks the result against exact diagonalisation. The behaviour is
-pinned by 3,279 recorded end-to-end cases, unit tests that compare amplitudes with exact values
+pinned by 3,323 recorded end-to-end cases, unit tests that compare amplitudes with exact values
 to 1e-12, and an independent numpy/scipy audit of the VQE numerics.
 
 ## 1. Introduction
@@ -147,11 +147,11 @@ well-defined objective), `MEASURE`, and `if`/`while` blocks. It has no error mit
 
 ## 7. Validation
 
-* **Recorded cases.** 3,279 end-to-end cases, each a circuit file, prompt input and the exact
+* **Recorded cases.** 3,323 end-to-end cases, each a circuit file, prompt input and the exact
   expected output and exit code, are replayed on every push. They were first recorded from the
   Java implementation; cases whose output changed on purpose were re-recorded with the reason in
   an ADR (for example, ADR-055 lists the 19 cases whose printed digits changed with f64).
-* **Unit tests.** 57 tests, including amplitude precision (Section 3), adjoint gradient against
+* **Unit and integration tests.** 286 Rust tests, including amplitude precision (Section 3), adjoint gradient against
   central differences (1e-7) and the parameter-shift rule (1e-12), variationality and
   normalisation over 200 random angle sets, thread-count independence, and the statistics of the
   shot estimate (unbiased, correct variance, 95% interval coverage over 2,000 seeds).
@@ -178,6 +178,8 @@ simulators.
   noise, up to 13 qubits.
 * OpenQASM 2 and 3 import and export exist (`--qasm`, `--to-qasm`, `--to-cliq`); `reset`, `for`,
   classical variables and timing are not read.
+* Hardware: `cliq run ... --device` submits to IBM Quantum, IonQ and Amazon Braket, and is tested
+  against mock servers only; `if`/`while` and `NOISE` are not sent to devices.
 * VQE: no noise and no error mitigation. Optimisers are BFGS, L-BFGS, COBYLA and SPSA.
 * The language has no functions with return values and no classical variables beyond measured
   bits and loop indices.

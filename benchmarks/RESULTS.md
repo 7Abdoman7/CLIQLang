@@ -35,6 +35,52 @@ within 9% everywhere else except `ghz`-16 (0.77 s vs 0.66 s). `cliq` (frun) is w
 its 2.1.0 times at 22–24 qubits, except `vqe` (+5–7%), where computing ⟨H⟩ now takes longer
 (see the note under the headline table).
 
+## Latest run: 2026-12-12 on `main` at `c53244a` (the pre-2.3.0 audit)
+
+`cliq`, `cliq-json`, `cliq-json-nostate` and Qiskit Aer were run again on `main` after the
+hardware backends, the stabilizer and MPS backends, the LSP and the other 2.3.0 changes were
+merged (`cliq 2.2.0` binary built from `c53244a` plus one help-text change; nothing in the
+simulator changed since `09fd9b2` except the observable terms running on the thread pool).
+Same script and settings as before (`run.py --merge`, 1 thread, CPU 4, 3 repeats), the same
+QASM files, the system Python's Qiskit 2.3.0 and Aer 0.17.2. The Cirq, qsim and Qulacs rows are
+from the 2026-12-11 run. **Every CLIQ row (28 per mode) agrees with Aer**; no disagreement in
+either run. Raw data: `results/results.json`, `results-threads/results.json`; plots:
+`results/plots/`. This section supersedes the numbers in the update below where they differ
+(they are within a few percent, mostly a little faster).
+
+One thread, process / sim in seconds, median of 3:
+
+| workload, qubits | CLIQ | Aer | Cirq | qsim | Qulacs |
+|---|---|---|---|---|---|
+| ghz, 24 | **0.45** / 0.37 | 1.64 / 1.41 | 3.19 / 0.46 | 3.05 / **0.32** | 0.54 / 0.40 |
+| qft, 22 | **0.52** / 0.50 | 1.74 / 1.51 | 6.08 / 3.33 | 3.30 / **0.53** | 1.66 / 1.06 |
+| qft, 24 | **2.45** / 2.37 | 7.40 / 7.07 | 19.02 / 16.22 | 5.33 / **2.56** | 5.79 / 5.17 |
+| random, 20 | **0.17** / 0.16 | 0.92 / 0.71 | 4.69 / 1.83 | 2.93 / **0.07** | 0.72 / 0.58 |
+| random, 22 | **0.79** / 0.76 | 3.28 / 3.06 | 12.36 / 9.47 | 3.28 / **0.41** | 3.05 / 2.89 |
+| random, 24 | **3.46** / 3.37 | 13.87 / 13.60 | 46.18 / 43.31 | 5.02 / **2.15** | 13.55 / 13.40 |
+| vqe ⟨H⟩, 22 | **0.96** / 0.49 | 1.91 / 1.69 | 6.64 / 3.82 | 3.29 / **0.47** | 2.89 / 2.76 |
+| vqe ⟨H⟩, 24 | **4.31** / **2.28** | 7.80 / 7.59 | 18.63 / 15.81 | 5.19 / 2.36 | 12.39 / 12.24 |
+
+Peak memory at `random`-24: CLIQ 261 MB, Aer 335 MB. qsim (single precision) is still the
+fastest at simulation alone on `random`, from 20 qubits. Counting the whole process CLIQ is the
+fastest tool on every row shown.
+
+All cores (`--threads 20`, no pinning), process / sim:
+
+| workload, qubits | CLIQ | Aer |
+|---|---|---|
+| ghz, 24 | **0.20** / **0.11** | 0.49 / 0.23 |
+| qft, 22 | **0.27** / 0.24 | 0.50 / 0.23 |
+| qft, 24 | **1.32** / 1.22 | 5.43 / **1.17** |
+| random, 20 | **0.051** / **0.041** | 0.38 / 0.10 |
+| random, 22 | **0.37** / **0.35** | 0.96 / 0.67 |
+| random, 24 | **1.76** / **1.67** | 4.87 / 4.58 |
+| vqe ⟨H⟩, 22 | **0.32** / 0.23 | 0.51 / 0.24 |
+| vqe ⟨H⟩, 24 | **1.39** / **1.05** | 1.47 / 1.21 |
+
+On all cores Aer is slightly ahead at simulation alone on `qft`-24 (1.17 s against 1.22 s) (`vqe`-22 is a tie); its whole-process time is higher because of Python
+start-up and imports.
+
 ## Update 2026-12-12: faster simulation (ADR-058)
 
 Commit `09fd9b2` on `feat/faster-sim` adds gate fusion, AVX2/FMA block kernels, multithreading
@@ -102,7 +148,7 @@ change.
 | CPU | 12th Gen Intel Core i7-12700H (6 P-cores + 8 E-cores, 20 logical CPUs); runs pinned to CPU 4, a P-core (max 4.7 GHz) |
 | RAM | 15.2 GB |
 | OS | Pop!_OS 22.04 LTS, Linux 7.2.15, x86_64 |
-| Rust | rustc 1.100.1; CLIQ built with `cargo build --release`: commit `09f7c26` for `cliq`, `cliq-json`, `cliq-json-nostate`; `ece6755` (2.1.0) for `cliq-json-2.1.0` |
+| Rust | rustc 1.100.1; CLIQ built with `cargo build --release`: commit `c53244a` for the latest run, `09fd9b2` and `09f7c26` for the earlier ones; `ece6755` (2.1.0) for `cliq-json-2.1.0` |
 | Python | 3.10.12 |
 | Libraries | qiskit 2.6.3, qiskit-aer 0.17.2, cirq-core 1.5.0, qsimcirq 0.22.1, qulacs 0.6.14, numpy 2.2.6 (all pins in [requirements.txt](requirements.txt)) |
 | Threads | 1 for every tool: `OMP_NUM_THREADS` / `OPENBLAS_NUM_THREADS` / `MKL_NUM_THREADS` / `NUMEXPR_NUM_THREADS` / `QULACS_NUM_THREADS` / `CLIQ_THREADS` = 1, Aer `max_parallel_threads=1`, qsim `cpu_threads=1`; `taskset -c 4` |

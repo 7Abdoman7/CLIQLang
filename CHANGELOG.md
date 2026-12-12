@@ -15,7 +15,8 @@ The VS Code extension has its own [changelog](editors/vscode/CHANGELOG.md).
   simulator's `run <shots>` table or `--json`. `--dry-run` (or `cliq preflight`) checks the circuit
   and shows exactly what would be sent with no network and no credentials. Also `cliq devices`,
   `cliq job status|results|wait|cancel`, `cliq jobs`, `cliq login|logout` (credentials from the
-  environment or an owner-only file, never printed or logged).
+  environment or an owner-only file, never printed or logged). Tested against mock servers, not yet
+  against the live services.
 - **Helper commands**: `cliq tokens` (lexer tokens), `cliq stats`, `cliq estimate` (simulator memory
   and time per backend, hardware run time and cost per provider, clearly labelled as estimates;
   `--online` uses IonQ's own estimate), `cliq explain` and `cliq doctor`.
@@ -38,6 +39,12 @@ The VS Code extension has its own [changelog](editors/vscode/CHANGELOG.md).
 - `cliq --help` lists the VQE options, the other commands (`check`, `ansatz`, `hamiltonian`, `lsp`)
   and the environment variables.
 - Fixed: `--json`, `--expect`, `--density`, `--backend` and `--to-qasm` silently skipped lines CLIQ did not recognise (`H 0`); they now print the same `Warning: Unrecognized syntax on line N` on stderr as the prompt (ADR-062).
+- Pre-release audit: `cliq tokens|stats|estimate|explain|doctor --help` show their own usage; the
+  website no longer describes the Java version (Java 22, GPU, BLAS, the dead web demo) and its
+  examples run; benchmarks rerun on the final code (`benchmarks/RESULTS.md`); the paper pages state
+  the current case and test counts; the VS Code extension gains `Show Circuit Statistics` and `Check
+  the CLIQ Installation`; removed the Java-era `release/manual.pdf` and `scripts/cliq-run`. The
+  docs tests now also check the case count in the paper pages and the version in the JSON samples.
 - Docs: Walkthrough chapters on exact noise, speed, and editors/Python/the guide book (new chapter
   18; the old 18 and 19 are now 19 and 20); the Python and paper pages describe the new backends;
   the Java-era documents moved to `docs/history/`. Code blocks in the README, Walkthrough and guide

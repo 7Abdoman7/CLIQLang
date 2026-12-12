@@ -2,7 +2,7 @@
 
 Build: `rust/app/target/release/cliq`
 
-Passed: 3283/3283
+Passed: 3304/3304
 
 Fallback rate: not reported by this build
 

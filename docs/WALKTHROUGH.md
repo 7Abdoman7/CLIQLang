@@ -2378,6 +2378,71 @@ Output JSON file:
 (exit code 1)
 ```
 
+### 14.6 Other optimisers and starting points
+
+By default CLIQ uses BFGS from 8 random starts. Two more options go on the command line next to
+`--vqe`:
+
+```text
+$ cliq 21-vqe-one-qubit.cliq --vqe --optimizer cobyla
+```
+
+* `--optimizer bfgs` (the default), `lbfgs` (the same idea with less memory, for many knobs),
+  `cobyla` (needs no gradient; "iterations" then counts energy evaluations) or `spsa` (a noisy
+  random-direction method; it gets close, not exact).
+* `--init zero` makes the first start all zeros instead of random. For a chemistry circuit that
+  is the Hartree-Fock state, the natural place to begin.
+
+The results file then also says which `optimizer` and `initial_point` were used. The same
+`CLIQ_SEED` always gives the same answer, with any number of threads.
+
+### 14.7 Sharing a knob between gates
+
+Give the `@` a name and every gate with that name turns together:
+
+```cliq
+Ry(@a) [0]
+Ry(@b) [1]
+Rx(2*@a) [1]
+```
+
+Here there are two knobs, `a` and `b`. A plain `@` is still its own knob.
+
+### 14.8 Ready-made circuits: UCCSD and QAOA
+
+```text
+$ cliq ansatz uccsd --electrons 2 --qubits 4 > h2.cliq
+$ cliq ansatz qaoa --maxcut 0-1,1-2,0-2 --layers 2 > cut.cliq
+$ cliq hamiltonian --maxcut 0-1,1-2,0-2
+0.5*Z0 Z1 + 0.5*Z1 Z2 + 0.5*Z0 Z2 - 1.5*I
+```
+
+* `ansatz uccsd` writes the unitary coupled-cluster circuit for a molecule with that many
+  electrons in that many spin orbitals (Jordan-Wigner, spin orbitals `2p` up and `2p+1` down, as
+  OpenFermion numbers them): the Hartree-Fock state, then one knob per single or double
+  excitation. Run it with `--init zero`.
+* `ansatz qaoa` writes a QAOA circuit with the given number of layers (default 1) for MaxCut on
+  a graph (`0-1,1-2:2.5` for weighted edges) or for any Hamiltonian of `Z` terms
+  (`--ising 'Z0 Z1 + 0.5*Z2'`). `hamiltonian --maxcut` gives the matching energy; its lowest
+  value is minus the biggest cut.
+
+### 14.9 Hamiltonians from OpenFermion
+
+At the Hamiltonian question you can write `@file` instead of the formula. The file can hold a
+Hamiltonian written as in 14.3 or OpenFermion's own text (what `print(qubit_operator)` shows,
+for example `(0.17+0j) [Z0] +`). `cliq hamiltonian --openfermion file` prints the converted
+formula without running anything. H2 with the UCCSD circuit above:
+
+```text
+$ cliq h2.cliq --vqe --init zero --optimizer lbfgs
+> @h2.of
+> 200
+> 1000
+> out.json
+Optimized Energy: -1.13728383
+Analytical Energy: -1.13728383
+```
+
 ---
 
 ## 15. When things go wrong: errors and warnings

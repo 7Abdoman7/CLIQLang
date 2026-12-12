@@ -200,10 +200,18 @@ fn fixed_matrix(op: &Op) -> Option<M2> {
 
 // ---- Circuit with parameter slots -------------------------------------------------------------
 
+/// The knob of an `@` gate: its parameter, the rotation, the angle expression over `@` (`"@"`
+/// itself for the plain gate), and whether the gate named its knob (`@name`, ADR-059).
+#[derive(Clone)]
+struct Slot {
+    k: usize,
+    kind: Kind,
+    expr: String,
+    named: bool,
+}
+
 struct Step {
-    /// Slot of the parameter this gate takes, if it is an `@` gate, and the angle expression
-    /// over `@` (`"@"` itself for the plain gate).
-    slot: Option<(usize, Kind, String)>,
+    slot: Option<Slot>,
     fixed: Option<M2>,
     swap: bool,
     controls: Vec<usize>,
@@ -226,6 +234,7 @@ fn build_ansatz(circuit: &Circuit) -> Result<Ansatz, String> {
     }
     let mut steps = Vec::new();
     let mut params = 0;
+    let mut names: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
     for op in &circuit.ops {
         if op.measure {
             return Err(format!(
@@ -255,14 +264,33 @@ fn build_ansatz(circuit: &Circuit) -> Result<Ansatz, String> {
             .filter(|(_, rest)| rest.contains('@'))
             .and_then(|(name, rest)| Some((name, rest.strip_suffix(')')?)));
         let (slot, fixed) = if let Some((name, expr)) = parametric {
-            params += 1;
+            let (expr, tie) = split_knob_name(expr);
             let Some(kind) = Kind::of(name) else {
                 return Err(format!(
                     "{name}(@) on line {} is not a parametric gate: '@' needs Rx, Ry, Rz, Ph or RPh",
                     op.line
                 ));
             };
-            (Some((params - 1, kind, expr.to_string())), None)
+            // `@name` ties every gate that uses the name to one knob (ADR-059)
+            let k = match &tie {
+                Some(t) => *names.entry(t.clone()).or_insert_with(|| {
+                    params += 1;
+                    params - 1
+                }),
+                None => {
+                    params += 1;
+                    params - 1
+                }
+            };
+            (
+                Some(Slot {
+                    k,
+                    kind,
+                    expr,
+                    named: tie.is_some(),
+                }),
+                None,
+            )
         } else if swap {
             (None, None)
         } else {
@@ -303,6 +331,43 @@ fn angle_and_slope(expr: &str, theta: f64) -> (f64, f64) {
     (at(theta), (at(theta + h) - at(theta - h)) / (2.0 * h))
 }
 
+/// `Ry(2*@g0+1)`'s expression with the knob name taken out: `("2*@+1", Some("g0"))`.
+pub(super) fn split_knob_name(expr: &str) -> (String, Option<String>) {
+    let Some(at) = expr.find('@') else {
+        return (expr.to_string(), None);
+    };
+    let tail = &expr[at + 1..];
+    let len = tail
+        .find(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
+        .unwrap_or(tail.len());
+    if len == 0 {
+        return (expr.to_string(), None);
+    }
+    (
+        format!("{}@{}", &expr[..at], &tail[len..]),
+        Some(tail[..len].to_string()),
+    )
+}
+
+impl Slot {
+    /// The angle at `theta` and `d angle / d theta`. A named knob's expression is tested for
+    /// being linear (three points) and then differentiated exactly; the plain `@` keeps the
+    /// central difference the recorded runs were made with.
+    fn angle_and_slope(&self, theta: f64) -> (f64, f64) {
+        if !self.named || self.expr == "@" {
+            return angle_and_slope(&self.expr, theta);
+        }
+        let at = |x: f64| angle_with(&self.expr, x).unwrap_or(0.0);
+        let (a0, a1, a2) = (at(0.0), at(1.0), at(2.0));
+        let angle = at(theta);
+        if (a2 - 2.0 * a1 + a0).abs() <= 1e-13 * (1.0 + a1.abs() + a0.abs()) {
+            return (angle, a1 - a0);
+        }
+        let h = 1e-5 * theta.abs().max(1.0);
+        (angle, (at(theta + h) - at(theta - h)) / (2.0 * h))
+    }
+}
+
 impl Ansatz {
     fn prepare(&self, n: usize, theta: &[f64]) -> Sv {
         let mut sv = Sv::zero(n);
@@ -313,7 +378,7 @@ impl Ansatz {
                 continue;
             }
             let m = match (&s.slot, &s.fixed) {
-                (Some((k, kind, expr)), _) => kind.matrix(angle_and_slope(expr, theta[*k]).0),
+                (Some(sl), _) => sl.kind.matrix(sl.angle_and_slope(theta[sl.k]).0),
                 (None, Some(m)) => *m,
                 _ => continue,
             };
@@ -344,9 +409,9 @@ impl Ansatz {
                 continue;
             }
             let (m, d) = match (&s.slot, &s.fixed) {
-                (Some((k, kind, expr)), _) => {
-                    let (a, slope) = angle_and_slope(expr, theta[*k]);
-                    (kind.matrix(a), Some((*k, kind.derivative(a), slope)))
+                (Some(sl), _) => {
+                    let (a, slope) = sl.angle_and_slope(theta[sl.k]);
+                    (sl.kind.matrix(a), Some((sl.k, sl.kind.derivative(a), slope)))
                 }
                 (None, Some(m)) => (*m, None),
                 _ => continue,
@@ -384,10 +449,10 @@ impl Ansatz {
         self.steps
             .iter()
             .map(|s| match &s.slot {
-                Some((k, kind, expr)) => {
-                    let name = format!("{kind:?}");
+                Some(sl) => {
+                    let name = format!("{:?}", sl.kind);
                     let rest = s.text.split_once(' ').map_or("", |p| p.1);
-                    let angle = angle_and_slope(expr, theta[*k]).0;
+                    let angle = sl.angle_and_slope(theta[sl.k]).0;
                     format!("{name}({angle:.6}) {rest}")
                 }
                 None => s.text.clone(),
@@ -854,30 +919,68 @@ fn ground_energy(h: &Hamiltonian, n: usize) -> Option<f64> {
 
 // ---- Optimiser -----------------------------------------------------------------------------------
 
-struct Rng64(u64);
+pub(super) struct Rng64(u64);
 
 impl Rng64 {
-    fn new(seed: u64) -> Rng64 {
+    pub(super) fn new(seed: u64) -> Rng64 {
         Rng64(seed)
     }
-    fn next(&mut self) -> u64 {
+    pub(super) fn next(&mut self) -> u64 {
         self.0 = self.0.wrapping_add(0x9E37_79B9_7F4A_7C15);
         let mut z = self.0;
         z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
         z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
         z ^ (z >> 31)
     }
-    fn unit(&mut self) -> f64 {
+    pub(super) fn unit(&mut self) -> f64 {
         (self.next() >> 11) as f64 / (1u64 << 53) as f64
     }
 }
 
-struct Run {
-    theta: Vec<f64>,
-    energy: f64,
-    iterations: usize,
-    evals: usize,
-    history: Vec<f64>,
+use super::optim::{self, Run};
+
+/// Which optimiser runs from each start (`--optimizer`, ADR-059) and how the first start is
+/// chosen (`--init`). The default is what every recorded run used.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub(super) enum Optimizer {
+    #[default]
+    Bfgs,
+    Lbfgs,
+    Cobyla,
+    Spsa,
+}
+
+impl Optimizer {
+    pub(super) fn parse(name: &str) -> Option<Optimizer> {
+        Some(match name.to_ascii_lowercase().as_str() {
+            "bfgs" => Optimizer::Bfgs,
+            "lbfgs" | "l-bfgs" => Optimizer::Lbfgs,
+            "cobyla" => Optimizer::Cobyla,
+            "spsa" => Optimizer::Spsa,
+            _ => return None,
+        })
+    }
+    fn name(self) -> &'static str {
+        match self {
+            Optimizer::Bfgs => "bfgs",
+            Optimizer::Lbfgs => "lbfgs",
+            Optimizer::Cobyla => "cobyla",
+            Optimizer::Spsa => "spsa",
+        }
+    }
+}
+
+#[derive(Clone, Copy, Default, Debug)]
+pub(super) struct Options {
+    pub(super) optimizer: Optimizer,
+    /// The first start is all zeros (the Hartree-Fock state for a UCCSD circuit).
+    pub(super) zero_start: bool,
+}
+
+impl Options {
+    fn is_default(&self) -> bool {
+        self.optimizer == Optimizer::Bfgs && !self.zero_start
+    }
 }
 
 #[cfg(test)]
@@ -1014,15 +1117,36 @@ fn minimise_on(
     rng: &mut Rng64,
     threads: usize,
 ) -> Run {
+    minimise_with(ansatz, h, n, max_iter, rng, threads, Options::default())
+}
+
+fn minimise_with(
+    ansatz: &Ansatz,
+    h: &Compiled,
+    n: usize,
+    max_iter: usize,
+    rng: &mut Rng64,
+    threads: usize,
+    opts: Options,
+) -> Run {
     let f = |theta: &[f64]| h.energy(&ansatz.prepare(n, theta).a);
     let fg = |theta: &[f64]| ansatz.energy_and_gradient(n, h, theta);
-    let starts: Vec<Vec<f64>> = (0..STARTS)
+    let mut starts: Vec<Vec<f64>> = (0..STARTS)
         .map(|_| {
             (0..ansatz.params)
                 .map(|_| rng.unit() * std::f64::consts::TAU)
                 .collect()
         })
         .collect();
+    if opts.zero_start {
+        starts[0] = vec![0.0; ansatz.params];
+    }
+    // SPSA draws its directions from one seed per start, taken after the starts
+    let seeds: Vec<u64> = if opts.optimizer == Optimizer::Spsa {
+        (0..STARTS).map(|_| rng.next()).collect()
+    } else {
+        Vec::new()
+    };
     let next = std::sync::atomic::AtomicUsize::new(0);
     let slots: Vec<std::sync::Mutex<Option<Run>>> =
         (0..STARTS).map(|_| std::sync::Mutex::new(None)).collect();
@@ -1034,7 +1158,19 @@ fn minimise_on(
                     if i >= STARTS {
                         break;
                     }
-                    let run = bfgs(&f, &fg, starts[i].clone(), max_iter);
+                    let start = starts[i].clone();
+                    let run = match opts.optimizer {
+                        Optimizer::Bfgs => bfgs(&f, &fg, start, max_iter),
+                        Optimizer::Lbfgs => optim::lbfgs(&f, &fg, start, max_iter),
+                        Optimizer::Cobyla => optim::cobyla(
+                            &f,
+                            start,
+                            max_iter,
+                            optim::COBYLA_RHOBEG,
+                            optim::COBYLA_RHOEND,
+                        ),
+                        Optimizer::Spsa => optim::spsa(&f, start, max_iter, seeds[i]),
+                    };
                     *slots[i]
                         .lock()
                         .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(run);
@@ -1158,14 +1294,25 @@ struct Report<'a> {
     final_circuit: &'a str,
     elapsed_ms: u128,
     seed: u64,
+    options: Options,
 }
 
 impl Report<'_> {
     fn json(&self) -> String {
         let abs_err = self.reference.map(|r| (self.energy - r).abs());
         let opt = |v: Option<f64>| v.map_or("null".into(), json_num);
+        // new fields only for the new options, so default runs write what they always wrote
+        let extra = if self.options.is_default() {
+            String::new()
+        } else {
+            format!(
+                "  \"optimizer\": \"{}\",\n  \"initial_point\": \"{}\",\n",
+                self.options.optimizer.name(),
+                if self.options.zero_start { "zero" } else { "random" }
+            )
+        };
         format!(
-            "{{\n  \"hamiltonian\": {},\n  \"circuit\": {},\n  \"num_qubits\": {},\n  \"num_parameters\": {},\n  \"max_iterations\": {},\n  \"iterations_used\": {},\n  \"shots\": {},\n  \"seed\": {},\n  \"starts\": {},\n  \"optimized_energy\": {},\n  \"analytical_energy\": {},\n  \"absolute_error\": {},\n  \"shot_estimate\": {},\n  \"shot_standard_error\": {},\n  \"optimized_parameters\": {},\n  \"energy_history\": {},\n  \"final_circuit\": {},\n  \"execution_time_ms\": {}\n}}\n",
+            "{{\n  \"hamiltonian\": {},\n  \"circuit\": {},\n  \"num_qubits\": {},\n  \"num_parameters\": {},\n  \"max_iterations\": {},\n  \"iterations_used\": {},\n  \"shots\": {},\n  \"seed\": {},\n  \"starts\": {},\n{}  \"optimized_energy\": {},\n  \"analytical_energy\": {},\n  \"absolute_error\": {},\n  \"shot_estimate\": {},\n  \"shot_standard_error\": {},\n  \"optimized_parameters\": {},\n  \"energy_history\": {},\n  \"final_circuit\": {},\n  \"execution_time_ms\": {}\n}}\n",
             json_str(self.hamiltonian),
             json_str(self.source),
             self.qubits,
@@ -1175,6 +1322,7 @@ impl Report<'_> {
             self.shots,
             self.seed,
             STARTS,
+            extra,
             json_num(self.energy),
             opt(self.reference),
             opt(abs_err),
@@ -1229,7 +1377,11 @@ fn int_input(out: &mut String, text: &str, name: &str, min: i32, max: i32) -> Op
 }
 
 /// Runs the VQE session, reading its answers from `lines`.
-pub(super) fn run(src: &str, lines: &mut dyn Iterator<Item = String>) -> ExitCode {
+pub(super) fn run(
+    src: &str,
+    lines: &mut dyn Iterator<Item = String>,
+    options: Options,
+) -> ExitCode {
     VQE_MODE.with(|m| m.set(true));
     let parsed = parse_circuit(src);
     VQE_MODE.with(|m| m.set(false));
@@ -1301,6 +1453,23 @@ pub(super) fn run(src: &str, lines: &mut dyn Iterator<Item = String>) -> ExitCod
     };
 
     let _ = writeln!(out, "{}", info("\n\u{1f680} Starting VQE optimization..."));
+    // `@file` reads the Hamiltonian from a file: OpenFermion's text or the CLIQ syntax (ADR-059)
+    let ham_text = match ham_text.strip_prefix('@') {
+        Some(path) => {
+            let path = path.trim();
+            match std::fs::read_to_string(path)
+                .map_err(|e| format!("Could not read {path}: {e}"))
+                .and_then(|t| super::chem::hamiltonian_from_text(&t))
+            {
+                Ok(t) => t,
+                Err(msg) => {
+                    let _ = writeln!(errors, "{RED}VQE execution error: {msg}{RESET}");
+                    return finish(&out, &errors, 1);
+                }
+            }
+        }
+        None => ham_text,
+    };
     let hamiltonian = match parse_hamiltonian(&ham_text) {
         Ok(h) => h,
         Err(msg) => {
@@ -1341,7 +1510,7 @@ pub(super) fn run(src: &str, lines: &mut dyn Iterator<Item = String>) -> ExitCod
             ))
         );
     }
-    let run = minimise(&ansatz, &compiled, n, iterations, &mut rng);
+    let run = minimise_with(&ansatz, &compiled, n, iterations, &mut rng, workers(n), options);
     let state = ansatz.prepare(n, &run.theta);
     let (shot_energy, shot_error) = shot_estimate(&terms, &state.a, shots, &mut rng);
     let final_circuit = ansatz.finalize(&run.theta);
@@ -1409,6 +1578,7 @@ pub(super) fn run(src: &str, lines: &mut dyn Iterator<Item = String>) -> ExitCod
         final_circuit: &final_circuit,
         elapsed_ms,
         seed,
+        options,
     };
     let saved = match std::fs::write(&file, report.json()) {
         Ok(()) => {
@@ -1683,3 +1853,7 @@ mod tests {
         assert_eq!(fmt_e(2.22e-16, 2), "2.22e-16");
     }
 }
+
+#[cfg(test)]
+#[path = "vqe_extras_tests.rs"]
+mod extras_tests;

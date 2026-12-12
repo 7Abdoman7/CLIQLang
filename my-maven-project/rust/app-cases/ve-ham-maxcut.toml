@@ -1,0 +1,5 @@
+bin.name = "cliq-1.0.0-cli"
+args = ["hamiltonian", "--maxcut", "0-1,1-2:2.5,0-2"]
+status.code = 0
+fs.sandbox = true
+fs.base = "ve-ham-maxcut.in"

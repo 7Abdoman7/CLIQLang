@@ -10,12 +10,14 @@ use std::process::ExitCode;
 pub mod api;
 mod banner;
 mod check;
+mod chem;
 mod density;
 mod draw;
 mod fusion;
 mod gates;
 mod kernels;
 mod observe;
+mod optim;
 mod par;
 mod qasm;
 mod tools;
@@ -818,7 +820,8 @@ fn parametric(token: &str) -> Option<(String, Mat2, Vec<f64>)> {
             ));
             return None;
         }
-        let valid = expr == "@" || angle_with(expr, 0.5).is_some();
+        let (bare, _) = vqe::split_knob_name(expr);
+        let valid = bare == "@" || angle_with(&bare, 0.5).is_some();
         return (ok && valid).then(|| {
             let identity = [[C::ONE, C::ZERO], [C::ZERO, C::ONE]];
             (format!("{name}({expr})"), identity, Vec::new())
@@ -5264,12 +5267,78 @@ fn unflagged_parameters(src: &str) -> bool {
     has_at(&circuit.ops)
 }
 
+/// Takes `--optimizer NAME` and `--init zero|random` (ADR-059) out of the arguments. They only
+/// mean something with `--vqe`; without it they are an error rather than a file name.
+fn vqe_options(args: &[OsString]) -> Result<(Vec<OsString>, vqe::Options), ExitCode> {
+    let mut rest = Vec::new();
+    let mut opts = vqe::Options::default();
+    let mut seen = false;
+    let mut it = args.iter();
+    let fail = |msg: &str| {
+        let _ = writeln!(std::io::stderr().lock(), "{}", paint(RED, msg));
+        ExitCode::from(1)
+    };
+    while let Some(a) = it.next() {
+        let text = a.to_string_lossy();
+        let (flag, inline) = match text.split_once('=') {
+            Some((f, v)) if f.starts_with("--") => (f.to_string(), Some(v.to_string())),
+            _ => (text.to_string(), None),
+        };
+        if flag != "--optimizer" && flag != "--init" {
+            rest.push(a.clone());
+            continue;
+        }
+        seen = true;
+        let Some(value) = inline.or_else(|| it.next().map(|v| v.to_string_lossy().into_owned()))
+        else {
+            return Err(fail(&format!("Error: {flag} needs a value")));
+        };
+        if flag == "--optimizer" {
+            let Some(o) = vqe::Optimizer::parse(&value) else {
+                return Err(fail(&format!(
+                    "Error: unknown optimizer '{value}': use bfgs, lbfgs, cobyla or spsa"
+                )));
+            };
+            opts.optimizer = o;
+        } else {
+            match value.as_str() {
+                "zero" => opts.zero_start = true,
+                "random" => opts.zero_start = false,
+                _ => {
+                    return Err(fail(&format!(
+                        "Error: unknown --init '{value}': use zero or random"
+                    )));
+                }
+            }
+        }
+    }
+    if seen && !rest.iter().any(|a| a == "--vqe") {
+        return Err(fail("Error: --optimizer and --init need --vqe"));
+    }
+    Ok((rest, opts))
+}
+
 /// Runs `cliq <file.cliq> [--vqe]`: the interactive session (commands read from stdin, one
 /// line at a time) or the VQE session.
 pub fn run(args: &[OsString]) -> ExitCode {
     if args.first().is_some_and(|a| a == "check") {
         return check::run(&args[1..]);
     }
+    if let Some(sub) = args.first().and_then(|a| a.to_str())
+        && matches!(sub, "ansatz" | "hamiltonian")
+    {
+        let rest: Vec<String> = args[1..].iter().map(|a| a.to_string_lossy().into_owned()).collect();
+        return if sub == "ansatz" {
+            chem::run_ansatz(&rest)
+        } else {
+            chem::run_hamiltonian(&rest)
+        };
+    }
+    let (args, vqe_options) = match vqe_options(args) {
+        Ok(v) => v,
+        Err(code) => return code,
+    };
+    let args = &args[..];
     if tools::wanted(args) {
         return tools::run(args);
     }
@@ -5327,7 +5396,7 @@ pub fn run(args: &[OsString]) -> ExitCode {
         Err(err) => return fail(&format!("Error reading circuit file: {err}")),
     };
     if vqe_mode {
-        return vqe::run(&src, &mut StdinLines::new());
+        return vqe::run(&src, &mut StdinLines::new(), vqe_options);
     }
     if unflagged_parameters(&src) {
         let mut e = std::io::stderr().lock();

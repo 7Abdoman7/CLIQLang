@@ -1,0 +1,23 @@
+[36m=== VQE Mode ===[0m
+[36mCircuit Analysis:[0m
+  Number of qubits: [94m4[0m
+  Number of parameters (@): [94m3[0m
+  Measurements found: [32m✓ No[0m
+
+[92mEnter Hamiltonian (e.g., "Z0 Z1 + 0.5*X0 X1"):[0m
+[92m> [0m[92mNumber of iterations:[0m
+[92m> [0m[92mNumber of shots:[0m
+[92m> [0m[92mOutput JSON file:[0m
+[92m> [0m[36m
+🚀 Starting VQE optimization...[0m
+[32m
+=== VQE Final Results ===[0m
+[36mOptimized Energy: [0m[94m-1.13728383[0m
+[36mAnalytical Energy: [0m[94m-1.13728383[0m
+[36mAbsolute Error: [0m[94m5.77e-15[0m
+[36mRelative Error: [0m[94m0.000000%[0m
+[36mShot Estimate (500 shots): [0m[94m-1.136260 ± 0.005609[0m
+[36mIterations: [0m[94m88[0m
+[36mExecution Time: [0m[94m[..] ms[0m
+[36mResults saved to: [0m[94mout.json[0m
+[32m========================[0m

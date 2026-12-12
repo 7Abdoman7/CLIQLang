@@ -1,0 +1,1 @@
+[31mError: unknown optimizer 'adam': use bfgs, lbfgs, cobyla or spsa[0m

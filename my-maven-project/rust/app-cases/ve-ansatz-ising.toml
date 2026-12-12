@@ -1,0 +1,5 @@
+bin.name = "cliq-1.0.0-cli"
+args = ["ansatz", "qaoa", "--ising", "1.5*Z0 Z1 - 0.5*Z1 Z2 + 0.8*Z2"]
+status.code = 0
+fs.sandbox = true
+fs.base = "ve-ansatz-ising.in"

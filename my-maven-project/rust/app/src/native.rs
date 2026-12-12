@@ -15,7 +15,9 @@ mod density;
 mod draw;
 mod fusion;
 mod gates;
+mod json;
 mod kernels;
+mod lsp;
 mod observe;
 mod optim;
 mod par;
@@ -5323,6 +5325,9 @@ fn vqe_options(args: &[OsString]) -> Result<(Vec<OsString>, vqe::Options), ExitC
 pub fn run(args: &[OsString]) -> ExitCode {
     if args.first().is_some_and(|a| a == "check") {
         return check::run(&args[1..]);
+    }
+    if args.first().is_some_and(|a| a == "lsp") && args[1..].iter().all(|a| a == "--stdio") {
+        return lsp::run();
     }
     if let Some(sub) = args.first().and_then(|a| a.to_str())
         && matches!(sub, "ansatz" | "hamiltonian")

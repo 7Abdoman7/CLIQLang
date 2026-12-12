@@ -4,6 +4,7 @@ Language support for [CLIQ](https://github.com/7Abdoman7/CLIQLang) quantum circu
 
 - Syntax highlighting: gates, rotation angles, `@` variational knobs, `if`/`while`/`for`/`with`, `DEFINE`, `NOISE`, `MATRIX:`, `MACRO`, `ORACLE`, `MEASURE`, comments.
 - `#` line comments, bracket matching, auto-indent and folding of blocks.
+- Language server (`cliq lsp`, needs the `cliq` command on your PATH or `cliq.server.path`): diagnostics from CLIQ's own parser, hover docs for gates and keywords, completion, document symbols and go-to-definition for `DEFINE`/`MACRO`/`MATRIX`.
 - Snippets: type `bell`, `ghz`, `for`, `while`, `if`, `macro`, `noise`, `vqe`, ... and press Tab.
 
 ## Install

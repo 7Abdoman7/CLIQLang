@@ -4,7 +4,7 @@
 //! `cliq --json` and `cliq --expect` give for the same source and seed.
 
 use super::{
-    C, PARSE_ERROR, PARSE_WARNINGS, observe, parse_circuit, qasm, tools, unflagged_parameters,
+    C, PARSE_ERROR, PARSE_WARNINGS, VQE_MODE, observe, parse_circuit, qasm, tools, unflagged_parameters,
     unreadable_line,
 };
 
@@ -172,6 +172,39 @@ pub fn qasm_to_cliq(text: &str) -> Result<String, String> {
 pub fn cliq_to_qasm(src: &str, v3: bool) -> Result<(String, Vec<String>), String> {
     let (circuit, _) = parse(src)?;
     qasm::export(&circuit, v3)
+}
+
+/// What the parser says about `src`: the error that stops it (if any) and its warnings,
+/// as plain text. `@` knobs are fine here (they are the VQE circuit's parameters).
+pub fn diagnose(src: &str) -> (Option<String>, Vec<String>) {
+    PARSE_WARNINGS.with(|w| w.borrow_mut().clear());
+    let _ = PARSE_ERROR.with(|e| e.borrow_mut().take());
+    // `@` knobs only parse in VQE mode
+    let knobs = src.contains('@');
+    if knobs {
+        VQE_MODE.with(|m| m.set(true));
+    }
+    let circuit = parse_circuit(src);
+    if knobs {
+        VQE_MODE.with(|m| m.set(false));
+    }
+    let mut warnings = PARSE_WARNINGS.with(|w| std::mem::take(&mut *w.borrow_mut()));
+    let error = match &circuit {
+        Some(c) => {
+            warnings.push_str(&c.warnings);
+            None
+        }
+        None => {
+            let msg = PARSE_ERROR
+                .with(|e| e.borrow_mut().take())
+                .map_or_else(unreadable_line, |f| plain(&f.stderr));
+            let msg = msg.trim();
+            let msg = msg.strip_prefix("An error occurred: ").unwrap_or(msg);
+            let msg = msg.strip_prefix("Error: ").unwrap_or(msg);
+            Some(msg.to_string())
+        }
+    };
+    (error, lines(&warnings))
 }
 
 /// The crate version.

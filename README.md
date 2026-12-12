@@ -1,4 +1,11 @@
-# CLIQ
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo/cliq-lockup-dark.svg">
+    <img src="assets/logo/cliq-lockup-light.svg" alt="CLIQ" width="420">
+  </picture>
+</p>
+
+<h1 align="center">CLIQ</h1>
 
 [![CI](https://github.com/7Abdoman7/CLIQLang/actions/workflows/ci.yml/badge.svg)](https://github.com/7Abdoman7/CLIQLang/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)

@@ -1,0 +1,91 @@
+{
+  "name": "cliq-lang",
+  "displayName": "CLIQ",
+  "description": "CLIQ quantum circuit files (.cliq): syntax highlighting, snippets, and diagnostics/hover/completion through `cliq lsp`",
+  "version": "0.2.0",
+  "publisher": "7Abdoman7",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/7Abdoman7/CLIQLang.git",
+    "directory": "editors/vscode"
+  },
+  "engines": {
+    "vscode": "^1.82.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Snippets"
+  ],
+  "keywords": [
+    "cliq",
+    "quantum",
+    "qubit",
+    "circuit",
+    "vqe"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "cliq",
+        "aliases": [
+          "CLIQ",
+          "cliq"
+        ],
+        "extensions": [
+          ".cliq"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "cliq",
+        "scopeName": "source.cliq",
+        "path": "./syntaxes/cliq.tmLanguage.json"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "cliq",
+        "path": "./snippets/cliq.code-snippets"
+      }
+    ],
+    "configuration": {
+      "title": "CLIQ",
+      "properties": {
+        "cliq.server.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Run `cliq lsp` for diagnostics, hover, completion and symbols."
+        },
+        "cliq.server.path": {
+          "type": "string",
+          "default": "cliq",
+          "description": "Path to the cliq executable."
+        }
+      }
+    },
+    "commands": [
+      {
+        "command": "cliq.restartServer",
+        "title": "CLIQ: Restart Language Server"
+      }
+    ]
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "package": "npx --yes @vscode/vsce@3 package -o cliq-lang.vsix"
+  },
+  "devDependencies": {
+    "vscode-oniguruma": "^2.0.1",
+    "vscode-textmate": "^9.1.0"
+  },
+  "main": "./src/extension.js",
+  "activationEvents": [
+    "onLanguage:cliq"
+  ],
+  "dependencies": {
+    "vscode-languageclient": "^9.0.1"
+  }
+}

@@ -1,0 +1,87 @@
+{
+  "Bell pair": {
+    "prefix": "bell",
+    "body": ["H [${1:0}]", "X [$1] [${2:1}]", "MEASURE [$1, $2]"],
+    "description": "Entangle two qubits and measure them"
+  },
+  "GHZ state": {
+    "prefix": "ghz",
+    "body": ["H [0]", "for q [range(1, ${1:3})]:", "    X [0] [q]", "endfor", "MEASURE [range(${1:3})]"],
+    "description": "N-qubit GHZ state"
+  },
+  "Controlled gate": {
+    "prefix": "cx",
+    "body": "${1:X} [${2:0}] [${3:1}]",
+    "description": "Gate with a control list and a target list"
+  },
+  "Rotation gate": {
+    "prefix": "rot",
+    "body": "${1|Rx,Ry,Rz,Ph,RPh|}(${2:pi/2}) [${3:0}]",
+    "description": "Rotation by an angle in radians"
+  },
+  "Variational knob": {
+    "prefix": "knob",
+    "body": "${1|Rx,Ry,Rz|}(@) [${2:0}]",
+    "description": "A parameter the VQE optimizer tunes"
+  },
+  "Measure": {
+    "prefix": "measure",
+    "body": "MEASURE [${1:0}]"
+  },
+  "if": {
+    "prefix": "if",
+    "body": ["if [${1:0}] == ${2:1}:", "    $0", "endif"],
+    "description": "Run gates only when a measured qubit has a value"
+  },
+  "while": {
+    "prefix": "while",
+    "body": ["while [${1:0}] == ${2:1}:", "    $0", "endwhile"],
+    "description": "Repeat while a measured qubit has a value"
+  },
+  "for (count)": {
+    "prefix": "for",
+    "body": ["for [${1:3}]:", "    $0", "endfor"],
+    "description": "Repeat a block"
+  },
+  "for (variable)": {
+    "prefix": "forv",
+    "body": ["for ${1:q} [range(${2:3})]:", "    $0", "endfor"],
+    "description": "Loop a variable over a list or range"
+  },
+  "with": {
+    "prefix": "with",
+    "body": ["WITH ${1:a}=${2:0}, ${3:b}=${4:1}:", "    $0", "end"],
+    "description": "Short-lived names"
+  },
+  "macro": {
+    "prefix": "macro",
+    "body": ["MACRO ${1:NAME} [${2:a}, ${3:b}]:", "    $0", "end"],
+    "description": "A reusable recipe"
+  },
+  "define": {
+    "prefix": "define",
+    "body": "DEFINE ${1:NAME} = ${2:pi/2}"
+  },
+  "noise": {
+    "prefix": "noise",
+    "body": "NOISE ${1|BITFLIP,PHASEFLIP,DEP,DAMP,FID,MEAS_ERROR|} = ${2:0.01}",
+    "description": "Set a noise probability"
+  },
+  "matrix": {
+    "prefix": "matrix",
+    "body": "MATRIX: ${1:MyGate} = [${2:0 1, 1 0}]",
+    "description": "A custom gate from a table of numbers"
+  },
+  "oracle": {
+    "prefix": "oracle",
+    "body": "ORACLE [${1:0,1}] [${2:2}] b[${3:01,10}]",
+    "description": "Flip the output qubit for the listed input states"
+  },
+  "break": { "prefix": "break", "body": "break" },
+  "continue": { "prefix": "continue", "body": "continue" },
+  "VQE ansatz": {
+    "prefix": "vqe",
+    "body": ["Ry(@) [0]", "Ry(@) [1]", "X [0] [1]", "Ry(@) [0]", "Ry(@) [1]"],
+    "description": "Two-qubit trial circuit with four knobs (run with --vqe)"
+  }
+}

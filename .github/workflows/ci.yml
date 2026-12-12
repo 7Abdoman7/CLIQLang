@@ -76,3 +76,43 @@ jobs:
 
       - name: Test
         run: cargo test --release --locked
+
+  vscode-extension:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: editors/vscode
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci
+      - run: npm test
+      - run: npm run package
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cliq-lang-vsix
+          path: editors/vscode/cliq-lang.vsix
+
+  playground:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: editors/playground/wasm
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Build the WebAssembly module and example list
+        run: editors/playground/build.sh
+      - name: Test the module
+        run: node --test editors/playground/tests/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cliq-playground
+          path: editors/playground/web

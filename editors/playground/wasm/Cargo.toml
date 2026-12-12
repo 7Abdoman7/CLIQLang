@@ -1,0 +1,22 @@
+[package]
+name = "cliq-wasm"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "CLIQ in the browser: the playground's WebAssembly module"
+license = "MIT"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+cliq = { path = "../../../my-maven-project/rust/app" }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[workspace]

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CLIQ playground</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>CLIQ <span>playground</span></h1>
+  <label>Example <select id="example"></select></label>
+  <label>Seed <input id="seed" type="number" value="1" min="0"></label>
+  <label>Shots <input id="shots" type="number" value="1000" min="0" max="100000"></label>
+  <button id="run" title="Ctrl+Enter">Run</button>
+  <span id="version"></span>
+</header>
+<main>
+  <section class="editor">
+    <div class="box">
+      <pre id="hl" aria-hidden="true"></pre>
+      <textarea id="src" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="CLIQ source"></textarea>
+    </div>
+    <ul id="diags"></ul>
+  </section>
+  <section class="out">
+    <div class="tabs" role="tablist">
+      <button data-tab="states" class="on">States</button>
+      <button data-tab="shots">Shots</button>
+      <button data-tab="qasm">OpenQASM</button>
+    </div>
+    <div id="states" class="tab"></div>
+    <div id="shotsTab" class="tab" hidden></div>
+    <pre id="qasm" class="tab" hidden></pre>
+  </section>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>

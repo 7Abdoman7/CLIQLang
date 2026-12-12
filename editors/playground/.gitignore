@@ -1,0 +1,3 @@
+wasm/target/
+web/cliq.wasm
+web/examples.json

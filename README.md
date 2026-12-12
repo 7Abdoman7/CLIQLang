@@ -218,6 +218,12 @@ Exercise 5.1: A Bell pair
 $ cliq check --list          # all 33 exercises
 ```
 
+## Editor tools
+
+- **VS Code** (`editors/vscode`): syntax highlighting, snippets, and a language client for `cliq lsp`. Build and install with `npm run package`, then `code --install-extension cliq-lang.vsix`.
+- **Language server**: `cliq lsp` speaks the Language Server Protocol over stdio. Diagnostics come from CLIQ's own parser, plus hover, completion, document symbols and go-to-definition. Any LSP client can use it.
+- **Playground** (`editors/playground`): the simulator compiled to WebAssembly, with an editor, live diagnostics, state vector, shots and OpenQASM export in the browser. `editors/playground/build.sh`, then serve `web/`.
+
 ## Development
 
 The source is in [`my-maven-project/rust/app`](my-maven-project/rust/app) (the folder name is

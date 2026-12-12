@@ -35,6 +35,66 @@ within 9% everywhere else except `ghz`-16 (0.77 s vs 0.66 s). `cliq` (frun) is w
 its 2.1.0 times at 22–24 qubits, except `vqe` (+5–7%), where computing ⟨H⟩ now takes longer
 (see the note under the headline table).
 
+## Update 2026-12-12: faster simulation (ADR-058)
+
+Commit `09fd9b2` on `feat/faster-sim` adds gate fusion, AVX2/FMA block kernels, multithreading
+and cheaper `frun` history (see `my-maven-project/rust/PERF_PLAN.md`). `cliq`, `cliq-json`,
+`cliq-json-nostate` and Qiskit Aer were run again with the same script, settings and QASM files
+(1 thread, pinned to CPU 4); the Cirq, qsim and Qulacs rows below are from the 2026-12-11 run.
+This run used the system Python's Qiskit 2.3.0 and Aer 0.17.2 (`benchmarks/.venv` was not
+present), which only matters for Aer's own times. Raw data: `results/results.json`.
+
+**Correctness: every CLIQ row (28 per mode) agrees with Aer.** Worst check-observable
+difference: 5.0e-13 for `cliq` (the 12-decimal printout), 5.9e-15 for `cliq-json-nostate`.
+Fused and gate-by-gate runs differ by about 1e-17.
+
+Process / sim, seconds, median of 3, one thread. **Before** is `cliq` at `09f7c26` from the
+headline table below.
+
+| workload, qubits | CLIQ before | CLIQ now | Aer | qsim | Qulacs |
+|---|---|---|---|---|---|
+| ghz, 24 | 0.52 / 0.43 | **0.54** / 0.45 | 1.80 / 1.52 | 3.05 / **0.32** | **0.54** / 0.40 |
+| qft, 16 | 0.063 / 0.054 | **0.008** / **0.004** | 0.28 / 0.018 | 2.80 / 0.063 | 0.59 / 0.007 |
+| qft, 20 | 0.20 / 0.19 | **0.13** / **0.11** | 0.61 / 0.35 | 2.92 / 0.16 | 0.79 / 0.20 |
+| qft, 22 | 1.11 / 1.08 | **0.67** / 0.64 | 1.94 / 1.67 | 3.30 / **0.53** | 1.66 / 1.06 |
+| qft, 24 | 5.14 / 5.05 | **3.06** / 2.96 | 8.03 / 7.74 | 5.33 / **2.56** | 5.79 / 5.17 |
+| random, 16 | 0.20 / 0.18 | **0.013** / 0.009 | 0.31 / 0.041 | 2.87 / **0.008** | 0.15 / 0.025 |
+| random, 20 | 0.73 / 0.72 | **0.19** / 0.18 | 1.07 / 0.81 | 2.93 / **0.071** | 0.72 / 0.58 |
+| random, 22 | 3.51 / 3.48 | **1.00** / 0.97 | 3.70 / 3.44 | 3.28 / **0.41** | 3.05 / 2.89 |
+| random, 24 | 15.6 / 15.5 | **4.27** / 4.17 | 15.4 / 15.2 | 5.02 / **2.15** | 13.6 / 13.4 |
+| vqe ⟨H⟩, 22 | 2.04 / 1.56 | **1.12** / 0.61 | 2.12 / 1.87 | 3.29 / **0.47** | 2.89 / 2.76 |
+| vqe ⟨H⟩, 24 | 8.83 / 6.80 | **5.21** / 2.82 | 8.28 / 8.02 | 5.19 / **2.36** | 12.4 / 12.2 |
+
+* On one core CLIQ is now the fastest **process** on every row except `vqe`-24, where qsim is
+  ahead by 0.02 s (`ghz`-24 ties Qulacs). Its **sim** is 3.6× faster than before on `random`-24 and 1.7× on `qft`-24,
+  ahead of Aer and Qulacs everywhere, and within 1.2–1.9× of qsim at 24 qubits (qsim computes
+  in complex64, half the memory traffic; CLIQ stays in complex128). At 20–22 qubits on
+  `random` qsim's **sim** is still 2.4–2.5× ahead.
+* Below 20 qubits `frun` no longer copies the state after every step (`random`-16: 0.20 s and
+  506 MB before, 0.013 s and 4 MB now); `backward` rebuilds those states only when used.
+* For `vqe`-24 on one core, computing ⟨H⟩ (47 terms, one pass each) is 2.4 s of the 5.2 s.
+
+**All cores** (`--threads 20`, no pinning; Aer with `max_parallel_threads=20`; every CLIQ row
+agrees with Aer). Process / sim, seconds:
+
+| workload, qubits | CLIQ | Aer |
+|---|---|---|
+| ghz, 24 | **0.24** / **0.14** | 0.67 / 0.35 |
+| qft, 22 | **0.35** / **0.32** | 0.69 / 0.37 |
+| qft, 24 | **1.64** / **1.53** | 2.51 / 2.08 |
+| random, 20 | **0.061** / **0.049** | 0.47 / 0.18 |
+| random, 22 | **0.50** / **0.47** | 1.51 / 1.20 |
+| random, 24 | **2.17** / **2.06** | 5.82 / 5.39 |
+| vqe ⟨H⟩, 22 | **0.41** / **0.31** | 0.71 / 0.41 |
+| vqe ⟨H⟩, 24 | **1.73** / **1.32** | 2.33 / 2.03 |
+
+Without fusion the laptop's memory bandwidth is used up by about two threads; with fusion
+each pass does enough arithmetic for more cores to help. The ⟨H⟩ terms also run in parallel
+on big states (`vqe`-24: 2.4 s → 0.4 s). Raw data: `results-threads/results.json`.
+
+The rest of this document describes the 2.2.0 baseline (`09f7c26`) as measured before this
+change.
+
 ## Machine
 
 | | |

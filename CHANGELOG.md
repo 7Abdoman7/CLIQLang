@@ -4,7 +4,7 @@ Notable changes to CLIQ, newest first. Design decisions and their reasons are in
 [`my-maven-project/rust/DECISIONS.md`](my-maven-project/rust/DECISIONS.md) (the ADR numbers below).
 The VS Code extension has its own [changelog](editors/vscode/CHANGELOG.md).
 
-## Unreleased (since 2.2.0)
+## 2.3.0 (2026-12-12)
 
 - **Real quantum hardware** (ADR-063): `cliq run FILE --device ibm:ibm_fez | ionq:qpu.forte-1 |
   braket:sv1` (also `cliq FILE --backend hardware:PROVIDER:DEVICE`) submits a circuit to IBM

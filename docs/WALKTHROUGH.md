@@ -3363,7 +3363,7 @@ language can read. Add `--shots N` to also run it `N` times and count the outcom
 ```text
 $ cliq 02-bell.cliq --json --shots 1000 --seed 42 --qiskit-order
 {
-  "cliq_version": "2.2.0",
+  "cliq_version": "2.3.0",
   "qubits": 2,
   "bit_order": "qiskit",
   "seed": 42,
@@ -3446,7 +3446,7 @@ JSON instead, with every digit. Three more options add to the JSON, and one take
 ```text
 $ cliq 02-bell.cliq --json --expect ZZ --qubits 1 --shots 8 --memory --seed 42
 {
-  "cliq_version": "2.2.0",
+  "cliq_version": "2.3.0",
   "qubits": 2,
   "bit_order": "q0_leftmost",
   "seed": 42,

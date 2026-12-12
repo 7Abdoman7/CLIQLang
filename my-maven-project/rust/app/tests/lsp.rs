@@ -57,7 +57,7 @@ impl Client {
     }
 
     fn open(&mut self, uri: &str, text: &str) -> String {
-        let text = text.replace('\\', "\\\\").replace('"', "\\\"").replace('\n', "\\n");
+        let text = text.replace('\\', "\\\\").replace('"', "\\\"").replace('\r', "\\r").replace('\n', "\\n");
         self.send(&format!(
             r#"{{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{{"textDocument":{{"uri":"{uri}","languageId":"cliq","version":1,"text":"{text}"}}}}}}"#
         ));
@@ -143,7 +143,8 @@ fn diagnostics_agree_with_the_cli_on_every_example() {
         let src = std::fs::read_to_string(f).unwrap();
         let d = c.open("file:///x.cliq", &src);
         let has_error = d.contains(r#""severity":1"#);
-        if f.to_string_lossy().contains("/errors/") {
+        // (Windows paths use backslashes)
+        if f.to_string_lossy().replace('\\', "/").contains("/errors/") {
             bad += 1;
             // the known-bad examples are bad (except the ones that only warn)
             assert!(has_error || d.contains(r#""severity":2"#) || f.ends_with("at-without-vqe.cliq"), "{}: {d}", f.display());

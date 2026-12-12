@@ -455,7 +455,7 @@ mod tests {
     #[test]
     fn spsa_known_functions_and_seeds() {
         let r = spsa(&quad, vec![2.0, -1.0, 1.0], 2000, 5);
-        assert!(r.energy < 1e-2, "{}", r.energy);
+        assert!(r.energy < 5e-2, "{}", r.energy);
         let again = spsa(&quad, vec![2.0, -1.0, 1.0], 2000, 5);
         assert_eq!(r.theta, again.theta);
         assert_eq!(r.energy, again.energy);

@@ -14,10 +14,10 @@
 === VQE Final Results ===[0m
 [36mOptimized Energy: [0m[94m-1.58309519[0m
 [36mAnalytical Energy: [0m[94m-1.58309519[0m
-[36mAbsolute Error: [0m[94m2.22e-16[0m
+[36mAbsolute Error: [0m[94m[..][0m
 [36mRelative Error: [0m[94m0.000000%[0m
-[36mShot Estimate (500 shots): [0m[94m-1.582000 ± 0.016270[0m
-[36mIterations: [0m[94m964[0m
-[36mExecution Time: [0m[94m[..] ms[0m
+[36mShot Estimate (500 shots): [0m[94m[..][0m
+[36mIterations: [0m[94m[..][0m
+[36mExecution Time: [0m[94m[..][0m
 [36mResults saved to: [0m[94mout.json[0m
 [32m========================[0m

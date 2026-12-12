@@ -2,6 +2,7 @@
 
 [![CI](https://github.com/7Abdoman7/CLIQLang/actions/workflows/ci.yml/badge.svg)](https://github.com/7Abdoman7/CLIQLang/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25117347.svg)](https://doi.org/10.5281/zenodo.25117347)
 
 CLIQ is a small language for writing quantum circuits, and a fast simulator for running them.
 You write a circuit in a plain `.cliq` text file, open it in the interactive `cliq>` prompt,

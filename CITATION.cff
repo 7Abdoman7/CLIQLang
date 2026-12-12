@@ -9,6 +9,9 @@ authors:
     orcid: "https://orcid.org/0009-0009-1618-2404"
 repository-code: "https://github.com/7Abdoman7/CLIQLang"
 license: MIT
+doi: 10.5281/zenodo.25117347
+version: 2.2.0
+date-released: 2026-12-12
 abstract: >-
   CLIQ is a small domain-specific language for quantum circuits together with a
   statevector simulator, an interactive prompt for stepping through a circuit

@@ -15,7 +15,9 @@ link it in the submission form and the paper; otherwise the earliest submission 
 **June 2027**. Keep developing in the open until then (issues, releases, a changelog), since
 single-author projects are checked for signs of sustained, open development.
 
-The Zenodo DOI (steps 2 and 3) does not depend on this and can be done now.
+Steps 2 and 3 are done: CLIQ 2.2.0 is archived on Zenodo with the concept DOI
+[10.5281/zenodo.25117347](https://doi.org/10.5281/zenodo.25117347) (always the latest version)
+and the version DOI 10.5281/zenodo.25117348. Each new GitHub release gets its own version DOI.
 
 ## 1. Finish the draft
 

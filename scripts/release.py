@@ -595,6 +595,39 @@ def cmd_doi(a):
         say(f"\nOpen the PR:\n  {compare_link(branch)}")
 
 
+def _missing():
+    return urllib.error.HTTPError("", 404, "", None, None)
+
+
+def latest_pypi() -> str:
+    return http(f"https://pypi.org/pypi/{PYPI_PROJECT}/json")["info"]["version"]
+
+
+def latest_marketplace() -> str:
+    body = json.dumps({"filters": [{"criteria": [{"filterType": 7, "value": VSCODE_ID}]}], "flags": 914}).encode()
+    r = http("https://marketplace.visualstudio.com/_apis/public/gallery/extensionquery", data=body, method="POST",
+             headers={"Content-Type": "application/json", "Accept": "application/json;api-version=3.0-preview.1"})
+    ext = r["results"][0]["extensions"]
+    if not ext:
+        raise _missing()
+    return ext[0]["versions"][0]["version"]
+
+
+def latest_openvsx() -> str:
+    r = http(f"https://open-vsx.org/api/{VSCODE_ID.replace('.', '/')}")
+    if "version" not in r:
+        raise _missing()
+    return r["version"]
+
+
+def probe_version(fn):
+    """Version string, or None when not published or unreachable."""
+    try:
+        return fn()
+    except Exception:
+        return None
+
+
 def cmd_status(a):
     rv = repo_versions()
     rows: list[tuple[str, str, str]] = []  # (component, version, note)
@@ -607,26 +640,9 @@ def cmd_status(a):
         except Exception as e:  # offline, DNS, timeout, odd payload
             rows.append((name, "?", f"unreachable ({type(e).__name__})"))
 
-    probe("PyPI cliq-lang", lambda: http(f"https://pypi.org/pypi/{PYPI_PROJECT}/json")["info"]["version"])
-
-    def marketplace():
-        body = json.dumps({"filters": [{"criteria": [{"filterType": 7, "value": VSCODE_ID}]}], "flags": 914}).encode()
-        r = http("https://marketplace.visualstudio.com/_apis/public/gallery/extensionquery", data=body, method="POST",
-                 headers={"Content-Type": "application/json", "Accept": "application/json;api-version=3.0-preview.1"})
-        ext = r["results"][0]["extensions"]
-        if not ext:
-            raise urllib.error.HTTPError("", 404, "", None, None)
-        return ext[0]["versions"][0]["version"]
-
-    probe("VS Code Marketplace", marketplace)
-
-    def openvsx():
-        r = http(f"https://open-vsx.org/api/{VSCODE_ID.replace('.', '/')}")
-        if "version" not in r:
-            raise urllib.error.HTTPError("", 404, "", None, None)
-        return r["version"]
-
-    probe("Open VSX", openvsx)
+    probe("PyPI cliq-lang", latest_pypi)
+    probe("VS Code Marketplace", latest_marketplace)
+    probe("Open VSX", latest_openvsx)
 
     def gh_headers():
         return {"Authorization": f"Bearer {token()}"} if token() else {}
@@ -706,6 +722,121 @@ def cmd_dispatch(a):
     say(f"watch: https://github.com/{slug()}/actions/workflows/{wf}")
 
 
+# ---------------------------------------------------------------- all
+def run_started(workflow: str, tag: str) -> bool:
+    """True if a run of `workflow` exists for the release event on `tag`."""
+    try:
+        r = http(f"https://api.github.com/repos/{slug()}/actions/workflows/{workflow}/runs?per_page=20",
+                 headers={"Authorization": f"Bearer {token()}"} if token() else {})
+    except OSError:
+        return False
+    return any(x.get("head_branch") == tag and x.get("event") == "release" for x in r.get("workflow_runs", []))
+
+
+def wait_for(what: str, fn, minutes: int, interval=30) -> bool:
+    import time
+    end = time.time() + minutes * 60
+    while True:
+        if fn():
+            say(f"  {what}: done")
+            return True
+        if time.time() > end:
+            warn(f"gave up waiting for {what} after {minutes} min; rerun `release.sh all` later to resume")
+            return False
+        say(f"  waiting for {what} ...")
+        time.sleep(interval)
+
+
+def cmd_all(a):
+    new, dry = a.version, a.dry_run
+    if not SEMVER.match(new):
+        raise Fail("version must look like X.Y.Z")
+    tag, branch = f"v{new}", f"release/v{new}"
+    say(f"release {new}" + ("   [dry run: nothing below is executed]" if dry else "") +
+        "\nSteps already done are skipped; rerun after any stop to resume.")
+    ns = lambda **kw: argparse.Namespace(**{**dict(version=new, dry_run=False, vscode=a.vscode, date=a.date, no_push=False,
+                                                    skip_tests=False, skip_python=a.skip_python, allow_branch=False), **kw})
+    git("fetch", REMOTE, "--tags", "--prune")
+    on_main = git("show", f"{REMOTE}/main:{APP}/Cargo.toml", check=False)
+    merged = bool(re.search(rf'^version\s*=\s*"{re.escape(new)}"', on_main, re.M))
+    vs_new = bool(a.vscode)
+
+    step("1. prepare")
+    if merged:
+        say(f"  main already has {new}: skip")
+    elif git("ls-remote", "--heads", REMOTE, branch, check=False):
+        say(f"  {branch} is already pushed: skip. PR: {compare_link(branch)}")
+    elif dry:
+        cmd_prepare(ns(dry_run=True))
+    else:
+        cmd_prepare(ns())
+
+    step("2. release PR merged?")
+    if merged:
+        say("  yes: skip")
+    elif dry:
+        say(f"  would pause until you type 'merged' (PR: {compare_link(branch)})")
+    else:
+        confirm(f"Merge the release PR on GitHub now: {compare_link(branch)}", "merged")
+        run(["git", "checkout", "main"])
+        run(["git", "pull", "--ff-only", REMOTE, "main"])
+
+    step("3. tag and GitHub release")
+    if git("ls-remote", "--tags", REMOTE, tag, check=False):
+        say(f"  {tag} already on {REMOTE}: skip")
+    elif dry:
+        say(f"  would run `tag {new}` (asks you to type {new})")
+    else:
+        cmd_tag(ns())
+
+    step("4. publish workflows")
+    todo = [("pypi", "publish-pypi.yml", lambda: probe_version(latest_pypi) == new)]
+    if vs_new:
+        todo.append(("vscode", "publish-vscode.yml", lambda: probe_version(latest_marketplace) == a.vscode))
+    for name, wf, done in todo:
+        if done():
+            say(f"  {name}: version already published: skip")
+        elif run_started(wf, tag):
+            say(f"  {name}: workflow already started for {tag}")
+        elif dry:
+            say(f"  {name}: would dispatch {wf} on {tag} (asks you to type '{name}')")
+        else:
+            cmd_dispatch(argparse.Namespace(workflow=name, ref=tag, dry_run=False))
+
+    step("5. wait for the stores")
+    if dry:
+        say(f"  would poll PyPI for {new}" + (f", Marketplace and Open VSX for {a.vscode}" if vs_new else ""))
+    else:
+        wait_for(f"PyPI {new}", lambda: probe_version(latest_pypi) == new, 40)
+        if vs_new:
+            wait_for(f"Marketplace {a.vscode}", lambda: probe_version(latest_marketplace) == a.vscode, 20)
+            if probe_version(latest_openvsx) != a.vscode:
+                warn("Open VSX does not show the new version (is OVSX_PAT set?); the Marketplace may also need `vsce publish` by hand")
+
+    step("6. version DOI")
+    block = DOI_BLOCK.search(read("paper/SUBMITTING.md"))
+    if block and f"\n- {new}:" in "\n" + block.group(2):
+        say("  already recorded: skip")
+    elif dry:
+        say(f"  would wait up to 20 min for Zenodo, then run `doi {new}`")
+    else:
+        if wait_for(f"Zenodo version DOI for {new}", lambda: new in (probe_datacite() or {}), 20, interval=60):
+            cmd_doi(ns())
+
+    step("7. status")
+    if dry:
+        say("  would run `status`")
+    else:
+        cmd_status(argparse.Namespace(strict=False))
+
+
+def probe_datacite():
+    try:
+        return datacite_versions()
+    except Exception:
+        return None
+
+
 # ---------------------------------------------------------------- main
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="release.sh", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -744,6 +875,14 @@ def main(argv=None) -> int:
     p.add_argument("--ref", help="branch or tag to run on (default main)")
     p.add_argument("--dry-run", action="store_true")
     p.set_defaults(fn=cmd_dispatch)
+
+    p = sub.add_parser("all", help="walk every step (prepare, PR, tag, publish, doi, status); resumable")
+    p.add_argument("version")
+    p.add_argument("--vscode", metavar="A.B.C", help="the extension version, when it changes too")
+    p.add_argument("--date", default=__import__("datetime").date.today().isoformat())
+    p.add_argument("--skip-python", action="store_true")
+    p.add_argument("--dry-run", action="store_true", help="report each step's state, execute nothing")
+    p.set_defaults(fn=cmd_all)
 
     a = ap.parse_args(argv)
     try:

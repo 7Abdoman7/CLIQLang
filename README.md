@@ -83,6 +83,28 @@ cd CLIQLang
 Or build without installing: `cd release && ./build.sh` puts the binary at `release/bin/cliq`.
 `release/setup.sh` (Linux) and `release/setup.bat` (Windows) install it.
 
+### Python package
+
+```bash
+pip install cliq-lang      # the package is cliq-lang on PyPI; import it as `cliq`
+```
+
+It runs CLIQ circuits from Python and Jupyter (see [From Python and Jupyter](#from-python-and-jupyter)).
+It does not include the `cliq` command; install that one of the ways above.
+
+### VS Code extension
+
+Install **CLIQ** from the [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=7Abdoman7.cliq-lang),
+or from a terminal:
+
+```bash
+code --install-extension 7Abdoman7.cliq-lang
+```
+
+Open a `.cliq` file for highlighting, snippets, diagnostics and the play button. The extension
+needs `cliq` on your `PATH` (or the setting `cliq.server.path`). See
+[`editors/vscode`](editors/vscode/README.md).
+
 ## Usage
 
 ```text
@@ -236,8 +258,8 @@ r.expectation("Z0 Z1")    # 1.0
 cliq.run(qiskit_circuit, shots=1000, bit_order="qiskit")
 ```
 
-It is not on PyPI yet: build it with `cd python && pip install .` (needs Rust). It runs the
-state vector simulator; the density-matrix, stabilizer and MPS backends and VQE are in the `cliq`
+Install it with `pip install cliq-lang` (or build from a checkout with `cd python && pip install .`,
+which needs Rust). It runs the state vector simulator; the density-matrix, stabilizer and MPS backends and VQE are in the `cliq`
 command (see the [package docs](python/README.md#not-in-the-package-yet)). See the
 [quick-start notebook](python/examples/quickstart.ipynb).
 
@@ -262,7 +284,7 @@ $ cliq check --list               # all 33 exercises
 
 ## Editor tools
 
-- **VS Code** ([`editors/vscode`](editors/vscode/README.md)): syntax highlighting, snippets, a language client for `cliq lsp`, a play button and **CLIQ: Run with Backend...** (state vector, density matrix, stabilizer, MPS, VQE), OpenQASM export, cost estimates and hardware dry runs, exercise checking and a getting-started page. Build and install with `npm run package`, then `code --install-extension cliq-lang.vsix`.
+- **VS Code** ([`editors/vscode`](editors/vscode/README.md)): syntax highlighting, snippets, a language client for `cliq lsp`, a play button and **CLIQ: Run with Backend...** (state vector, density matrix, stabilizer, MPS, VQE), OpenQASM export, cost estimates and hardware dry runs, exercise checking and a getting-started page. Install it from the [Marketplace](https://marketplace.visualstudio.com/items?itemName=7Abdoman7.cliq-lang) with `code --install-extension 7Abdoman7.cliq-lang`, or build it with `npm run package` and `code --install-extension cliq-lang.vsix`.
 - **Language server**: `cliq lsp` speaks the Language Server Protocol over stdio. Diagnostics come from CLIQ's own parser, plus hover, completion, document symbols and go-to-definition. Any LSP client can use it.
 - **Playground** (`editors/playground`): the simulator compiled to WebAssembly, with an editor, live diagnostics, state vector, shots and OpenQASM export in the browser. `editors/playground/build.sh`, then serve `web/`.
 

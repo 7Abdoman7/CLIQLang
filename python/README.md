@@ -6,8 +6,13 @@ same Rust code as the `cliq` command, so a run with the same seed gives the same
 and expectation values as `cliq FILE --json --seed N`.
 
 The package is named `cliq-lang` (the name `cliq` on PyPI belongs to an unrelated project) and
-is imported as `cliq`. **It is not published on PyPI yet**, so build it from a checkout (needs
-Rust):
+is imported as `cliq`.
+
+```bash
+pip install cliq-lang
+```
+
+To build it from a checkout instead (needs Rust):
 
 ```bash
 cd python

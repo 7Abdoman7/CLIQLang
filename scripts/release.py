@@ -671,6 +671,41 @@ def cmd_status(a):
         return 1
 
 
+# ---------------------------------------------------------------- dispatch
+WORKFLOWS = {  # name -> (file, publishes?, inputs)
+    "pypi": ("publish-pypi.yml", True, {}),
+    "vscode": ("publish-vscode.yml", True, {"publish": "true"}),
+    "vscode-package": ("publish-vscode.yml", False, {"publish": "false"}),
+    "python": ("python.yml", False, {}),
+    "paper": ("paper.yml", False, {}),
+}
+
+
+def cmd_dispatch(a):
+    """Start a workflow by hand (workflow_dispatch) from the terminal."""
+    wf, publishes, inputs = WORKFLOWS[a.workflow]
+    ref = a.ref or "main"
+    step(f"dispatch {wf} on {ref}" + ("   [dry run]" if a.dry_run else ""))
+    if a.dry_run:
+        say(f"would run: gh workflow run {wf} --ref {ref} " + " ".join(f"-f {k}={v}" for k, v in inputs.items()))
+        return
+    if publishes:
+        git("fetch", REMOTE)
+        say(f"{wf} on {ref} publishes release artifacts of {git('rev-parse', '--short', f'{REMOTE}/{ref}', check=False) or ref}.")
+        confirm("This UPLOADS to a package index or store. Published versions cannot be replaced.", a.workflow)
+    if shutil.which("gh"):
+        run(["gh", "workflow", "run", wf, "--repo", slug(), "--ref", ref] + [x for k, v in inputs.items() for x in ("-f", f"{k}={v}")])
+    elif token():
+        http(f"https://api.github.com/repos/{slug()}/actions/workflows/{wf}/dispatches", method="POST",
+             data=json.dumps({"ref": ref, "inputs": inputs}).encode(),
+             headers={"Authorization": f"Bearer {token()}", "Accept": "application/vnd.github+json", "Content-Type": "application/json"})
+        say("dispatched")
+    else:
+        say(f"No gh or GITHUB_TOKEN. Use: https://github.com/{slug()}/actions/workflows/{wf} > Run workflow")
+        return
+    say(f"watch: https://github.com/{slug()}/actions/workflows/{wf}")
+
+
 # ---------------------------------------------------------------- main
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="release.sh", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -703,6 +738,12 @@ def main(argv=None) -> int:
     p = sub.add_parser("status", help="repo version vs PyPI, Marketplace, Open VSX, GitHub, Zenodo")
     p.add_argument("--strict", action="store_true", help="exit 1 on any mismatch")
     p.set_defaults(fn=cmd_status)
+
+    p = sub.add_parser("dispatch", help="start a workflow by hand: pypi, vscode, vscode-package, python, paper")
+    p.add_argument("workflow", choices=sorted(WORKFLOWS))
+    p.add_argument("--ref", help="branch or tag to run on (default main)")
+    p.add_argument("--dry-run", action="store_true")
+    p.set_defaults(fn=cmd_dispatch)
 
     a = ap.parse_args(argv)
     try:

@@ -136,6 +136,15 @@ unreachable shows `?` and does not fail the run; `--strict` exits 1 on any misma
 extension is compared with its own version (`editors/vscode/package.json`), the rest with the
 crate version.
 
+## 7. `scripts/release.sh dispatch WORKFLOW [--ref REF] [--dry-run]`
+
+Starts a workflow by hand from the terminal (`gh`, else `GITHUB_TOKEN`, else prints the Actions
+URL): `pypi` (publish-pypi.yml), `vscode` (Marketplace + Open VSX, `publish=true`),
+`vscode-package` (build the .vsix only), `python`, `paper`. Use it when the release was created
+before the publish workflows could start, or to retry one store. `pypi` and `vscode` upload to
+public indexes, so you must type the workflow name to confirm. Run on a tag
+(`--ref vX.Y.Z`) so the artifacts match the release; PyPI refuses a version it already has.
+
 ## Troubleshooting
 
 - **"working tree is not clean" / "local main differs"**: commit or stash; `git pull --ff-only`.

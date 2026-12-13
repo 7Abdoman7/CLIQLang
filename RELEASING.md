@@ -11,6 +11,16 @@ prepare X.Y.Z  ->  merge the release PR  ->  tag X.Y.Z  ->  publish workflows  -
 Only `tag` publishes anything, and it asks for a typed confirmation first. Nothing in the helper
 pushes to `main`, uploads to PyPI, the Marketplace or Open VSX directly, or skips a gate.
 
+## Everything in one go: `scripts/release.sh all X.Y.Z [--vscode A.B.C]`
+
+`all` walks steps 2 to 6 below: prepare and push the release branch, pause until you type `merged`
+after merging the PR, tag (you type the version), start the PyPI and extension workflows only if
+the release did not start them (each behind its own typed confirmation), wait for the stores,
+wait for Zenodo and record the version DOI, then print `status`. It detects what is done and
+skips it (PR merged, tag pushed, version on PyPI or the Marketplace, DOI recorded), so after any
+stop or Ctrl-C run the same command again. `--dry-run` reports each step's state and executes
+nothing. The DOI branch and PR are still yours to open and merge.
+
 ## 1. Before you start
 
 - `CHANGELOG.md` has a `## Unreleased ...` section describing the release. `prepare` renames it to

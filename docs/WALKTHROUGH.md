@@ -3563,7 +3563,8 @@ the command palette:
 | Check the CLIQ Installation | opens `cliq doctor` (the version, `curl`, which providers have credentials) |
 | Check Exercise | grades the open file with `cliq check` (see 18.4) |
 
-Build and install it with `cd editors/vscode && npm install && npm run package`, then
+Install it from the Marketplace with `code --install-extension 7Abdoman7.cliq-lang`, or build it
+with `cd editors/vscode && npm install && npm run package`, then
 `code --install-extension cliq-lang.vsix`. It needs `cliq` on your PATH (or the setting
 `cliq.server.path`).
 
@@ -3612,7 +3613,7 @@ r = cliq.run("H [0]\nX [0] [1]\n", shots=1000, seed=7)
 r.counts, r.expectation("Z0 Z1")
 ```
 
-It is not on PyPI yet; build it with `cd python && pip install .`.
+Install it with `pip install cliq-lang`.
 
 ---
 

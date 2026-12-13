@@ -2,7 +2,7 @@
   "name": "cliq-lang",
   "displayName": "CLIQ",
   "description": "CLIQ quantum circuit language (.cliq): syntax highlighting, snippets, diagnostics, hover and completion via `cliq lsp`, commands to run circuits on the state vector, stabilizer, MPS or density-matrix simulators, and to estimate cost and check a circuit for IBM, IonQ or Braket hardware",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "publisher": "7Abdoman7",
   "license": "MIT",
   "repository": {
@@ -313,7 +313,7 @@
     "vscode:prepublish": "npm run build",
     "test": "node --test tests/*.test.js",
     "test:integration": "npm run build && node tests/integration/run.js",
-    "package": "npx --yes @vscode/vsce@3 package -o cliq-lang.vsix"
+    "package": "npx --yes @vscode/vsce@3 package --no-dependencies -o cliq-lang.vsix"
   },
   "devDependencies": {
     "@vscode/test-electron": "^2.5.2",

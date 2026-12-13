@@ -1,0 +1,108 @@
+name: Publish to PyPI
+
+# Builds the `cliq-lang` wheels and sdist and uploads them to PyPI with trusted publishing
+# (OIDC). No API tokens are stored. Runs when a GitHub release is published, or by hand.
+# One-time setup on PyPI: add a trusted publisher for project `cliq-lang` with this repo,
+# workflow `publish-pypi.yml` and environment `pypi`.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check-version:
+    name: check release tag matches package version
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compare tag with python/Cargo.toml
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          pkg="$(grep -m1 '^version' python/Cargo.toml | sed -E 's/.*"([^"]+)".*/\1/')"
+          if [ "${TAG#v}" != "$pkg" ]; then
+            echo "Release tag $TAG does not match package version $pkg" >&2
+            exit 1
+          fi
+
+  wheels:
+    name: wheels (${{ matrix.target }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: x86_64
+            manylinux: auto
+          - os: ubuntu-latest
+            target: aarch64
+            manylinux: auto
+          - os: macos-latest
+            target: aarch64
+          - os: macos-latest
+            target: x86_64
+          - os: windows-latest
+            target: x64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # One abi3 wheel per platform covers Python 3.9 and newer.
+      - uses: PyO3/maturin-action@v1
+        with:
+          working-directory: python
+          target: ${{ matrix.target }}
+          manylinux: ${{ matrix.manylinux }}
+          args: --release --locked --out dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wheel-${{ matrix.os }}-${{ matrix.target }}
+          path: python/dist/*.whl
+
+  sdist:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: PyO3/maturin-action@v1
+        with:
+          working-directory: python
+          command: sdist
+          args: --out dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sdist
+          path: python/dist/*.tar.gz
+
+  publish:
+    name: publish to PyPI
+    needs: [wheels, sdist, check-version]
+    # check-version is skipped on manual runs; still require the builds to succeed.
+    if: ${{ !cancelled() && !failure() }}
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/cliq-lang
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: List files to upload
+        run: ls -l dist
+
+      - uses: pypa/gh-action-pypi-publish@release/v1

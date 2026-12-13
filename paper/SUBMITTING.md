@@ -17,9 +17,14 @@ single-author projects are checked for signs of sustained, open development.
 
 Steps 2 and 3 are done: CLIQ is archived on Zenodo with the concept DOI
 [10.5281/zenodo.25117347](https://doi.org/10.5281/zenodo.25117347) (always the latest version).
-Each new GitHub release gets its own version DOI: 2.2.0 is 10.5281/zenodo.25117348 and 2.3.0 is
-[10.5281/zenodo.25146601](https://doi.org/10.5281/zenodo.25146601). `README.md` and `CITATION.cff`
-keep the concept DOI, so they need no change per release.
+Each new GitHub release gets its own version DOI. `README.md` and `CITATION.cff` keep the
+concept DOI, so they need no change per release. The list below is maintained by
+`scripts/release.sh doi` (see `RELEASING.md`); do not edit it by hand.
+
+<!-- version-dois:start -->
+- 2.2.0: [10.5281/zenodo.25117348](https://doi.org/10.5281/zenodo.25117348)
+- 2.3.0: [10.5281/zenodo.25146601](https://doi.org/10.5281/zenodo.25146601)
+<!-- version-dois:end -->
 
 ## 1. Finish the draft
 

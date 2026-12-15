@@ -478,7 +478,7 @@ fn qaoa_accepts_a_general_ising_hamiltonian() {
     let exact = ground_energy(&h, 3).unwrap();
     assert!(r.energy >= exact - 1e-12 && r.energy < exact + 1.0);
     // the energy at the all-zero knobs is that of |+++>: the mean of the diagonal
-    let plus = c.energy(&a.prepare(3, &vec![0.0; 4]).a);
+    let plus = c.energy(&a.prepare(3, &[0.0; 4]).a);
     assert!((plus - 3.0).abs() < 1e-12, "{plus}");
 }
 

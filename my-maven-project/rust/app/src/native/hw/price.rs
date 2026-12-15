@@ -115,9 +115,7 @@ pub fn offline(provider: Provider, device: &str, shots: u64, c: &Counts) -> Esti
                 run_s: run,
                 queue_s: None,
                 cost_usd: Some(BRAKET_TASK_FEE + shots as f64 * 0.08),
-                basis: format!(
-                    "about 0.1 s per shot; priced at Amazon Braket's published IonQ Forte rate ($0.30 per task + $0.08 per shot) as a reference. IonQ's own price depends on your plan: use --online for the figure from IonQ's API"
-                ),
+                basis: "about 0.1 s per shot; priced at Amazon Braket's published IonQ Forte rate ($0.30 per task + $0.08 per shot) as a reference. IonQ's own price depends on your plan: use --online for the figure from IonQ's API".to_string(),
                 live: false,
             }
         }

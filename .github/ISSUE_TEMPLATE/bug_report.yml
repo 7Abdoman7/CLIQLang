@@ -1,0 +1,45 @@
+name: Bug report
+description: Something gives the wrong result, crashes or is confusing
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: CLIQ version
+      description: Output of `cliq --version` (or `cliq.__version__` / the extension version)
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where did it happen?
+      options:
+        - cliq command line
+        - Python package
+        - VS Code extension / language server
+        - Playground (browser)
+        - Hardware backends (IBM, IonQ, Braket)
+        - Documentation or guide book
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Operating system
+      placeholder: Ubuntu 24.04, macOS 15, Windows 11, ...
+  - type: textarea
+    id: circuit
+    attributes:
+      label: The smallest circuit or command that shows it
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected, and what happened instead
+    validations:
+      required: true
+  - type: markdown
+    attributes:
+      value: Never paste real API tokens or credentials. `cliq doctor` output is safe to share.

@@ -6,7 +6,7 @@ publish = false
 description = "CLIQ: a quantum circuit language, statevector simulator, REPL and VQE runner"
 license = "MIT"
 repository = "https://github.com/7Abdoman7/CLIQLang"
-rust-version = "1.85"
+rust-version = "1.88"
 
 [lib]
 name = "cliq"
@@ -20,3 +20,12 @@ path = "src/main.rs"
 rayon = "1"
 
 [workspace]
+
+# Style lints the port's numeric and parsing code trips on by design (index loops over qubits,
+# long closure types). CI runs `cargo clippy -- -D warnings`, so everything else must be clean.
+[lints.clippy]
+type_complexity = "allow"
+needless_range_loop = "allow"
+explicit_counter_loop = "allow"
+if_same_then_else = "allow"
+format_in_format_args = "allow"

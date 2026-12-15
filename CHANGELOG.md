@@ -4,6 +4,25 @@ Notable changes to CLIQ, newest first. Design decisions and their reasons are in
 [`my-maven-project/rust/DECISIONS.md`](my-maven-project/rust/DECISIONS.md) (the ADR numbers below).
 The VS Code extension has its own [changelog](editors/vscode/CHANGELOG.md).
 
+## Unreleased
+
+- **Controlled gates by their usual names**: `CX`, `CNOT`, `CY`, `CZ`, `CH`, `CS`, `CT`, `CCX`,
+  `TOFFOLI`, `CCZ`, `CSWAP`, `FREDKIN`, `CRx`, `CRy`, `CRz`, `CP`, `CPHASE` with one flat qubit
+  list, controls first (`CCZ [0,1,2]` is `Z [0,1] [2]`). A `MATRIX:` of the same name wins. The
+  "Unknown gate" hint now lists the standard gates and these names.
+- **Python package**: `cliq.simulate(circuit, backend="density" | "stabilizer" | "mps", ...)`
+  returns a `SimResult` (density matrix, purity, bond dimensions, counts, expectations);
+  `cliq.vqe(ansatz, hamiltonian, optimizer=..., init=...)` returns a `VqeResult`; `cliq.uccsd`,
+  `cliq.maxcut` and `cliq.hamiltonian` make the ansatz circuits and Hamiltonians. Same code and
+  numbers as the command (`cliq::api::run_json` and `cliq::api::vqe`).
+- **Minimum Rust version is 1.88**, not 1.85 as `Cargo.toml` said: the code uses `let` chains.
+  CI now builds on 1.88.
+- **CI and project hygiene**: clippy (`-D warnings`), an advisory rustfmt report, `cargo audit`
+  and `npm audit`, CodeQL, Dependabot, a check that every version file agrees
+  (`scripts/check_versions.py`), no duplicate runs for a branch with a pull request. Added
+  `SECURITY.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, issue and pull request templates and
+  `.zenodo.json`. The extension's `package-lock.json` said 0.3.0 while `package.json` said 0.4.0.
+
 ## 2.3.0 (2026-12-12)
 
 - **Real quantum hardware** (ADR-063): `cliq run FILE --device ibm:ibm_fez | ionq:qpu.forte-1 |

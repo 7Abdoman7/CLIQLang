@@ -15,7 +15,7 @@
   <a href="https://pypi.org/project/cliq-lang/"><img alt="PyPI" src="https://img.shields.io/pypi/v/cliq-lang?label=PyPI&color=blue"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-green"></a>
   <a href="https://doi.org/10.5281/zenodo.25117347"><img alt="DOI 10.5281/zenodo.25117347" src="https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25117347-1682D4?logo=zenodo&logoColor=white"></a>
-  <a href="https://www.rust-lang.org"><img alt="Rust 1.85+" src="https://img.shields.io/badge/rust-1.85%2B-orange?logo=rust"></a>
+  <a href="https://www.rust-lang.org"><img alt="Rust 1.88+" src="https://img.shields.io/badge/rust-1.88%2B-orange?logo=rust"></a>
 </p>
 
 <p>
@@ -289,6 +289,7 @@ hardware, `NOISE`) are in the [Walkthrough, chapter 19](docs/WALKTHROUGH.md#19-r
 H [0]
 X [0] [1]                 # CNOT: control 0, target 1
 X [0,1] [2]               # Toffoli: any gate takes any number of controls
+CCZ [0,1,2]               # also CH, CZ, CSWAP, CRx/CRy/CRz(angle), CP: controls first, one list
 Rx(pi/2) [2]              # rotations take an angle in radians
 SWAP [] [0,1]
 Sdg [0]                   # also Tdg, SX, SXdg
@@ -341,8 +342,9 @@ cliq.run(qiskit_circuit, shots=1000, bit_order="qiskit")
 ```
 
 Install it with `pip install cliq-lang` (or build from a checkout with `cd python && pip install .`,
-which needs Rust). It runs the state vector simulator; the density-matrix, stabilizer and MPS backends and VQE are in the `cliq`
-command (see the [package docs](python/README.md#not-in-the-package-yet)). See the
+which needs Rust). It runs every simulator (`cliq.simulate(..., backend="density" | "stabilizer" | "mps")`) and VQE
+(`cliq.vqe`, `cliq.uccsd`, `cliq.maxcut`); only the hardware commands stay in the `cliq`
+command (see the [package docs](python/README.md#other-simulators)). See the
 [quick-start notebook](python/examples/quickstart.ipynb).
 
 ## Learn quantum computing with CLIQ

@@ -760,7 +760,7 @@ pub(super) fn json_with(circuit: &Circuit, o: &JsonOpts) -> Result<String, Strin
 
 /// `--json --density`: the density matrix the circuit ends in, with its noise as exact
 /// channels (`density.rs`), and what follows from it.
-fn density_json(circuit: &Circuit, rho: &[super::C], o: &JsonOpts) -> Result<String, String> {
+pub(super) fn density_json(circuit: &Circuit, rho: &[super::C], o: &JsonOpts) -> Result<String, String> {
     let n = circuit.qubits;
     let qiskit = o.qiskit;
     let dim = 1usize << n;

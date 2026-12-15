@@ -87,6 +87,114 @@ fn cliq_to_qasm(src: &str, v3: bool) -> PyResult<(String, Vec<String>)> {
     cliq::api::cliq_to_qasm(src, v3).map_err(err)
 }
 
+fn backend_from(name: &str) -> PyResult<cliq::api::Backend> {
+    use cliq::api::Backend;
+    match name.to_ascii_lowercase().as_str() {
+        "statevector" | "state_vector" => Ok(Backend::StateVector),
+        "density" | "density_matrix" => Ok(Backend::Density),
+        "stabilizer" => Ok(Backend::Stabilizer),
+        "mps" => Ok(Backend::Mps),
+        other => Err(PyValueError::new_err(format!(
+            "Unknown backend '{other}': use statevector, density, stabilizer or mps"
+        ))),
+    }
+}
+
+/// run_json(src, backend, seed, shots, expect, qubits, memory, state, q0_right, bond_dim, cutoff)
+/// -> (json text, warnings): the document `cliq --json` prints on that backend.
+#[pyfunction]
+#[pyo3(signature = (src, backend, seed, shots=None, expect=Vec::new(), qubits=None, memory=false,
+                    state=true, q0_right=false, bond_dim=None, cutoff=None))]
+#[allow(clippy::too_many_arguments)]
+fn run_json(
+    py: Python<'_>,
+    src: &str,
+    backend: &str,
+    seed: u64,
+    shots: Option<usize>,
+    expect: Vec<String>,
+    qubits: Option<Vec<usize>>,
+    memory: bool,
+    state: bool,
+    q0_right: bool,
+    bond_dim: Option<usize>,
+    cutoff: Option<f64>,
+) -> PyResult<(String, Vec<String>)> {
+    let req = cliq::api::JsonRequest {
+        backend: backend_from(backend)?,
+        seed,
+        shots,
+        expect,
+        qubits,
+        memory,
+        state,
+        q0_right,
+        bond_dim,
+        cutoff,
+    };
+    let src = src.to_owned();
+    py.detach(move || cliq::api::run_json(&src, &req)).map_err(err)
+}
+
+/// vqe(src, hamiltonian, iterations, optimizer, zero_start, seed) -> (qubits, params, energy,
+/// exact, theta, iterations, evaluations, history, circuit, warnings)
+#[pyfunction]
+#[pyo3(signature = (src, hamiltonian, iterations=300, optimizer="bfgs", zero_start=false, seed=None))]
+#[allow(clippy::type_complexity)]
+fn vqe(
+    py: Python<'_>,
+    src: &str,
+    hamiltonian: &str,
+    iterations: usize,
+    optimizer: &str,
+    zero_start: bool,
+    seed: Option<u64>,
+) -> PyResult<(
+    usize,
+    usize,
+    f64,
+    Option<f64>,
+    Vec<f64>,
+    usize,
+    usize,
+    Vec<f64>,
+    String,
+    Vec<String>,
+)> {
+    let (src, ham, opt) = (src.to_owned(), hamiltonian.to_owned(), optimizer.to_owned());
+    let r = py
+        .detach(move || cliq::api::vqe(&src, &ham, iterations, &opt, zero_start, seed))
+        .map_err(err)?;
+    Ok((
+        r.qubits,
+        r.params,
+        r.energy,
+        r.exact,
+        r.theta,
+        r.iterations,
+        r.evaluations,
+        r.history,
+        r.circuit,
+        r.warnings,
+    ))
+}
+
+#[pyfunction]
+fn uccsd(electrons: usize, qubits: usize) -> PyResult<(String, usize)> {
+    cliq::api::uccsd(electrons, qubits).map_err(err)
+}
+
+#[pyfunction]
+#[pyo3(signature = (edges, layers=1))]
+fn maxcut(edges: &str, layers: usize) -> PyResult<(String, String)> {
+    cliq::api::maxcut(edges, layers).map_err(err)
+}
+
+#[pyfunction]
+fn hamiltonian(text: &str) -> PyResult<String> {
+    cliq::api::hamiltonian(text).map_err(err)
+}
+
 #[pymodule]
 fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("__version__", cliq::api::version())?;
@@ -96,5 +204,10 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(default_seed, m)?)?;
     m.add_function(wrap_pyfunction!(qasm_to_cliq, m)?)?;
     m.add_function(wrap_pyfunction!(cliq_to_qasm, m)?)?;
+    m.add_function(wrap_pyfunction!(run_json, m)?)?;
+    m.add_function(wrap_pyfunction!(vqe, m)?)?;
+    m.add_function(wrap_pyfunction!(uccsd, m)?)?;
+    m.add_function(wrap_pyfunction!(maxcut, m)?)?;
+    m.add_function(wrap_pyfunction!(hamiltonian, m)?)?;
     Ok(())
 }

@@ -108,26 +108,64 @@ is first transpiled to `u` and `cx`. Cirq qubits are taken in sorted order, so
 `LineQubit(i)` is CLIQ qubit `i`. `reset` and classical control from other frameworks are not
 supported yet.
 
-## Not in the package yet
+## Other simulators
 
-The package runs the state vector simulator. These are in the `cliq` command only; call it with
-`subprocess` and read its `--json` output (the numbers are the same, seed for seed):
+`cliq.run` uses the state vector. `cliq.simulate` runs the same circuit on any of CLIQ's
+simulators and returns a `SimResult` with the numbers as attributes (the same as
+`cliq FILE --json` prints, seed for seed):
+
+```python
+noisy = "H [0]\nX [0] [1]\nNOISE DEP = 0.1\nH [1]\n"
+r = cliq.simulate(noisy, backend="density", expect="Z0 Z1")   # NOISE as exact channels, up to 13 qubits
+r.density_matrix, r.purity, r.trace, r.expectations
+
+ghz = "H [0]\n" + "".join(f"X [{i}] [{i+1}]\n" for i in range(999))
+r = cliq.simulate(ghz, backend="stabilizer", shots=100, state=False)   # Clifford circuits, thousands of qubits
+r.counts
+
+r = cliq.simulate(src, backend="mps", bond_dim=32, state=False)        # low entanglement, many qubits
+r.max_bond, r.truncation_error, r.fidelity_estimate
+```
+
+`backend` is `"statevector"` (default), `"density"`, `"stabilizer"` or `"mps"`. Other arguments:
+`shots`, `seed`, `expect`, `bit_order`, `qubits` (a subset's distribution), `memory=True` (every
+shot's bitstring), `state=False` (leave out the `2**n` state vector and probabilities), and for
+`"mps"` `bond_dim` and `cutoff`. The stabilizer and MPS backends take circuits of more than 24
+qubits and no `NOISE`.
+
+## VQE
+
+```python
+r = cliq.vqe("Ry(@) [0]\n", "Z0 + 0.5*X0", iterations=100)
+r.energy, r.exact_energy, r.error     # -1.118..., -1.118..., ~1e-9
+r.theta                                # the optimised angle of every @
+r.circuit                              # the ansatz with the angles written in
+```
+
+`vqe(ansatz, hamiltonian, iterations=300, optimizer="bfgs", init="random", seed=None)` is
+`cliq FILE --vqe`: `@` marks a knob (`@name` ties several gates together), `optimizer` is `bfgs`,
+`lbfgs`, `cobyla` or `spsa`, `init="zero"` starts the first of the seeded starts at all zeros, and
+the Hamiltonian may be OpenFermion's text. The ready-made circuits and Hamiltonians are
+functions too:
+
+```python
+ansatz = cliq.uccsd(electrons=2, qubits=4)            # cliq ansatz uccsd
+h2 = cliq.hamiltonian(open("h2.of").read())           # cliq hamiltonian --openfermion
+r = cliq.vqe(ansatz, h2, optimizer="lbfgs", init="zero")
+
+ham, qaoa = cliq.maxcut("0-1,1-2,2-3,3-0", layers=2)   # cliq hamiltonian --maxcut, cliq ansatz qaoa
+cliq.vqe(qaoa, ham).energy                             # -(the biggest cut)
+```
+
+## Still in the `cliq` command
+
+Hardware runs and the cost estimates are not in the package. Call the command and read its
+`--json` output:
 
 | Want | Command |
 |---|---|
-| exact noise (density matrix) | `cliq c.cliq --density --json` |
-| Clifford circuits with thousands of qubits | `cliq c.cliq --backend stabilizer --json --no-state` |
-| low-entanglement circuits with many qubits | `cliq c.cliq --backend mps --bond-dim 32 --json --no-state` |
-| VQE, UCCSD and QAOA circuits, OpenFermion import | `cliq c.cliq --vqe`, `cliq ansatz ...`, `cliq hamiltonian ...` |
 | a run on IBM Quantum, IonQ or Amazon Braket | `cliq run c.cliq --device ionq:simulator` (dry run: `--dry-run`; it asks before it submits) |
 | memory, time and cost estimates, circuit statistics | `cliq estimate c.cliq`, `cliq stats c.cliq` (both take `--json`) |
-
-```python
-import json, subprocess
-out = subprocess.run(["cliq", "c.cliq", "--density", "--json", "--expect", "Z0"],
-                     capture_output=True, text=True, check=True).stdout
-result = json.loads(out)
-```
 
 The simulator uses all cores for large states (`CLIQ_THREADS=N` limits it), as `cliq` does.
 

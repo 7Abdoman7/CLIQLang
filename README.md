@@ -1,15 +1,36 @@
-<p align="center">
+<div align="center">
+
+<h1>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/logo/cliq-lockup-dark.svg">
     <img src="assets/logo/cliq-lockup-light.svg" alt="CLIQ" width="420">
   </picture>
+</h1>
+
+<p><strong>Quantum circuits in your terminal</strong></p>
+
+<p>
+  <a href="https://github.com/7Abdoman7/CLIQLang/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/7Abdoman7/CLIQLang/ci.yml?branch=main&label=CI"></a>
+  <a href="https://github.com/7Abdoman7/CLIQLang/releases"><img alt="Release" src="https://img.shields.io/github/v/release/7Abdoman7/CLIQLang?label=release&color=blue"></a>
+  <a href="https://pypi.org/project/cliq-lang/"><img alt="PyPI" src="https://img.shields.io/pypi/v/cliq-lang?label=PyPI&color=blue"></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-green"></a>
+  <a href="https://doi.org/10.5281/zenodo.25117347"><img alt="DOI 10.5281/zenodo.25117347" src="https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25117347-1682D4?logo=zenodo&logoColor=white"></a>
+  <a href="https://www.rust-lang.org"><img alt="Rust 1.85+" src="https://img.shields.io/badge/rust-1.85%2B-orange?logo=rust"></a>
 </p>
 
-<h1 align="center">CLIQ</h1>
+<p>
+  <a href="#install">Install</a> ·
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#usage">Usage</a> ·
+  <a href="docs/WALKTHROUGH.md">Walkthrough</a> ·
+  <a href="book/README.md">Guide book</a> ·
+  <a href="docs/examples/">Examples</a> ·
+  <a href="CHANGELOG.md">Changelog</a>
+</p>
 
-[![CI](https://github.com/7Abdoman7/CLIQLang/actions/workflows/ci.yml/badge.svg)](https://github.com/7Abdoman7/CLIQLang/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25117347.svg)](https://doi.org/10.5281/zenodo.25117347)
+</div>
+
+---
 
 CLIQ is a small language for writing quantum circuits, and a fast simulator for running them.
 You write a circuit in a plain `.cliq` text file, open it in the interactive `cliq>` prompt,
@@ -21,6 +42,10 @@ circuits from Qiskit and other tools run in CLIQ and the answers can be compared
 number. Its gates use Qiskit's matrices, global phase included.
 
 CLIQ is a single native binary written in Rust. It needs no Java and no other runtime.
+
+## Demo
+
+Write a circuit, step through it, watch the state.
 
 ```text
 # bell.cliq: two qubits that always agree
@@ -37,6 +62,21 @@ Final State Vector:
   |00⟩ : 0.7071 (P = 0.500000)
   |11⟩ : 0.7071 (P = 0.500000)
 ```
+
+## Features
+
+| | |
+|---|---|
+| **Step through circuits** | The interactive `cliq>` prompt applies gates one at a time with `forward` and `backward`, and can `draw` the circuit. |
+| **A small, readable language** | Gates, controls, macros, loops, measurement with classical control, oracles, noise models and custom `MATRIX` gates. |
+| **VQE mode** | Mark angles with `@` and tune them with `bfgs`, `lbfgs`, `cobyla` or `spsa`; built-in UCCSD and QAOA ansatz and Hamiltonian helpers. |
+| **Works with other tools** | Reads and writes OpenQASM 2.0 and 3.0, prints JSON, and uses Qiskit's gate matrices, so results can be compared with Qiskit. |
+| **Several backends** | State vector (default), density matrix, stabilizer (Clifford circuits, thousands of qubits) and matrix product state. |
+| **Fast** | Gate fusion and AVX2/FMA kernels, multi-threaded. Numbers against Qiskit Aer, Cirq, qsim and Qulacs are in [benchmarks/RESULTS.md](benchmarks/RESULTS.md). |
+| **Real hardware** | Send a circuit to IBM Quantum, IonQ or Amazon Braket. Nothing is submitted without your confirmation. |
+| **Python and Jupyter** | `pip install cliq-lang` runs CLIQ, OpenQASM, Qiskit and Cirq circuits on the same simulator. |
+| **Editor tools** | VS Code extension, a language server (`cliq lsp`) and a WebAssembly playground. |
+| **Learn by doing** | A [guide book](book/README.md) from one qubit to VQE, with exercises that `cliq check` grades. |
 
 ## Install
 
@@ -70,7 +110,10 @@ You need Rust (<https://rustup.rs>).
 cargo install --git https://github.com/7Abdoman7/CLIQLang cliq
 ```
 
-### Build from source
+
+<details>
+<summary><b>Build from source</b></summary>
+
 
 You need Rust (<https://rustup.rs>).
 
@@ -82,6 +125,9 @@ cd CLIQLang
 
 Or build without installing: `cd release && ./build.sh` puts the binary at `release/bin/cliq`.
 `release/setup.sh` (Linux) and `release/setup.bat` (Windows) install it.
+
+</details>
+
 
 ### Python package
 
@@ -105,11 +151,30 @@ Open a `.cliq` file for highlighting, snippets, diagnostics and the play button.
 needs `cliq` on your `PATH` (or the setting `cliq.server.path`). See
 [`editors/vscode`](editors/vscode/README.md).
 
+
+## Quick start
+
+Save the Bell-pair circuit from the [demo](#demo) as `bell.cliq`, then:
+
+```bash
+cliq bell.cliq                                            # open the interactive prompt
+cliq bell.cliq --expect "ZZ"                              # exact expectation value
+cliq bell.cliq --json --shots 1000 --seed 1               # state, probabilities and counts as JSON
+cliq bell.cliq --to-qasm                                  # print the circuit as OpenQASM 3.0
+```
+
+Every feature has a runnable file in [`docs/examples/`](docs/examples/), and the
+beginner-friendly [Walkthrough](docs/WALKTHROUGH.md) explains them one by one.
+
 ## Usage
 
 ```text
 cliq <file.cliq | file.qasm> [options]
 ```
+
+<details>
+<summary><b>All command-line options</b></summary>
+
 
 | Option | What it does |
 |---|---|
@@ -132,6 +197,9 @@ cliq <file.cliq | file.qasm> [options]
 | `--seed N` | Seed every random choice (measurements, noise, shots); the JSON reports the seed it used |
 | `--bit-order q0-left\|q0-right` | Bit order of bitstrings, state vector and compact Pauli strings; `q0-right` (also `--qiskit-order`) is Qiskit's |
 
+</details>
+
+
 ```bash
 cliq bell.qasm --json --shots 1000 --seed 1 --qiskit-order   # compare with Qiskit
 cliq bell.cliq --expect "ZZ" --expect "XX - YY"               # exact expectation values
@@ -145,6 +213,10 @@ The OpenQASM import covers registers, every gate of `qelib1.inc` and `stdgates.i
 definitions, the `ctrl`/`negctrl`/`inv`/`pow` modifiers, measurement, `if`/`else` and `while`
 on measured bits. Other constructs (`reset`, `for`, classical variables, timing) stop with an
 error naming the line. See the [Walkthrough, chapter 17](docs/WALKTHROUGH.md#17-working-with-other-tools-openqasm-and-json).
+
+<details>
+<summary><b>Commands inside the <code>cliq&gt;</code> prompt</b></summary>
+
 
 Inside the `cliq>` prompt:
 
@@ -161,12 +233,17 @@ Inside the `cliq>` prompt:
 | `recompile` | Reload the file after you edit it |
 | `reset`, `help`, `exit` | Start over, list commands, quit |
 
+</details>
+
+
 Useful environment variables: `CLIQ_SEED` makes measurements repeatable, `CLIQ_THREADS`
 sets how many threads the simulator and VQE use (default: all logical CPUs),
 `CLIQ_COLOR=always|never` (or `NO_COLOR`) controls colour, `CLIQ_DRAW_WIDTH` sets the drawing
 width.
 
-### Speed
+<details>
+<summary><b>Speed</b></summary>
+
 
 `frun` and the one-shot `--json`/`--expect` run are the fast paths. From 12 qubits (`frun`) or
 14 (`--json`) they fuse neighbouring gates into blocks of up to 4 qubits (5 on several threads
@@ -177,7 +254,10 @@ the block size, and `CLIQ_NO_SIMD=1` uses the plain loops. Stepping with `forwar
 is unchanged. Numbers against Qiskit Aer, Cirq, qsim and Qulacs are in
 [benchmarks/RESULTS.md](benchmarks/RESULTS.md).
 
+</details>
+
 ## Real quantum hardware
+
 
 CLIQ can send a circuit to IBM Quantum, IonQ or Amazon Braket, through their REST APIs (it calls
 the `curl` program that Windows 10+, macOS and Linux ship with, so there is nothing extra to
@@ -202,6 +282,7 @@ plain-words walk-through. Devices, limits and what is not supported yet (`if`/`w
 hardware, `NOISE`) are in the [Walkthrough, chapter 19](docs/WALKTHROUGH.md#19-real-quantum-hardware).
 
 ## The language at a glance
+
 
 ```text
 # Gates: GATE [controls] [targets]; a single list means targets only
@@ -245,6 +326,7 @@ noisy GHZ states.
 
 ## From Python and Jupyter
 
+
 The [`python/`](python/README.md) package runs CLIQ, OpenQASM, Qiskit and Cirq circuits on the
 same simulator, with the same seeds and results as `cliq --json`:
 
@@ -265,10 +347,14 @@ command (see the [package docs](python/README.md#not-in-the-package-yet)). See t
 
 ## Learn quantum computing with CLIQ
 
+
 The **[guide book](book/README.md)** is a hands-on course from a single qubit to VQE:
 superposition, measurement, entanglement, teleportation, Deutsch-Jozsa, Grover, the quantum
 Fourier transform, error correction and the hydrogen molecule. Each chapter ends with
 exercises where you write the circuit yourself, and `cliq check` grades it with hints:
+
+<details>
+<summary><b>Example: grading an exercise</b></summary>
 
 ```text
 $ cliq check 5.1-bell.cliq        # the starter file: no gates yet
@@ -282,6 +368,8 @@ Exercise 5.1: A Bell pair
 $ cliq check --list               # all 33 exercises
 ```
 
+</details>
+
 ## Editor tools
 
 - **VS Code** ([`editors/vscode`](editors/vscode/README.md)): syntax highlighting, snippets, a language client for `cliq lsp`, a play button and **CLIQ: Run with Backend...** (state vector, density matrix, stabilizer, MPS, VQE), OpenQASM export, cost estimates and hardware dry runs, exercise checking and a getting-started page. Install it from the [Marketplace](https://marketplace.visualstudio.com/items?itemName=7Abdoman7.cliq-lang) with `code --install-extension 7Abdoman7.cliq-lang`, or build it with `npm run package` and `code --install-extension cliq-lang.vsix`.
@@ -289,6 +377,7 @@ $ cliq check --list               # all 33 exercises
 - **Playground** (`editors/playground`): the simulator compiled to WebAssembly, with an editor, live diagnostics, state vector, shots and OpenQASM export in the browser. `editors/playground/build.sh`, then serve `web/`.
 
 ## Development
+
 
 The source is in [`my-maven-project/rust/app`](my-maven-project/rust/app) (the folder name is
 historical: CLIQ started as a Java/Maven project and was ported to Rust).
@@ -316,6 +405,12 @@ The unit tests check the standard gates against matrices printed by Qiskit
 OpenQASM through CLIQ. With Qiskit installed, `python3 experiments/qasm_qiskit_check.py`
 compares CLIQ with Qiskit on 200 random circuits.
 Design decisions are recorded in [`my-maven-project/rust/DECISIONS.md`](my-maven-project/rust/DECISIONS.md).
+
+## Cite
+
+If you use CLIQ in research, please cite it. The concept DOI
+[10.5281/zenodo.25117347](https://doi.org/10.5281/zenodo.25117347) always resolves to the latest
+version; [CITATION.cff](CITATION.cff) has the full metadata (GitHub's "Cite this repository" button reads it).
 
 ## Changes
 

@@ -2,11 +2,13 @@ name: Publish VS Code extension
 
 # Packages editors/vscode and publishes it to the VS Code Marketplace and Open VSX.
 # Runs when a GitHub release is published, or by hand (workflow_dispatch).
-# Secrets (repository settings -> Secrets and variables -> Actions):
-#   VSCE_PAT  Azure DevOps PAT with Marketplace "Manage" scope, for publisher 7Abdoman7
-#   OVSX_PAT  Open VSX access token; the namespace `7Abdoman7` must exist and be yours
-# A store whose secret is missing is skipped with a notice. The two stores publish in
-# separate jobs, so one failing does not stop the other, and each failure shows red.
+# Marketplace: Trusted Publishing, no secret. The publisher 7Abdoman7 has a policy (marketplace
+#   .visualstudio.com/manage -> Trusted Publishing) for repo CLIQLang and this workflow file, and
+#   the job has `id-token: write`. An optional repository secret VSCE_PAT (Azure DevOps PAT with
+#   Marketplace "Manage" scope) is used instead when it is set.
+# Open VSX: secret OVSX_PAT (Open VSX access token; the namespace `7Abdoman7` must exist and
+#   be yours). Without it the Open VSX job is skipped with a notice.
+# The two stores publish in separate jobs, so one failing does not stop the other, and each failure shows red.
 
 on:
   release:
@@ -57,22 +59,28 @@ jobs:
     needs: package
     if: github.event_name == 'release' || inputs.publish
     runs-on: ubuntu-latest
+    # id-token lets the job prove it is this repository's publish-vscode.yml to the Marketplace
+    # (Trusted Publishing, policy on the publisher's page). No secret is needed for that.
+    permissions:
+      contents: read
+      id-token: write
     env:
       VSCE_PAT: ${{ secrets.VSCE_PAT }}
     steps:
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22  # vsce 4 needs Node 22
       - uses: actions/download-artifact@v4
         with:
           name: cliq-lang-vsix
           path: editors/vscode
-      - name: Skip notice
-        if: env.VSCE_PAT == ''
-        run: echo "::notice::VSCE_PAT is not set; skipping VS Code Marketplace publish."
-      - name: Publish
+      # A token, when one is set, wins; otherwise the job logs in with GitHub's OIDC token.
+      - name: Publish with a token
         if: env.VSCE_PAT != ''
-        run: npx --yes @vscode/vsce@3 publish --packagePath "${{ needs.package.outputs.file }}" --pat "$VSCE_PAT"
+        run: npx --yes @vscode/vsce@4 publish --packagePath "${{ needs.package.outputs.file }}" --pat "$VSCE_PAT"
+      - name: Publish with Trusted Publishing (OIDC)
+        if: env.VSCE_PAT == ''
+        run: npx --yes @vscode/vsce@4 publish --packagePath "${{ needs.package.outputs.file }}" --oidc
 
   open-vsx:
     name: publish to Open VSX

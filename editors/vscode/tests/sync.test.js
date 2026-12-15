@@ -18,7 +18,15 @@ test('every gate the simulator knows is a gate in the grammar', () => {
   // fixed gates: `"SDG" => ("Sdg", ...)`; parametric: `"P" => ("P", 1)`
   const names = [...gatesRs.matchAll(/=>\s*\(\s*"([A-Za-z0-9]+)"/g)].map((m) => m[1]);
   const base = ['ISWAP', 'H', 'X', 'Y', 'Z', 'S', 'T', 'SWAP', 'Rx', 'Ry', 'Rz', 'Ph', 'RPh'];
-  const all = new Set([...names, ...base]);
+  // controlled-gate aliases (`("CCZ", "Z", 2, 1)` in native.rs): a gate each, in either case
+  const nativeRs = fs.readFileSync(
+    path.join(repo, 'my-maven-project/rust/app/src/native.rs'), 'utf8');
+  const aliases = [...nativeRs.matchAll(/\("([A-Z]+)", "[A-Za-z]+", \d, \d\),/g)].map((m) => m[1]);
+  assert.ok(aliases.length >= 15, `found only ${aliases}`);
+  for (const a of aliases) {
+    assert.ok([...grammarGates].some((g) => g.toUpperCase() === a), `grammar misses alias ${a}`);
+  }
+  const all = new Set([...names, ...base, ...[...grammarGates].filter((g) => aliases.includes(g.toUpperCase()))]);
   assert.ok(all.size >= 20, `found only ${[...all]}`);
   for (const n of all) assert.ok(grammarGates.has(n), `grammar misses gate ${n}`);
   for (const n of grammarGates) assert.ok(all.has(n), `grammar has unknown gate ${n}`);

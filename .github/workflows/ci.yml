@@ -2,7 +2,14 @@ name: CI
 
 on:
   push:
+    branches: [main]
   pull_request:
+  workflow_dispatch:
+
+# A new push to a branch or PR cancels the run it replaces.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -137,3 +144,56 @@ jobs:
         with:
           name: cliq-playground
           path: editors/playground/web
+
+  versions:
+    name: version files agree
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/check_versions.py
+
+  lint:
+    name: clippy
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: my-maven-project/rust/app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: my-maven-project/rust/app
+      - run: cargo clippy --release --all-targets --locked -- -D warnings
+
+  format:
+    name: rustfmt (advisory)
+    runs-on: ubuntu-latest
+    # The tree was never formatted with rustfmt; reformatting it would rewrite most files, so this
+    # reports the drift without failing the run. Make it blocking after a one-off `cargo fmt`.
+    continue-on-error: true
+    defaults:
+      run:
+        working-directory: my-maven-project/rust/app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+      - run: cargo fmt --check
+
+  msrv:
+    name: build on the minimum Rust version (1.88)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: my-maven-project/rust/app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.88.0
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: my-maven-project/rust/app
+      - run: cargo build --release --locked

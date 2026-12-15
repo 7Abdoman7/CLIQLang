@@ -299,14 +299,13 @@ fn links_and_anchors_in_the_docs_resolve() {
                 problems.push(format!("{f}:{line}: {target} does not exist"));
                 continue;
             }
-            if let Some(a) = anchor {
-                if file.extension().is_some_and(|e| e == "md") {
+            if let Some(a) = anchor
+                && file.extension().is_some_and(|e| e == "md") {
                     let set = anchors(&std::fs::read_to_string(&file).unwrap().replace("\r\n", "\n"));
                     if !set.contains(a) {
                         problems.push(format!("{f}:{line}: no heading #{a} in {}", file.file_name().unwrap().to_string_lossy()));
                     }
                 }
-            }
         }
     }
     assert!(problems.is_empty(), "broken links:\n{}", problems.join("\n"));
@@ -384,7 +383,7 @@ fn group_thousands(n: usize) -> String {
     let s = n.to_string();
     let mut out = String::new();
     for (i, c) in s.chars().enumerate() {
-        if i > 0 && (s.len() - i) % 3 == 0 {
+        if i > 0 && (s.len() - i).is_multiple_of(3) {
             out.push(',');
         }
         out.push(c);

@@ -15,7 +15,9 @@ significant index bit), as the ``cliq`` command does. Pass ``bit_order="qiskit"`
 
 from __future__ import annotations
 
+import json
 import os
+from dataclasses import dataclass
 from typing import Dict, Iterable, List, Mapping, Optional, Sequence, Union
 
 import numpy as np
@@ -39,6 +41,13 @@ __all__ = [
     "from_qiskit",
     "from_cirq",
     "to_qiskit",
+    "simulate",
+    "SimResult",
+    "vqe",
+    "VqeResult",
+    "uccsd",
+    "maxcut",
+    "hamiltonian",
     "CliqError",
     "__version__",
 ]
@@ -385,3 +394,253 @@ def from_qasm(text: str) -> Circuit:
 def to_qasm(circuit: CircuitLike, version: int = 3) -> str:
     """The circuit as OpenQASM 3.0 or 2.0 text."""
     return _circuit(circuit).to_qasm(version)
+
+
+# ---- other backends: density matrix, stabilizer, matrix product state ----
+
+BACKENDS = ("statevector", "density", "stabilizer", "mps")
+
+
+def _source(c) -> str:
+    """CLIQ source for any input of :func:`run`. Plain text is passed through unchecked, so wide
+    circuits (more than 24 qubits) reach the stabilizer and MPS backends; the backend reports
+    any error itself."""
+    if isinstance(c, Circuit):
+        return c.source
+    if isinstance(c, str) and not (
+        "\n" not in c and c.lower().endswith((".cliq", ".qasm")) and os.path.isfile(c)
+    ):
+        return c
+    return _circuit(c).source
+
+
+class SimResult:
+    """The document ``cliq FILE --json`` prints on one backend, as attributes.
+
+    Which attributes are set depends on the backend; the others are ``None``:
+
+    ======================  ===========================================================
+    ``counts``              with ``shots``: ``{bitstring: how often}``
+    ``marginals``           ``(qubits, 2)`` array: P(0), P(1) of every qubit
+    ``expectations``        ``{observable: value}`` for the ``expect`` argument
+    ``statevector``         complex array (statevector and mps backends, unless ``state=False``)
+    ``probabilities``       real array, same condition (the density backend always has it)
+    ``density_matrix``      complex ``(2^n, 2^n)`` array (density backend)
+    ``purity``, ``trace``   ``Tr(rho^2)`` and ``Tr(rho)`` (density backend)
+    ``bond_dimensions``     bond size at every cut; also ``max_bond``, ``truncation_error``,
+                            ``fidelity_estimate`` (mps backend)
+    ``memory``              with ``memory=True``: the bitstring of every shot
+    ======================  ===========================================================
+
+    ``data`` is the whole JSON document as a dict.
+    """
+
+    def __init__(self, data: Dict, warnings: Sequence[str]):
+        self.data = data
+        self.warnings: List[str] = list(warnings)
+        self.mode: str = data.get("mode", "statevector")
+        self.qubits: int = data["qubits"]
+        self.seed: int = data["seed"]
+        self.shots: Optional[int] = data.get("shots")
+        self.counts: Optional[Dict[str, int]] = data.get("counts")
+        self.memory: Optional[List[str]] = data.get("memory")
+        self.measured: Dict[int, int] = {int(q): int(v) for q, v in data.get("measured", {}).items()}
+        m = data.get("marginals")
+        self.marginals = np.array(m, dtype=float) if m is not None else None
+        self.expectations: Dict[str, float] = {e["observable"]: e["value"] for e in data.get("expectations", [])}
+        sv = data.get("statevector")
+        self.statevector = np.array([complex(a, b) for a, b in sv]) if sv is not None else None
+        pr = data.get("probabilities")
+        self.probabilities = np.array(pr, dtype=float) if pr is not None else None
+        dm = data.get("density_matrix")
+        self.density_matrix = (
+            np.array([[complex(a, b) for a, b in row] for row in dm]) if dm is not None else None
+        )
+        self.purity: Optional[float] = data.get("purity")
+        self.trace: Optional[float] = data.get("trace")
+        self.bond_dimensions: Optional[List[int]] = data.get("bond_dimensions")
+        self.max_bond: Optional[int] = data.get("max_bond")
+        self.truncation_error: Optional[float] = data.get("truncation_error")
+        self.fidelity_estimate: Optional[float] = data.get("fidelity_estimate")
+        self.subset: Optional[Dict] = data.get("subset")
+
+    def expectation(self, observable: str) -> float:
+        """The value computed for ``observable`` (it must have been passed as ``expect``)."""
+        try:
+            return self.expectations[observable.strip()]
+        except KeyError:
+            raise KeyError(f"{observable!r} was not asked for; pass it as expect=") from None
+
+    def __repr__(self) -> str:
+        bits = [f"mode={self.mode!r}", f"qubits={self.qubits}", f"seed={self.seed}"]
+        if self.counts is not None:
+            bits.append(f"counts={self.counts}")
+        if self.purity is not None:
+            bits.append(f"purity={self.purity:.6g}")
+        if self.max_bond is not None:
+            bits.append(f"max_bond={self.max_bond}")
+        return "SimResult(" + ", ".join(bits) + ")"
+
+
+def simulate(
+    circuit: CircuitLike,
+    backend: str = "statevector",
+    shots: Optional[int] = None,
+    seed: Optional[int] = None,
+    expect: Union[str, Iterable[str], None] = None,
+    bit_order: str = "q0-left",
+    state: bool = True,
+    qubits: Optional[Sequence[int]] = None,
+    memory: bool = False,
+    bond_dim: Optional[int] = None,
+    cutoff: Optional[float] = None,
+) -> SimResult:
+    """Runs ``circuit`` on one of CLIQ's simulators and returns a :class:`SimResult`.
+
+    ``backend`` is ``"statevector"`` (what :func:`run` uses), ``"density"`` (the density matrix,
+    so ``NOISE`` is applied as exact channels; up to 13 qubits), ``"stabilizer"`` (Clifford
+    circuits with thousands of qubits, no ``NOISE``) or ``"mps"`` (matrix product state for low
+    entanglement and many qubits; ``bond_dim`` and ``cutoff`` set the truncation, no ``NOISE``).
+    Pass ``state=False`` to leave out the state vector and probabilities, which have ``2**n``
+    entries. The numbers match ``cliq FILE --json --seed SEED`` with the same options.
+    """
+    b = backend.lower().replace("-", "_")
+    if b in ("state_vector",):
+        b = "statevector"
+    if b in ("density_matrix",):
+        b = "density"
+    if b not in BACKENDS:
+        raise ValueError(f"backend is one of {', '.join(BACKENDS)}, not {backend!r}")
+    if shots is not None:
+        shots = int(shots)
+        if shots <= 0:
+            raise ValueError("shots is a positive whole number")
+    seed = _native.default_seed() if seed is None else int(seed)
+    if seed < 0:
+        raise ValueError("seed is a whole number >= 0")
+    if expect is None:
+        exps: List[str] = []
+    elif isinstance(expect, str):
+        exps = [expect]
+    else:
+        exps = list(expect)
+    text, warnings = _call(
+        _native.run_json,
+        _source(circuit),
+        b,
+        seed,
+        shots,
+        exps,
+        None if qubits is None else [int(q) for q in qubits],
+        bool(memory),
+        bool(state),
+        _qiskit_order(bit_order),
+        None if bond_dim is None else int(bond_dim),
+        None if cutoff is None else float(cutoff),
+    )
+    return SimResult(json.loads(text), warnings)
+
+
+# ---- VQE and the circuits and Hamiltonians that go with it ----
+
+
+@dataclass
+class VqeResult:
+    """What :func:`vqe` found."""
+
+    energy: float
+    """The optimised energy."""
+    exact_energy: Optional[float]
+    """The exact ground energy, known up to 16 qubits (else ``None``)."""
+    theta: np.ndarray
+    """The optimised angle of every ``@`` knob, in the order they appear in the circuit."""
+    circuit: Circuit
+    """The ansatz with every ``@`` replaced by its optimised angle."""
+    qubits: int
+    params: int
+    iterations: int
+    evaluations: int
+    history: np.ndarray
+    """The energy after each iteration of the best start."""
+    warnings: List[str]
+
+    @property
+    def error(self) -> Optional[float]:
+        """``|energy - exact_energy|``, when the exact energy is known."""
+        return None if self.exact_energy is None else abs(self.energy - self.exact_energy)
+
+
+def vqe(
+    ansatz: Union[str, Circuit, os.PathLike],
+    hamiltonian: str,
+    iterations: int = 300,
+    optimizer: str = "bfgs",
+    init: str = "random",
+    seed: Optional[int] = None,
+) -> VqeResult:
+    """Variational quantum eigensolver, as ``cliq FILE --vqe`` runs it.
+
+    ``ansatz`` is CLIQ source (or a path to a ``.cliq`` file) in which the angles VQE may turn are
+    written ``@``, as in ``Ry(@) [0]``; :func:`uccsd` and :func:`maxcut` make such circuits.
+    ``hamiltonian`` is a Pauli sum (``"Z0 Z1 + 0.5*X0 X1"``) or OpenFermion text. ``optimizer`` is
+    ``"bfgs"`` (default), ``"lbfgs"``, ``"cobyla"`` or ``"spsa"``; the best of several seeded
+    starts wins, and ``init="zero"`` makes the first start all zeros (the Hartree-Fock state of a
+    UCCSD circuit). ``seed`` varies the starts; the default is the one the command line uses.
+    """
+    if init not in ("random", "zero"):
+        raise ValueError("init is 'random' or 'zero'")
+    if isinstance(ansatz, Circuit):
+        src = ansatz.source
+    elif isinstance(ansatz, os.PathLike) or (
+        isinstance(ansatz, str) and "\n" not in ansatz and ansatz.lower().endswith(".cliq") and os.path.isfile(ansatz)
+    ):
+        with open(os.fspath(ansatz), "rb") as f:
+            src = f.read().decode("utf-8", errors="replace")
+    elif isinstance(ansatz, str):
+        src = ansatz
+    else:
+        raise TypeError("ansatz is CLIQ source text, a cliq.Circuit or a path to a .cliq file")
+    if seed is not None and int(seed) < 0:
+        raise ValueError("seed is a whole number >= 0")
+    r = _call(
+        _native.vqe,
+        src,
+        hamiltonian,
+        int(iterations),
+        optimizer,
+        init == "zero",
+        None if seed is None else int(seed),
+    )
+    (qubits, params, energy, exact, theta, its, evals, history, circuit, warnings) = r
+    return VqeResult(
+        energy=energy,
+        exact_energy=exact,
+        theta=np.array(theta, dtype=float),
+        circuit=Circuit(circuit),
+        qubits=qubits,
+        params=params,
+        iterations=its,
+        evaluations=evals,
+        history=np.array(history, dtype=float),
+        warnings=list(warnings),
+    )
+
+
+def uccsd(electrons: int, qubits: int) -> str:
+    """A UCCSD ansatz in CLIQ source (``cliq ansatz uccsd``): Hartree-Fock preparation for
+    ``electrons`` electrons in ``qubits`` spin orbitals, then one ``@`` knob per excitation. Pass it
+    to :func:`vqe` with ``init="zero"``."""
+    return _call(_native.uccsd, int(electrons), int(qubits))[0]
+
+
+def maxcut(edges: str, layers: int = 1):
+    """``(hamiltonian, ansatz)`` for MaxCut on a graph (``cliq hamiltonian --maxcut`` and ``cliq
+    ansatz qaoa``). ``edges`` is ``"0-1,1-2"`` or weighted ``"0-1:2.5,1-2"``; the ansatz is a QAOA
+    circuit with ``layers`` layers. Minimising the Hamiltonian maximises the cut."""
+    return _call(_native.maxcut, edges, int(layers))
+
+
+def hamiltonian(text: str) -> str:
+    """A Hamiltonian in CLIQ's Pauli-sum syntax from OpenFermion's text (``cliq hamiltonian
+    --openfermion``). CLIQ syntax passes through unchanged."""
+    return _call(_native.hamiltonian, text)

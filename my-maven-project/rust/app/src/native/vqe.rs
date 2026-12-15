@@ -1629,6 +1629,61 @@ pub(super) fn reach(src: &str, ham: &str) -> Result<(f64, Option<f64>, String), 
     Ok((run.energy, ground_energy(&h, n), ansatz.finalize(&run.theta)))
 }
 
+/// What `solve` found: the optimised energy, the exact ground energy (up to 16 qubits), the
+/// angles, and the circuit with its knobs filled in.
+pub(super) struct Solved {
+    pub(super) qubits: usize,
+    pub(super) params: usize,
+    pub(super) energy: f64,
+    pub(super) exact: Option<f64>,
+    pub(super) theta: Vec<f64>,
+    pub(super) iterations: usize,
+    pub(super) evals: usize,
+    pub(super) history: Vec<f64>,
+    pub(super) circuit: String,
+}
+
+/// VQE on a parsed circuit with `@` knobs and a Hamiltonian, as the `--vqe` prompt does
+/// (best of several seeded starts), for the Python API. `seed` varies the starts (`None` keeps the
+/// default every recorded run used).
+pub(super) fn solve(
+    circuit: &Circuit,
+    ham: &str,
+    iterations: usize,
+    options: Options,
+    seed: Option<u64>,
+) -> Result<Solved, String> {
+    if !(1..=10_000).contains(&iterations) {
+        return Err("iterations must be between 1 and 10000".into());
+    }
+    let ansatz = build_ansatz(circuit)?;
+    if ansatz.params == 0 {
+        return Err(
+            "The circuit has no knobs: mark the angles VQE may turn with @, as in Ry(@) [0]".into(),
+        );
+    }
+    let hamiltonian = parse_hamiltonian(ham)?;
+    let n = ansatz.qubits.max(hamiltonian.qubits);
+    if n > MAX_QUBITS {
+        return Err(format!("{n} qubits is beyond the supported {MAX_QUBITS}"));
+    }
+    let terms = hamiltonian.compile(n);
+    let compiled = Compiled::new(&terms, n);
+    let mut rng = Rng64::new(seed.unwrap_or(SEED));
+    let run = minimise_with(&ansatz, &compiled, n, iterations, &mut rng, workers(n), options);
+    Ok(Solved {
+        qubits: n,
+        params: ansatz.params,
+        energy: run.energy,
+        exact: ground_energy(&hamiltonian, n),
+        circuit: ansatz.finalize(&run.theta),
+        theta: run.theta,
+        iterations: run.iterations,
+        evals: run.evals,
+        history: run.history,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1769,7 +1824,8 @@ mod tests {
                 );
             }
             // parameter shift is exact only for a plain `@` on one uncontrolled rotation target
-            for k in [0usize] {
+            {
+                let k = 0usize;
                 let mut p = theta.clone();
                 p[k] += std::f64::consts::FRAC_PI_2;
                 let up = plain(&p);

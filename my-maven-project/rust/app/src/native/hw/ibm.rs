@@ -233,11 +233,10 @@ pub fn status(id: &str) -> Result<Status, String> {
     };
     let device = j.get("backend").and_then(Json::str).unwrap_or("").to_string();
     let mut detail = String::new();
-    if state == JobState::Queued && !device.is_empty() {
-        if let Ok(n) = queue_length(&device) {
+    if state == JobState::Queued && !device.is_empty()
+        && let Ok(n) = queue_length(&device) {
             detail = format!("{n} jobs queued on {device}");
         }
-    }
     if let Some(s) = j.get("estimated_running_time_seconds").and_then(Json::num) {
         if !detail.is_empty() {
             detail.push_str(", ");

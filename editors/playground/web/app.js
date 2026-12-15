@@ -4,7 +4,7 @@ const $ = (id) => document.getElementById(id);
 const src = $('src'), hl = $('hl');
 let cliq, errLine = null;
 
-const GATES = new Set('H X Y Z S T SWAP Sdg Tdg SX SXdg ISWAP Rx Ry Rz Ph RPh P U1 U2 U3 U RXX RYY RZZ'.split(' '));
+const GATES = new Set('H X Y Z S T SWAP Sdg Tdg SX SXdg ISWAP Rx Ry Rz Ph RPh P U1 U2 U3 U RXX RYY RZZ CX CNOT CY CZ CH CS CT CCX TOFFOLI CCZ CSWAP FREDKIN CRx CRy CRz CRX CRY CRZ CP CPHASE'.split(' '));
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
 function highlightLine(line) {

@@ -1154,7 +1154,7 @@ fn parse_gate_line(line: &str, line_no: usize) -> Option<Op> {
         set_fail(format!(
             "{}\n{}\n",
             paint(RED, &format!("Error: Unknown gate '{gate}' on line {line_no}")),
-            info("  Gates: H X Y Z S T SWAP, Rx/Ry/Rz/Ph/Rph(angle), or a MATRIX: definition")
+            info("  Gates: H X Y Z S T SWAP, Rx/Ry/Rz/Ph/Rph(angle), P U U2 U3 SX SDG TDG ISWAP RXX RYY RZZ, CX CZ CH CCX CCZ CSWAP CRx/CRy/CRz(angle), or a MATRIX: definition")
         ));
         return None;
     } else {
@@ -2827,6 +2827,8 @@ fn expand_body(
             i += 1;
             continue;
         }
+        let aliased = expand_alias(processed, line_no)?;
+        let processed: &str = &aliased;
         let written = processed;
         let processed = &*with_two_lists(processed, line_no)?;
         let Some(mut op) = parse_gate_line(processed, line_no) else {
@@ -2935,6 +2937,107 @@ fn is_unknown_gate_name(name: &str) -> bool {
         && (!RESERVED.contains(&name) || NOT_GATES.contains(&name))
 }
 
+/// Standard controlled gates by their usual names (`CCZ`, `CH`, `CSWAP`, `CRz(angle)`, ...), written
+/// with one flat qubit list, controls first, as in Qiskit and OpenQASM: `CCZ [0,1,2]` is
+/// `Z [0,1] [2]`. Only the one-list form is an alias, so `X [0] [1]` style lines and every name a
+/// `MATRIX:` defines are left alone. Returns the line unchanged when it is not an alias.
+fn expand_alias(line: &str, line_no: usize) -> Option<std::borrow::Cow<'_, str>> {
+    use std::borrow::Cow;
+    // (name, base gate, number of controls, number of targets)
+    const ALIASES: [(&str, &str, usize, usize); 17] = [
+        ("CX", "X", 1, 1),
+        ("CNOT", "X", 1, 1),
+        ("CY", "Y", 1, 1),
+        ("CZ", "Z", 1, 1),
+        ("CH", "H", 1, 1),
+        ("CS", "S", 1, 1),
+        ("CT", "T", 1, 1),
+        ("CCX", "X", 2, 1),
+        ("TOFFOLI", "X", 2, 1),
+        ("CCZ", "Z", 2, 1),
+        ("CSWAP", "SWAP", 1, 2),
+        ("FREDKIN", "SWAP", 1, 2),
+        ("CRX", "Rx", 1, 1),
+        ("CRY", "Ry", 1, 1),
+        ("CRZ", "Rz", 1, 1),
+        ("CP", "P", 1, 1),
+        ("CPHASE", "P", 1, 1),
+    ];
+    let trimmed = line.trim();
+    let end = trimmed
+        .find(|c: char| c == '(' || c == '[' || c.is_whitespace())
+        .unwrap_or(trimmed.len());
+    let name = &trimmed[..end];
+    let Some(&(alias, base, controls, targets)) = ALIASES
+        .iter()
+        .find(|(n, ..)| n.eq_ignore_ascii_case(name))
+    else {
+        return Some(Cow::Borrowed(line));
+    };
+    if CUSTOM.with(|c| c.borrow().contains_key(name)) {
+        return Some(Cow::Borrowed(line));
+    }
+    let mut rest = &trimmed[end..];
+    let mut angle = "";
+    if rest.starts_with('(') {
+        let close = angle_close(rest, 0)?;
+        angle = &rest[..=close];
+        rest = &rest[close + 1..];
+    }
+    let rest = rest.trim();
+    // exactly one bracketed list: two lists are the controls-and-targets form, not an alias
+    let Some(inner) = rest
+        .strip_prefix('[')
+        .and_then(|r| r.strip_suffix(']'))
+        .filter(|r| !r.contains(']') && !r.contains('['))
+    else {
+        return Some(Cow::Borrowed(line));
+    };
+    let mut items: Vec<&str> = Vec::new();
+    let (mut depth, mut from) = (0usize, 0usize);
+    for (i, ch) in inner.char_indices() {
+        match ch {
+            '(' => depth += 1,
+            ')' => depth = depth.saturating_sub(1),
+            ',' if depth == 0 => {
+                items.push(inner[from..i].trim());
+                from = i + 1;
+            }
+            _ => {}
+        }
+    }
+    items.push(inner[from..].trim());
+    let is_angle_gate = matches!(base, "Rx" | "Ry" | "Rz" | "P");
+    if is_angle_gate != !angle.is_empty() {
+        let why = if is_angle_gate {
+            format!("{alias} needs an angle, for example {alias}(pi/2) [0,1]")
+        } else {
+            format!("{alias} takes no angle")
+        };
+        set_fail(format!("{}\n", paint(RED, &format!("Error: {why} (line {line_no})"))));
+        return None;
+    }
+    if items.len() != controls + targets || items.iter().any(|i| i.is_empty()) {
+        set_fail(format!(
+            "{}\n",
+            paint(
+                RED,
+                &format!(
+                    "Error: {alias} on line {line_no} needs {} qubits in one list, {controls} control(s) first, then the target(s) (got {})",
+                    controls + targets,
+                    items.len()
+                )
+            )
+        ));
+        return None;
+    }
+    Some(Cow::Owned(format!(
+        "{base}{angle} [{}] [{}]",
+        items[..controls].join(","),
+        items[controls..].join(",")
+    )))
+}
+
 /// The original's last gate form, `NAME [targets]` with one list: the gate with no controls,
 /// so the line is read as `NAME [] [targets]`. `! [..]` is the original's load error.
 fn with_two_lists(line: &str, line_no: usize) -> Option<std::borrow::Cow<'_, str>> {
@@ -2997,7 +3100,7 @@ fn explain_bad_gate_line(text: &str, line_no: usize) {
                 set_fail(format!(
                     "{}\n{}\n",
                     paint(RED, &format!("Error: Unknown gate '{name}()' on line {line_no}")),
-                    info("  Gates: H X Y Z S T SWAP, Rx/Ry/Rz/Ph/Rph(angle), or a MATRIX: definition")
+                    info("  Gates: H X Y Z S T SWAP, Rx/Ry/Rz/Ph/Rph(angle), P U U2 U3 SX SDG TDG ISWAP RXX RYY RZZ, CX CZ CH CCX CCZ CSWAP CRx/CRy/CRz(angle), or a MATRIX: definition")
                 ));
                 return;
             } else if expr.is_empty() {
@@ -3278,6 +3381,8 @@ fn parse_block_ops(lines: &[String], block_line: usize) -> Option<Vec<Op>> {
             idx += 1;
             continue;
         }
+        let aliased = expand_alias(l, line_no)?;
+        let l: &str = &aliased;
         let read = with_two_lists(l, line_no)?;
         let Some(mut op) = parse_gate_line(&read, line_no) else {
             if PARSE_ERROR.with(|e| e.borrow().is_none()) {
@@ -3727,7 +3832,7 @@ fn parse_inner(src: &str, prelude: &mut String) -> Option<Circuit> {
         if unsupported_in_loop(&text) {
             return None;
         }
-        let written = text;
+        let written = expand_alias(&text, line_no)?.into_owned();
         let text = with_two_lists(&written, line_no)?.into_owned();
         match parse_gate_line(&text, line_no) {
             Some(mut op) => {

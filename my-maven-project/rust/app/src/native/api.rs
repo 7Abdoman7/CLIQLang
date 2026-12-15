@@ -4,8 +4,8 @@
 //! `cliq --json` and `cliq --expect` give for the same source and seed.
 
 use super::{
-    C, PARSE_ERROR, PARSE_WARNINGS, VQE_MODE, observe, parse_circuit, qasm, tools, unflagged_parameters,
-    unreadable_line,
+    C, PARSE_ERROR, PARSE_WARNINGS, VQE_MODE, WIDE, backend, chem, density, observe, parse_circuit,
+    qasm, tools, unflagged_parameters, unreadable_line, vqe,
 };
 
 /// One Pauli string of an observable: its label (`Z0 Z1`, or `I`), coefficient and value.
@@ -205,6 +205,212 @@ pub fn diagnose(src: &str) -> (Option<String>, Vec<String>) {
         }
     };
     (error, lines(&warnings))
+}
+
+/// Which simulator `run_json` uses.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Backend {
+    /// The state vector (`cliq --json`).
+    StateVector,
+    /// The density matrix, with `NOISE` as exact channels (`--density`, up to 13 qubits).
+    Density,
+    /// Clifford circuits, thousands of qubits (`--backend stabilizer`).
+    Stabilizer,
+    /// Matrix product state, low entanglement, many qubits (`--backend mps`).
+    Mps,
+}
+
+/// What `run_json` is asked for: the options of `cliq --json`.
+pub struct JsonRequest {
+    pub backend: Backend,
+    pub seed: u64,
+    pub shots: Option<usize>,
+    pub expect: Vec<String>,
+    pub qubits: Option<Vec<usize>>,
+    pub memory: bool,
+    /// Include the state vector and the probabilities (`--no-state` leaves them out).
+    pub state: bool,
+    pub q0_right: bool,
+    /// MPS only: most singular values kept per cut.
+    pub bond_dim: Option<usize>,
+    /// MPS only: drop singular values while the discarded weight stays below this.
+    pub cutoff: Option<f64>,
+}
+
+/// Resets the wide-circuit switch when it goes out of scope.
+struct WideGuard;
+
+impl Drop for WideGuard {
+    fn drop(&mut self) {
+        WIDE.with(|w| w.set(false));
+    }
+}
+
+/// The JSON document `cliq FILE --json [--density | --backend stabilizer|mps] ...` prints for
+/// `src`, and the parser's warnings. Same code path as the command, so the numbers are the same
+/// seed for seed.
+pub fn run_json(src: &str, r: &JsonRequest) -> Result<(String, Vec<String>), String> {
+    let wide = matches!(r.backend, Backend::Stabilizer | Backend::Mps);
+    let _guard = WideGuard;
+    WIDE.with(|w| w.set(wide));
+    if r.backend != Backend::Mps && (r.bond_dim.is_some() || r.cutoff.is_some()) {
+        return Err("bond_dim and cutoff only go with the mps backend".into());
+    }
+    let (circuit, warnings) = parse(src)?;
+    if let Some(l) = &r.qubits {
+        if let Some(&q) = l.iter().find(|&&q| q >= circuit.qubits) {
+            return Err(format!(
+                "qubits names qubit {q} but the circuit has {} (0..{})",
+                circuit.qubits,
+                circuit.qubits.saturating_sub(1)
+            ));
+        }
+        if let Some((_, q)) = l.iter().enumerate().find(|(i, q)| l[..*i].contains(q)) {
+            return Err(format!("qubits names qubit {q} twice"));
+        }
+    }
+    if r.memory && r.shots.is_none() {
+        return Err("memory lists the shots: give shots=N".into());
+    }
+    let opts = tools::JsonOpts {
+        density: r.backend == Backend::Density,
+        shots: r.shots,
+        seed: r.seed,
+        qiskit: r.q0_right,
+        expect: &r.expect,
+        qubits: r.qubits.as_deref(),
+        memory: r.memory,
+        state: r.state,
+    };
+    let json = match r.backend {
+        Backend::StateVector => tools::json_with(&circuit, &opts)?,
+        Backend::Density => {
+            let rho = density::run(&circuit)?;
+            tools::density_json(&circuit, &rho.amps, &opts)?
+        }
+        Backend::Stabilizer => backend::run(
+            &circuit,
+            backend::Kind::Stabilizer,
+            backend::default_limits(None, None),
+            &opts,
+            true,
+        )?,
+        Backend::Mps => backend::run(
+            &circuit,
+            backend::Kind::Mps,
+            backend::default_limits(r.bond_dim, r.cutoff),
+            &opts,
+            true,
+        )?,
+    };
+    Ok((json, warnings))
+}
+
+/// The result of `vqe`.
+pub struct VqeResult {
+    pub qubits: usize,
+    /// Number of `@` knobs.
+    pub params: usize,
+    pub energy: f64,
+    /// The exact ground energy, up to 16 qubits.
+    pub exact: Option<f64>,
+    pub theta: Vec<f64>,
+    pub iterations: usize,
+    pub evaluations: usize,
+    /// The energy after each iteration of the best start.
+    pub history: Vec<f64>,
+    /// The circuit with every `@` replaced by its optimised angle.
+    pub circuit: String,
+    pub warnings: Vec<String>,
+}
+
+/// Variational quantum eigensolver, as `cliq FILE --vqe` runs it: the circuit `src` has `@` knobs,
+/// `hamiltonian` is a Pauli sum (`Z0 Z1 + 0.5*X0 X1`, or OpenFermion text), `optimizer` is
+/// `bfgs`, `lbfgs`, `cobyla` or `spsa`, and `zero_start` begins the first of the seeded starts at
+/// all zeros.
+pub fn vqe(
+    src: &str,
+    hamiltonian: &str,
+    iterations: usize,
+    optimizer: &str,
+    zero_start: bool,
+    seed: Option<u64>,
+) -> Result<VqeResult, String> {
+    let optimizer = vqe::Optimizer::parse(optimizer).ok_or_else(|| {
+        format!("Unknown optimizer '{optimizer}': use bfgs, lbfgs, cobyla or spsa")
+    })?;
+    let ham = chem::hamiltonian_from_text(hamiltonian)?;
+    PARSE_WARNINGS.with(|w| w.borrow_mut().clear());
+    let _ = PARSE_ERROR.with(|e| e.borrow_mut().take());
+    VQE_MODE.with(|m| m.set(true));
+    let parsed = parse_circuit(src);
+    VQE_MODE.with(|m| m.set(false));
+    let warnings = PARSE_WARNINGS.with(|w| std::mem::take(&mut *w.borrow_mut()));
+    let Some(circuit) = parsed else {
+        return Err(parse_failure());
+    };
+    let s = vqe::solve(
+        &circuit,
+        &ham,
+        iterations,
+        vqe::Options { optimizer, zero_start },
+        seed,
+    )?;
+    let mut warnings = lines(&warnings);
+    warnings.extend(lines(&circuit.warnings));
+    Ok(VqeResult {
+        qubits: s.qubits,
+        params: s.params,
+        energy: s.energy,
+        exact: s.exact,
+        theta: s.theta,
+        iterations: s.iterations,
+        evaluations: s.evals,
+        history: s.history,
+        circuit: s.circuit,
+        warnings,
+    })
+}
+
+/// A UCCSD ansatz circuit (`cliq ansatz uccsd`) for `electrons` electrons in `qubits` spin
+/// orbitals, with its number of `@` knobs.
+pub fn uccsd(electrons: usize, qubits: usize) -> Result<(String, usize), String> {
+    chem::uccsd_circuit(electrons, qubits)
+}
+
+/// A MaxCut problem as a Hamiltonian (`cliq hamiltonian --maxcut`) and a QAOA ansatz with
+/// `layers` layers (`cliq ansatz qaoa`). `edges` is `0-1, 1-2` or `0-1:2.5` text.
+pub fn maxcut(edges: &str, layers: usize) -> Result<(String, String), String> {
+    if layers == 0 || layers > 100 {
+        return Err("layers must be between 1 and 100".into());
+    }
+    let parsed = chem::parse_edges(edges)?;
+    let n = parsed.iter().flat_map(|&(a, b, _)| [a, b]).max().map_or(0, |m| m + 1);
+    if n > 24 {
+        return Err("at most 24 qubits".into());
+    }
+    let (terms, constant) = chem::maxcut_terms(&parsed);
+    Ok((
+        chem::z_hamiltonian(&terms, constant),
+        chem::qaoa_circuit(&terms, n, layers),
+    ))
+}
+
+/// A Hamiltonian in CLIQ's Pauli-sum syntax from OpenFermion's text (`cliq hamiltonian
+/// --openfermion`); CLIQ syntax passes through.
+pub fn hamiltonian(text: &str) -> Result<String, String> {
+    chem::hamiltonian_from_text(text)
+}
+
+/// The message for a circuit that did not parse (the parser recorded why).
+fn parse_failure() -> String {
+    let msg = PARSE_ERROR
+        .with(|e| e.borrow_mut().take())
+        .map_or_else(unreadable_line, |f| plain(&f.stderr));
+    let msg = msg.trim();
+    let msg = msg.strip_prefix("An error occurred: ").unwrap_or(msg);
+    let msg = msg.strip_prefix("Error: ").unwrap_or(msg);
+    msg.to_string()
 }
 
 /// The crate version.

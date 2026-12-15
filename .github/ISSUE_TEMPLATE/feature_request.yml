@@ -1,0 +1,21 @@
+name: Feature request
+description: A gate, command, backend, editor feature or doc you would like
+labels: [enhancement]
+body:
+  - type: textarea
+    id: want
+    attributes:
+      label: What do you want to do?
+      description: The task first, then the feature you think would help
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: An example
+      description: A circuit or command, and what you would like it to do
+      render: text
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What you do today instead

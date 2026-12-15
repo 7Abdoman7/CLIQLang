@@ -6,7 +6,7 @@ publish = false
 description = "Python bindings for CLIQ"
 license = "MIT"
 repository = "https://github.com/7Abdoman7/CLIQLang"
-rust-version = "1.85"
+rust-version = "1.88"
 
 [lib]
 name = "_native"

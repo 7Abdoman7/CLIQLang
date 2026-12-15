@@ -339,7 +339,7 @@ fn stats(c: &Circuit, file: &str, json: bool) -> ExitCode {
         );
         return ExitCode::SUCCESS;
     }
-    println!("{}", paint(CYAN, &format!("{file}")));
+    println!("{}", paint(CYAN, file));
     println!("  qubits:        {}", s.qubits);
     println!("  gates:         {} ({} one-qubit, {} two-qubit, {} on three or more qubits; {} controlled)", s.one_qubit + s.two_qubit + s.multi, s.one_qubit, s.two_qubit, s.multi, s.controlled);
     println!("  program lines: {}", s.ops);
@@ -625,7 +625,7 @@ fn blurb(name: &str) -> String {
         "SDG" | "TDG" => "the inverse phase gate".into(),
         "SX" | "V" => "square root of NOT: half of an X".into(),
         "I" => "identity: does nothing".into(),
-        "RX" | "RY" | "RZ" => format!("a rotation about the {} axis by the angle given", &base[1..].to_ascii_uppercase()),
+        "RX" | "RY" | "RZ" => format!("a rotation about the {} axis by the angle given", base[1..].to_ascii_uppercase()),
         "P" | "PH" | "RPH" | "U1" => "a phase rotation".into(),
         "SWAP" => "exchanges the states of two qubits".into(),
         "ISWAP" => "exchanges two qubits and adds a phase".into(),

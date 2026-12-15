@@ -1,0 +1,29 @@
+{
+  "title": "CLIQ: a quantum circuit language, statevector simulator and VQE runner",
+  "upload_type": "software",
+  "description": "CLIQ is a small domain-specific language for quantum circuits together with a statevector simulator, an interactive prompt for stepping through a circuit gate by gate, and a variational quantum eigensolver (VQE) mode, distributed as a single native binary written in Rust. It reads and writes OpenQASM 2.0 and 3.0 and has a Python package.",
+  "creators": [
+    {
+      "name": "Ahmed, Abdelrahman E.",
+      "affiliation": "Alexandria University",
+      "orcid": "0009-0009-1618-2404"
+    }
+  ],
+  "license": "MIT",
+  "keywords": [
+    "quantum computing",
+    "quantum circuits",
+    "statevector simulation",
+    "variational quantum eigensolver",
+    "OpenQASM",
+    "Rust",
+    "education"
+  ],
+  "related_identifiers": [
+    {
+      "relation": "isSupplementTo",
+      "identifier": "https://github.com/7Abdoman7/CLIQLang",
+      "scheme": "url"
+    }
+  ]
+}

@@ -1138,7 +1138,7 @@ pub fn write_qasm(ops: &[HOp], target: &Target, dialect: Dialect, bits: usize) -
     }
     let q = |i: usize| match target {
         Target::Logical { .. } => format!("q[{i}]"),
-        Target::Physical { .. } => format!("${i}"),
+        Target::Physical => format!("${i}"),
     };
     if let Target::Logical { n } = target {
         s.push_str(&format!("qubit[{n}] q;\n"));

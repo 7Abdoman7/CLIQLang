@@ -1,0 +1,13 @@
+# bulk test cases / generated / vendored
+my-maven-project/rust/app-cases/
+my-maven-project/rust/target/
+my-maven-project/rust/inputs/
+release/
+web/node_modules/
+web/dist/
+**/node_modules/
+**/target/
+**/dist/
+test/
+archive/
+assets/

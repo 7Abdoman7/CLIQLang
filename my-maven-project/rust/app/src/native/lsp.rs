@@ -41,6 +41,23 @@ const GATES: &[(&str, &str, &str)] = &[
     ("RXX", "RXX(angle) [] [a, b]", "Two-qubit XX rotation."),
     ("RYY", "RYY(angle) [] [a, b]", "Two-qubit YY rotation."),
     ("RZZ", "RZZ(angle) [] [a, b]", "Two-qubit ZZ rotation."),
+    ("CX", "CX [control, target]", "Controlled X (CNOT), written with one flat list. Same as `X [control] [target]`."),
+    ("CNOT", "CNOT [control, target]", "Same as CX."),
+    ("CY", "CY [control, target]", "Controlled Y."),
+    ("CZ", "CZ [control, target]", "Controlled Z."),
+    ("CH", "CH [control, target]", "Controlled Hadamard."),
+    ("CS", "CS [control, target]", "Controlled S."),
+    ("CT", "CT [control, target]", "Controlled T."),
+    ("CCX", "CCX [c1, c2, target]", "Toffoli: flips the target when both controls are 1. Same as `X [c1, c2] [target]`."),
+    ("TOFFOLI", "TOFFOLI [c1, c2, target]", "Same as CCX."),
+    ("CCZ", "CCZ [c1, c2, target]", "Controlled-controlled Z."),
+    ("CSWAP", "CSWAP [control, a, b]", "Fredkin: swaps a and b when the control is 1."),
+    ("FREDKIN", "FREDKIN [control, a, b]", "Same as CSWAP."),
+    ("CRx", "CRx(angle) [control, target]", "Controlled Rx."),
+    ("CRy", "CRy(angle) [control, target]", "Controlled Ry."),
+    ("CRz", "CRz(angle) [control, target]", "Controlled Rz."),
+    ("CP", "CP(angle) [control, target]", "Controlled phase gate."),
+    ("CPHASE", "CPHASE(angle) [control, target]", "Same as CP."),
 ];
 
 const KEYWORDS: &[(&str, &str)] = &[

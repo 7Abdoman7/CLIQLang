@@ -247,3 +247,66 @@ fn openqasm_runs_on_every_simulator() {
         close(&expect_values(&r.out), &[1.0, 1.0], 1e-9, &format!("{args:?}"));
     }
 }
+
+// Standard controlled gates by name, written with one flat qubit list (controls first).
+
+fn counts_of(src: &str) -> String {
+    let r = run("alias.cliq", src, &["--json", "--no-state", "--shots", "50", "--seed", "3"]);
+    assert!(r.ok, "{src}: {}", r.err);
+    let at = r.out.find("\"counts\"").expect("counts");
+    r.out[at..].lines().next().unwrap().to_string()
+}
+
+#[test]
+fn controlled_gate_aliases_match_the_two_list_form() {
+    let pairs = [
+        ("H [0]\nCX [0,1]\n", "H [0]\nX [0] [1]\n"),
+        ("H [0]\nCNOT [0,1]\n", "H [0]\nX [0] [1]\n"),
+        ("H [0,1]\nCZ [0,1]\nH [1]\n", "H [0,1]\nZ [0] [1]\nH [1]\n"),
+        ("H [0,1,2]\nCCZ [0,1,2]\nH [2]\n", "H [0,1,2]\nZ [0,1] [2]\nH [2]\n"),
+        ("X [0,1]\nCCX [0,1,2]\n", "X [0,1]\nX [0,1] [2]\n"),
+        ("X [0,1]\nTOFFOLI [0,1,2]\n", "X [0,1]\nX [0,1] [2]\n"),
+        ("X [0]\nH [1]\nCSWAP [0,1,2]\n", "X [0]\nH [1]\nSWAP [0] [1,2]\n"),
+        ("X [0]\nCH [0,1]\n", "X [0]\nH [0] [1]\n"),
+        ("X [0]\nCRy(pi/2) [0,1]\n", "X [0]\nRy(pi/2) [0] [1]\n"),
+        ("X [0]\ncrx(pi) [0,1]\n", "X [0]\nRx(pi) [0] [1]\n"),
+        ("H [0,1]\nCP(pi/3) [0,1]\n", "H [0,1]\nP(pi/3) [0] [1]\n"),
+    ];
+    for (alias, plain) in pairs {
+        assert_eq!(counts_of(alias), counts_of(plain), "{alias}");
+    }
+}
+
+#[test]
+fn controlled_gate_aliases_work_in_blocks_and_export() {
+    // two CNOTs cancel
+    assert_eq!(
+        counts_of("X [0]\nfor [2]:\n  CX [0,1]\nendfor\n"),
+        "\"counts\": {\"10\": 50},".to_string()
+    );
+    let q = run("alias.cliq", "H [0]\nCCZ [0,1,2]\nCRz(pi/2) [0,1]\n", &["--to-qasm"]);
+    assert!(q.ok, "{}", q.err);
+    assert!(q.out.contains("ctrl(2) @ z q[0], q[1], q[2]"), "{}", q.out);
+    assert!(q.out.contains("crz("), "{}", q.out);
+}
+
+#[test]
+fn controlled_gate_alias_mistakes_are_explained() {
+    let r = run("a.cliq", "CCZ [0,1]\n", &["--json"]);
+    assert!(!r.ok);
+    assert!(r.err.contains("CCZ on line 1 needs 3 qubits"), "{}", r.err);
+    let r = run("a.cliq", "CRZ [0,1]\n", &["--json"]);
+    assert!(!r.ok);
+    assert!(r.err.contains("CRZ needs an angle"), "{}", r.err);
+    let r = run("a.cliq", "CH(0.5) [0,1]\n", &["--json"]);
+    assert!(!r.ok);
+    assert!(r.err.contains("CH takes no angle"), "{}", r.err);
+}
+
+#[test]
+fn a_matrix_named_like_an_alias_wins() {
+    let src = "MATRIX: CH = [0 1, 1 0]\nCH [0]\n";
+    let r = run("a.cliq", src, &["--json", "--no-state", "--shots", "5", "--seed", "1"]);
+    assert!(r.ok, "{}", r.err);
+    assert!(r.out.contains("\"1\": 5"), "{}", r.out);
+}

@@ -1129,6 +1129,21 @@ gates can have controls, like any other: `P(pi/4) [0] [1]` is a controlled phase
 full-precision pi, and an angle can be any expression with numbers, `pi`, `+ - * /`, brackets,
 `sqrt`, `sin`, `cos` and `exp`.
 
+**Controlled gates by their usual names.** If you know them from Qiskit or OpenQASM, write one
+flat list of qubits, controls first, and CLIQ reads it as the same gate with controls:
+
+| You write | Same as |
+|---|---|
+| `CX [c,t]`, `CNOT [c,t]`, `CY`, `CZ`, `CH`, `CS`, `CT` | `X [c] [t]`, `Y`, `Z`, `H`, `S`, `T` with control `c` |
+| `CCX [a,b,t]`, `TOFFOLI [a,b,t]` | `X [a,b] [t]` |
+| `CCZ [a,b,t]` | `Z [a,b] [t]` |
+| `CSWAP [c,a,b]`, `FREDKIN [c,a,b]` | `SWAP [c] [a,b]` |
+| `CRx(angle) [c,t]`, `CRy`, `CRz`, `CP(angle) [c,t]`, `CPHASE` | `Rx(angle) [c] [t]`, `Ry`, `Rz`, `P` |
+
+The names are not case-sensitive, they work inside `for`, `if`, `while` and macros, and a
+`MATRIX:` you name `CH` yourself wins over the built-in. With two lists (`CH [0] [1]`) the line is
+not an alias; write `H [0] [1]` for that.
+
 ```cliq
 # The standard gates of OpenQASM (and Qiskit)
 H [0]
@@ -2505,7 +2520,7 @@ Here are the most common mistakes. Each file is in `docs/examples/errors/`.
 ```text
 $ cliq errors/unknown-gate.cliq
 Error: Unknown gate 'FOO' on line 2
-  Gates: H X Y Z S T SWAP, Rx/Ry/Rz/Ph/Rph(angle), or a MATRIX: definition
+  Gates: H X Y Z S T SWAP, Rx/Ry/Rz/Ph/Rph(angle), P U U2 U3 SX SDG TDG ISWAP RXX RYY RZZ, CX CZ CH CCX CCZ CSWAP CRx/CRy/CRz(angle), or a MATRIX: definition
 (exit code 1)
 ```
 
@@ -2514,7 +2529,7 @@ Error: Unknown gate 'FOO' on line 2
 ```text
 $ cliq errors/lowercase.cliq
 Error: Unknown gate 'h' on line 1
-  Gates: H X Y Z S T SWAP, Rx/Ry/Rz/Ph/Rph(angle), or a MATRIX: definition
+  Gates: H X Y Z S T SWAP, Rx/Ry/Rz/Ph/Rph(angle), P U U2 U3 SX SDG TDG ISWAP RXX RYY RZZ, CX CZ CH CCX CCZ CSWAP CRx/CRy/CRz(angle), or a MATRIX: definition
 ```
 
 **Using a qubit twice in one gate** (`X [0] [0]`, a qubit cannot control itself):

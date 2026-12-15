@@ -141,7 +141,7 @@
       "patterns": [
         {
           "name": "support.function.gate.cliq",
-          "match": "^\\s*\\b(H|X|Y|Z|S|T|SWAP|Sdg|Tdg|SX|SXdg|ISWAP|Rx|Ry|Rz|Ph|RPh|P|U1|U2|U3|U|RXX|RYY|RZZ)\\b(?=\\s*[\\[(])"
+          "match": "^\\s*\\b(H|X|Y|Z|S|T|SWAP|Sdg|Tdg|SX|SXdg|ISWAP|Rx|Ry|Rz|Ph|RPh|P|U1|U2|U3|U|RXX|RYY|RZZ|CX|CNOT|CY|CZ|CH|CS|CT|CCX|TOFFOLI|CCZ|CSWAP|FREDKIN|CRx|CRy|CRz|CRX|CRY|CRZ|CP|CPHASE)\\b(?=\\s*[\\[(])"
         },
         {
           "name": "entity.name.function.gate.user.cliq",

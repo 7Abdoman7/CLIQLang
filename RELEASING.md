@@ -112,10 +112,11 @@ gh workflow run publish-vscode.yml -f publish=true
 | --- | --- | --- |
 | PyPI trusted publishing | pypi.org, project `cliq-lang`: publisher repo `7Abdoman7/CLIQLang`, workflow `publish-pypi.yml`, environment `pypi`. No token is stored | the `publish` job fails; fix the publisher and re-run the failed job |
 | `OVSX_PAT` | repo secret, an Open VSX token; namespace `7Abdoman7` must exist and be yours | Open VSX publish is skipped with a notice |
-| `VSCE_PAT` | repo secret, an Azure DevOps PAT with Marketplace "Manage" scope. **Not set today** | Marketplace publish is skipped with a notice; publish by hand (below) |
+| Marketplace Trusted Publishing | marketplace.visualstudio.com/manage > publisher `7Abdoman7` > Trusted Publishing: a policy for repo `CLIQLang`, workflow `publish-vscode.yml`, no environment. No secret is stored | the Marketplace job fails at login; publish by hand (below) |
+| `VSCE_PAT` (optional) | repo secret, an Azure DevOps PAT with Marketplace "Manage" scope. Not needed with Trusted Publishing; when set it is used instead | uses Trusted Publishing |
 | `GITHUB_TOKEN` / `gh` | your terminal, only for creating the release | the helper prints the browser URL instead |
 
-### Marketplace by hand (while `VSCE_PAT` is unset)
+### Marketplace by hand (if Trusted Publishing is not set up or fails)
 
 Only needed when the extension version changed. Download `cliq-lang-X.Y.Z.vsix` from the workflow
 run's artifact or the release, then either `npx @vscode/vsce publish --packagePath cliq-lang-X.Y.Z.vsix`

@@ -50,7 +50,7 @@ jobs:
         run: editors/playground/build.sh
 
       - name: Test the playground module
-        run: node --test editors/playground/tests/
+        run: node --test editors/playground/tests/*.test.mjs
 
       - name: Build the website
         working-directory: web

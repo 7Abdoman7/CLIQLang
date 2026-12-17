@@ -193,7 +193,10 @@ jobs:
         working-directory: my-maven-project/rust/app
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@1.88.0
+      # @master + toolchain: Dependabot would read the tag @1.88.0 as an action version and bump it
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.88.0
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: my-maven-project/rust/app

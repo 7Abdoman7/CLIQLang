@@ -34,6 +34,18 @@ want to release.
 3. **Check the changelog** against `git log` since the last tag: nothing missing, nothing that did not
    ship, no secrets or personal data. Fix it on a branch if needed (it needs a normal PR, `main` is
    protected).
+3b. **Docs, READMEs and the website.** Before `prepare`, sweep everything that states a version,
+   a number or a feature, and fix it in the same release PR (or a prior one): `README.md`,
+   `docs/` (WALKTHROUGH, PAPER_DRAFT, VQE_AUDIT, website-plan), `book/`, `python/README.md`,
+   `editors/*/README.md` (VS Code, playground), `benchmarks/RESULTS.md` headers, `CITATION.cff`
+   and the paper. Then the website in `web/`: it reads the version, benchmark table, case,
+   chapter and exercise counts from the repo through `web/scripts/gen-facts.mjs` (run
+   `cd web && npm run gen-facts` and commit `web/src/data/facts.json` if it changed), but the
+   copy is typed by hand: re-read `web/src/sections/*` (feature claims, install commands and
+   archive names, FAQ answers, the amber honesty chips such as the hardware one) against the
+   new `## Unreleased` bullets, and update anything that is now false or missing. Run
+   `npm run build` and `npm run lint` in `web/`. List what was checked and what changed in the
+   release PR description.
 4. **`scripts/release.sh prepare X.Y.Z [--vscode A.B.C] --dry-run`**, read it, then without
    `--dry-run`. It bumps every version file, re-records the digest cases, runs the Rust and Python
    tests, replays the recorded cases and pushes `release/vX.Y.Z`. If it stops, fix the cause (see

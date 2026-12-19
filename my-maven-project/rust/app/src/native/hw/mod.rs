@@ -12,6 +12,7 @@ pub mod inspect;
 pub mod ionq;
 pub mod lower;
 pub mod price;
+pub(crate) mod prompt;
 #[cfg(test)]
 mod tests;
 

@@ -276,7 +276,22 @@ cliq job status last                                 # also: job results | wait 
 
 Nothing is submitted without your confirmation (a prompt, or `--yes` without a terminal), and
 credentials are only read from the environment or an owner-only file, never printed or logged.
-**Status:** the hardware path is tested against mock servers with the real `curl`, and has not been run against the live services yet. Try IonQ's free simulator (or Braket's `sv1`, a few cents) first and report what you see.
+**Status:** tested against mock servers with the real `curl`, and run for real on **IonQ's cloud simulator** (login, devices, submit, poll, result, qubit order). IBM Quantum and Amazon Braket have not been run against the live services yet: try Braket's `sv1` (a few cents) first and report what you see.
+
+The same commands work at the `cliq>` prompt, with the circuit already loaded:
+
+```text
+$ cliq bell.cliq
+cliq> login ionq                 # asks for the key, hides it as you type
+cliq> device ionq:simulator      # or: devices ionq, to see what is available
+cliq> preflight                  # checks the circuit for that device; nothing is sent
+cliq> run 1000 hardware          # shows the estimate and asks before it submits
+cliq> job status last            # also: job results | wait | cancel, jobs
+cliq> hardware                   # what is set up, and a first run step by step
+```
+
+`run 1000 on ibm:ibm_fez` names the device in the command, and `estimate`, `stats`, `explain`,
+`tokens` and `doctor` work there too. `run 1000` (no device) is still the simulator.
 `cliq tokens`, `cliq stats` and `cliq explain` show a circuit's lexer tokens, statistics and a
 plain-words walk-through. Devices, limits and what is not supported yet (`if`/`while` on
 hardware, `NOISE`) are in the [Walkthrough, chapter 19](docs/WALKTHROUGH.md#19-real-quantum-hardware).

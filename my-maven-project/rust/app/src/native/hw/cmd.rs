@@ -5,21 +5,27 @@
 //! refuses unless `--yes` is given.
 
 use std::ffi::OsString;
-use std::io::{IsTerminal, Write as _};
+use std::io::Write as _;
 use std::process::ExitCode;
 use std::time::{Duration, Instant};
 
 use super::super::json::Json;
 use super::super::{BOLD, CYAN, GREEN, RED, RESET, WHITE, YELLOW};
 use super::config::{self, Entry, Provider};
+use super::io::{self, eprint, eprintln, print, println};
 use super::lower::Counts;
 use super::{
     HwResult, JobState, Origin, Prepared, braket, find_spec, fmt_duration, ibm, ionq, parse_device,
     prepare, price,
 };
 
+/// Colour only at a terminal, never in captured output.
+fn use_color() -> bool {
+    !io::capturing() && super::super::draw::color()
+}
+
 pub(crate) fn paint(color: &str, text: &str) -> String {
-    if super::super::draw::color() {
+    if use_color() {
         format!("{color}{text}{RESET}")
     } else {
         text.to_string()
@@ -27,7 +33,7 @@ pub(crate) fn paint(color: &str, text: &str) -> String {
 }
 
 fn eprint_line(text: &str) {
-    let _ = writeln!(std::io::stderr().lock(), "{text}");
+    eprintln!("{text}");
 }
 
 pub(crate) fn error(msg: &str) -> ExitCode {
@@ -197,7 +203,9 @@ fn quiet_broken_pipe() {
 }
 
 pub fn run(args: &[OsString]) -> ExitCode {
-    quiet_broken_pipe();
+    if !io::capturing() {
+        quiet_broken_pipe();
+    }
     let mut a: Vec<String> = args.iter().map(|a| a.to_string_lossy().into_owned()).collect();
     if a.first().is_some_and(|f| f == "hardware") {
         a.remove(0);
@@ -481,8 +489,8 @@ fn run_flow(args: &[String], force_dry: bool) -> ExitCode {
         }
     }
     let free_sim = provider == Provider::Ionq && device.starts_with("simulator");
-    if !o.yes && !free_sim {
-        if !std::io::stdin().is_terminal() {
+    if !o.yes && (!free_sim || io::capturing()) {
+        if !io::stdin_is_terminal() {
             return error("refusing to submit without confirmation: this is not a terminal, so add --yes (use --dry-run to see what would be sent)");
         }
         let q = format!(
@@ -574,7 +582,7 @@ fn status_of(provider: Provider, id: &str) -> Result<super::Status, String> {
 /// a ticking line at a terminal.
 fn wait(m: &Meta, timeout_s: u64) -> Result<(), String> {
     let start = Instant::now();
-    let tty = std::io::stderr().is_terminal();
+    let tty = io::stderr_is_terminal();
     let mut last = String::new();
     let mut attempt = 0u32;
     let mut errors = 0;
@@ -707,12 +715,12 @@ fn print_result(m: &Meta, r: &HwResult, json: bool) {
     println!("{}{}", paint(CYAN, "Qubits: "), m.qubits);
     println!("{}", paint(CYAN, "Results:"));
     let w = m.measured.len().max(9);
-    println!("  {}  {}  {}", pad_r(&paint(BOLD, "bitstring"), w + if super::super::draw::color() { 8 } else { 0 }), pad_l("count", 10), pad_l("probability", 12));
+    println!("  {}  {}  {}", pad_r(&paint(BOLD, "bitstring"), w + if use_color() { 8 } else { 0 }), pad_l("count", 10), pad_l("probability", 12));
     println!("  {}  {}  {}", "-".repeat(w), "-".repeat(10), "-".repeat(12));
     for (k, v) in &rows {
         println!(
             "  {}  {}  {:>12.6}",
-            pad_r(&paint(WHITE, k), w + if super::super::draw::color() { 9 } else { 0 }),
+            pad_r(&paint(WHITE, k), w + if use_color() { 9 } else { 0 }),
             pad_l(&v.to_string(), 10),
             *v as f64 / total as f64
         );
@@ -1023,7 +1031,7 @@ fn device_detail(text: &str, json: bool) -> ExitCode {
 fn read_secret(prompt: &str, hide: bool) -> String {
     eprint!("{prompt}");
     let _ = std::io::stderr().flush();
-    let hid = hide && std::io::stdin().is_terminal() && stty(false);
+    let hid = hide && io::stdin_is_terminal() && stty(false);
     let mut line = String::new();
     let _ = std::io::stdin().read_line(&mut line);
     if hid {
@@ -1074,8 +1082,7 @@ fn login(args: &[String]) -> ExitCode {
     let mut values: Vec<(String, String)> = Vec::new();
     if o.stdin {
         // key=value lines
-        let mut text = String::new();
-        let _ = std::io::Read::read_to_string(&mut std::io::stdin(), &mut text);
+        let text = io::read_stdin_all();
         for l in text.lines() {
             if let Some((k, v)) = l.split_once('=') {
                 if p.fields().iter().any(|f| f.0 == k.trim()) {
@@ -1086,7 +1093,7 @@ fn login(args: &[String]) -> ExitCode {
             }
         }
     } else {
-        if !std::io::stdin().is_terminal() {
+        if !io::stdin_is_terminal() {
             return error("cliq login asks questions: run it in a terminal, or pipe key=value lines with --stdin");
         }
         eprintln!("Signing in to {}. Values are saved to {} (readable only by you).", p.title(), config::credentials_path().display());

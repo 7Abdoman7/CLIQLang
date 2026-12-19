@@ -49,6 +49,7 @@ __all__ = [
     "maxcut",
     "hamiltonian",
     "CliqError",
+    "hardware",
     "__version__",
 ]
 
@@ -644,3 +645,7 @@ def hamiltonian(text: str) -> str:
     """A Hamiltonian in CLIQ's Pauli-sum syntax from OpenFermion's text (``cliq hamiltonian
     --openfermion``). CLIQ syntax passes through unchanged."""
     return _call(_native.hamiltonian, text)
+
+
+# imported last: it uses _source above
+from . import hardware  # noqa: E402

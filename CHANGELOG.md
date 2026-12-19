@@ -6,6 +6,10 @@ The VS Code extension has its own [changelog](editors/vscode/CHANGELOG.md).
 
 ## Unreleased
 
+- **New website** (`web/`): a dark, scroll-driven site with a live circuit demo, features, benchmark
+  charts and tables read from `benchmarks/`, install tabs, FAQ and a link to the playground. Version
+  and counts come from the repo at build time (`web/scripts/gen-facts.mjs`). Deploys to GitHub Pages
+  (with the playground at `/playground/`) and, through `vercel.json`, to Vercel.
 - **Python: hardware and helper commands** (`cliq.hardware`): `preflight`, `run`, `devices`, `device`,
   `job`/`jobs` (`Job.status`, `wait`, `results`, `cancel`), `login`/`logout`/`credentials`, and the
   helpers `stats`, `tokens`, `estimate`, `explain`, `doctor`, for IBM Quantum, IonQ and Amazon

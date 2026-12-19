@@ -1,0 +1,242 @@
+{
+  "version": "2.3.0",
+  "benchmark": {
+    "qubits": 24,
+    "cpu": "12th Gen Intel(R) Core(TM) i7-12700H",
+    "logicalCpus": 20,
+    "repeats": 3,
+    "oneThread": {
+      "ghz": [
+        {
+          "tool": "cliq",
+          "name": "CLIQ",
+          "process": 0.44985010900018096,
+          "sim": 0.365137,
+          "rss": 260.22265625
+        },
+        {
+          "tool": "qiskit-aer",
+          "name": "Qiskit Aer",
+          "process": 1.6364097730001959,
+          "sim": 1.4097512120006286,
+          "rss": 334.015625
+        },
+        {
+          "tool": "cirq",
+          "name": "Cirq",
+          "process": 3.1940455910007586,
+          "sim": 0.461788169999636,
+          "rss": 1218.234375
+        },
+        {
+          "tool": "qsim",
+          "name": "qsim",
+          "process": 3.0523411229987687,
+          "sim": 0.31625972899928456,
+          "rss": 435.9296875
+        },
+        {
+          "tool": "qulacs",
+          "name": "Qulacs",
+          "process": 0.5444764709973242,
+          "sim": 0.3952588790016307,
+          "rss": 546.90625
+        }
+      ],
+      "qft": [
+        {
+          "tool": "cliq",
+          "name": "CLIQ",
+          "process": 2.451300999999148,
+          "sim": 2.3656509999999997,
+          "rss": 260.66796875
+        },
+        {
+          "tool": "qiskit-aer",
+          "name": "Qiskit Aer",
+          "process": 7.402470384999106,
+          "sim": 7.074518150999211,
+          "rss": 335.0859375
+        },
+        {
+          "tool": "cirq",
+          "name": "Cirq",
+          "process": 19.02335392600071,
+          "sim": 16.222709108002164,
+          "rss": 1474.66796875
+        },
+        {
+          "tool": "qsim",
+          "name": "qsim",
+          "process": 5.325467910999578,
+          "sim": 2.5598311930007185,
+          "rss": 438.1328125
+        },
+        {
+          "tool": "qulacs",
+          "name": "Qulacs",
+          "process": 5.788849643999129,
+          "sim": 5.174855225999636,
+          "rss": 602.01171875
+        }
+      ],
+      "random": [
+        {
+          "tool": "cliq",
+          "name": "CLIQ",
+          "process": 3.455897232001007,
+          "sim": 3.36552,
+          "rss": 260.83203125
+        },
+        {
+          "tool": "qiskit-aer",
+          "name": "Qiskit Aer",
+          "process": 13.866170131999752,
+          "sim": 13.59596837600111,
+          "rss": 335.4375
+        },
+        {
+          "tool": "cirq",
+          "name": "Cirq",
+          "process": 46.18280508000316,
+          "sim": 43.309218373000476,
+          "rss": 1206.7578125
+        },
+        {
+          "tool": "qsim",
+          "name": "qsim",
+          "process": 5.024132825001288,
+          "sim": 2.1452606249986275,
+          "rss": 437.734375
+        },
+        {
+          "tool": "qulacs",
+          "name": "Qulacs",
+          "process": 13.55194851899796,
+          "sim": 13.39945237700158,
+          "rss": 546.8046875
+        }
+      ],
+      "vqe": [
+        {
+          "tool": "cliq",
+          "name": "CLIQ",
+          "process": 4.313058353000088,
+          "sim": 2.278648,
+          "rss": 260.65234375
+        },
+        {
+          "tool": "qiskit-aer",
+          "name": "Qiskit Aer",
+          "process": 7.802083607999521,
+          "sim": 7.5896075459986605,
+          "rss": 335.0859375
+        },
+        {
+          "tool": "cirq",
+          "name": "Cirq",
+          "process": 18.628908312999556,
+          "sim": 15.807030574000237,
+          "rss": 1730.9921875
+        },
+        {
+          "tool": "qsim",
+          "name": "qsim",
+          "process": 5.186143337999965,
+          "sim": 2.3583413060005114,
+          "rss": 437.26171875
+        },
+        {
+          "tool": "qulacs",
+          "name": "Qulacs",
+          "process": 12.387998449998122,
+          "sim": 12.244121118001203,
+          "rss": 291.41796875
+        }
+      ]
+    },
+    "allCores": {
+      "ghz": [
+        {
+          "tool": "cliq",
+          "name": "CLIQ",
+          "process": 0.1985815090010874,
+          "sim": 0.11313,
+          "rss": 260.24609375
+        },
+        {
+          "tool": "qiskit-aer",
+          "name": "Qiskit Aer",
+          "process": 0.49395302300035837,
+          "sim": 0.22491533200081903,
+          "rss": 332.0078125
+        }
+      ],
+      "qft": [
+        {
+          "tool": "cliq",
+          "name": "CLIQ",
+          "process": 1.3150649670005805,
+          "sim": 1.2245139999999999,
+          "rss": 260.66796875
+        },
+        {
+          "tool": "qiskit-aer",
+          "name": "Qiskit Aer",
+          "process": 5.430605147999813,
+          "sim": 1.1732139760006248,
+          "rss": 332.72265625
+        }
+      ],
+      "random": [
+        {
+          "tool": "cliq",
+          "name": "CLIQ",
+          "process": 1.7586214010007097,
+          "sim": 1.6670719999999999,
+          "rss": 260.8984375
+        },
+        {
+          "tool": "qiskit-aer",
+          "name": "Qiskit Aer",
+          "process": 4.871975130999999,
+          "sim": 4.582074852000005,
+          "rss": 333.34375
+        }
+      ],
+      "vqe": [
+        {
+          "tool": "cliq",
+          "name": "CLIQ",
+          "process": 1.3938702989999001,
+          "sim": 1.051019,
+          "rss": 260.54296875
+        },
+        {
+          "tool": "qiskit-aer",
+          "name": "Qiskit Aer",
+          "process": 1.4678669679997256,
+          "sim": 1.2084595689993876,
+          "rss": 332.8515625
+        }
+      ]
+    },
+    "simLosses": [
+      {
+        "workload": "ghz",
+        "winner": "qsim",
+        "winnerSim": 0.31625972899928456,
+        "cliqSim": 0.365137
+      },
+      {
+        "workload": "random",
+        "winner": "qsim",
+        "winnerSim": 2.1452606249986275,
+        "cliqSim": 3.36552
+      }
+    ]
+  },
+  "chapters": 11,
+  "cases": 3323,
+  "exercises": 33
+}

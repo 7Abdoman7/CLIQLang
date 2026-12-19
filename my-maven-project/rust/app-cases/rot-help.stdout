@@ -13,6 +13,17 @@ cliq> [1m[36mAvailable commands:[0m[0m
 [36m  recompile[0m     - Reload and restart CLIQ with the same file.
 [36m  draw [width][0m  - Draw the whole circuit, wrapped to the width.
 
+[1m[36mQuantum hardware (type 'hardware' for a first run):[0m[0m
+[36m  login <provider>                         [0m- Save credentials for ibm, ionq or braket.
+[36m  devices [provider]                       [0m- List the quantum computers you can use.
+[36m  device <name>                            [0m- Choose one, for example 'device ionq:simulator' (free).
+[36m  run <shots> hardware                     [0m- Run the circuit on the chosen device (asks first).
+[36m  run <shots> on <name>                    [0m- Run on a named device, for example 'run 1000 on ionq:simulator'.
+[36m  preflight [shots]                        [0m- Check the circuit for the chosen device; nothing is sent.
+[36m  estimate | stats | explain | tokens      [0m- Cost and time, statistics, a walk-through, the lexer tokens.
+[36m  job status|results|wait|cancel <id|last> [0m- Follow a submitted job. Also: jobs
+[36m  hardware                                 [0m- Show what is set up and a first run, step by step.
+
 [36m  exit / quit[0m   - Exit the application.
 [36m  help[0m          - Show this help message.
 

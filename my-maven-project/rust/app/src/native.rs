@@ -5258,6 +5258,12 @@ impl Session<'_> {
             self.println(&l);
         }
         self.println("");
+        self.println(&format!("{BOLD}{}{RESET}", info("Quantum hardware (type 'hardware' for a first run):")));
+        for (cmd, text) in hw::prompt::HELP {
+            let l = format!("{}{}", info(&format!("  {cmd:<41}")), format!("- {text}"));
+            self.println(&l);
+        }
+        self.println("");
         for (cmd, text) in [
             ("  exit / quit", "   - Exit the application."),
             ("  help", "          - Show this help message."),
@@ -5306,15 +5312,13 @@ fn legacy_jline_warning() -> String {
 
 /// Stdin, one line at a time, so an interactive session answers each command as it is typed.
 /// A line ends at `\n` (a `\r` before it is dropped); bytes that are not UTF-8 are replaced.
-pub(crate) struct StdinLines {
-    stdin: std::io::StdinLock<'static>,
-}
+pub(crate) struct StdinLines;
 
 impl StdinLines {
+    /// Reads lines from standard input, taking the lock only while it reads one, so a command
+    /// run from the prompt (`login`, a confirmation question) can read from it in between.
     pub(crate) fn new() -> Self {
-        Self {
-            stdin: std::io::stdin().lock(),
-        }
+        Self
     }
 }
 
@@ -5324,7 +5328,7 @@ impl Iterator for StdinLines {
     fn next(&mut self) -> Option<String> {
         use std::io::BufRead;
         let mut buf = Vec::new();
-        match self.stdin.read_until(b'\n', &mut buf) {
+        match std::io::stdin().lock().read_until(b'\n', &mut buf) {
             Ok(0) | Err(_) => return None,
             Ok(_) => {}
         }
@@ -5569,6 +5573,10 @@ fn session(src: &str, abs_path: &str, qasm: bool) -> ExitCode {
     let mut circuit = circuit;
     let mut out = String::new();
     let mut err = String::new();
+    // hardware commands typed at the prompt (`login ionq`, `run 1000 hardware`): the chosen
+    // device, and the text of the file as loaded, so a submit always matches what is shown
+    let mut hardware = hw::prompt::State::default();
+    let mut loaded = src.to_string();
     loop {
         out.push_str(&circuit.prelude);
         err.push_str(&circuit.warnings);
@@ -5607,6 +5615,15 @@ fn session(src: &str, abs_path: &str, qasm: bool) -> ExitCode {
                 let command = line.trim().to_lowercase();
                 if command.is_empty() {
                     continue;
+                }
+                {
+                    // `login`, `devices`, `device`, `run 1000 hardware`, `job status last`, ...
+                    // (what they print goes straight out, so the session's text comes first)
+                    let current = || read_circuit_text(abs_path, qasm).is_ok_and(|t| t == loaded);
+                    flush_output(&mut s.out, &mut err);
+                    if hw::prompt::command(&mut hardware, line.trim(), abs_path, &current) {
+                        continue;
+                    }
                 }
                 if let Some(rest) = command.strip_prefix("run ") {
                     let parts: Vec<&str> = command.split_whitespace().collect();
@@ -5692,6 +5709,9 @@ fn session(src: &str, abs_path: &str, qasm: bool) -> ExitCode {
                             flush_output(&mut s.out, &mut err);
                             return report_reload_failure();
                         };
+                        if let Ok(t) = read_circuit_text(abs_path, qasm) {
+                            loaded = t;
+                        }
                         s.println(&info("\u{1f504} Recompiling and restarting CLIQ..."));
                         s.println(&format!(
                             "{}{}",
@@ -5727,6 +5747,13 @@ fn session(src: &str, abs_path: &str, qasm: bool) -> ExitCode {
     }
     flush_output(&mut out, &mut err);
     ExitCode::SUCCESS
+}
+
+/// The circuit file's CLIQ text, as the prompt loads it (OpenQASM converted).
+fn read_circuit_text(path: &str, qasm: bool) -> Result<String, String> {
+    let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
+    let text = String::from_utf8_lossy(&bytes).into_owned();
+    if qasm { qasm::to_cliq(&text) } else { Ok(text) }
 }
 
 /// Writes what the session has to say so far (stderr first) and empties both buffers.

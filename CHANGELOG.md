@@ -15,6 +15,13 @@ The VS Code extension has its own [changelog](editors/vscode/CHANGELOG.md).
   `cliq.vqe(ansatz, hamiltonian, optimizer=..., init=...)` returns a `VqeResult`; `cliq.uccsd`,
   `cliq.maxcut` and `cliq.hamiltonian` make the ansatz circuits and Hamiltonians. Same code and
   numbers as the command (`cliq::api::run_json` and `cliq::api::vqe`).
+- **Hardware commands at the `cliq>` prompt**: `login ionq|ibm|braket`, `devices`, `device NAME`,
+  `run 1000 hardware`, `run 1000 on NAME`, `preflight`, `estimate`, `stats`, `explain`, `tokens`,
+  `doctor`, `job status|results|wait|cancel`, `jobs`, and `hardware` (what is set up and a first run
+  step by step), all for the circuit the prompt has loaded and listed in `help`. They run the same
+  code as `cliq run` and friends, so the confirmation question, the refusals and the hidden key
+  entry are the same; a submit is also refused when the file changed since it was loaded.
+- **IonQ simulator verified live** (login, devices, submit, polling, result layout, qubit order).
 - **Minimum Rust version is 1.88**, not 1.85 as `Cargo.toml` said: the code uses `let` chains.
   CI now builds on 1.88.
 - **CI and project hygiene**: clippy (`-D warnings`), an advisory rustfmt report, `cargo audit`

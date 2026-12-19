@@ -903,3 +903,115 @@ fn missing_curl_is_explained_for_a_run() {
     assert!(!o.status.success());
     assert!(err(&o).contains("cannot run curl"), "{}", err(&o));
 }
+
+// ---- the same commands typed at the `cliq>` prompt ----------------------------------------------------
+
+/// A prompt session on `file`: the lines are typed one after another; `between` runs after the
+/// first line (to change the file under the prompt).
+fn prompt(env: &Env, file: &str, lines: &[&str], between: Option<&dyn Fn()>) -> Output {
+    let mut c = env.cmd(&[file]);
+    c.stdin(Stdio::piped());
+    let mut child = c.stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
+    let mut stdin = child.stdin.take().unwrap();
+    for (i, l) in lines.iter().enumerate() {
+        stdin.write_all(format!("{l}\n").as_bytes()).unwrap();
+        stdin.flush().unwrap();
+        if i == 0
+            && let Some(f) = between
+        {
+            std::thread::sleep(std::time::Duration::from_millis(400));
+            f();
+        }
+    }
+    drop(stdin);
+    child.wait_with_output().unwrap()
+}
+
+#[test]
+fn the_prompt_runs_on_the_chosen_device_and_prints_the_table() {
+    let mock = ionq_mock(&["submitted", "completed"], "{\"0\":0.5,\"3\":0.5}");
+    let env = ionq_env("prompt-run", &mock);
+    let file = env.file("bell.cliq", BELL);
+    let o = prompt(&env, &file, &["device ionq:simulator", "run 100 hardware", "job status last", "exit"], None);
+    let (t, e) = (out(&o), err(&o));
+    assert!(t.contains("Device: ionq:simulator"), "{t}");
+    assert!(t.contains("Shots: 100") && t.contains("0.500000"), "{t}");
+    assert!(e.contains("Submitted: ionq:job-1"), "{e}");
+    assert!(t.contains("completed"), "job status last works at the prompt: {t}");
+    let post = mock.requests().into_iter().find(|r| r.method == "POST").expect("a job was sent");
+    assert!(post.body.contains("\"shots\":100") && post.body.contains("cx q[0], q[1];"), "{}", post.body);
+    assert!(!t.contains("ionq-secret") && !e.contains("ionq-secret"));
+}
+
+#[test]
+fn the_prompt_can_name_the_device_in_the_command() {
+    let mock = ionq_mock(&["completed"], "{\"0\":1.0}");
+    let env = ionq_env("prompt-on", &mock);
+    let file = env.file("bell.cliq", BELL);
+    let o = prompt(&env, &file, &["run 50 on ionq:simulator", "exit"], None);
+    assert!(out(&o).contains("Shots: 50"), "{}", out(&o));
+    assert_eq!(posts(&mock).len(), 1);
+}
+
+#[test]
+fn the_prompt_says_what_to_do_when_no_device_is_chosen() {
+    let mock = ionq_mock(&["completed"], "{}");
+    let env = ionq_env("prompt-nodevice", &mock);
+    let file = env.file("bell.cliq", BELL);
+    let o = prompt(&env, &file, &["run 100 hardware", "preflight", "device nonsense", "login", "exit"], None);
+    let t = out(&o);
+    assert!(t.contains("No device chosen yet"), "{t}");
+    assert!(t.contains("device ionq:simulator"), "{t}");
+    assert!(t.contains("cannot tell which provider"), "{t}");
+    assert!(t.contains("Usage: login ibm | ionq | braket"), "{t}");
+    assert!(mock.requests().is_empty(), "{:?}", mock.requests());
+}
+
+#[test]
+fn a_paid_device_is_refused_at_the_prompt_without_yes_and_sent_with_it() {
+    let mock = ionq_mock(&["completed"], "{\"0\":1.0}");
+    let env = ionq_env("prompt-qpu", &mock);
+    let file = env.file("bell.cliq", BELL);
+    // piped input is not a terminal: the question cannot be asked, so it refuses
+    let o = prompt(&env, &file, &["run 10 on ionq:qpu.forte-1", "exit"], None);
+    assert!(err(&o).contains("refusing to submit without confirmation"), "{}", err(&o));
+    assert!(posts(&mock).is_empty());
+    let o = prompt(&env, &file, &["run 10 on ionq:qpu.forte-1 --yes", "exit"], None);
+    assert_eq!(posts(&mock).len(), 1, "{}\n{}", out(&o), err(&o));
+}
+
+#[test]
+fn nothing_is_sent_if_the_file_changed_after_it_was_loaded() {
+    let mock = ionq_mock(&["completed"], "{}");
+    let env = ionq_env("prompt-stale", &mock);
+    let file = env.file("bell.cliq", BELL);
+    let f2 = file.clone();
+    let change = move || std::fs::write(&f2, "X [0]\nX [1]\n").unwrap();
+    let o = prompt(&env, &file, &["device ionq:simulator", "run 10 hardware", "exit"], Some(&change));
+    assert!(out(&o).contains("changed since it was loaded"), "{}", out(&o));
+    assert!(mock.requests().is_empty(), "{:?}", mock.requests());
+}
+
+#[test]
+fn the_prompts_helper_commands_use_the_loaded_circuit() {
+    let mock = ionq_mock(&["completed"], "{}");
+    let env = ionq_env("prompt-helpers", &mock);
+    let file = env.file("bell.cliq", BELL);
+    let o = prompt(&env, &file, &["hardware", "stats", "estimate", "preflight 10 ionq:simulator", "devices ionq", "help", "exit"], None);
+    let t = out(&o);
+    assert!(t.contains("Quantum hardware from this prompt"), "{t}");
+    assert!(t.contains("2 qubits, 2 operations"), "stats: {t}");
+    assert!(t.contains("Simulators on this machine"), "estimate: {t}");
+    assert!(t.contains("Nothing was sent"), "preflight: {t}");
+    assert!(t.contains("simulator") && t.contains("qpu.forte-1"), "devices: {t}");
+    assert!(t.contains("Quantum hardware (type 'hardware'"), "help lists them: {t}");
+    assert!(posts(&mock).is_empty());
+}
+
+#[test]
+fn login_at_the_prompt_needs_a_terminal_and_never_echoes_a_key() {
+    let env = Env::new("prompt-login");
+    let file = env.file("bell.cliq", BELL);
+    let o = prompt(&env, &file, &["login ionq", "exit"], None);
+    assert!(err(&o).contains("run it in a terminal"), "{}", err(&o));
+}

@@ -3749,6 +3749,31 @@ cliq job cancel last
 cliq jobs                      # what you submitted from this computer
 ```
 
+### 19.6b The same commands at the `cliq>` prompt
+
+Open the circuit as usual (`cliq bell.cliq`) and type the hardware commands there. The circuit is
+the one the prompt has loaded, so there is no file name to repeat:
+
+```text
+cliq> hardware                  what is set up, and a first run in order
+cliq> login ionq                asks for the key and hides it as you type (ibm and braket ask for theirs)
+cliq> devices ionq              the quantum computers you can use
+cliq> device ionq:simulator     choose one ('device' alone shows it, 'device none' clears it)
+cliq> preflight 1000            check the circuit for it; nothing is sent
+cliq> run 1000 hardware         show the estimate, ask, then submit and wait
+cliq> run 1000 on ibm:ibm_fez   the same with the device named in the command
+cliq> job status last           also job results, job wait, job cancel, jobs
+```
+
+`estimate`, `stats`, `explain`, `tokens` and `doctor` are the same helper commands as in 19.1,
+for the loaded circuit. Anything the command line accepts after the device works here too, for
+example `run 1000 on ionq:qpu.forte-enterprise-1 --yes` or `run 1000 hardware --no-wait`. `run 1000`
+without a device is still the simulator.
+
+Two safety rules apply: the prompt asks before it submits exactly as `cliq run` does (and refuses
+piped input unless you add `--yes`), and it will not submit if the file has changed since it was
+loaded: type `recompile` first, so what you submit is what you are looking at.
+
 ### 19.7 What CLIQ changes in your circuit
 
 Hardware does not run your gates as written. CLIQ does the translation itself, and checks it

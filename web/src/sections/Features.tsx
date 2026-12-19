@@ -1,0 +1,100 @@
+import { useRef, type MouseEvent, type ReactNode } from 'react'
+import { Boxes, Cpu, GraduationCap, Network, PlugZap, ShieldCheck, SquareTerminal, Waypoints } from 'lucide-react'
+import { gsap } from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { useGSAP } from '@gsap/react'
+import { Chip, Section } from '@/components/Section'
+import { Terminal, P, C, Q } from '@/components/Terminal'
+import facts from '@/data/facts.json'
+import { LINKS } from '@/lib/links'
+
+gsap.registerPlugin(ScrollTrigger, useGSAP)
+
+const gates = ['H', 'X', 'Y', 'Z', 'S', 'T', 'SX', 'CX', 'CCX', 'SWAP', 'ISWAP', 'RZZ', 'Rx', 'Ry', 'Rz', 'U3', 'CSWAP', 'MATRIX']
+
+function Tile({ icon, title, children, className = '', foot }: { icon: ReactNode; title: string; children: ReactNode; className?: string; foot?: ReactNode }) {
+  const onMove = (e: MouseEvent<HTMLElement>) => {
+    const r = e.currentTarget.getBoundingClientRect()
+    e.currentTarget.style.setProperty('--mx', `${e.clientX - r.left}px`)
+    e.currentTarget.style.setProperty('--my', `${e.clientY - r.top}px`)
+  }
+  return (
+    <article
+      data-tile
+      onMouseMove={onMove}
+      className={`group panel relative flex flex-col gap-3 overflow-hidden p-6 ${className}`}
+      style={{ backgroundImage: 'radial-gradient(320px circle at var(--mx,-999px) var(--my,-999px), rgb(37 99 235 / 0.12), transparent 70%)' }}
+    >
+      <div className="flex items-center gap-3 text-brand-hi">{icon}<h3 className="text-lg font-semibold tracking-tight text-ink">{title}</h3></div>
+      <div className="text-ink-muted">{children}</div>
+      {foot && <div className="mt-auto pt-2">{foot}</div>}
+    </article>
+  )
+}
+
+export function Features() {
+  const root = useRef<HTMLDivElement>(null)
+  useGSAP(() => {
+    const mm = gsap.matchMedia()
+    mm.add('(prefers-reduced-motion: no-preference)', () => {
+      gsap.from('[data-tile]', {
+        y: 40, opacity: 0, duration: 0.8, ease: 'power3.out', stagger: 0.07,
+        scrollTrigger: { trigger: root.current, start: 'top 80%', once: true },
+      })
+      gsap.from('[data-reveal]', { y: 24, opacity: 0, duration: 0.8, ease: 'power3.out', scrollTrigger: { trigger: '[data-reveal]', start: 'top 85%', once: true } })
+    })
+  }, { scope: root })
+
+  return (
+    <div ref={root}>
+      <Section id="why" eyebrow="But wait, there is more" title="A whole quantum toolkit. In one binary." sub="Side effects include entanglement. Not valid with classical computers (they still work, we checked).">
+        <div className="grid gap-4 md:grid-cols-6">
+          <Tile className="md:col-span-4" icon={<SquareTerminal size={20} aria-hidden />} title="A language you can read">
+            <p className="mb-4">Gates, controls, macros, loops, measurement with classical control, oracles, noise and custom <code className="font-mono text-cyan">MATRIX</code> gates. A circuit is a text file.</p>
+            <Terminal title="ghz.cliq">
+<C># a three-qubit GHZ state</C>{`
+H [0]
+X [0] [1]
+X [0] [2]
+`}<Q>{`MEASURE [0,1,2]`}</Q>
+            </Terminal>
+          </Tile>
+          <Tile className="md:col-span-2" icon={<Waypoints size={20} aria-hidden />} title="Step through it">
+            <p>The <code className="font-mono text-cyan">cliq&gt;</code> prompt has <code className="font-mono text-cyan">forward</code>, <code className="font-mono text-cyan">backward</code> and <code className="font-mono text-cyan">draw</code>. Like a debugger, but the bug is physics.</p>
+          </Tile>
+          <Tile className="md:col-span-2" icon={<Cpu size={20} aria-hidden />} title="Four backends">
+            <p>State vector, density matrix, stabilizer (Clifford circuits, thousands of qubits) and matrix product state. Bring a bigger circuit. We will find a backend.</p>
+          </Tile>
+          <Tile className="md:col-span-2" icon={<Boxes size={20} aria-hidden />} title="VQE mode">
+            <p>Mark an angle with <code className="font-mono text-cyan">@</code> and CLIQ tunes it: <code className="font-mono">bfgs</code>, <code className="font-mono">lbfgs</code>, <code className="font-mono">cobyla</code>, <code className="font-mono">spsa</code>, plus built-in UCCSD and QAOA ansatz.</p>
+          </Tile>
+          <Tile className="md:col-span-2" icon={<Network size={20} aria-hidden />} title="Plays well with others">
+            <p>OpenQASM 2 and 3 in and out, <code className="font-mono text-cyan">--json</code>, Qiskit's gate matrices. Diff your answers against Qiskit like a responsible adult.</p>
+          </Tile>
+          <Tile className="md:col-span-3" icon={<PlugZap size={20} aria-hidden />} title="Real hardware" foot={<Chip>Tested against mock servers, not yet run against the live services. We are being honest. It is a feature.</Chip>}>
+            <p>IBM Quantum, IonQ and Amazon Braket through <code className="font-mono">curl</code>. Nothing is submitted without a confirmation question.</p>
+          </Tile>
+          <Tile className="md:col-span-3" icon={<SquareTerminal size={20} aria-hidden />} title="Python and Jupyter" foot={<Chip tone="cyan">The Python package runs the state-vector simulator. The other backends are CLI-only.</Chip>}>
+            <Terminal title="python">
+<P>pip install cliq-lang</P>{`
+>>> import cliq
+>>> cliq.run("H [0]\\nX [0] [1]\\n", shots=1000, seed=7)
+`}<Q>{`{'00': 498, '11': 502}`}</Q>
+            </Terminal>
+          </Tile>
+          <Tile className="md:col-span-3" icon={<GraduationCap size={20} aria-hidden />} title="Learn by doing">
+            <p>A <a className="text-ink underline decoration-hairline-strong underline-offset-4 hover:decoration-cyan" href={LINKS.book}>guide book</a> from one qubit to VQE: {facts.chapters} chapters and {facts.exercises} exercises that <code className="font-mono text-cyan">cliq check</code> grades.</p>
+          </Tile>
+          <Tile className="md:col-span-3" icon={<ShieldCheck size={20} aria-hidden />} title="Trustworthy">
+            <p>{facts.cases.toLocaleString('en-US')} recorded end-to-end cases pin the behaviour and are replayed in CI. A <a className="text-ink underline decoration-hairline-strong underline-offset-4 hover:decoration-cyan" href={LINKS.doi}>DOI on Zenodo</a> and a <code className="font-mono">CITATION.cff</code> make it citable.</p>
+          </Tile>
+        </div>
+      </Section>
+      <div className="overflow-hidden border-y border-hairline py-4" aria-hidden>
+        <div className="flex w-max animate-[marquee_40s_linear_infinite] gap-3 font-mono text-sm text-ink-subtle">
+          {[...gates, ...gates].map((g, i) => <span key={i} className="rounded-md border border-hairline px-3 py-1">{g}</span>)}
+        </div>
+      </div>
+    </div>
+  )
+}

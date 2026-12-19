@@ -10,6 +10,16 @@ The VS Code extension has its own [changelog](editors/vscode/CHANGELOG.md).
   charts and tables read from `benchmarks/`, install tabs, FAQ and a link to the playground. Version
   and counts come from the repo at build time (`web/scripts/gen-facts.mjs`). Deploys to GitHub Pages
   (with the playground at `/playground/`) and, through `vercel.json`, to Vercel.
+- **Python: hardware and helper commands** (`cliq.hardware`): `preflight`, `run`, `devices`, `device`,
+  `job`/`jobs` (`Job.status`, `wait`, `results`, `cancel`), `login`/`logout`/`credentials`, and the
+  helpers `stats`, `tokens`, `estimate`, `explain`, `doctor`, for IBM Quantum, IonQ and Amazon
+  Braket. They run the same code as the `cliq` commands (`cliq::api::hardware`, which captures
+  what the command prints), with the same checks, estimates and refusals. `run` never submits
+  without `confirm=True` (not even IonQ's free simulator), never asks a question, and credentials
+  go through standard input and stay out of every message (ADR-064).
+- **Feature parity rule**: the project skill `feature-parity` (`.claude/skills/feature-parity`) says
+  a change goes in the command line, the Python package and the VS Code extension where each can
+  have it, and the README, the guide and the website follow; `CLAUDE.md` points to it.
 - **Controlled gates by their usual names**: `CX`, `CNOT`, `CY`, `CZ`, `CH`, `CS`, `CT`, `CCX`,
   `TOFFOLI`, `CCZ`, `CSWAP`, `FREDKIN`, `CRx`, `CRy`, `CRz`, `CP`, `CPHASE` with one flat qubit
   list, controls first (`CCZ [0,1,2]` is `Z [0,1] [2]`). A `MATRIX:` of the same name wins. The

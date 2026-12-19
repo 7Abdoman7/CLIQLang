@@ -195,6 +195,19 @@ fn hamiltonian(text: &str) -> PyResult<String> {
     cliq::api::hamiltonian(text).map_err(err)
 }
 
+/// hardware(args, stdin) -> (ok, stdout, stderr): one of the hardware or helper commands
+/// (`run`, `preflight`, `devices`, `job`, `jobs`, `login`, `logout`, `tokens`, `stats`,
+/// `estimate`, `explain`, `doctor`) with the command line's arguments. It never asks a question
+/// and never submits a job unless `--yes` is among the arguments.
+#[pyfunction]
+#[pyo3(signature = (args, stdin=String::new()))]
+fn hardware(py: Python<'_>, args: Vec<String>, stdin: String) -> PyResult<(bool, String, String)> {
+    let r = py
+        .detach(move || cliq::api::hardware(&args, &stdin))
+        .map_err(err)?;
+    Ok((r.ok, r.stdout, r.stderr))
+}
+
 #[pymodule]
 fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("__version__", cliq::api::version())?;
@@ -209,5 +222,6 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(uccsd, m)?)?;
     m.add_function(wrap_pyfunction!(maxcut, m)?)?;
     m.add_function(wrap_pyfunction!(hamiltonian, m)?)?;
+    m.add_function(wrap_pyfunction!(hardware, m)?)?;
     Ok(())
 }

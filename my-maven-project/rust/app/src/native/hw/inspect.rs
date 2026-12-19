@@ -8,6 +8,7 @@ use super::super::json::Json;
 use super::super::{BOLD, CYAN, GREEN, RED, YELLOW};
 use super::cmd::{self, Opts, error, load, paint, parse_opts};
 use super::config::{self, Provider};
+use super::io::{eprintln, println};
 use super::lower::{self, HOp, M};
 use super::{Origin, Spec, price};
 use crate::native::Circuit;

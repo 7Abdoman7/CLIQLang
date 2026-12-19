@@ -358,8 +358,9 @@ cliq.run(qiskit_circuit, shots=1000, bit_order="qiskit")
 
 Install it with `pip install cliq-lang` (or build from a checkout with `cd python && pip install .`,
 which needs Rust). It runs every simulator (`cliq.simulate(..., backend="density" | "stabilizer" | "mps")`) and VQE
-(`cliq.vqe`, `cliq.uccsd`, `cliq.maxcut`); only the hardware commands stay in the `cliq`
-command (see the [package docs](python/README.md#other-simulators)). See the
+(`cliq.vqe`, `cliq.uccsd`, `cliq.maxcut`) and the hardware and helper commands
+(`cliq.hardware.preflight`, `run(..., confirm=True)`, `devices`, `job`, `stats`, `estimate`; see the
+[package docs](python/README.md#quantum-hardware-and-the-helper-commands)). See the
 [quick-start notebook](python/examples/quickstart.ipynb).
 
 ## Learn quantum computing with CLIQ

@@ -1,3 +1,11 @@
+## Feature parity
+
+A change is made in the command line, the Python package and the VS Code extension wherever each
+can have it, and when it works the README, the guide book (`docs/WALKTHROUGH.md`, `book/`) and the
+website (`web/`) are updated too. Follow the project skill `feature-parity`
+(`.claude/skills/feature-parity/SKILL.md`) for the checklist; say in the PR which surface did not
+get a change and why.
+
 ## graphify
 
 This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
@@ -8,3 +16,10 @@ Rules:
 - Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do not surface enough context.
 - After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost).
 - A committed graphify-out/graph.json is rewritten whole on every build, so a large diff to it in a pull request is expected. Do not flag it as churn or suggest skipping the graph rebuild or its hooks.
+
+## Releases
+
+- Every change PR adds a bullet under `## Unreleased` in `CHANGELOG.md` (and the extension's own
+  changelog if `editors/vscode` changed). When the user asks for a release, a new version or a
+  publish, use the project skill `release` (`.claude/skills/release/SKILL.md`): it follows
+  `RELEASING.md`, and only the user merges the release PR and runs `scripts/release.sh tag`.

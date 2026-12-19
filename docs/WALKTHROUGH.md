@@ -3628,7 +3628,15 @@ r = cliq.run("H [0]\nX [0] [1]\n", shots=1000, seed=7)
 r.counts, r.expectation("Z0 Z1")
 ```
 
-Install it with `pip install cliq-lang`.
+Install it with `pip install cliq-lang`. The hardware commands of chapter 19 are there too, as
+`cliq.hardware` (`preflight`, `run`, `devices`, `job`, `login`, `stats`, `estimate`, ...). They run
+the same code as the commands, and `run` sends nothing unless it is given `confirm=True`:
+
+```python
+from cliq import hardware
+hardware.preflight(src, "ionq:simulator").summary()        # sends nothing
+hardware.run(src, "ionq:simulator", confirm=True).result.counts
+```
 
 ---
 

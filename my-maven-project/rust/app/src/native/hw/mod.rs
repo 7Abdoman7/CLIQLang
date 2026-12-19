@@ -8,6 +8,7 @@ pub mod cmd;
 pub mod config;
 pub mod http;
 pub mod ibm;
+pub(crate) mod io;
 pub mod inspect;
 pub mod ionq;
 pub mod lower;

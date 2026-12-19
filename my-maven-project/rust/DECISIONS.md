@@ -479,3 +479,24 @@ submission, credentials never in any output. Nothing was ever sent to a real ser
 this. Braket's SigV4 signing is checked only for its shape (`AWS4-HMAC-SHA256`, region, service);
 IonQ's qubit order and Braket's result layout follow the documentation and are the first things to
 check on a first real run (use IonQ's free simulator, or Braket's `sv1`).
+
+## ADR-064: hardware and helper commands in the Python package
+
+**Context.** `cliq run`, `devices`, `job`, `login` and the helper commands (`stats`, `tokens`,
+`estimate`, `explain`, `doctor`) were command-line only; the Python package pointed at the binary.
+
+**Decisions.**
+- *One implementation.* `cliq::api::hardware(args, stdin)` runs the same `hw::cmd::run` as the
+  binary, with its output collected (`hw/io.rs`: thread-local capture; `println!` and friends are
+  shadowed inside `cmd.rs` and `inspect.rs`). No second copy of the checks, the estimate or the
+  providers, so the two cannot drift. `cliq.hardware` (Python) builds the argument lists, passes
+  `--json`, and parses the result.
+- *Safety is stricter than at a terminal.* A captured command never reads a terminal, never asks,
+  and refuses a submission without `--yes` even on IonQ's free simulator; `hardware.run` only
+  passes `--yes` for `confirm=True` (exactly `True`), after a dry-run check, so a mistaken call
+  cannot spend money. Credentials go in on stdin (`login --stdin`), never in arguments.
+- *Waiting* is a Python loop over `job status`, so Ctrl-C works and no native call blocks for an
+  hour.
+- *Tests.* Rust: capture, refusal and the command allow-list. Python: a mock IonQ server on
+  127.0.0.1 (no network, no real job): refusal without `confirm`, submit/poll/result, failure,
+  timeout, cancel, login masking.

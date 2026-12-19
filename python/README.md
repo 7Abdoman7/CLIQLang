@@ -157,15 +157,49 @@ ham, qaoa = cliq.maxcut("0-1,1-2,2-3,3-0", layers=2)   # cliq hamiltonian --maxc
 cliq.vqe(qaoa, ham).energy                             # -(the biggest cut)
 ```
 
-## Still in the `cliq` command
+## Quantum hardware and the helper commands
 
-Hardware runs and the cost estimates are not in the package. Call the command and read its
-`--json` output:
+`cliq.hardware` runs the same code as `cliq run`, `cliq devices`, `cliq job`, `cliq login` and
+the helper commands, so the checks, the estimate, the refusals and the results are the ones the
+command line gives. It needs the `curl` program (as the command does) and an account with a
+provider: IBM Quantum, IonQ (its `simulator` is free) or Amazon Braket.
 
-| Want | Command |
-|---|---|
-| a run on IBM Quantum, IonQ or Amazon Braket | `cliq run c.cliq --device ionq:simulator` (dry run: `--dry-run`; it asks before it submits) |
-| memory, time and cost estimates, circuit statistics | `cliq estimate c.cliq`, `cliq stats c.cliq` (both take `--json`) |
+```python
+from cliq import hardware
+
+hardware.login("ionq", api_key="...")              # saved where `cliq login ionq` saves it
+hardware.devices("ionq")                           # [{'device': 'simulator', 'qubits': 29, ...}]
+
+p = hardware.preflight(src, "ionq:simulator", shots=1000)   # sends nothing, needs no account
+p.valid, p.errors, p.warnings, p.cost_usd, p.qasm, p.request
+
+job = hardware.run(src, "ionq:simulator", shots=1000, confirm=True)   # submits, then waits
+job.result.counts                                  # {'00': 507, '11': 493}
+```
+
+**Nothing is sent unless you say so.** `run` raises `ConfirmationRequired` (carrying the
+`Preflight` report and its estimate) unless it is given `confirm=True`, whatever the device and
+also with `wait=False`; the circuit is checked first, and one the device cannot run is never
+sent. Only `run` submits a job; `preflight` and the helpers never do. A real device can cost
+money: read `p.summary()` first (the figures are estimates, not quotes).
+
+| Function | Same as | Returns |
+|---|---|---|
+| `preflight(circuit, device, shots, layout, online)` | `cliq preflight` / `run --dry-run` | `Preflight` |
+| `run(circuit, device, shots, confirm, wait, timeout, layout)` | `cliq run` | `Job` (`.result` when waited) |
+| `devices(provider)`, `device("ibm:ibm_fez")` | `cliq devices` | list of dicts, dict |
+| `job(id or "last")`, `jobs()` | `cliq job`, `cliq jobs` | `Job`, list of dicts |
+| `Job.status()`, `.wait(timeout)`, `.results()`, `.cancel()` | `cliq job status\|wait\|results\|cancel` | `JobStatus`, `HardwareResult`, text |
+| `login(provider, **settings)`, `logout(provider)`, `credentials()` | `cliq login`, `logout` | text (secrets never shown) |
+| `stats(c)`, `tokens(c)`, `estimate(c, device, shots)` | `cliq stats`, `tokens`, `estimate` (`--json`) | dict / list |
+| `explain(c)`, `doctor()` | `cliq explain`, `cliq doctor` | text |
+
+A circuit is a `cliq.Circuit`, CLIQ source or a `.cliq` / `.qasm` path. Waiting polls from Python,
+so Ctrl-C stops the wait and the job keeps running (`hardware.job("last").results()` fetches it
+later). Credentials can also come from the environment (`IONQ_API_KEY`, `IQP_API_TOKEN` with
+`CLIQ_IBM_CRN`, `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` with `CLIQ_BRAKET_S3_BUCKET`); they
+are passed on standard input, never on a command line, and never appear in a result or an error.
+Errors are `cliq.hardware.HardwareError`.
 
 The simulator uses all cores for large states (`CLIQ_THREADS=N` limits it), as `cliq` does.
 
@@ -177,6 +211,6 @@ The simulator uses all cores for large states (`CLIQ_THREADS=N` limits it), as `
 
 ```bash
 pip install pytest qiskit cirq-core
-pytest python/tests
+pytest python/tests   # the hardware tests use a mock server on 127.0.0.1: nothing is sent
 CLIQ_BIN=path/to/cliq pytest python/tests   # also checks results against the cliq command
 ```

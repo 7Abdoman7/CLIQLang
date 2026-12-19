@@ -1,3 +1,11 @@
+## Feature parity
+
+A change is made in the command line, the Python package and the VS Code extension wherever each
+can have it, and when it works the README, the guide book (`docs/WALKTHROUGH.md`, `book/`) and the
+website (`web/`) are updated too. Follow the project skill `feature-parity`
+(`.claude/skills/feature-parity/SKILL.md`) for the checklist; say in the PR which surface did not
+get a change and why.
+
 ## graphify
 
 This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.

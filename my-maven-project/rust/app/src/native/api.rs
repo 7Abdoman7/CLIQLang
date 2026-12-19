@@ -413,6 +413,44 @@ fn parse_failure() -> String {
     msg.to_string()
 }
 
+/// What a hardware or helper command printed, and whether it succeeded.
+pub struct CommandOutput {
+    pub ok: bool,
+    pub stdout: String,
+    pub stderr: String,
+}
+
+/// The first words of every command [`hardware`] runs.
+pub const HARDWARE_COMMANDS: [&str; 12] = [
+    "run", "preflight", "devices", "job", "jobs", "login", "logout", "tokens", "stats", "estimate",
+    "explain", "doctor",
+];
+
+/// Runs one of the hardware or helper commands (`run`, `preflight`, `devices`, `job`, `jobs`,
+/// `login`, `logout`, `tokens`, `stats`, `estimate`, `explain`, `doctor`) with the arguments the
+/// command line takes, and returns what it printed instead of printing it. It is the same code
+/// as `cliq run ...` and friends, with three differences that keep it safe to call from a
+/// program: it never asks a question at a terminal, so a submission that is not given `--yes` is
+/// refused (even on IonQ's free simulator); it never uses colour; and `--stdin` input comes from
+/// `stdin`. Nothing is sent to a provider except by `run` without `--dry-run`.
+pub fn hardware(args: &[String], stdin: &str) -> Result<CommandOutput, String> {
+    use std::ffi::OsString;
+    match args.first() {
+        Some(c) if HARDWARE_COMMANDS.contains(&c.as_str()) => {}
+        Some(c) => {
+            return Err(format!(
+                "'{c}' is not a hardware command: {}",
+                HARDWARE_COMMANDS.join(", ")
+            ));
+        }
+        None => return Err("give a command: ".to_string() + &HARDWARE_COMMANDS.join(", ")),
+    }
+    let os: Vec<OsString> = args.iter().map(OsString::from).collect();
+    let (code, stdout, stderr) = super::hw::io::capture(stdin, || super::hw::cmd::run(&os));
+    let ok = format!("{code:?}") == format!("{:?}", std::process::ExitCode::SUCCESS);
+    Ok(CommandOutput { ok, stdout, stderr })
+}
+
 /// The crate version.
 pub fn version() -> &'static str {
     env!("CARGO_PKG_VERSION")

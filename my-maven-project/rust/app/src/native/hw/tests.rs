@@ -447,3 +447,50 @@ fn angles_print_as_pi_fractions_when_exact() {
 fn angle_text(a: f64) -> String {
     angle(a)
 }
+
+// ---- the commands called from a program (the Python package) ------------------------------------
+
+#[test]
+fn captured_commands_return_their_output_and_never_use_colour() {
+    let dir = std::env::temp_dir().join(format!("cliq-capture-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = dir.join("bell.cliq");
+    std::fs::write(&file, "H [0]\nX [0] [1]\n").unwrap();
+    let f = file.to_string_lossy().into_owned();
+    let args = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+    let r = crate::api::hardware(&args(&["stats", &f, "--json"]), "").unwrap();
+    assert!(r.ok && r.stdout.contains("\"qubits\":2") && r.stderr.is_empty(), "{}", r.stdout);
+    let r = crate::api::hardware(&args(&["explain", &f]), "").unwrap();
+    assert!(r.ok && !r.stdout.contains('\u{1b}'), "{}", r.stdout);
+    let r = crate::api::hardware(&args(&["stats", "/no/such/file.cliq"]), "").unwrap();
+    assert!(!r.ok && r.stderr.contains("Error:"), "{}", r.stderr);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_captured_run_is_refused_without_yes_even_on_the_free_simulator() {
+    let dir = std::env::temp_dir().join(format!("cliq-capture-run-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = dir.join("bell.cliq");
+    std::fs::write(&file, "H [0]\nX [0] [1]\n").unwrap();
+    // an unreachable provider: if the refusal failed, the submit would fail instead of refusing
+    let args: Vec<String> = ["run", &file.to_string_lossy(), "--device", "ionq:simulator"]
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
+    let r = crate::api::hardware(&args, "").unwrap();
+    assert!(!r.ok);
+    assert!(
+        r.stderr.contains("without confirmation") || r.stderr.contains("IONQ_API_KEY"),
+        "{}",
+        r.stderr
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn only_hardware_commands_run_through_the_program_interface() {
+    assert!(crate::api::hardware(&["rm".to_string()], "").is_err());
+    assert!(crate::api::hardware(&[], "").is_err());
+    assert!(crate::api::hardware(&["hardware".to_string()], "").is_err());
+}

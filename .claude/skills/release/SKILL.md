@@ -34,6 +34,20 @@ want to release.
 3. **Check the changelog** against `git log` since the last tag: nothing missing, nothing that did not
    ship, no secrets or personal data. Fix it on a branch if needed (it needs a normal PR, `main` is
    protected).
+3a. **Docs, READMEs, guide and website sweep (before `prepare`).** Everything a reader sees must match
+   what ships. Go through each and fix it on a normal PR that merges before the release PR:
+   - every README (`README.md`, `python/README.md`, `editors/vscode/README.md`, `web/README.md`,
+     `docs/README_PAPER.md`, `paper/paper.md` and any other `README*`): version numbers, command and
+     flag lists, install lines, feature lists, test and recorded-case counts, badges;
+   - `docs/WALKTHROUGH.md`, `book/` and the other docs: new commands, options, gates, backends and
+     their outputs; printed sample output that shows a version;
+   - the website (`web/`, `website/`): version and release numbers, download and install commands,
+     feature and benchmark numbers, new features from `## Unreleased`, links, and `og`/meta text.
+     Build it (`npm ci && npm run build` in `web/`) and look at the result;
+   - `CITATION.cff`, `.zenodo.json`, `paper/` metadata that names features or counts.
+   Compare against `## Unreleased` bullet by bullet: each new feature must appear where the
+   feature-parity skill says it belongs. `prepare` only bumps version strings; it does not update
+   prose, data or numbers. Report what you changed, or "nothing to change", to the user.
 4. **`scripts/release.sh prepare X.Y.Z [--vscode A.B.C] --dry-run`**, read it, then without
    `--dry-run`. It bumps every version file, re-records the digest cases, runs the Rust and Python
    tests, replays the recorded cases and pushes `release/vX.Y.Z`. If it stops, fix the cause (see

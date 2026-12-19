@@ -317,7 +317,7 @@
   },
   "devDependencies": {
     "@vscode/test-electron": "^2.5.2",
-    "esbuild": "^0.25.12",
+    "esbuild": "^0.28.2",
     "vscode-oniguruma": "^2.0.1",
     "vscode-textmate": "^9.1.0"
   },

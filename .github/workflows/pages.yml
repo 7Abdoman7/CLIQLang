@@ -1,0 +1,89 @@
+name: Deploy site to GitHub Pages
+
+# Builds the website (web/) and the WebAssembly playground (editors/playground/) and publishes
+# them to https://7abdoman7.github.io/CLIQLang/ (playground at /playground/).
+# One-time setup: repository Settings -> Pages -> Build and deployment -> Source: GitHub Actions.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "web/**"
+      - "editors/playground/**"
+      - "docs/examples/**"
+      - "my-maven-project/rust/app/**"
+      - ".github/workflows/pages.yml"
+  pull_request:
+    paths:
+      - "web/**"
+      - "editors/playground/**"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: editors/playground/wasm
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Build the playground (WebAssembly and example list)
+        run: editors/playground/build.sh
+
+      - name: Test the playground module
+        run: node --test editors/playground/tests/*.test.mjs
+
+      - name: Build the website
+        working-directory: web
+        run: |
+          npm ci
+          npm run build
+
+      - name: Assemble the site
+        run: |
+          mkdir -p _site/playground
+          cp -r web/dist/. _site/
+          cp editors/playground/web/index.html editors/playground/web/app.js \
+             editors/playground/web/cliq.js editors/playground/web/style.css \
+             editors/playground/web/cliq.wasm editors/playground/web/examples.json \
+             _site/playground/
+          touch _site/.nojekyll
+          find _site -type f | sort
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    # Only a push to main or a manual run on main publishes; pull requests only build.
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

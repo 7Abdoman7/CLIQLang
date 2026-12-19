@@ -6,6 +6,10 @@ The VS Code extension has its own [changelog](editors/vscode/CHANGELOG.md).
 
 ## Unreleased
 
+- **New website** (`web/`): a dark, scroll-driven site with a live circuit demo, features, benchmark
+  charts and tables read from `benchmarks/`, install tabs, FAQ and a link to the playground. Version
+  and counts come from the repo at build time (`web/scripts/gen-facts.mjs`). Deploys to GitHub Pages
+  (with the playground at `/playground/`) and, through `vercel.json`, to Vercel.
 - **Controlled gates by their usual names**: `CX`, `CNOT`, `CY`, `CZ`, `CH`, `CS`, `CT`, `CCX`,
   `TOFFOLI`, `CCZ`, `CSWAP`, `FREDKIN`, `CRx`, `CRy`, `CRz`, `CP`, `CPHASE` with one flat qubit
   list, controls first (`CCZ [0,1,2]` is `Z [0,1] [2]`). A `MATRIX:` of the same name wins. The

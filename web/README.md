@@ -1,32 +1,23 @@
-# React + TypeScript + Vite
+# CLIQ website
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Vite 8, React 19, Tailwind 4, GSAP (ScrollTrigger, SplitText) and Lenis. Plan: `docs/website-plan.md`; design reference: `DESIGN.md`.
 
-Currently, two official plugins are available:
-
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+cd web
+npm ci
+npm run dev        # http://localhost:5173
+npm run build      # gen-facts, tsc, vite build -> dist/
+npm run lint
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+`npm run gen-facts` rewrites `src/data/facts.json` (version, benchmark numbers, test-case, chapter and
+exercise counts) from the repo. Without the repo files around `web/` it keeps the committed file.
+Do not type numbers into the sections by hand; read them from `facts`.
+
+## Deploy
+
+- **GitHub Pages**: `.github/workflows/pages.yml` builds the site and the WebAssembly playground and
+  serves them at `/` and `/playground/`. Needs Settings, Pages, Source: GitHub Actions (once).
+- **Vercel**: `vercel.json` at the repo root builds `web/` only. Import the repo in Vercel, keep the
+  Root Directory at the repo root; no environment variables are needed. `/playground` redirects to the
+  Pages copy, because the playground needs the Rust toolchain to build.

@@ -74,7 +74,7 @@ X [0] [2]
           <Tile className="md:col-span-3" icon={<PlugZap size={20} aria-hidden />} title="Real hardware" foot={<Chip>Tested against mock servers, not yet run against the live services. We are being honest. It is a feature.</Chip>}>
             <p>IBM Quantum, IonQ and Amazon Braket through <code className="font-mono">curl</code>. Nothing is submitted without a confirmation question.</p>
           </Tile>
-          <Tile className="md:col-span-3" icon={<SquareTerminal size={20} aria-hidden />} title="Python and Jupyter" foot={<Chip tone="cyan">The Python package runs the state-vector simulator. The other backends are CLI-only.</Chip>}>
+          <Tile className="md:col-span-3" icon={<SquareTerminal size={20} aria-hidden />} title="Python and Jupyter" foot={<Chip tone="cyan">Runs CLIQ, OpenQASM, Qiskit and Cirq circuits on the same simulator. It does not include the cliq command.</Chip>}>
             <Terminal title="python">
 <P>pip install cliq-lang</P>{`
 >>> import cliq

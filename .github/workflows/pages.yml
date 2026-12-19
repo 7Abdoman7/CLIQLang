@@ -2,6 +2,8 @@ name: Deploy site to GitHub Pages
 
 # Builds the website (web/) and the WebAssembly playground (editors/playground/) and publishes
 # them to https://7abdoman7.github.io/CLIQLang/ (playground at /playground/).
+# The site reads version, benchmark and count data from the repo at build time (web/scripts/gen-facts.mjs).
+# Vercel (vercel.json) builds only the site; its /playground redirects here because the wasm needs Rust.
 # One-time setup: repository Settings -> Pages -> Build and deployment -> Source: GitHub Actions.
 
 on:
@@ -12,11 +14,17 @@ on:
       - "editors/playground/**"
       - "docs/examples/**"
       - "my-maven-project/rust/app/**"
+      - "benchmarks/results/**"
+      - "benchmarks/results-threads/**"
+      - "book/**"
+      - "my-maven-project/rust/app-cases/**"
       - ".github/workflows/pages.yml"
   pull_request:
     paths:
       - "web/**"
       - "editors/playground/**"
+      - "benchmarks/results/**"
+      - "benchmarks/results-threads/**"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 

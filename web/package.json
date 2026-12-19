@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "gen-facts": "node scripts/gen-facts.mjs",
+    "build": "node scripts/gen-facts.mjs && tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview"
   },

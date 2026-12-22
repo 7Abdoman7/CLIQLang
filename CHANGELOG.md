@@ -4,7 +4,7 @@ Notable changes to CLIQ, newest first. Design decisions and their reasons are in
 [`my-maven-project/rust/DECISIONS.md`](my-maven-project/rust/DECISIONS.md) (the ADR numbers below).
 The VS Code extension has its own [changelog](editors/vscode/CHANGELOG.md).
 
-## Unreleased
+## 2.4.0 (2026-12-22)
 
 - **Windows fixes** (command line and prompt, so also the terminal the VS Code extension opens):
   with a path such as `C:\circuits\bell.cliq`, `recompile` and the hardware commands at the `cliq>`

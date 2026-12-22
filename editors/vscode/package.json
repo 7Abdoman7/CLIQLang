@@ -2,7 +2,7 @@
   "name": "cliq-lang",
   "displayName": "CLIQ",
   "description": "CLIQ quantum circuit language (.cliq): syntax highlighting, snippets, diagnostics, hover and completion via `cliq lsp`, commands to run circuits on the state vector, stabilizer, MPS or density-matrix simulators, and to estimate cost and check a circuit for IBM, IonQ or Braket hardware",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "publisher": "7Abdoman7",
   "license": "MIT",
   "repository": {

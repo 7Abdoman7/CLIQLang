@@ -1,6 +1,7 @@
 name: Release
 
-# A pushed tag vX.Y.Z does the whole release: checks the tag, builds and tests every platform,
+# Runs on a tag vX.Y.Z: tag-release.yml starts it when a release pull request merges, and a tag
+# pushed by hand (scripts/release.sh tag) starts it too. It does the whole release: checks the tag, builds and tests every platform,
 # creates the GitHub release (notes from CHANGELOG.md), then starts publish-pypi.yml and
 # publish-vscode.yml on the tag. It starts them itself because GitHub does not run workflows for
 # a release created with the built-in token; a workflow_dispatch from that token does run.
@@ -9,6 +10,7 @@ on:
   push:
     tags:
       - "v*"
+  workflow_dispatch: # on a tag; check-tag refuses anything else
 
 permissions:
   contents: read

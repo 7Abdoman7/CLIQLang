@@ -2,12 +2,13 @@
 """CLIQ release helper. Run it through scripts/release.sh. See RELEASING.md.
 
     release.sh prepare X.Y.Z   bump versions, re-record, test, commit, push release/vX.Y.Z
-    release.sh tag X.Y.Z       after the release PR merged: confirm, tag, push (GitHub does the rest)
+    (merge the release PR)     GitHub tags it, builds, releases and publishes (tag-release.yml)
+    release.sh tag X.Y.Z       only if that did not run: confirm, tag and push by hand
     release.sh doi [X.Y.Z]     after Zenodo archived the release: record its version DOI
     release.sh status          repo version vs PyPI, Marketplace, Open VSX, GitHub, Zenodo
 
 Only the Python standard library is used. Nothing here touches main, uploads to a package
-index or publishes to a store; `tag` is the one command that publishes, and it asks first.
+index or publishes to a store. Merging the release PR publishes; `tag` does too, and asks first.
 """
 from __future__ import annotations
 
@@ -401,7 +402,7 @@ def cmd_prepare(a):
     else:
         run(["git", "push", "-u", REMOTE, branch])
         say(f"\nOpen the release PR:\n  {compare_link(branch)}")
-    say(f"\nNext: merge the PR, then `scripts/release.sh tag {new}`.")
+    say(f"\nNext: merge the PR. MERGING PUBLISHES {new}: GitHub tags it and uploads to PyPI and the stores.")
 
 
 def python_tests():
@@ -472,6 +473,30 @@ def cmd_tag(a):
     run(["git", "push", REMOTE, tag])
     say(f"\nGitHub now builds, creates the release and publishes: https://github.com/{slug()}/actions")
     say(f"Later: `scripts/release.sh doi` once Zenodo has archived {tag}; `scripts/release.sh status` any time.")
+
+
+def cmd_due(a):
+    """Prints `tag=vX.Y.Z` when the push that ends at HEAD merged a release (tag-release.yml).
+
+    Everything else goes to stderr, because the output is read as a step output."""
+    new = toml_version(f"{APP}/Cargo.toml")
+    old = re.search(r'^version\s*=\s*"([^"]+)"', git("show", f"{a.before}:{APP}/Cargo.toml"), re.M)
+    subjects = git("log", "--format=%s", f"{a.before}..HEAD").splitlines()
+    # a squash merge adds " (#46)" to the subject
+    named = any(re.fullmatch(rf"Release {re.escape(new)}( \(#\d+\))?", s) for s in subjects)
+    if not SEMVER.match(new):
+        why = f"{new} is not X.Y.Z"
+    elif old and old.group(1) == new:
+        why = f"the version is still {new}"
+    elif not named:
+        why = f"no 'Release {new}' commit in this push"
+    elif tag_exists(f"v{new}"):
+        why = f"v{new} is already tagged"
+    else:
+        print(f"tag=v{new}")
+        print(f"release: v{new}", file=sys.stderr)
+        return
+    print(f"not a release: {why}", file=sys.stderr)
 
 
 def cmd_notes(a):
@@ -740,7 +765,7 @@ def cmd_all(a):
     elif dry:
         say(f"  would pause until you type 'merged' (PR: {compare_link(branch)})")
     else:
-        confirm(f"Merge the release PR on GitHub now: {compare_link(branch)}", "merged")
+        confirm(f"Merge the release PR on GitHub now. Merging PUBLISHES {new}: {compare_link(branch)}", "merged")
         run(["git", "checkout", "main"])
         run(["git", "pull", "--ff-only", REMOTE, "main"])
 
@@ -748,8 +773,9 @@ def cmd_all(a):
     if git("ls-remote", "--tags", REMOTE, tag, check=False):
         say(f"  {tag} already on {REMOTE}: skip")
     elif dry:
-        say(f"  would run `tag {new}` (asks you to type {new})")
-    else:
+        say(f"  would wait for GitHub to tag {tag} after the merge")
+    elif not wait_for(f"GitHub to tag {tag}", lambda: tag_exists(tag), 10):
+        say(f"tag-release.yml did not tag it: https://github.com/{slug()}/actions/workflows/tag-release.yml")
         cmd_tag(ns())
 
     step("4. release build")
@@ -818,7 +844,11 @@ def main(argv=None) -> int:
     p.add_argument("version")
     p.set_defaults(fn=cmd_notes)
 
-    p = sub.add_parser("tag", help="after the PR merged: tag and push; GitHub builds and publishes (asks first)")
+    p = sub.add_parser("due", help="print the tag to make if this push merged a release (tag-release.yml uses it)")
+    p.add_argument("--before", required=True, help="the commit main was at before the push")
+    p.set_defaults(fn=cmd_due)
+
+    p = sub.add_parser("tag", help="only if the merge did not tag the release: tag and push by hand (asks first)")
     p.add_argument("version")
     p.add_argument("--dry-run", action="store_true")
     p.add_argument("--allow-branch", action="store_true", help="testing: do not require main")

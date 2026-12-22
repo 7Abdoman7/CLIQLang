@@ -1,0 +1,55 @@
+name: Tag a merged release
+
+# Merging a release pull request (branch release/vX.Y.Z from `scripts/release.sh prepare`) IS the
+# release: this tags the merge and starts release.yml, which builds, tests and publishes. Any other
+# push to main ends at the first step. A push counts as a release only when it brings the commit
+# "Release X.Y.Z", changes the version to X.Y.Z, and vX.Y.Z is not tagged yet.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - my-maven-project/rust/app/Cargo.toml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tag-release
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # push the tag
+      actions: write # start release.yml
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Is this a release?
+        id: due
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: python3 scripts/release.py due --before "$BEFORE" >> "$GITHUB_OUTPUT"
+
+      - name: Every version file agrees
+        if: steps.due.outputs.tag != ''
+        env:
+          TAG: ${{ steps.due.outputs.tag }}
+        run: python3 scripts/check_versions.py --tag "$TAG"
+
+      - name: Tag it and start the release
+        if: steps.due.outputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.due.outputs.tag }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$TAG" -m "CLIQ $TAG"
+          git push origin "refs/tags/$TAG"
+          # a tag pushed with the built-in token starts no workflow, so start it here
+          gh workflow run release.yml --repo "$GITHUB_REPOSITORY" --ref "$TAG"

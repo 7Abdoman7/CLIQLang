@@ -22,4 +22,5 @@ Rules:
 - Every change PR adds a bullet under `## Unreleased` in `CHANGELOG.md` (and the extension's own
   changelog if `editors/vscode` changed). When the user asks for a release, a new version or a
   publish, use the project skill `release` (`.claude/skills/release/SKILL.md`): it follows
-  `RELEASING.md`, and only the user merges the release PR and runs `scripts/release.sh tag`.
+  `RELEASING.md`, and only the user merges the release PR, because
+  merging it publishes the version.

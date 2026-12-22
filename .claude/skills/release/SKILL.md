@@ -59,14 +59,14 @@ want to release.
    RELEASING.md, Troubleshooting); never `--skip-tests` for a real release.
 5. **Hand the PR to the user.** There is usually no `gh`/token here, so give the compare link
    `https://github.com/7Abdoman7/CLIQLang/compare/main...release/vX.Y.Z?expand=1`. The user opens
-   and merges it. Wait for that; do not tag before it is on `origin/main`. The website deploys on that merge and
-   its download links name the new version, so they 404 until the release has its archives: tag
-   soon after merging.
-6. **Tag (publishes publicly, needs the user's explicit yes).** After the merge: `git checkout main
-   && git pull --ff-only`, then `scripts/release.sh tag X.Y.Z --dry-run`. The real `tag` asks the
-   person at a terminal to type the version, so Claude cannot and must not run it for them: give the
-   exact command and wait. Never pipe the confirmation in.
-7. **Watch what the tag starts** (public API, no login). The tag is the last manual step: `Release`
+   and merges it. **Merging it publishes**, so say so with the link, name the version, the tag and the
+   extension version, and never merge it for the user. The website deploys on that merge and its
+   download links name the new version, so they 404 for the few minutes until the archives exist.
+6. **The tag is automatic.** `tag-release.yml` tags the merge and starts `Release`. If the tag is not
+   there a few minutes after the merge, read that workflow's run. The fallback is
+   `scripts/release.sh tag X.Y.Z`, which asks the person at a terminal to type the version: give them
+   the command, never run it for them or pipe the confirmation in.
+7. **Watch what the tag starts** (public API, no login). `Release`
    checks it, builds and tests 4 targets, creates the GitHub release and starts `Publish to PyPI` and
    `Publish VS Code extension` on the tag. Look at `.../actions/runs?per_page=10` for all three, plus CI, Security, CodeQL and, if the site changed, `Deploy site to
    GitHub Pages`. Report each as success, failure or still running. A failed required job: read the
@@ -84,7 +84,7 @@ want to release.
 - `main` is protected: everything goes through a pull request; required checks are
   `build-test-replay`, `clippy`, `version files agree`, `build on the minimum Rust version (1.88)`,
   `vscode-extension`, `playground`.
-- Nothing is published except by the user's tag. Do not run `dispatch pypi` or `dispatch vscode`
+- Nothing is published except by the user merging a release PR (or tagging by hand). Do not run `dispatch pypi` or `dispatch vscode`
   (they upload to public indexes) unless the user says to, and then only on a tag.
 - Run `python3 scripts/check_versions.py` before and after `prepare`.
 - Credentials are never printed, pasted into a chat or written to a file in the repo. PyPI and the

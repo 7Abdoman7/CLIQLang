@@ -5,16 +5,17 @@ One helper drives the whole flow from a terminal: `scripts/release.sh` (a thin w
 `rust-anything` (CI pins 5.1.1) and, for the optional steps, `npm`, `gh`.
 
 ```
-prepare X.Y.Z  ->  merge the release PR  ->  tag X.Y.Z  ->  (GitHub builds and publishes)  ->  doi  ->  status
+prepare X.Y.Z  ->  merge the release PR  ->  (GitHub tags, builds and publishes)  ->  doi  ->  status
 ```
 
-Only `tag` publishes anything, and it asks for a typed confirmation first. Nothing in the helper
+**Merging the release PR publishes it**, and a PyPI version can never be replaced: the merge is the
+final yes. No other merge publishes anything. Nothing in the helper
 pushes to `main`, uploads to PyPI, the Marketplace or Open VSX directly, or skips a gate.
 
 ## Everything in one go: `scripts/release.sh all X.Y.Z [--vscode A.B.C]`
 
 `all` walks steps 2 to 6 below: prepare and push the release branch, pause until you type `merged`
-after merging the PR, tag (you type the version), wait for the release build and the stores,
+after merging the PR, wait for GitHub's tag, the release build and the stores,
 wait for Zenodo and record the version DOI, then print `status`. It detects what is done and
 skips it (PR merged, tag pushed, version on PyPI or the Marketplace, DOI recorded), so after any
 stop or Ctrl-C run the same command again. `--dry-run` reports each step's state and executes
@@ -63,11 +64,15 @@ branch and prints the compare link. Open the PR from that link; CI runs there. F
 If it stops half way, nothing is pushed. Delete the local branch (`git checkout main && git branch -D
 release/vX.Y.Z`, and `git checkout -- .` if files were changed) and run it again.
 
-## 3. Merge the release PR
+## 3. Merge the release PR: this publishes
 
-Merge it on GitHub, then locally `git checkout main && git pull --ff-only`.
+Check the version in the PR's title and changelog, wait for its checks, and merge it on GitHub (a
+merge commit or a squash; keep the `Release X.Y.Z` subject). `tag-release.yml` then tags the merge
+`vX.Y.Z` and starts `release.yml` on it. It acts only when the push brings a `Release X.Y.Z`
+commit, changes the crate version to X.Y.Z, and that tag does not exist yet. To call a release
+off, close the PR instead.
 
-## 4. `scripts/release.sh tag X.Y.Z`
+## 4. By hand, only if the tag did not appear: `scripts/release.sh tag X.Y.Z`
 
 ```bash
 scripts/release.sh tag 2.4.0 --dry-run     # run every check, publish nothing

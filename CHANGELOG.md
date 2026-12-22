@@ -11,7 +11,8 @@ The VS Code extension has its own [changelog](editors/vscode/CHANGELOG.md).
   prompt said the file was gone or had changed; and `cliq login` now hides what you type for a
   secret, as it already did on Linux and macOS. The Python package and the extension's own code
   need no change.
-- **One confirmation releases everything**: the pushed tag now builds the downloads, creates the
+- **Merging the release pull request releases everything**: GitHub tags the merge (`tag-release.yml`,
+  only for a `Release X.Y.Z` commit that changes the version), and the tag builds the downloads, creates the
   GitHub release with this changelog's entry, and starts the PyPI, Marketplace and Open VSX uploads
   itself. Before, the uploads waited for a release made by a person and had to be started by hand.
   The tag must match the version files and be on `main`.

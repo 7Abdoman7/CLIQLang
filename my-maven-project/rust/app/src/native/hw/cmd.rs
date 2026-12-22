@@ -1051,7 +1051,32 @@ fn stty(echo: bool) -> bool {
         .unwrap_or(false)
 }
 
-#[cfg(not(unix))]
+/// Turns the console's echo on or off; false when standard input is not a console.
+#[cfg(windows)]
+fn stty(echo: bool) -> bool {
+    use std::ffi::c_void;
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn GetStdHandle(which: u32) -> *mut c_void;
+        fn GetConsoleMode(handle: *mut c_void, mode: *mut u32) -> i32;
+        fn SetConsoleMode(handle: *mut c_void, mode: u32) -> i32;
+    }
+    const STD_INPUT_HANDLE: u32 = -10i32 as u32;
+    const ENABLE_ECHO_INPUT: u32 = 0x0004;
+    // SAFETY: plain Win32 calls; `mode` outlives the call that writes it, and a handle that is
+    // not a console makes them return 0.
+    unsafe {
+        let handle = GetStdHandle(STD_INPUT_HANDLE);
+        let mut mode = 0;
+        if GetConsoleMode(handle, &mut mode) == 0 {
+            return false;
+        }
+        let mode = if echo { mode | ENABLE_ECHO_INPUT } else { mode & !ENABLE_ECHO_INPUT };
+        SetConsoleMode(handle, mode) != 0
+    }
+}
+
+#[cfg(not(any(unix, windows)))]
 fn stty(_echo: bool) -> bool {
     false
 }

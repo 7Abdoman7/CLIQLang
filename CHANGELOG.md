@@ -6,6 +6,15 @@ The VS Code extension has its own [changelog](editors/vscode/CHANGELOG.md).
 
 ## Unreleased
 
+- **Windows fixes** (command line and prompt, so also the terminal the VS Code extension opens):
+  with a path such as `C:\circuits\bell.cliq`, `recompile` and the hardware commands at the `cliq>`
+  prompt said the file was gone or had changed; and `cliq login` now hides what you type for a
+  secret, as it already did on Linux and macOS. The Python package and the extension's own code
+  need no change.
+- **Release automation**: `release.sh prepare` also bumps the website's version and the version
+  check covers it; `release.sh all` without `gh` or a token waits for you to publish the GitHub
+  release before it starts anything; the extension publish jobs skip a version the store already
+  has; the Python workflow no longer runs twice on a pull request branch.
 - **New website** (`web/`): a dark, scroll-driven site with a live circuit demo, features, benchmark
   charts and tables read from `benchmarks/`, install tabs, FAQ and a link to the playground. Version
   and counts come from the repo at build time (`web/scripts/gen-facts.mjs`). Deploys to GitHub Pages

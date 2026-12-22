@@ -318,6 +318,9 @@ def cmd_prepare(a):
             ed.edit(str(p.relative_to(ROOT)), lambda t: ver_line.sub(rf"\g<1>{new}\2", t), quiet=True)
     say(f"  {n_cases} recorded outputs print the version")
 
+    # the website's copy of the version (a build rewrites it, but a checkout of web/ alone reads it)
+    ed.edit("web/src/data/facts.json", lambda t: sub_one(rf'("version": "){re.escape(old)}(")', rf"\g<1>{new}\2", t, "facts.json version"))
+
     # prose counts
     n = case_count()
     pretty = f"{n:,}"
@@ -515,7 +518,7 @@ def create_release(tag: str, notes: str):
         say("Choose the existing tag, set the title, click 'Generate release notes', then Publish release.")
         return
     say(f"\nThe publish workflows now run: https://github.com/{slug()}/actions")
-    say("VS Code Marketplace needs a manual `vsce publish` unless the VSCE_PAT secret is set (see RELEASING.md).")
+    say("If the Marketplace job fails at login, see 'Secrets and one-time setup' in RELEASING.md.")
     say(f"Later: `scripts/release.sh doi` once Zenodo has archived {tag}; `scripts/release.sh status` any time.")
 
 
@@ -747,6 +750,17 @@ def wait_for(what: str, fn, minutes: int, interval=30) -> bool:
         time.sleep(interval)
 
 
+def started_soon(workflow: str, tag: str, tries: int = 6) -> bool:
+    """A run can take a few seconds to show after the release is published: look again before
+    offering to dispatch one, which would upload the same version twice."""
+    import time
+    for _ in range(tries):
+        time.sleep(10)
+        if run_started(workflow, tag):
+            return True
+    return False
+
+
 def cmd_all(a):
     new, dry = a.version, a.dry_run
     if not SEMVER.match(new):
@@ -789,6 +803,11 @@ def cmd_all(a):
     else:
         cmd_tag(ns())
 
+    if not dry and not release_exists(tag):
+        # no gh and no token: the release is made in the browser, and publishing it is what starts
+        # the publish workflows. Dispatching them before that would upload the same version twice.
+        confirm(f"Publish the GitHub release now: https://github.com/{slug()}/releases/new?tag={tag}", "published")
+
     step("4. publish workflows")
     todo = [("pypi", "publish-pypi.yml", lambda: probe_version(latest_pypi) == new)]
     if vs_new:
@@ -796,7 +815,7 @@ def cmd_all(a):
     for name, wf, done in todo:
         if done():
             say(f"  {name}: version already published: skip")
-        elif run_started(wf, tag):
+        elif run_started(wf, tag) or (not dry and started_soon(wf, tag)):
             say(f"  {name}: workflow already started for {tag}")
         elif dry:
             say(f"  {name}: would dispatch {wf} on {tag} (asks you to type '{name}')")

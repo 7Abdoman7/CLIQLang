@@ -349,12 +349,7 @@ pub(super) fn run(args: &[OsString]) -> ExitCode {
         );
     }
     let path = std::path::Path::new(&file);
-    let abs_path = if file.starts_with('/') {
-        file.clone()
-    } else {
-        let cwd = std::env::current_dir().unwrap_or_default();
-        format!("{}/{file}", cwd.display())
-    };
+    let abs_path = super::absolute_path(&file);
     if !path.exists() {
         return error(&format!("File not found: {abs_path}"));
     }

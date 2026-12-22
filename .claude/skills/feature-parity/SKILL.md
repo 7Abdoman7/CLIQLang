@@ -30,7 +30,22 @@ Rules:
 - Add tests on each surface that got the change (`cargo test`; `python/tests`; `editors/vscode`
   tests). The docs are tested too (`tests/docs.rs`): `cargo test --test docs`.
 
-## 2. When the change works: documentation, in this order
+## 2. Automation that has to follow
+
+A change to what is built, tested, versioned or published also changes these. Check each:
+
+| Changed | Update |
+|---|---|
+| New crate, package, lock file or file carrying the version | `scripts/release.py` (`prepare`), `scripts/check_versions.py`, the table in `RELEASING.md` |
+| New test suite or surface | a job in `.github/workflows/ci.yml` or `python.yml`, and `prepare` in `release.py` |
+| New release target or package | `release.yml` or `publish-*.yml`, `README.md` install table, `web/src/sections/Install.tsx` |
+| New file the website or playground reads | `web/scripts/gen-facts.mjs` and the `paths` in `pages.yml` |
+| New directory with its own dependencies | `.github/dependabot.yml` and `security.yml` |
+
+Code that opens files, spawns programs or talks to the terminal must work on Windows: use `Path`
+methods, not `/` prefixes, and check the Windows CI job even though it is not a required check.
+
+## 3. When the change works: documentation, in this order
 
 1. `CHANGELOG.md`, `## Unreleased`: one bullet naming every surface that changed, with the ADR
    number if there is one (and `editors/vscode/CHANGELOG.md` if the extension changed). Decisions
@@ -44,7 +59,7 @@ Rules:
    another branch owns the website, do not edit it here: list in the PR what needs updating.
 5. `graphify update .` after code changes.
 
-## 3. Check before saying done
+## 4. Check before saying done
 
 - `grep` the old behaviour in README, WALKTHROUGH, python README, the extension README and `web/`:
   nothing may still describe the old behaviour.

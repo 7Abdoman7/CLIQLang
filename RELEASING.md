@@ -46,6 +46,7 @@ commits touched:
 | Python package | `python/Cargo.toml` and `python/Cargo.lock` (the wheel's version is read from it) |
 | playground lock | `editors/playground/wasm/Cargo.lock` |
 | citation | `CITATION.cff` `version` and `date-released` |
+| website | `web/src/data/facts.json` `version` |
 | changelog | `CHANGELOG.md` Unreleased heading becomes `## X.Y.Z (date)` |
 | printed versions | `docs/WALKTHROUGH.md` JSON samples, `python/examples/*.ipynb` output, every recorded `app-cases/*.stdout` with `"cliq_version"` |
 | digest cases | cases whose replay digest depends on the version (today `obs-json-measure`) are re-recorded with `my-maven-project/rust/stat/rerecord.sh`, found automatically |
@@ -89,7 +90,7 @@ notes, by the first route that is available:
 
 | Workflow | Trigger | Does |
 | --- | --- | --- |
-| `release.yml` | tag push `v*` | builds `cliq` for five targets, runs the tests, attaches the archives to the release |
+| `release.yml` | tag push `v*` | builds `cliq` for four targets, runs the tests, attaches the archives to the release |
 | `publish-pypi.yml` | release **published** (or manual) | checks tag == `python/Cargo.toml`, builds wheels and sdist, uploads `cliq-lang` to PyPI |
 | `publish-vscode.yml` | release **published** (or manual) | packages the `.vsix`, publishes to the Marketplace and Open VSX, attaches the `.vsix` to the release |
 

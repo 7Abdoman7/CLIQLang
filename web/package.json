@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "gen-facts": "node scripts/gen-facts.mjs",
-    "build": "node scripts/gen-facts.mjs && tsc -b && vite build",
+    "build": "node scripts/gen-facts.mjs && node scripts/gen-book.mjs && tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview"
   },
@@ -23,6 +23,8 @@
     "lucide-react": "^1.92.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "react-markdown": "^10.1.0",
+    "remark-gfm": "^4.0.1",
     "shadcn": "^4.24.1",
     "tailwindcss": "^4.3.5",
     "tw-animate-css": "^1.5.0"

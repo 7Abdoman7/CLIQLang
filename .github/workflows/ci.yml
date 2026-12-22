@@ -146,12 +146,22 @@ jobs:
           name: cliq-playground
           path: editors/playground/web
 
+  # A required check, so the parity steps below block a merge too. Keep the job's name.
   versions:
     name: version files agree
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - run: python3 scripts/check_versions.py
+      - name: Every feature is on every surface (scripts/parity.json)
+        run: python3 scripts/check_parity.py
+      - name: Changelog lines for what this pull request changes
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: origin/${{ github.base_ref }}
+        run: python3 scripts/check_parity.py --base "$BASE"
 
   lint:
     name: clippy

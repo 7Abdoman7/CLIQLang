@@ -39,8 +39,8 @@ This page is the overview for readers coming from the paper (`docs/PAPER_DRAFT.m
 * **Real hardware.** `cliq run FILE --device ibm:...|ionq:...|braket:...` sends a circuit to IBM
   Quantum, IonQ or Amazon Braket through their REST APIs. It checks the circuit, shows what would
   be sent (`--dry-run`), and asks before it submits. `cliq estimate` gives simulator and
-  hardware cost estimates. This path has been tested against mock servers, not against the real
-  services.
+  hardware cost estimates. This path is tested against mock servers and has been run on IonQ's
+  cloud simulator, not yet on IBM Quantum or Amazon Braket.
 * **Tools.** A language server (`cliq lsp`), a VS Code extension, a WebAssembly playground, a
   guide book with 33 exercises graded by `cliq check`, and `cliq tokens|stats|explain|doctor`.
 

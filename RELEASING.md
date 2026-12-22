@@ -5,7 +5,7 @@ One helper drives the whole flow from a terminal: `scripts/release.sh` (a thin w
 `rust-anything` (CI pins 5.1.1) and, for the optional steps, `npm`, `gh`.
 
 ```
-prepare X.Y.Z  ->  merge the release PR  ->  tag X.Y.Z  ->  publish workflows  ->  doi  ->  status
+prepare X.Y.Z  ->  merge the release PR  ->  tag X.Y.Z  ->  (GitHub builds and publishes)  ->  doi  ->  status
 ```
 
 Only `tag` publishes anything, and it asks for a typed confirmation first. Nothing in the helper
@@ -14,8 +14,7 @@ pushes to `main`, uploads to PyPI, the Marketplace or Open VSX directly, or skip
 ## Everything in one go: `scripts/release.sh all X.Y.Z [--vscode A.B.C]`
 
 `all` walks steps 2 to 6 below: prepare and push the release branch, pause until you type `merged`
-after merging the PR, tag (you type the version), start the PyPI and extension workflows only if
-the release did not start them (each behind its own typed confirmation), wait for the stores,
+after merging the PR, tag (you type the version), wait for the release build and the stores,
 wait for Zenodo and record the version DOI, then print `status`. It detects what is done and
 skips it (PR merged, tag pushed, version on PyPI or the Marketplace, DOI recorded), so after any
 stop or Ctrl-C run the same command again. `--dry-run` reports each step's state and executes
@@ -25,8 +24,8 @@ nothing. The DOI branch and PR are still yours to open and merge.
 
 - `CHANGELOG.md` has a `## Unreleased ...` section describing the release. `prepare` renames it to
   `## X.Y.Z (date)`.
-- If the VS Code extension changes too, add its `## A.B.C` entry to `editors/vscode/CHANGELOG.md`
-  first and pass `--vscode A.B.C`.
+- If `editors/vscode/CHANGELOG.md` has a `## Unreleased` section, the extension changed: pass
+  `--vscode A.B.C`, and `prepare` renames that section to `## A.B.C`. It refuses to run without it.
 - You are on an up-to-date `main` with a clean tree.
 
 ## 2. `scripts/release.sh prepare X.Y.Z`
@@ -51,7 +50,7 @@ commits touched:
 | printed versions | `docs/WALKTHROUGH.md` JSON samples, `python/examples/*.ipynb` output, every recorded `app-cases/*.stdout` with `"cliq_version"` |
 | digest cases | cases whose replay digest depends on the version (today `obs-json-measure`) are re-recorded with `my-maven-project/rust/stat/rerecord.sh`, found automatically |
 | recorded-case count | "N recorded cases" in `README.md`, `docs/README_PAPER.md`, `docs/PAPER_DRAFT.md`, `paper/paper.md` follow the number of case files |
-| extension (`--vscode`) | `editors/vscode/package.json` and `package-lock.json` via `npm version` |
+| extension (`--vscode`) | `editors/vscode/package.json` and `package-lock.json` via `npm version`, and its changelog heading |
 
 Then it builds, re-records, runs `cargo test --release --locked`, replays all recorded cases
 (`rust-anything app replay`), runs the Python package tests in a throwaway venv (maturin build,
@@ -78,34 +77,26 @@ scripts/release.sh tag 2.4.0
 Checks: on `main` equal to `origin/main`; version files say X.Y.Z; a `Release X.Y.Z` commit is on
 `origin/main`; the tag does not exist; the CHANGELOG has the entry. Then it needs an interactive
 terminal and you must **type the version** to continue. It then creates the annotated tag
-`vX.Y.Z`, pushes it, and creates the GitHub release, with the CHANGELOG entry plus generated
-notes, by the first route that is available:
+`vX.Y.Z` and pushes it. Nothing else is needed: no `gh`, no token, no browser.
 
-1. `gh release create` if `gh` is installed and logged in;
-2. the GitHub REST API if `GITHUB_TOKEN` (or `GH_TOKEN`) is set, with `contents: write` on the repo;
-3. otherwise it prints `https://github.com/7Abdoman7/CLIQLang/releases/new?tag=vX.Y.Z` to finish
-   in the browser (pick the existing tag, "Generate release notes", Publish).
+### What the tag starts
 
-### What the tag and release trigger
+`release.yml` runs these in order and stops at the first failure, so nothing is uploaded unless
+every platform built and passed its tests:
 
-| Workflow | Trigger | Does |
-| --- | --- | --- |
-| `release.yml` | tag push `v*` | builds `cliq` for four targets, runs the tests, attaches the archives to the release |
-| `publish-pypi.yml` | release **published** (or manual) | checks tag == `python/Cargo.toml`, builds wheels and sdist, uploads `cliq-lang` to PyPI |
-| `publish-vscode.yml` | release **published** (or manual) | packages the `.vsix`, publishes to the Marketplace and Open VSX, attaches the `.vsix` to the release |
+1. checks that the tag equals every version file and that the commit is on `main`;
+2. builds `cliq` for four targets and runs the tests;
+3. creates the GitHub release: the CHANGELOG entry, generated notes, the archives;
+4. starts the two publish workflows on the tag.
 
-The release must be created by a person or a personal token, which the helper does. GitHub does
-not start workflows for events made with the built-in `GITHUB_TOKEN`, so if `release.yml` ever
-creates the release first (the helper creates it seconds after the tag push, long before the
-build finishes) the two publish workflows will not start by themselves. The helper detects an
-existing release and tells you; start them by hand:
+| Workflow | Does |
+| --- | --- |
+| `publish-pypi.yml` | builds wheels and sdist, uploads `cliq-lang` to PyPI; files PyPI already has are skipped |
+| `publish-vscode.yml` | packages the `.vsix`, publishes to the Marketplace and Open VSX (a version a store has is skipped), attaches the `.vsix` to the release |
 
-```bash
-gh workflow run publish-pypi.yml
-gh workflow run publish-vscode.yml -f publish=true
-```
-
-(or Actions tab > the workflow > Run workflow).
+`release.yml` starts them itself because GitHub does not run workflows for a release made with the
+built-in `GITHUB_TOKEN`; that is why they are not triggered by the release. To retry one, re-run its
+failed jobs, or use `dispatch` (section 7) on the tag.
 
 ### Secrets and one-time setup
 
@@ -115,7 +106,7 @@ gh workflow run publish-vscode.yml -f publish=true
 | `OVSX_PAT` | repo secret, an Open VSX token; namespace `7Abdoman7` must exist and be yours | Open VSX publish is skipped with a notice |
 | Marketplace Trusted Publishing | marketplace.visualstudio.com/manage > publisher `7Abdoman7` > Trusted Publishing: a policy for repo `CLIQLang`, workflow `publish-vscode.yml`, no environment. No secret is stored | the Marketplace job fails at login; publish by hand (below) |
 | `VSCE_PAT` (optional) | repo secret, an Azure DevOps PAT with Marketplace "Manage" scope. Not needed with Trusted Publishing; when set it is used instead | uses Trusted Publishing |
-| `GITHUB_TOKEN` / `gh` | your terminal, only for creating the release | the helper prints the browser URL instead |
+| `GITHUB_TOKEN` / `gh` | your terminal, only for `dispatch` | the helper prints the browser URL instead |
 
 ### Marketplace by hand (if Trusted Publishing is not set up or fails)
 
@@ -152,8 +143,7 @@ crate version.
 
 Starts a workflow by hand from the terminal (`gh`, else `GITHUB_TOKEN`, else prints the Actions
 URL): `pypi` (publish-pypi.yml), `vscode` (Marketplace + Open VSX, `publish=true`),
-`vscode-package` (build the .vsix only), `python`, `paper`. Use it when the release was created
-before the publish workflows could start, or to retry one store. `pypi` and `vscode` upload to
+`vscode-package` (build the .vsix only), `python`, `paper`. Use it to retry one store. `pypi` and `vscode` upload to
 public indexes, so you must type the workflow name to confirm. Run on a tag
 (`--ref vX.Y.Z`) so the artifacts match the release; PyPI refuses a version it already has.
 
@@ -168,7 +158,9 @@ public indexes, so you must type the workflow name to confirm. Run on a tag
   history. Edit the allow-list `LEFTOVER_OK` in `scripts/release.py` if a place is always fine.
 - **PyPI `publish` job fails with a trusted-publisher error**: the PyPI publisher settings do not
   match repo, workflow name and environment `pypi` exactly.
-- **Publish workflows did not start**: the release already existed when the helper ran, see above.
+- **Publish workflows did not start**: look at the last step of the `Release` run ("Start the PyPI
+  and VS Code publish workflows"); then `scripts/release.sh dispatch pypi --ref vX.Y.Z` and
+  `dispatch vscode --ref vX.Y.Z`.
 - **`doi` says DataCite has no version DOI**: Zenodo has not archived the release yet, or the
   Zenodo GitHub integration is off for the repo.
 - **`status` shows `?`**: you are offline or a service is down; rerun later. Set `GITHUB_TOKEN`

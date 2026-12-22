@@ -15,7 +15,8 @@ be reused: fix forward with a new patch).
 When a change is made (a PR, a Dependabot merge that matters, a fix), keep `CHANGELOG.md`'s
 `## Unreleased` section current in the same PR: one bullet in the style of the existing ones (bold
 lead, what changed, ADR number if there is one). If the extension changed, also add an entry to
-`editors/vscode/CHANGELOG.md`. When several merged changes are waiting, tell the user what is
+`editors/vscode/CHANGELOG.md`, under `## Unreleased` too (never a version heading: the version check
+fails until `prepare` renames it). When several merged changes are waiting, tell the user what is
 unreleased (`git log $(git describe --tags --abbrev=0)..origin/main --oneline`) and ask if they
 want to release.
 
@@ -32,8 +33,9 @@ want to release.
 2. **Pick the version** (semver) from `## Unreleased` and propose it with the reason: fixes only is a
    patch, a new command, gate or option is a minor, a breaking change is a major. The user decides.
    Decide the extension version separately: `git diff $(git describe --tags --abbrev=0)..HEAD --stat -- editors/vscode`.
-   No change there means no extension bump (the Marketplace and Open VSX jobs then skip the
-   version they already have).
+   No change there means no extension bump (the stores then skip the version they already have).
+   If its changelog has `## Unreleased`, a bump is due: `prepare` stops without `--vscode`.
+   Recommend both numbers and the tag (`vX.Y.Z`) with a one-line reason; the user accepts or changes them.
 3. **Check the changelog** against `git log` since the last tag: nothing missing, nothing that did not
    ship, no secrets or personal data. Fix it on a branch if needed (it needs a normal PR, `main` is
    protected).
@@ -64,12 +66,12 @@ want to release.
    && git pull --ff-only`, then `scripts/release.sh tag X.Y.Z --dry-run`. The real `tag` asks the
    person at a terminal to type the version, so Claude cannot and must not run it for them: give the
    exact command and wait. Never pipe the confirmation in.
-7. **Watch what the tag starts** (public API, no login):
-   `.../actions/runs?per_page=10` for `Release` (binaries, 4 targets), `Publish to PyPI`,
-   `Publish VS Code extension`, plus CI, Security, CodeQL and, if the site changed, `Deploy site to
+7. **Watch what the tag starts** (public API, no login). The tag is the last manual step: `Release`
+   checks it, builds and tests 4 targets, creates the GitHub release and starts `Publish to PyPI` and
+   `Publish VS Code extension` on the tag. Look at `.../actions/runs?per_page=10` for all three, plus CI, Security, CodeQL and, if the site changed, `Deploy site to
    GitHub Pages`. Report each as success, failure or still running. A failed required job: read the
-   reason (the job's annotations are public), fix forward, and say so plainly. If the release was
-   created before the publish workflows could start, `RELEASING.md` shows the `dispatch` commands.
+   reason (the job's annotations are public), fix forward, and say so plainly. If the
+   publish workflows did not start, `RELEASING.md` (Troubleshooting) has the `dispatch` commands.
 8. **DOI.** About 10 minutes after the release, `scripts/release.sh doi X.Y.Z` records the Zenodo
    version DOI on `release/doi-vX.Y.Z`; give the user the compare link for that PR as in step 5. If
    DataCite does not list it yet, wait and retry (do not poll in a loop: one check per user turn).

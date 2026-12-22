@@ -178,8 +178,8 @@ simulators.
   noise, up to 13 qubits.
 * OpenQASM 2 and 3 import and export exist (`--qasm`, `--to-qasm`, `--to-cliq`); `reset`, `for`,
   classical variables and timing are not read.
-* Hardware: `cliq run ... --device` submits to IBM Quantum, IonQ and Amazon Braket, and is tested
-  against mock servers only; `if`/`while` and `NOISE` are not sent to devices.
+* Hardware: `cliq run ... --device` submits to IBM Quantum, IonQ and Amazon Braket. It is tested
+  against mock servers and has been run on IonQ's cloud simulator; `if`/`while` and `NOISE` are not sent to devices.
 * VQE: no noise and no error mitigation. Optimisers are BFGS, L-BFGS, COBYLA and SPSA.
 * The language has no functions with return values and no classical variables beyond measured
   bits and loop indices.

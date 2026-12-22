@@ -38,6 +38,7 @@ A change to what is built, tested, versioned or published also changes these. Ch
 |---|---|
 | New crate, package, lock file or file carrying the version | `scripts/release.py` (`prepare`), `scripts/check_versions.py`, the table in `RELEASING.md` |
 | New test suite or surface | a job in `.github/workflows/ci.yml` or `python.yml`, and `prepare` in `release.py` |
+| New command, option or extension command | `scripts/parity.json` |
 | New release target or package | `release.yml` or `publish-*.yml`, `README.md` install table, `web/src/sections/Install.tsx` |
 | New file the website or playground reads | `web/scripts/gen-facts.mjs` and the `paths` in `pages.yml` |
 | New directory with its own dependencies | `.github/dependabot.yml` and `security.yml` |
@@ -48,11 +49,11 @@ methods, not `/` prefixes, and check the Windows CI job even though it is not a 
 ## 3. When the change works: documentation, in this order
 
 1. `CHANGELOG.md`, `## Unreleased`: one bullet naming every surface that changed, with the ADR
-   number if there is one (and `editors/vscode/CHANGELOG.md` if the extension changed). Decisions
+   number if there is one (and `editors/vscode/CHANGELOG.md`, also under `## Unreleased`, if the extension changed). Decisions
    go in `my-maven-project/rust/DECISIONS.md`.
 2. `README.md` (usage table, feature list, the Python and extension sections), and
    `python/README.md` for the package.
-3. The guide: `docs/WALKTHROUGH.md` (the chapter for the feature), and `book/` if the change
+3. The guide: `docs/WALKTHROUGH.md` (the chapter for the feature, and 18.5 for a Python function), and `book/` if the change
    affects what a learner types.
 4. The website: `web/` (the site sources: feature lists, command reference, install and Python
    pages, screenshots and examples). Build it (`cd web && npm run build`) if you touched it. If
@@ -61,7 +62,15 @@ methods, not `/` prefixes, and check the Windows CI job even though it is not a 
 
 ## 4. Check before saying done
 
-- `grep` the old behaviour in README, WALKTHROUGH, python README, the extension README and `web/`:
+- `python3 scripts/check_parity.py --base origin/main`. CI runs it in the required "version files agree"
+  check. A new command or option needs an entry in `scripts/parity.json`: its Python and VS Code
+  counterpart, or `none: reason`. Prefer adding the counterpart; write a reason only when the
+  feature truly does not fit. `Parity-exempt: reason` in a commit message skips only the changelog
+  part, for a change no user can see.
+- The check cannot read prose. Status claims ("tested on", "not yet"), new gates and website text
+  still need the next step by hand, in every file:
+- `grep` the old behaviour in README, WALKTHROUGH, python README, the extension README, `docs/README_PAPER.md`,
+  `docs/PAPER_DRAFT.md`, `paper/paper.md` and `web/`:
   nothing may still describe the old behaviour.
 - `cargo test`, `cargo clippy --all-targets -- -D warnings`, `pytest python/tests` (the tests that
   compare with the installed `cliq` binary need `CLIQ_BIN` pointing at a current build), the

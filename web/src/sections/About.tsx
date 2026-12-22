@@ -21,10 +21,9 @@ type Tab = { id: string; label: string; note: string; entries: Entry[] }
 
 const tabs: Tab[] = [
   {
-    id: 'work', label: 'Work', note: 'Three job titles at once. Superposition, applied to a calendar.',
+    id: 'work', label: 'Work', note: 'Internship done, teaching done. Measured, collapsed, on the record.',
     entries: [
-      { title: 'Quantum Software Engineer Intern, Brightskies', meta: 'Jan 2026 to now', text: 'Quantum software for optimization, simulation and data problems, built and benchmarked with Qiskit and hybrid workflows.', href: 'https://brightskiesinc.com/' },
-      { title: 'Business Developer, Molket', meta: 'Oct 2025 to now', text: 'Scouting partnerships in the quantum sector, with training in photonic quantum computing.', href: 'https://www.molket.io' },
+      { title: 'Quantum Software Engineer Intern, Brightskies', meta: 'Four months, from Jan 2026', text: 'Quantum software for optimization, simulation and data problems, built and benchmarked with Qiskit and hybrid workflows.', href: 'https://brightskiesinc.com/' },
       { title: 'Teaching Assistant, Alexandria University', meta: 'Sep 2025 to Jan 2026', text: 'Switching Theory and Computation, for more than 35 students.' },
     ],
   },

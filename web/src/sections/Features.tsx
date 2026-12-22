@@ -71,7 +71,7 @@ X [0] [2]
           <Tile className="md:col-span-2" icon={<Network size={20} aria-hidden />} title="Plays well with others">
             <p>OpenQASM 2 and 3 in and out, <code className="font-mono text-cyan">--json</code>, Qiskit's gate matrices. Diff your answers against Qiskit like a responsible adult.</p>
           </Tile>
-          <Tile className="md:col-span-3" icon={<PlugZap size={20} aria-hidden />} title="Real hardware" foot={<Chip>Tested against mock servers, not yet run against the live services. We are being honest. It is a feature.</Chip>}>
+          <Tile className="md:col-span-3" icon={<PlugZap size={20} aria-hidden />} title="Real hardware" foot={<Chip>Run live on IonQ's cloud simulator. IBM and Braket are tested against mock servers only, so far. We are being honest. It is a feature.</Chip>}>
             <p>IBM Quantum, IonQ and Amazon Braket through <code className="font-mono">curl</code>. Nothing is submitted without a confirmation question.</p>
           </Tile>
           <Tile className="md:col-span-3" icon={<SquareTerminal size={20} aria-hidden />} title="Python and Jupyter" foot={<Chip tone="cyan">Runs CLIQ, OpenQASM, Qiskit and Cirq circuits on the same simulator. It does not include the cliq command.</Chip>}>

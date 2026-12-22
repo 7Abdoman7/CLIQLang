@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+- Highlighting for the controlled gates' usual names: `CX`, `CNOT`, `CY`, `CZ`, `CH`, `CS`, `CT`, `CCX`, `TOFFOLI`, `CCZ`, `CSWAP`, `FREDKIN`, `CRx`, `CRy`, `CRz`, `CP`, `CPHASE`.
+- README: how to install from the stores, and the two commands that open the docs.
+
 ## 0.4.0
 - Commands for real hardware work, all read-only (none of them can submit a job): `CLIQ: Estimate Memory, Time and Cost`, `Check for a Quantum Device (dry run)` (IBM, IonQ or Braket: checks the circuit and shows what would be sent), `List Quantum Devices`, `Show Tokens`, `Explain Circuit`, `Show Circuit Statistics` and `Check the CLIQ Installation` (`cliq doctor`). They show `cliq`'s report beside the editor. Submit from a terminal with `cliq run FILE --device ...`, where `cliq` asks for confirmation.
 

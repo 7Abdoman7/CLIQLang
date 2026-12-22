@@ -78,7 +78,7 @@ with AVX2/FMA kernels on a thread pool. Noise can instead be applied exactly on 
 (up to 13 qubits), and two further backends, a stabilizer tableau and a matrix product state,
 run Clifford circuits of thousands of qubits and low-entanglement circuits of hundreds. A circuit
 can also be sent to IBM Quantum, IonQ or Amazon Braket after a dry run that shows what would be
-sent; that path is tested against mock servers only.
+sent; that path is tested against mock servers and has been run on IonQ's cloud simulator.
 
 In VQE mode the energy $\langle\psi(\theta)|H|\psi(\theta)\rangle$ is computed exactly from the
 statevector. The optimiser is BFGS with a backtracking line search [@Nocedal2006], driven by an

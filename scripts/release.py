@@ -2,12 +2,13 @@
 """CLIQ release helper. Run it through scripts/release.sh. See RELEASING.md.
 
     release.sh prepare X.Y.Z   bump versions, re-record, test, commit, push release/vX.Y.Z
-    release.sh tag X.Y.Z       after the release PR merged: confirm, tag, push, create the release
+    (merge the release PR)     GitHub tags it, builds, releases and publishes (tag-release.yml)
+    release.sh tag X.Y.Z       only if that did not run: confirm, tag and push by hand
     release.sh doi [X.Y.Z]     after Zenodo archived the release: record its version DOI
     release.sh status          repo version vs PyPI, Marketplace, Open VSX, GitHub, Zenodo
 
 Only the Python standard library is used. Nothing here touches main, uploads to a package
-index or publishes to a store; `tag` is the one command that publishes, and it asks first.
+index or publishes to a store. Merging the release PR publishes; `tag` does too, and asks first.
 """
 from __future__ import annotations
 
@@ -270,8 +271,10 @@ def cmd_prepare(a):
         vs_old = repo_versions()["vscode"]
         if version_key(a.vscode) <= version_key(vs_old):
             raise Fail(f"--vscode {a.vscode} is not newer than {vs_old}")
-        if not re.search(rf"^## {re.escape(a.vscode)}\b", read("editors/vscode/CHANGELOG.md"), re.M):
-            raise Fail(f"editors/vscode/CHANGELOG.md has no '## {a.vscode}' section; write it first")
+        if not re.search(r"^## Unreleased", read("editors/vscode/CHANGELOG.md"), re.M):
+            raise Fail("editors/vscode/CHANGELOG.md has no '## Unreleased' section to turn into the extension's entry")
+    elif re.search(r"^## Unreleased", read("editors/vscode/CHANGELOG.md"), re.M):
+        raise Fail("editors/vscode/CHANGELOG.md has unreleased changes: pass --vscode X.Y.Z so they ship")
 
     # Cases whose recorded digest depends on the printed version must be re-recorded.
     cases_json = json.loads(read(f"{CASES}/rust-anything.cases.json"))["cases"]
@@ -299,6 +302,10 @@ def cmd_prepare(a):
         lambda t: sub_one(r"^## Unreleased.*$", f"## {new} ({date})", t, "'## Unreleased' heading"),
     )
     if a.vscode:
+        ed.edit(
+            "editors/vscode/CHANGELOG.md",
+            lambda t: sub_one(r"^## Unreleased.*$", f"## {a.vscode}", t, "'## Unreleased' heading"),
+        )
         if dry:
             say(f"  would run: npm version {a.vscode} --no-git-tag-version (editors/vscode)")
         else:
@@ -395,7 +402,7 @@ def cmd_prepare(a):
     else:
         run(["git", "push", "-u", REMOTE, branch])
         say(f"\nOpen the release PR:\n  {compare_link(branch)}")
-    say(f"\nNext: merge the PR, then `scripts/release.sh tag {new}`.")
+    say(f"\nNext: merge the PR. MERGING PUBLISHES {new}: GitHub tags it and uploads to PyPI and the stores.")
 
 
 def python_tests():
@@ -450,76 +457,54 @@ def cmd_tag(a):
     if not re.search(rf"^## {re.escape(new)}\b", read("CHANGELOG.md"), re.M):
         raise Fail(f"CHANGELOG.md has no '## {new}' section")
     head = git("rev-parse", "--short", "HEAD")
-    notes = changelog_section(new)
     say(f"main is at {head}; release {new} is present; CHANGELOG entry found.")
     if a.dry_run:
-        say(f"would: confirm, git tag -a {tag}, git push {REMOTE} {tag}, create the GitHub release")
-        say(f"  via: {release_route()}")
+        say(f"would: confirm, git tag -a {tag}, git push {REMOTE} {tag}")
+        say("  the Release workflow then builds, creates the GitHub release and starts the PyPI and extension uploads")
         return
 
     confirm(
-        f"\nThis will PUBLISH {tag}: it tags {head}, pushes the tag (starting the release build) and\n"
-        f"creates the GitHub release, which starts the PyPI and VS Code publish workflows.\n"
+        f"\nThis will PUBLISH {tag}: it tags {head} and pushes the tag. GitHub then builds the\n"
+        f"downloads, creates the release and uploads to PyPI, the Marketplace and Open VSX.\n"
         f"Pushed tags and PyPI uploads cannot be taken back.",
         new,
     )
     run(["git", "tag", "-a", tag, "-m", f"CLIQ {tag}"])
     run(["git", "push", REMOTE, tag])
-    create_release(tag, notes)
-
-
-def release_route() -> str:
-    if shutil.which("gh"):
-        return "gh release create"
-    if token():
-        return "GitHub REST API (GITHUB_TOKEN)"
-    return f"manual: https://github.com/{slug()}/releases/new?tag=<tag>"
-
-
-def release_exists(tag: str) -> bool:
-    try:
-        http(f"https://api.github.com/repos/{slug()}/releases/tags/{tag}")
-        return True
-    except urllib.error.HTTPError as e:
-        return e.code != 404
-    except OSError:
-        return False
-
-
-def create_release(tag: str, notes: str):
-    step("create the GitHub release")
-    if release_exists(tag):
-        warn(f"a release for {tag} already exists (created by the 'Release' workflow?). The publish workflows only")
-        say("start on a release created by a person. Start them by hand: gh workflow run publish-pypi.yml;")
-        say("gh workflow run publish-vscode.yml -f publish=true  (or Actions tab > Run workflow).")
-        return
-    title = f"CLIQ {tag}"
-    if shutil.which("gh"):
-        with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False) as f:
-            f.write(notes + "\n")
-        try:
-            run(["gh", "release", "create", tag, "--repo", slug(), "--verify-tag", "--title", title,
-                 "--generate-notes", "--notes-file", f.name])
-        finally:
-            os.unlink(f.name)
-    elif token():
-        body = json.dumps({"tag_name": tag, "name": title, "body": notes, "generate_release_notes": True}).encode()
-        out = http(
-            f"https://api.github.com/repos/{slug()}/releases",
-            data=body,
-            method="POST",
-            headers={"Authorization": f"Bearer {token()}", "Accept": "application/vnd.github+json",
-                     "Content-Type": "application/json"},
-        )
-        say(f"created {out.get('html_url')}")
-    else:
-        say(f"Tag pushed. gh and GITHUB_TOKEN are unavailable, so finish in the browser:")
-        say(f"  https://github.com/{slug()}/releases/new?tag={tag}")
-        say("Choose the existing tag, set the title, click 'Generate release notes', then Publish release.")
-        return
-    say(f"\nThe publish workflows now run: https://github.com/{slug()}/actions")
-    say("If the Marketplace job fails at login, see 'Secrets and one-time setup' in RELEASING.md.")
+    say(f"\nGitHub now builds, creates the release and publishes: https://github.com/{slug()}/actions")
     say(f"Later: `scripts/release.sh doi` once Zenodo has archived {tag}; `scripts/release.sh status` any time.")
+
+
+def cmd_due(a):
+    """Prints `tag=vX.Y.Z` when the push that ends at HEAD merged a release (tag-release.yml).
+
+    Everything else goes to stderr, because the output is read as a step output."""
+    new = toml_version(f"{APP}/Cargo.toml")
+    old = re.search(r'^version\s*=\s*"([^"]+)"', git("show", f"{a.before}:{APP}/Cargo.toml"), re.M)
+    subjects = git("log", "--format=%s", f"{a.before}..HEAD").splitlines()
+    # a squash merge adds " (#46)" to the subject
+    named = any(re.fullmatch(rf"Release {re.escape(new)}( \(#\d+\))?", s) for s in subjects)
+    if not SEMVER.match(new):
+        why = f"{new} is not X.Y.Z"
+    elif old and old.group(1) == new:
+        why = f"the version is still {new}"
+    elif not named:
+        why = f"no 'Release {new}' commit in this push"
+    elif tag_exists(f"v{new}"):
+        why = f"v{new} is already tagged"
+    else:
+        print(f"tag=v{new}")
+        print(f"release: v{new}", file=sys.stderr)
+        return
+    print(f"not a release: {why}", file=sys.stderr)
+
+
+def cmd_notes(a):
+    """The CHANGELOG entry of a version, for the GitHub release (used by release.yml)."""
+    notes = changelog_section(a.version)
+    if not notes:
+        raise Fail(f"CHANGELOG.md has no '## {a.version}' section")
+    print(notes)
 
 
 # ---------------------------------------------------------------- doi / status lookups
@@ -726,14 +711,14 @@ def cmd_dispatch(a):
 
 
 # ---------------------------------------------------------------- all
-def run_started(workflow: str, tag: str) -> bool:
-    """True if a run of `workflow` exists for the release event on `tag`."""
+def latest_run(workflow: str, tag: str):
+    """The newest run of `workflow` on `tag`, or None."""
     try:
-        r = http(f"https://api.github.com/repos/{slug()}/actions/workflows/{workflow}/runs?per_page=20",
+        r = http(f"https://api.github.com/repos/{slug()}/actions/workflows/{workflow}/runs?per_page=30",
                  headers={"Authorization": f"Bearer {token()}"} if token() else {})
     except OSError:
-        return False
-    return any(x.get("head_branch") == tag and x.get("event") == "release" for x in r.get("workflow_runs", []))
+        return None
+    return next((x for x in r.get("workflow_runs", []) if x.get("head_branch") == tag), None)
 
 
 def wait_for(what: str, fn, minutes: int, interval=30) -> bool:
@@ -748,17 +733,6 @@ def wait_for(what: str, fn, minutes: int, interval=30) -> bool:
             return False
         say(f"  waiting for {what} ...")
         time.sleep(interval)
-
-
-def started_soon(workflow: str, tag: str, tries: int = 6) -> bool:
-    """A run can take a few seconds to show after the release is published: look again before
-    offering to dispatch one, which would upload the same version twice."""
-    import time
-    for _ in range(tries):
-        time.sleep(10)
-        if run_started(workflow, tag):
-            return True
-    return False
 
 
 def cmd_all(a):
@@ -791,36 +765,30 @@ def cmd_all(a):
     elif dry:
         say(f"  would pause until you type 'merged' (PR: {compare_link(branch)})")
     else:
-        confirm(f"Merge the release PR on GitHub now: {compare_link(branch)}", "merged")
+        confirm(f"Merge the release PR on GitHub now. Merging PUBLISHES {new}: {compare_link(branch)}", "merged")
         run(["git", "checkout", "main"])
         run(["git", "pull", "--ff-only", REMOTE, "main"])
 
-    step("3. tag and GitHub release")
+    step("3. tag")
     if git("ls-remote", "--tags", REMOTE, tag, check=False):
         say(f"  {tag} already on {REMOTE}: skip")
     elif dry:
-        say(f"  would run `tag {new}` (asks you to type {new})")
-    else:
+        say(f"  would wait for GitHub to tag {tag} after the merge")
+    elif not wait_for(f"GitHub to tag {tag}", lambda: tag_exists(tag), 10):
+        say(f"tag-release.yml did not tag it: https://github.com/{slug()}/actions/workflows/tag-release.yml")
         cmd_tag(ns())
 
-    if not dry and not release_exists(tag):
-        # no gh and no token: the release is made in the browser, and publishing it is what starts
-        # the publish workflows. Dispatching them before that would upload the same version twice.
-        confirm(f"Publish the GitHub release now: https://github.com/{slug()}/releases/new?tag={tag}", "published")
-
-    step("4. publish workflows")
-    todo = [("pypi", "publish-pypi.yml", lambda: probe_version(latest_pypi) == new)]
-    if vs_new:
-        todo.append(("vscode", "publish-vscode.yml", lambda: probe_version(latest_marketplace) == a.vscode))
-    for name, wf, done in todo:
-        if done():
-            say(f"  {name}: version already published: skip")
-        elif run_started(wf, tag) or (not dry and started_soon(wf, tag)):
-            say(f"  {name}: workflow already started for {tag}")
-        elif dry:
-            say(f"  {name}: would dispatch {wf} on {tag} (asks you to type '{name}')")
-        else:
-            cmd_dispatch(argparse.Namespace(workflow=name, ref=tag, dry_run=False))
+    step("4. release build")
+    if dry:
+        say(f"  would wait for release.yml on {tag}: it builds, creates the release and starts the uploads")
+    else:
+        finished = lambda: (latest_run("release.yml", tag) or {}).get("status") == "completed"
+        if not wait_for(f"release.yml on {tag}", finished, 45, interval=60):
+            return 1
+        result = latest_run("release.yml", tag) or {}
+        if result.get("conclusion") != "success":
+            raise Fail(f"release.yml ended with {result.get('conclusion')}: {result.get('html_url')}\n"
+                       "Nothing was uploaded unless its last step ran. Fix the cause, then re-run its failed jobs.")
 
     step("5. wait for the stores")
     if dry:
@@ -872,7 +840,15 @@ def main(argv=None) -> int:
     p.add_argument("--allow-branch", action="store_true", help="testing: do not require main")
     p.set_defaults(fn=cmd_prepare)
 
-    p = sub.add_parser("tag", help="after the PR merged: tag, push and create the GitHub release (asks first)")
+    p = sub.add_parser("notes", help="print the CHANGELOG entry of a version (release.yml uses it)")
+    p.add_argument("version")
+    p.set_defaults(fn=cmd_notes)
+
+    p = sub.add_parser("due", help="print the tag to make if this push merged a release (tag-release.yml uses it)")
+    p.add_argument("--before", required=True, help="the commit main was at before the push")
+    p.set_defaults(fn=cmd_due)
+
+    p = sub.add_parser("tag", help="only if the merge did not tag the release: tag and push by hand (asks first)")
     p.add_argument("version")
     p.add_argument("--dry-run", action="store_true")
     p.add_argument("--allow-branch", action="store_true", help="testing: do not require main")

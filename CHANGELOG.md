@@ -11,9 +11,20 @@ The VS Code extension has its own [changelog](editors/vscode/CHANGELOG.md).
   prompt said the file was gone or had changed; and `cliq login` now hides what you type for a
   secret, as it already did on Linux and macOS. The Python package and the extension's own code
   need no change.
+- **Merging the release pull request releases everything**: GitHub tags the merge (`tag-release.yml`,
+  only for a `Release X.Y.Z` commit that changes the version), and the tag builds the downloads, creates the
+  GitHub release with this changelog's entry, and starts the PyPI, Marketplace and Open VSX uploads
+  itself. Before, the uploads waited for a release made by a person and had to be started by hand.
+  The tag must match the version files and be on `main`.
+- **Parity check** (`scripts/check_parity.py`, in the required "version files agree" check): a pull
+  request fails when a command, option or Python function is missing from the Python package, the
+  extension or the docs without a stated reason, or when a product change has no changelog line.
+- **Docs**: the guide covers the whole Python package (`cliq.simulate`, `cliq.vqe`, `cliq.maxcut`,
+  the converters), and the guide, the papers and the website say that CLIQ has run on IonQ's live
+  simulator.
 - **Release automation**: `release.sh prepare` also bumps the website's version and the version
-  check covers it; `release.sh all` without `gh` or a token waits for you to publish the GitHub
-  release before it starts anything; the extension publish jobs skip a version the store already
+  check covers it; it turns the extension's
+  `## Unreleased` entry into the new version's; the extension publish jobs skip a version the store already
   has; the Python workflow no longer runs twice on a pull request branch.
 - **New website** (`web/`): a dark, scroll-driven site with a live circuit demo, features, benchmark
   charts and tables read from `benchmarks/`, install tabs, FAQ and a link to the playground. Version

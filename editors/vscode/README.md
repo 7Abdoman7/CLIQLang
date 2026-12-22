@@ -38,6 +38,7 @@ MEASURE [0, 1]
 | `CLIQ: Check the CLIQ Installation` | `cliq doctor`: the version, `curl` and which providers have credentials (offline) |
 | `CLIQ: Restart Language Server` | Restart `cliq lsp` |
 | `CLIQ: Open Getting Started` | The walkthrough (also on the Welcome page) |
+| `CLIQ: Open the Walkthrough (docs)`, `CLIQ: Open the Guide Book` | The language guide and the exercise course, in the browser |
 
 ## Requirements
 
@@ -55,10 +56,11 @@ or set `cliq.server.path`. Without it the extension shows one warning and keeps 
 
 ## Install
 
-From the Marketplace (once published), or from a `.vsix`:
+From the [Marketplace](https://marketplace.visualstudio.com/items?itemName=7Abdoman7.cliq-lang) or
+[Open VSX](https://open-vsx.org/extension/7Abdoman7/cliq-lang):
 
 ```bash
-code --install-extension cliq-lang.vsix
+code --install-extension 7Abdoman7.cliq-lang
 ```
 
 Build the `.vsix` yourself (needs Node 18+):

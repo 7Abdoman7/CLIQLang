@@ -82,7 +82,7 @@ order. Qubit numbers (`Z0`, `measured`, `marginals`, `distribution([0, 2])`) nev
 ```python
 c = cliq.load("circuit.qasm")        # OpenQASM 2.0 or 3.0
 c = cliq.from_qasm(text)
-c.to_qasm(3)                         # or 2
+c.to_qasm(3)                         # or 2; cliq.to_qasm(circuit, 2) takes source or a path too
 print(c.source)                      # the CLIQ source
 ```
 

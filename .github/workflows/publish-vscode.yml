@@ -1,7 +1,8 @@
 name: Publish VS Code extension
 
 # Packages editors/vscode and publishes it to the VS Code Marketplace and Open VSX.
-# Runs when a GitHub release is published, or by hand (workflow_dispatch).
+# release.yml starts it on the tag (publish=true) once the GitHub release exists; it can also be
+# run by hand. A version a store already has is skipped.
 # Marketplace: Trusted Publishing, no secret. The publisher 7Abdoman7 has a policy (marketplace
 #   .visualstudio.com/manage -> Trusted Publishing) for repo CLIQLang and this workflow file, and
 #   the job has `id-token: write`. An optional repository secret VSCE_PAT (Azure DevOps PAT with
@@ -11,8 +12,6 @@ name: Publish VS Code extension
 # The two stores publish in separate jobs, so one failing does not stop the other, and each failure shows red.
 
 on:
-  release:
-    types: [published]
   workflow_dispatch:
     inputs:
       publish:
@@ -57,7 +56,7 @@ jobs:
   marketplace:
     name: publish to VS Code Marketplace
     needs: package
-    if: github.event_name == 'release' || inputs.publish
+    if: inputs.publish
     runs-on: ubuntu-latest
     # id-token lets the job prove it is this repository's publish-vscode.yml to the Marketplace
     # (Trusted Publishing, policy on the publisher's page). No secret is needed for that.
@@ -85,7 +84,7 @@ jobs:
   open-vsx:
     name: publish to Open VSX
     needs: package
-    if: github.event_name == 'release' || inputs.publish
+    if: inputs.publish
     runs-on: ubuntu-latest
     env:
       OVSX_PAT: ${{ secrets.OVSX_PAT }}
@@ -107,7 +106,7 @@ jobs:
   attach:
     name: attach .vsix to release
     needs: package
-    if: github.event_name == 'release'
+    if: inputs.publish && github.ref_type == 'tag'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -119,6 +118,6 @@ jobs:
       - name: Upload to release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.event.release.tag_name }}
+          TAG: ${{ github.ref_name }}
         working-directory: .
         run: gh release upload "$TAG" vsix/*.vsix --clobber --repo "$GITHUB_REPOSITORY"

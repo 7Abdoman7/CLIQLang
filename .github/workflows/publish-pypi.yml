@@ -1,13 +1,12 @@
 name: Publish to PyPI
 
 # Builds the `cliq-lang` wheels and sdist and uploads them to PyPI with trusted publishing
-# (OIDC). No API tokens are stored. Runs when a GitHub release is published, or by hand.
+# (OIDC). No API tokens are stored. release.yml starts it on the tag once the GitHub release
+# exists; it can also be run by hand (pick the tag). A file PyPI already has is skipped.
 # One-time setup on PyPI: add a trusted publisher for project `cliq-lang` with this repo,
 # workflow `publish-pypi.yml` and environment `pypi`.
 
 on:
-  release:
-    types: [published]
   workflow_dispatch:
 
 permissions:
@@ -16,13 +15,13 @@ permissions:
 jobs:
   check-version:
     name: check release tag matches package version
-    if: github.event_name == 'release'
+    if: github.ref_type == 'tag'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - name: Compare tag with python/Cargo.toml
         env:
-          TAG: ${{ github.event.release.tag_name }}
+          TAG: ${{ github.ref_name }}
         run: |
           pkg="$(grep -m1 '^version' python/Cargo.toml | sed -E 's/.*"([^"]+)".*/\1/')"
           if [ "${TAG#v}" != "$pkg" ]; then
@@ -88,7 +87,7 @@ jobs:
   publish:
     name: publish to PyPI
     needs: [wheels, sdist, check-version]
-    # check-version is skipped on manual runs; still require the builds to succeed.
+    # check-version is skipped when the run is not on a tag; still require the builds to succeed.
     if: ${{ !cancelled() && !failure() }}
     runs-on: ubuntu-latest
     environment:
@@ -106,3 +105,5 @@ jobs:
         run: ls -l dist
 
       - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          skip-existing: true

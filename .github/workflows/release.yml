@@ -1,18 +1,38 @@
 name: Release
 
+# Runs on a tag vX.Y.Z: tag-release.yml starts it when a release pull request merges, and a tag
+# pushed by hand (scripts/release.sh tag) starts it too. It does the whole release: checks the tag, builds and tests every platform,
+# creates the GitHub release (notes from CHANGELOG.md), then starts publish-pypi.yml and
+# publish-vscode.yml on the tag. It starts them itself because GitHub does not run workflows for
+# a release created with the built-in token; a workflow_dispatch from that token does run.
+
 on:
   push:
     tags:
       - "v*"
+  workflow_dispatch: # on a tag; check-tag refuses anything else
 
 permissions:
-  contents: write
+  contents: read
 
 env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  check-tag:
+    name: check the tag
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: The tag matches every version file
+        run: python3 scripts/check_versions.py --tag "$GITHUB_REF_NAME"
+      - name: The tagged commit is on main
+        run: git merge-base --is-ancestor HEAD origin/main
+
   build:
+    needs: check-tag
     name: ${{ matrix.target }}
     runs-on: ${{ matrix.os }}
     strategy:
@@ -90,7 +110,15 @@ jobs:
   publish:
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # create the release
+      actions: write # start the publish workflows
     steps:
+      - uses: actions/checkout@v7
+
+      - name: Release notes from CHANGELOG.md
+        run: python3 scripts/release.py notes "${GITHUB_REF_NAME#v}" > "$RUNNER_TEMP/notes.md"
+
       - uses: actions/download-artifact@v8
         with:
           path: dist
@@ -100,5 +128,13 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           name: CLIQ ${{ github.ref_name }}
+          body_path: ${{ runner.temp }}/notes.md
           generate_release_notes: true
           files: dist/*
+
+      - name: Start the PyPI and VS Code publish workflows
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow run publish-pypi.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME"
+          gh workflow run publish-vscode.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" -f publish=true

@@ -3628,9 +3628,35 @@ r = cliq.run("H [0]\nX [0] [1]\n", shots=1000, seed=7)
 r.counts, r.expectation("Z0 Z1")
 ```
 
-Install it with `pip install cliq-lang`. The hardware commands of chapter 19 are there too, as
-`cliq.hardware` (`preflight`, `run`, `devices`, `job`, `login`, `stats`, `estimate`, ...). They run
-the same code as the commands, and `run` sends nothing unless it is given `confirm=True`:
+Install it with `pip install cliq-lang`. A circuit can also be the path of a `.cliq` or `.qasm` file,
+which `cliq.load` reads, or OpenQASM text through `cliq.from_qasm` (and back with `cliq.to_qasm`).
+`cliq.from_qiskit`, `cliq.to_qiskit` and `cliq.from_cirq` convert circuits of those libraries.
+When one number or array is enough, `cliq.statevector`, `cliq.probabilities` and
+`cliq.expectation` return just that.
+
+The other simulators of 17.5 and the exact noise of `--density` are `cliq.simulate`:
+
+```python
+noisy = "H [0]\nX [0] [1]\nNOISE DEP = 0.1\nH [1]\n"
+cliq.simulate(noisy, backend="density", expect="Z0 Z1").purity
+cliq.simulate("ghz.cliq", backend="stabilizer", shots=100, state=False).counts
+```
+
+VQE mode is `cliq.vqe`. `cliq.uccsd`, `cliq.maxcut` and `cliq.hamiltonian` make the circuits and
+Hamiltonians that `cliq ansatz` and `cliq hamiltonian` print:
+
+```python
+r = cliq.vqe("Ry(@) [0]\n", "Z0 + 0.5*X0", iterations=100)
+r.energy, r.exact_energy, r.theta
+
+ham, qaoa = cliq.maxcut("0-1,1-2,2-3,3-0", layers=2)
+cliq.vqe(qaoa, ham).energy          # minus the biggest cut
+```
+
+The hardware commands of chapter 19 are there too, as `cliq.hardware`: `preflight`, `run`,
+`devices`, `device`, `job`, `jobs`, `login`, `logout`, `credentials`, and the helpers `tokens`,
+`stats`, `estimate`, `explain` and `doctor`. They run the same code as the commands, and `run`
+sends nothing unless it is given `confirm=True`:
 
 ```python
 from cliq import hardware
@@ -3651,7 +3677,7 @@ also send a circuit to a real one. It supports three services, each of which has
 | IonQ | trapped-ion machines (`qpu.forte-1`) and a free cloud simulator | `ionq:qpu.forte-1`, `ionq:simulator` |
 | Amazon Braket | IonQ, Rigetti, IQM, AQT chips and on-demand simulators, through AWS | `braket:sv1`, or a device ARN |
 
-**Status:** this part of CLIQ is tested against mock servers (with the real `curl`), not yet against the live services. Start with IonQ's free simulator, or Braket's `sv1` (a few cents), and report anything that looks wrong.
+**Status:** tested against mock servers with the real `curl`, and run for real on IonQ's free cloud simulator, which is the place to start. IBM Quantum and Amazon Braket have not been run against the live services yet: try Braket's `sv1` (a few cents) first, and report anything that looks wrong.
 
 Nothing is sent to any of them unless you run `cliq run` and answer yes. Everything in 19.1 and 19.2 is free and works offline.
 

@@ -12,8 +12,8 @@ use std::process::ExitCode;
 
 use super::backend;
 use super::{
-    Circuit, JavaRandom, density, Outcomes, RED, Rng, Session, State, YELLOW, observe, paint, parse_circuit,
-    qasm, report_parse_failure, session, unflagged_parameters,
+    Circuit, JavaRandom, Outcomes, RED, Rng, Session, State, YELLOW, density, observe, paint,
+    parse_circuit, qasm, report_parse_failure, session, unflagged_parameters,
 };
 
 const FLAGS: [&str; 20] = [
@@ -194,7 +194,10 @@ fn parse_args(args: &[OsString]) -> Result<Opts, String> {
             "--no-state" => o.no_state = true,
             "--density" => o.density = true,
             "--backend" => {
-                let v = inline.clone().or_else(|| it.next()).ok_or("--backend needs statevector, stabilizer or mps")?;
+                let v = inline
+                    .clone()
+                    .or_else(|| it.next())
+                    .ok_or("--backend needs statevector, stabilizer or mps")?;
                 o.backend = match v.to_ascii_lowercase().as_str() {
                     "statevector" | "sv" => None,
                     "stabilizer" | "clifford" => Some(backend::Kind::Stabilizer),
@@ -320,7 +323,10 @@ pub(super) fn run(args: &[OsString]) -> ExitCode {
         return error("--memory lists the shots: add --shots N");
     }
     if o.backend.is_none() {
-        for (set, name) in [(o.bond_dim.is_some(), "--bond-dim"), (o.cutoff.is_some(), "--cutoff")] {
+        for (set, name) in [
+            (o.bond_dim.is_some(), "--bond-dim"),
+            (o.cutoff.is_some(), "--cutoff"),
+        ] {
             if set {
                 return error(&format!("{name} only goes with --backend mps"));
             }
@@ -333,7 +339,10 @@ pub(super) fn run(args: &[OsString]) -> ExitCode {
             return error("--density needs the state vector backend");
         }
         if o.backend == Some(backend::Kind::Stabilizer) {
-            for (set, name) in [(o.bond_dim.is_some(), "--bond-dim"), (o.cutoff.is_some(), "--cutoff")] {
+            for (set, name) in [
+                (o.bond_dim.is_some(), "--bond-dim"),
+                (o.cutoff.is_some(), "--cutoff"),
+            ] {
                 if set {
                     return error(&format!("{name} only goes with --backend mps"));
                 }
@@ -387,7 +396,9 @@ pub(super) fn run(args: &[OsString]) -> ExitCode {
     };
     // lines CLIQ skipped ("Unrecognized syntax"): the prompt says so, and so must a one-shot run
     if !circuit.warnings.is_empty() {
-        let _ = std::io::stderr().lock().write_all(circuit.warnings.as_bytes());
+        let _ = std::io::stderr()
+            .lock()
+            .write_all(circuit.warnings.as_bytes());
     }
     match out {
         Some(flag @ ("--to-qasm" | "--to-qasm2")) => {
@@ -755,7 +766,11 @@ pub(super) fn json_with(circuit: &Circuit, o: &JsonOpts) -> Result<String, Strin
 
 /// `--json --density`: the density matrix the circuit ends in, with its noise as exact
 /// channels (`density.rs`), and what follows from it.
-pub(super) fn density_json(circuit: &Circuit, rho: &[super::C], o: &JsonOpts) -> Result<String, String> {
+pub(super) fn density_json(
+    circuit: &Circuit,
+    rho: &[super::C],
+    o: &JsonOpts,
+) -> Result<String, String> {
     let n = circuit.qubits;
     let qiskit = o.qiskit;
     let dim = 1usize << n;

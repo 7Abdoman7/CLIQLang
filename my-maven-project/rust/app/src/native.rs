@@ -8,10 +8,10 @@ use std::io::{IsTerminal, Write};
 use std::process::ExitCode;
 
 pub mod api;
+mod backend;
 mod banner;
 mod check;
 mod chem;
-mod backend;
 mod density;
 mod draw;
 mod fusion;
@@ -20,9 +20,9 @@ mod hw;
 mod json;
 mod kernels;
 mod lsp;
+mod mps;
 mod observe;
 mod optim;
-mod mps;
 mod par;
 mod qasm;
 mod stabilizer;
@@ -42,10 +42,18 @@ thread_local! {
 
 /// Most digits of a qubit number in a list, and most qubits of a circuit.
 fn max_digits() -> usize {
-    if WIDE.with(std::cell::Cell::get) { 6 } else { 3 }
+    if WIDE.with(std::cell::Cell::get) {
+        6
+    } else {
+        3
+    }
 }
 fn max_qubits_allowed() -> usize {
-    if WIDE.with(std::cell::Cell::get) { WIDE_MAX_QUBITS } else { MAX_QUBITS }
+    if WIDE.with(std::cell::Cell::get) {
+        WIDE_MAX_QUBITS
+    } else {
+        MAX_QUBITS
+    }
 }
 /// Largest circuit the wide backends take.
 const WIDE_MAX_QUBITS: usize = 100_000;
@@ -835,7 +843,12 @@ fn parametric(token: &str) -> Option<(String, Mat2, Vec<f64>)> {
         if expr.matches('@').count() > 1 {
             set_fail(format!(
                 "{}\n",
-                paint(RED, &format!("Error: {name}({expr}) uses more than one '@': a gate takes one parameter"))
+                paint(
+                    RED,
+                    &format!(
+                        "Error: {name}({expr}) uses more than one '@': a gate takes one parameter"
+                    )
+                )
             ));
             return None;
         }
@@ -1005,9 +1018,7 @@ fn angle_close(line: &str, open: usize) -> Option<usize> {
     line.char_indices()
         .filter(|&(i, c)| i > open && c == ')')
         .map(|(i, _)| i)
-        .find(|&i| {
-            line[i + 1..].trim_start().starts_with('[')
-        })
+        .find(|&i| line[i + 1..].trim_start().starts_with('['))
 }
 
 /// Words separated by whitespace, where a `[...]` list is one word even with spaces inside
@@ -1092,7 +1103,10 @@ fn parse_gate_line(line: &str, line_no: usize) -> Option<Op> {
     let targets = parse_list(tgt)?;
     let mut big = None;
     let mut params = Vec::new();
-    let (label, mat) = if matches!(*gate, "H" | "X" | "Y" | "Z" | "S" | "T" | "I" | "U" | "V" | "SWAP") {
+    let (label, mat) = if matches!(
+        *gate,
+        "H" | "X" | "Y" | "Z" | "S" | "T" | "I" | "U" | "V" | "SWAP"
+    ) {
         ((*gate).to_string(), None)
     } else if let Some(custom) = CUSTOM.with(|c| c.borrow().get(*gate).cloned()) {
         // `MATRIX:` gates: a 2x2 on one target, or a 2^k square across exactly k targets.
@@ -1153,8 +1167,13 @@ fn parse_gate_line(line: &str, line_no: usize) -> Option<Op> {
     } else if is_unknown_gate_name(gate) {
         set_fail(format!(
             "{}\n{}\n",
-            paint(RED, &format!("Error: Unknown gate '{gate}' on line {line_no}")),
-            info("  Gates: H X Y Z S T SWAP, Rx/Ry/Rz/Ph/Rph(angle), P U U2 U3 SX SDG TDG ISWAP RXX RYY RZZ, CX CZ CH CCX CCZ CSWAP CRx/CRy/CRz(angle), or a MATRIX: definition")
+            paint(
+                RED,
+                &format!("Error: Unknown gate '{gate}' on line {line_no}")
+            ),
+            info(
+                "  Gates: H X Y Z S T SWAP, Rx/Ry/Rz/Ph/Rph(angle), P U U2 U3 SX SDG TDG ISWAP RXX RYY RZZ, CX CZ CH CCX CCZ CSWAP CRx/CRy/CRz(angle), or a MATRIX: definition"
+            )
         ));
         return None;
     } else {
@@ -1178,7 +1197,10 @@ fn parse_gate_line(line: &str, line_no: usize) -> Option<Op> {
             "{}\n",
             paint(
                 RED,
-                &format!("Error: Gate on line {line_no} uses qubit {} more than once", w[0])
+                &format!(
+                    "Error: Gate on line {line_no} uses qubit {} more than once",
+                    w[0]
+                )
             )
         ));
         return None;
@@ -1310,7 +1332,13 @@ fn angle_with(expr: &str, theta: f64) -> Option<f64> {
     let text: String = expr
         .chars()
         .filter(|c| !c.is_whitespace())
-        .map(|c| if c == '@' { "theta".to_string() } else { c.to_string() })
+        .map(|c| {
+            if c == '@' {
+                "theta".to_string()
+            } else {
+                c.to_string()
+            }
+        })
         .collect();
     THETA.with(|t| t.set(theta));
     let chars: Vec<char> = text.chars().collect();
@@ -1328,10 +1356,7 @@ fn eval_entry(tok: &str) -> Option<C> {
     let t: Vec<char> = tok.chars().collect();
     let mut pos = 0;
     let v = ex_sum(&t, &mut pos)?;
-    (pos == t.len() && v.0.is_finite() && v.1.is_finite()).then_some(C {
-        re: v.0,
-        im: v.1,
-    })
+    (pos == t.len() && v.0.is_finite() && v.1.is_finite()).then_some(C { re: v.0, im: v.1 })
 }
 
 type Cx = (f64, f64);
@@ -1380,7 +1405,11 @@ fn ex_product(t: &[char], pos: &mut usize) -> Option<Cx> {
         }
         *pos += 1;
         let r = ex_unary(t, pos)?;
-        v = if op == '*' { cx_mul(v, r) } else { cx_div(v, r)? };
+        v = if op == '*' {
+            cx_mul(v, r)
+        } else {
+            cx_div(v, r)?
+        };
     }
     Some(v)
 }
@@ -1550,7 +1579,9 @@ fn parse_matrix_def(line: &str, line_no: usize) -> Option<MatrixDef> {
             "{}\n",
             paint(
                 RED,
-                &format!("Error: MATRIX name '{name}' on line {line_no} is taken by a built-in gate or constant")
+                &format!(
+                    "Error: MATRIX name '{name}' on line {line_no} is taken by a built-in gate or constant"
+                )
             )
         ));
         return None;
@@ -1566,15 +1597,26 @@ fn parse_matrix_def(line: &str, line_no: usize) -> Option<MatrixDef> {
     let elems: Vec<C> = tokens
         .iter()
         .map(|t| {
-            matrix_element(t).or_else(|| eval_entry(t)).unwrap_or_else(|| {
-                bad.get_or_insert_with(|| t.clone());
-                C { re: 0.0, im: 0.0 }
-            })
+            matrix_element(t)
+                .or_else(|| eval_entry(t))
+                .unwrap_or_else(|| {
+                    bad.get_or_insert_with(|| t.clone());
+                    C { re: 0.0, im: 0.0 }
+                })
         })
         .collect();
-    let side = (0..=elems.len()).find(|d| d * d >= elems.len()).unwrap_or(0);
-    let dim = if side > 1 && side * side == elems.len() { side } else { 0 };
-    Some(MatrixDef::Matrix(name.to_string(), Custom { dim, elems, bad }))
+    let side = (0..=elems.len())
+        .find(|d| d * d >= elems.len())
+        .unwrap_or(0);
+    let dim = if side > 1 && side * side == elems.len() {
+        side
+    } else {
+        0
+    };
+    Some(MatrixDef::Matrix(
+        name.to_string(),
+        Custom { dim, elems, bad },
+    ))
 }
 
 /// `int_list` that also accepts `[]` (as an empty list).
@@ -1636,7 +1678,10 @@ fn oracle_states(marked: &str, line_no: usize) -> Option<Vec<usize>> {
     if inner.is_empty() {
         return Some(Vec::new());
     }
-    if let Some(args) = inner.strip_prefix("range(").and_then(|r| r.strip_suffix(')')) {
+    if let Some(args) = inner
+        .strip_prefix("range(")
+        .and_then(|r| r.strip_suffix(')'))
+    {
         let mut nums: Vec<usize> = Vec::new();
         for a in args.split(',').map(str::trim) {
             if a.is_empty() || !a.bytes().all(|b| b.is_ascii_digit()) || a.len() > max_digits() {
@@ -1988,7 +2033,11 @@ fn arith_sum(t: &[char], pos: &mut usize) -> Option<i64> {
         }
         *pos += 1;
         let r = arith_product(t, pos)?;
-        v = if op == '+' { v.checked_add(r)? } else { v.checked_sub(r)? };
+        v = if op == '+' {
+            v.checked_add(r)?
+        } else {
+            v.checked_sub(r)?
+        };
     }
     Some(v)
 }
@@ -2466,7 +2515,17 @@ fn expand_for(
     };
     let id = next_loop_id();
     LOOP_STACK.with(|s| s.borrow_mut().push(id));
-    let done = expand_iterations(scope, header_line, var, &values, body, locals, in_block, id, ops);
+    let done = expand_iterations(
+        scope,
+        header_line,
+        var,
+        &values,
+        body,
+        locals,
+        in_block,
+        id,
+        ops,
+    );
     LOOP_STACK.with(|s| s.borrow_mut().pop());
     done
 }
@@ -2627,7 +2686,11 @@ fn macro_bindings(m: &Macro, args: &str, line: Option<usize>) -> Option<Vec<(Str
                 None => given.push((k.to_string(), v.to_string())),
             }
         }
-        if let Some(missing) = m.params.iter().find(|p| !given.iter().any(|(k, _)| k == *p)) {
+        if let Some(missing) = m
+            .params
+            .iter()
+            .find(|p| !given.iter().any(|(k, _)| k == *p))
+        {
             fail(format!(
                 "Missing required named argument '{missing}' for macro '{}'",
                 m.name
@@ -2652,7 +2715,10 @@ fn macro_bindings(m: &Macro, args: &str, line: Option<usize>) -> Option<Vec<(Str
         .map(str::trim)
         .filter(|a| !a.is_empty())
         .collect();
-    let actuals: Vec<String> = actuals.iter().map(|a| macro_value(a)).collect::<Option<_>>()?;
+    let actuals: Vec<String> = actuals
+        .iter()
+        .map(|a| macro_value(a))
+        .collect::<Option<_>>()?;
     if actuals.len() != m.params.len() {
         fail(format!(
             "Macro '{}' expects {} args but got {}",
@@ -2920,7 +2986,10 @@ fn set_fail(stderr: String) {
 
 /// The original's `An error occurred: <message>` (red).
 fn jar_error(msg: &str) {
-    set_fail(format!("{}\n", paint(RED, &format!("An error occurred: {msg}"))));
+    set_fail(format!(
+        "{}\n",
+        paint(RED, &format!("An error occurred: {msg}"))
+    ));
 }
 
 /// A plain identifier the original's gate lookup rejects: not a built-in, not one of the names
@@ -2929,7 +2998,16 @@ fn is_unknown_gate_name(name: &str) -> bool {
     // The original's gate pattern takes any run of characters before the two lists.
     // constants and functions of the original's library are not gates
     const NOT_GATES: [&str; 11] = [
-        "pi", "sqrt2", "DEBUGLEVEL", "DIGITS", "SIMPLE", "one", "exp", "sin", "cos", "sqrt",
+        "pi",
+        "sqrt2",
+        "DEBUGLEVEL",
+        "DIGITS",
+        "SIMPLE",
+        "one",
+        "exp",
+        "sin",
+        "cos",
+        "sqrt",
         "norm",
     ];
     !name.is_empty()
@@ -2968,9 +3046,8 @@ fn expand_alias(line: &str, line_no: usize) -> Option<std::borrow::Cow<'_, str>>
         .find(|c: char| c == '(' || c == '[' || c.is_whitespace())
         .unwrap_or(trimmed.len());
     let name = &trimmed[..end];
-    let Some(&(alias, base, controls, targets)) = ALIASES
-        .iter()
-        .find(|(n, ..)| n.eq_ignore_ascii_case(name))
+    let Some(&(alias, base, controls, targets)) =
+        ALIASES.iter().find(|(n, ..)| n.eq_ignore_ascii_case(name))
     else {
         return Some(Cow::Borrowed(line));
     };
@@ -3014,7 +3091,10 @@ fn expand_alias(line: &str, line_no: usize) -> Option<std::borrow::Cow<'_, str>>
         } else {
             format!("{alias} takes no angle")
         };
-        set_fail(format!("{}\n", paint(RED, &format!("Error: {why} (line {line_no})"))));
+        set_fail(format!(
+            "{}\n",
+            paint(RED, &format!("Error: {why} (line {line_no})"))
+        ));
         return None;
     }
     if items.len() != controls + targets || items.iter().any(|i| i.is_empty()) {
@@ -3099,8 +3179,13 @@ fn explain_bad_gate_line(text: &str, line_no: usize) {
                 // `Rx()` is not an angle gate to the original's pattern: an unknown gate
                 set_fail(format!(
                     "{}\n{}\n",
-                    paint(RED, &format!("Error: Unknown gate '{name}()' on line {line_no}")),
-                    info("  Gates: H X Y Z S T SWAP, Rx/Ry/Rz/Ph/Rph(angle), P U U2 U3 SX SDG TDG ISWAP RXX RYY RZZ, CX CZ CH CCX CCZ CSWAP CRx/CRy/CRz(angle), or a MATRIX: definition")
+                    paint(
+                        RED,
+                        &format!("Error: Unknown gate '{name}()' on line {line_no}")
+                    ),
+                    info(
+                        "  Gates: H X Y Z S T SWAP, Rx/Ry/Rz/Ph/Rph(angle), P U U2 U3 SX SDG TDG ISWAP RXX RYY RZZ, CX CZ CH CCX CCZ CSWAP CRx/CRy/CRz(angle), or a MATRIX: definition"
+                    )
                 ));
                 return;
             } else if expr.is_empty() {
@@ -3365,7 +3450,16 @@ fn parse_block_ops(lines: &[String], block_line: usize) -> Option<Vec<Op>> {
                     macros: &macros,
                 };
                 let outer = IN_BLOCK.with(|b| b.replace(true));
-                let done = expand_for(&scope, line_no, var.as_deref(), &spec, inner, &[], true, &mut ops);
+                let done = expand_for(
+                    &scope,
+                    line_no,
+                    var.as_deref(),
+                    &spec,
+                    inner,
+                    &[],
+                    true,
+                    &mut ops,
+                );
                 IN_BLOCK.with(|b| b.set(outer));
                 done?;
             } else if let Some((cond_text, is_while)) = block_header {
@@ -3450,15 +3544,16 @@ fn ascii_outside_comments(src: &str) -> bool {
 /// The number of the first line holding non-ASCII text outside a comment, where it is not a
 /// gate name (a non-ASCII gate name is an unknown gate).
 fn first_non_ascii_line(src: &str) -> Option<usize> {
-    src.lines().position(|l| {
-        let code = l.split('#').next().unwrap_or("");
-        !(code.is_ascii()
-            || code
-                .split_once(char::is_whitespace)
-                .is_some_and(|(_, rest)| rest.is_ascii())
-            || gate_shaped(code.trim()))
-    })
-    .map(|i| i + 1)
+    src.lines()
+        .position(|l| {
+            let code = l.split('#').next().unwrap_or("");
+            !(code.is_ascii()
+                || code
+                    .split_once(char::is_whitespace)
+                    .is_some_and(|(_, rest)| rest.is_ascii())
+                || gate_shaped(code.trim()))
+        })
+        .map(|i| i + 1)
 }
 
 /// The circuit text with every line ending as `\n`: the original reads the file with
@@ -3568,7 +3663,9 @@ fn parse_inner(src: &str, prelude: &mut String) -> Option<Circuit> {
                 continue;
             }
             let kind = kind.to_ascii_uppercase();
-            if !["DEP", "FID", "DAMP", "PHASEFLIP", "BITFLIP", "MEAS_ERROR"].contains(&kind.as_str()) {
+            if !["DEP", "FID", "DAMP", "PHASEFLIP", "BITFLIP", "MEAS_ERROR"]
+                .contains(&kind.as_str())
+            {
                 unrecognized(&skip);
                 continue;
             }
@@ -3591,7 +3688,9 @@ fn parse_inner(src: &str, prelude: &mut String) -> Option<Circuit> {
             } else if let Some(text) = noise_word(value) {
                 // The original evaluates the value as an expression (with `e` and `pi` read as
                 // numbers): a value, or a failure on stderr and 0.
-                let numeric = text.bytes().all(|b| b.is_ascii_digit() || b".+-*/".contains(&b));
+                let numeric = text
+                    .bytes()
+                    .all(|b| b.is_ascii_digit() || b".+-*/".contains(&b));
                 match eval_entry(&text).filter(|c| numeric && c.im == 0.0) {
                     Some(c) => f64::from(c.re as f32), // noise values stay f32-parsed (ADR-055)
                     None => {
@@ -3669,9 +3768,7 @@ fn parse_inner(src: &str, prelude: &mut String) -> Option<Circuit> {
                     || parse_block_header(l).is_some()
                 {
                     depth += 1;
-                } else if l.eq_ignore_ascii_case("endmacro")
-                    || close_kind(l).is_some()
-                {
+                } else if l.eq_ignore_ascii_case("endmacro") || close_kind(l).is_some() {
                     if depth == 0 {
                         break;
                     }
@@ -3767,7 +3864,16 @@ fn parse_inner(src: &str, prelude: &mut String) -> Option<Circuit> {
                 }
                 i += 1;
             }
-            expand_for(&scope, line_no, var.as_deref(), &spec, &body, &[], false, &mut ops)?;
+            expand_for(
+                &scope,
+                line_no,
+                var.as_deref(),
+                &spec,
+                &body,
+                &[],
+                false,
+                &mut ops,
+            )?;
             continue;
         }
         if let Some((cond_text, is_while)) = parse_block_header(&text) {
@@ -3776,7 +3882,11 @@ fn parse_inner(src: &str, prelude: &mut String) -> Option<Circuit> {
             let mut open_blocks = vec![if is_while { Blk::While } else { Blk::If }];
             loop {
                 let Some(raw) = lines.get(i) else {
-                    let kind = if is_while { "While loop" } else { "Conditional" };
+                    let kind = if is_while {
+                        "While loop"
+                    } else {
+                        "Conditional"
+                    };
                     jar_error(&format!(
                         "{kind} starting at line {line_no} is missing 'end' statement"
                     ));
@@ -4038,10 +4148,7 @@ impl State {
             } else {
                 let sum = prev.add(moved);
                 if sum.mag2().sqrt() < 1e-12 {
-                    let (pm, mm) = (
-                        prev.mag2().sqrt(),
-                        moved.mag2().sqrt(),
-                    );
+                    let (pm, mm) = (prev.mag2().sqrt(), moved.mag2().sqrt());
                     let comb = (pm * pm + mm * mm).sqrt();
                     let src = if pm >= mm { prev } else { moved };
                     let phase = src.im.atan2(src.re);
@@ -4273,9 +4380,8 @@ fn resume_at(ops: &[Op], i: usize, sig: Signal) -> Option<usize> {
 
 /// Whether any op (in any body) is a `break`/`continue` inside a loop.
 fn has_loop_control(ops: &[Op]) -> bool {
-    ops.iter().any(|o| {
-        o.loop_id.is_some() || o.cond.as_ref().is_some_and(|c| has_loop_control(&c.body))
-    })
+    ops.iter()
+        .any(|o| o.loop_id.is_some() || o.cond.as_ref().is_some_and(|c| has_loop_control(&c.body)))
 }
 
 /// A `while` body's signal: `Some(true)` leaves the loop, `Some(false)` goes on with it,
@@ -4360,7 +4466,13 @@ impl Session<'_> {
 
     /// The ops of a body in order, each announced with `arrow` when `verbose`; a `break` or
     /// `continue` skips to where its loop goes on, or comes back when the loop is not here.
-    fn exec_body(&mut self, body: &[Op], verbose: bool, noise: bool, arrow: &str) -> Option<Signal> {
+    fn exec_body(
+        &mut self,
+        body: &[Op],
+        verbose: bool,
+        noise: bool,
+        arrow: &str,
+    ) -> Option<Signal> {
         let mut i = 0;
         while i < body.len() {
             let b = &body[i];
@@ -4399,7 +4511,11 @@ impl Session<'_> {
                         c.body.len()
                     ));
                 }
-                let arrow = if c.is_while { "      ->" } else { "    [if] ->" };
+                let arrow = if c.is_while {
+                    "      ->"
+                } else {
+                    "    [if] ->"
+                };
                 if let Some(sig) = self.exec_body(&c.body, verbose, noise, arrow) {
                     match while_signal(c, sig) {
                         Some(true) => break,
@@ -4724,7 +4840,11 @@ impl Session<'_> {
             return;
         }
         self.step -= 1;
-        if self.jumps.last().is_some_and(|&(len, _)| len == self.history.len()) {
+        if self
+            .jumps
+            .last()
+            .is_some_and(|&(len, _)| len == self.history.len())
+        {
             // the step jumped (`break`/`continue`): go back to the op that jumped
             if let Some((_, from)) = self.jumps.pop() {
                 self.step = from;
@@ -4870,7 +4990,12 @@ impl Session<'_> {
                 // ops that raise a signal are never fused, and a loop's ops never fuse with
                 // the ops around it, so the op it resumes at starts a group
                 if let Some(to) = sig.and_then(|sig| resume_at(&circuit.ops, k, sig)) {
-                    jump = Some(groups.iter().position(|g| g[0] == to).unwrap_or(groups.len()));
+                    jump = Some(
+                        groups
+                            .iter()
+                            .position(|g| g[0] == to)
+                            .unwrap_or(groups.len()),
+                    );
                 }
             }
             if groups[self.step].len() > 1 {
@@ -5258,7 +5383,10 @@ impl Session<'_> {
             self.println(&l);
         }
         self.println("");
-        self.println(&format!("{BOLD}{}{RESET}", info("Quantum hardware (type 'hardware' for a first run):")));
+        self.println(&format!(
+            "{BOLD}{}{RESET}",
+            info("Quantum hardware (type 'hardware' for a first run):")
+        ));
         for (cmd, text) in hw::prompt::HELP {
             let l = format!("{}{}", info(&format!("  {cmd:<41}")), format!("- {text}"));
             self.println(&l);
@@ -5384,14 +5512,16 @@ fn unflagged_parameters(src: &str) -> bool {
             code.find('(').is_some_and(|open| {
                 open > 0
                     && code[..open].bytes().all(|b| b.is_ascii_alphabetic())
-                    && code[open..].split(')').next().is_some_and(|a| a.contains('@'))
+                    && code[open..]
+                        .split(')')
+                        .next()
+                        .is_some_and(|a| a.contains('@'))
             })
         });
     };
     fn has_at(ops: &[Op]) -> bool {
-        ops.iter().any(|o| {
-            o.gate.contains('@') || o.cond.as_ref().is_some_and(|c| has_at(&c.body))
-        })
+        ops.iter()
+            .any(|o| o.gate.contains('@') || o.cond.as_ref().is_some_and(|c| has_at(&c.body)))
     }
     has_at(&circuit.ops)
 }
@@ -5462,7 +5592,10 @@ pub fn run(args: &[OsString]) -> ExitCode {
     if let Some(sub) = args.first().and_then(|a| a.to_str())
         && matches!(sub, "ansatz" | "hamiltonian")
     {
-        let rest: Vec<String> = args[1..].iter().map(|a| a.to_string_lossy().into_owned()).collect();
+        let rest: Vec<String> = args[1..]
+            .iter()
+            .map(|a| a.to_string_lossy().into_owned())
+            .collect();
         return if sub == "ansatz" {
             chem::run_ansatz(&rest)
         } else {
@@ -5486,7 +5619,10 @@ pub fn run(args: &[OsString]) -> ExitCode {
         let _ = writeln!(
             e,
             "{}",
-            paint(RED, &format!("Error: Unknown option '{}'", flag.to_string_lossy()))
+            paint(
+                RED,
+                &format!("Error: Unknown option '{}'", flag.to_string_lossy())
+            )
         );
         let _ = writeln!(e, "{}", paint(RED, "Usage: cliq <file.cliq> [--vqe]"));
         let _ = writeln!(
@@ -5777,7 +5913,9 @@ fn unreadable_line() -> String {
         if *line_no == 0 {
             "Error: The circuit file could not be parsed".to_string()
         } else {
-            format!("Error: Unsupported syntax in the block or line starting at line {line_no}: {text}")
+            format!(
+                "Error: Unsupported syntax in the block or line starting at line {line_no}: {text}"
+            )
         }
     })
 }
@@ -5840,7 +5978,10 @@ mod tests {
         assert!(parse_circuit("H [] [0]\nX [0] [1]  # c\n").is_some());
         // a line the gate pattern does not take is a warning, not a failure
         let c = parse_circuit("H [] [0\nX [] [1]\n").unwrap();
-        assert_eq!(c.warnings, "Warning: Unrecognized syntax on line 1: H [] [0\n");
+        assert_eq!(
+            c.warnings,
+            "Warning: Unrecognized syntax on line 1: H [] [0\n"
+        );
         assert!(parse_circuit("T [] [0]\n").is_some());
         assert!(parse_circuit("U [] [0]\n").is_some());
         assert!(parse_circuit("h [] [0]\n").is_none());
@@ -5963,7 +6104,10 @@ mod tests {
         assert!(PARSE_ERROR.with(|e| e.borrow().is_some()));
         assert!(parse_circuit("ORACLE [0,1] [2] b[012]\n").is_none());
         let msg = PARSE_ERROR.with(|e| e.borrow().as_ref().map(|f| f.stderr.clone()));
-        assert!(msg.unwrap().contains("Invalid binary string in marked states: '012'"));
+        assert!(
+            msg.unwrap()
+                .contains("Invalid binary string in marked states: '012'")
+        );
     }
 
     #[test]
@@ -6155,7 +6299,9 @@ mod tests {
         assert_eq!(inner.body[0].line, 6);
         assert_eq!(inner.body[0].label(), "L6: Rz(π/2) C[] T[2]");
         // `endif` closes only an `if`; a mismatch stays on the original
-        assert!(parse_circuit("while [0] == 0:\nif [0] == 1:\nX [] [0]\nendwhile\nend\n").is_none());
+        assert!(
+            parse_circuit("while [0] == 0:\nif [0] == 1:\nX [] [0]\nendwhile\nend\n").is_none()
+        );
         assert!(parse_circuit("if [0] == 1:\nif [0] == 1:\nX [] [0]\nend\n").is_none());
     }
 
@@ -6266,7 +6412,9 @@ mod tests {
         let p = final_probs("for [2]:\nX [] [0]\ncontinue\nX [] [1]\nendfor\n");
         assert!((p[0] - 1.0).abs() < 1e-6);
         // break from an `if` inside the loop, after a measurement
-        let p = final_probs("for i [range(3)]:\nX [] [i]\nMEASURE [i]\nif [i] == 1:\nbreak\nend\nendfor\n");
+        let p = final_probs(
+            "for i [range(3)]:\nX [] [i]\nMEASURE [i]\nif [i] == 1:\nbreak\nend\nendfor\n",
+        );
         assert!((p[0b100] - 1.0).abs() < 1e-6);
         // break inside a while ends it (the condition alone never would)
         let p = final_probs("while [0] == 0:\nX [] [1]\nbreak\nend\n");
@@ -6283,8 +6431,14 @@ mod tests {
     #[test]
     fn macro_arguments_with_arithmetic() {
         let bell = "MACRO B [a, b]:\nX [a] [b*2]\nend\n";
-        let c = parse_circuit(&format!("{bell}for i [range(1,2)]:\nB [i-1, i+1]\nendfor\n")).unwrap();
-        assert_eq!((c.ops[1].controls.clone(), c.ops[1].targets.clone()), (vec![0], vec![4]));
+        let c = parse_circuit(&format!(
+            "{bell}for i [range(1,2)]:\nB [i-1, i+1]\nendfor\n"
+        ))
+        .unwrap();
+        assert_eq!(
+            (c.ops[1].controls.clone(), c.ops[1].targets.clone()),
+            (vec![0], vec![4])
+        );
         // a DEFINE in the argument keeps the argument whole: (N-1)*2, not N-1*2
         let c = parse_circuit(&format!("DEFINE N = 3\n{bell}B [b=N-1, a=0]\n")).unwrap();
         assert_eq!(c.ops[0].targets, vec![4]);
@@ -6295,7 +6449,12 @@ mod tests {
     fn for_variable_with_a_count() {
         // `for i [3]:` counts 0, 1, 2 like `for [3]:`; a list with a comma is a list
         let c = parse_circuit("for i [3]:\nX [] [i]\nendfor\n").unwrap();
-        let targets: Vec<_> = c.ops.iter().filter(|o| o.info.is_none()).map(|o| o.targets[0]).collect();
+        let targets: Vec<_> = c
+            .ops
+            .iter()
+            .filter(|o| o.info.is_none())
+            .map(|o| o.targets[0])
+            .collect();
         assert_eq!(targets, vec![0, 1, 2]);
         let c = parse_circuit("for i [3,]:\nX [] [i]\nendfor\n").unwrap();
         assert_eq!(c.ops[1].targets, vec![3]);
@@ -6317,7 +6476,10 @@ mod tests {
         assert_eq!(resume_at(&c.ops, 2, op_signal(&c.ops[2]).unwrap()), Some(6));
         // a macro with `break` called outside any loop keeps the original's warning
         let c = parse_circuit("MACRO M [a]:\nH [] [a]\nbreak\nend\nM [0]\n").unwrap();
-        assert_eq!(c.warnings, "Warning: Unrecognized syntax on line 6: break\n");
+        assert_eq!(
+            c.warnings,
+            "Warning: Unrecognized syntax on line 6: break\n"
+        );
         let c = parse_circuit("WITH q=3:\nH [] [q]\nend\n").unwrap();
         assert_eq!(c.ops[0].label(), "L1: H C[] T[3]");
         // `endwith` closes a block; a WITH on a defined name overrides it inside the block
@@ -6328,7 +6490,8 @@ mod tests {
         // nested WITH, and a loop inside a macro body
         let c = parse_circuit("WITH q=1:\nWITH r=2:\nH [] [r]\nend\nend\n").unwrap();
         assert_eq!(c.ops[0].targets, vec![2]);
-        let c = parse_circuit("MACRO L[N]:\nfor i [range(2)]:\nH [] [i]\nend\nend\nL[2]\n").unwrap();
+        let c =
+            parse_circuit("MACRO L[N]:\nfor i [range(2)]:\nH [] [i]\nend\nend\nL[2]\n").unwrap();
         assert_eq!(c.ops.iter().filter(|o| o.gate == "H").count(), 2);
     }
 
@@ -6371,7 +6534,11 @@ mod tests {
         };
         for case in 0..44 {
             // the last few are big enough for the kernels to split work across threads
-            let n = if case < 40 { 3 + case % 4 } else { 15 + case % 2 };
+            let n = if case < 40 {
+                3 + case % 4
+            } else {
+                15 + case % 2
+            };
             let mut src = String::from(
                 "MATRIX: QQ = [0.5 0.5 0.5 0.5 0.5 0.5i 0-0.5 0-0.5i 0.5 0-0.5 0.5 0-0.5 0.5 0-0.5i 0-0.5 0.5i]\n",
             );
@@ -6381,7 +6548,10 @@ mod tests {
                     qs.swap(i, rnd(i + 1));
                 }
                 let list = |v: &[usize]| {
-                    v.iter().map(ToString::to_string).collect::<Vec<_>>().join(",")
+                    v.iter()
+                        .map(ToString::to_string)
+                        .collect::<Vec<_>>()
+                        .join(",")
                 };
                 let nc = rnd(3).min(n - 2);
                 let (ctl, rest) = qs.split_at(nc);
@@ -6389,8 +6559,18 @@ mod tests {
                     0 => format!("SWAP [{}] [{}]", list(ctl), list(&rest[..2])),
                     1 => format!("QQ [{}] [{}]", list(ctl), list(&rest[..2])),
                     2 => format!("H [{}] [{}]", list(ctl), list(&rest[..1 + rnd(2)])),
-                    3 => format!("Rx({}) [{}] [{}]", rnd(100) as f64 / 17.0, list(ctl), list(&rest[..1])),
-                    4 => format!("Ry({}) [{}] [{}]", rnd(100) as f64 / 13.0, list(ctl), list(&rest[..1])),
+                    3 => format!(
+                        "Rx({}) [{}] [{}]",
+                        rnd(100) as f64 / 17.0,
+                        list(ctl),
+                        list(&rest[..1])
+                    ),
+                    4 => format!(
+                        "Ry({}) [{}] [{}]",
+                        rnd(100) as f64 / 13.0,
+                        list(ctl),
+                        list(&rest[..1])
+                    ),
                     5 => format!("T [{}] [{}]", list(ctl), list(&rest[..1])),
                     _ => format!("X [{}] [{}]", list(ctl), list(&rest[..1])),
                 };

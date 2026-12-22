@@ -33,7 +33,9 @@ fn configured() -> usize {
 
 /// How many threads a kernel may use (1 when there is no pool).
 pub(super) fn threads() -> usize {
-    pool().as_ref().map_or(1, rayon::ThreadPool::current_num_threads)
+    pool()
+        .as_ref()
+        .map_or(1, rayon::ThreadPool::current_num_threads)
 }
 
 /// Runs `body(from, to)` over `0..count`, cut into ranges spread over the pool.
@@ -60,7 +62,11 @@ pub(super) fn split(count: usize, threads: usize, body: &(dyn Fn(usize, usize) +
 }
 
 /// `f(0..count)` in order, on the pool when `parallel` (and there is one).
-pub(super) fn map<T: Send>(count: usize, parallel: bool, f: &(dyn Fn(usize) -> T + Sync)) -> Vec<T> {
+pub(super) fn map<T: Send>(
+    count: usize,
+    parallel: bool,
+    f: &(dyn Fn(usize) -> T + Sync),
+) -> Vec<T> {
     use rayon::prelude::*;
     match pool() {
         Some(pool) if parallel && count > 1 => {

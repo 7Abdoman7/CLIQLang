@@ -68,7 +68,11 @@ fn shot_seconds(provider: Provider, device: &str, c: &Counts) -> f64 {
         // repetition delay 250 us, plus gates and readout
         Provider::Ibm => 250e-6 + c.depth as f64 * 0.1e-6 + 1.5e-6,
         Provider::Ionq => {
-            if device.starts_with("simulator") { 0.0005 } else { 0.1 }
+            if device.starts_with("simulator") {
+                0.0005
+            } else {
+                0.1
+            }
         }
         Provider::Braket => {
             let d = device.to_ascii_lowercase();
@@ -126,7 +130,9 @@ pub fn offline(provider: Provider, device: &str, shots: u64, c: &Counts) -> Esti
                     run_s: secs,
                     queue_s: None,
                     cost_usd: Some(secs / 60.0 * per_min),
-                    basis: format!("the simulator is billed by the minute (${per_min} per minute, 3 second minimum); a circuit this small takes the minimum"),
+                    basis: format!(
+                        "the simulator is billed by the minute (${per_min} per minute, 3 second minimum); a circuit this small takes the minimum"
+                    ),
                     live: false,
                 };
             }
@@ -178,14 +184,29 @@ mod tests {
     use super::*;
 
     fn counts() -> Counts {
-        Counts { one: 10, two: 4, measure: 3, depth: 12 }
+        Counts {
+            one: 10,
+            two: 4,
+            measure: 3,
+            depth: 12,
+        }
     }
 
     #[test]
     fn braket_prices_are_a_task_fee_plus_shots() {
-        let e = offline(Provider::Braket, "arn:aws:braket:us-west-1::device/qpu/rigetti/Cepheus-1-108Q", 1000, &counts());
+        let e = offline(
+            Provider::Braket,
+            "arn:aws:braket:us-west-1::device/qpu/rigetti/Cepheus-1-108Q",
+            1000,
+            &counts(),
+        );
         assert!((e.cost_usd.unwrap() - (0.30 + 1000.0 * 0.000425)).abs() < 1e-9);
-        let e = offline(Provider::Braket, "arn:aws:braket:us-east-1::device/qpu/ionq/Forte-1", 100, &counts());
+        let e = offline(
+            Provider::Braket,
+            "arn:aws:braket:us-east-1::device/qpu/ionq/Forte-1",
+            100,
+            &counts(),
+        );
         assert!((e.cost_usd.unwrap() - 8.30).abs() < 1e-9);
     }
 
@@ -193,7 +214,12 @@ mod tests {
     fn simulators_cost_little_or_nothing() {
         let e = offline(Provider::Ionq, "simulator", 1000, &counts());
         assert_eq!(e.cost_usd, Some(0.0));
-        let e = offline(Provider::Braket, "arn:aws:braket:::device/quantum-simulator/amazon/sv1", 100, &counts());
+        let e = offline(
+            Provider::Braket,
+            "arn:aws:braket:::device/quantum-simulator/amazon/sv1",
+            100,
+            &counts(),
+        );
         assert!(e.cost_usd.unwrap() < 0.01);
     }
 
@@ -206,7 +232,12 @@ mod tests {
 
     #[test]
     fn unknown_devices_have_no_price() {
-        let e = offline(Provider::Braket, "arn:aws:braket:::device/qpu/new/Thing", 10, &counts());
+        let e = offline(
+            Provider::Braket,
+            "arn:aws:braket:::device/qpu/new/Thing",
+            10,
+            &counts(),
+        );
         assert!(e.cost_usd.is_none());
     }
 

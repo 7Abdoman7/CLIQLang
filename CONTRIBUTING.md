@@ -47,8 +47,8 @@ Other parts, each with its own tests:
 - Add a line under `## Unreleased` in `CHANGELOG.md` (create the heading if it is missing).
 - Design decisions that are not obvious from the code go in
   `my-maven-project/rust/DECISIONS.md` as a new ADR.
-- CI must be green: tests on Linux, macOS and Windows, clippy, the replay, the extension and
-  playground builds. `rustfmt` is advisory for now (the tree was never formatted).
+- CI must be green: tests on Linux, macOS and Windows, clippy, rustfmt, the replay, the
+  extension and playground builds. Run `cargo fmt` in each Rust crate you change.
 - Do not bump versions in a feature pull request; releases are cut with `scripts/release.sh`
   (see [RELEASING.md](RELEASING.md)).
 

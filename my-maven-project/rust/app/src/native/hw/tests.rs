@@ -65,7 +65,10 @@ fn same_state(a: &[Z], b: &[Z]) -> bool {
 
 fn reference(src: &str) -> (Vec<Z>, usize) {
     let run = crate::api::simulate(src, 1, None, &[], false).expect("circuit runs");
-    (run.statevector.iter().map(|&(re, im)| z(re, im)).collect(), run.qubits)
+    (
+        run.statevector.iter().map(|&(re, im)| z(re, im)).collect(),
+        run.qubits,
+    )
 }
 
 fn circuit(src: &str) -> super::super::Circuit {
@@ -157,12 +160,19 @@ fn the_ibm_pipeline_keeps_the_state_on_a_line() {
         let native = merge(&cx_to_cz(&placed));
         let got = simulate(&native, phys);
         let back = unplace(&got, n, phys, &native, &l.measured);
-        assert!(same_state(&want, &back), "state differs after placing ({} swaps) for:\n{src}", pl.swaps);
+        assert!(
+            same_state(&want, &back),
+            "state differs after placing ({} swaps) for:\n{src}",
+            pl.swaps
+        );
         // and the program text uses only the native gates
         let text = write_qasm(&native, &Target::Physical, Dialect::Std, l.measured.len());
         for line in text.lines().filter(|l| l.contains('$')) {
             let name = line.split([' ', '(']).next().unwrap();
-            assert!(["rz", "sx", "x", "cz"].contains(&name) || line.contains("measure"), "{line}");
+            assert!(
+                ["rz", "sx", "x", "cz"].contains(&name) || line.contains("measure"),
+                "{line}"
+            );
         }
     }
 }
@@ -175,11 +185,20 @@ fn the_logical_pipeline_keeps_the_state() {
         let merged = merge(&l.ops);
         let got = simulate(&merged, n);
         assert!(same_state(&want, &got), "{src}");
-        let text = write_qasm(&merged, &Target::Logical { n }, Dialect::Std, l.measured.len());
+        let text = write_qasm(
+            &merged,
+            &Target::Logical { n },
+            Dialect::Std,
+            l.measured.len(),
+        );
         for line in text.lines().skip(3) {
             let name = line.split([' ', '(']).next().unwrap();
             assert!(
-                ["h", "x", "y", "z", "s", "sdg", "t", "tdg", "sx", "rx", "ry", "rz", "cx", "cz", "c", "bit[3]"].contains(&name)
+                [
+                    "h", "x", "y", "z", "s", "sdg", "t", "tdg", "sx", "rx", "ry", "rz", "cx", "cz",
+                    "c", "bit[3]"
+                ]
+                .contains(&name)
                     || line.starts_with("bit")
                     || line.starts_with("c["),
                 "unexpected gate in: {line}"
@@ -222,7 +241,11 @@ fn a_chain_fits_a_line_with_no_swaps_and_a_triangle_does_not() {
 fn too_many_qubits_for_the_device_is_an_error() {
     let g = Graph::new(2, &[(0, 1)]);
     let (l, _) = lowered_ops("H [0]\nX [0] [1]\nX [1] [2]");
-    assert!(place(&merge(&l.ops), 3, &g, None).unwrap_err().contains("3 qubits"));
+    assert!(
+        place(&merge(&l.ops), 3, &g, None)
+            .unwrap_err()
+            .contains("3 qubits")
+    );
 }
 
 #[test]
@@ -280,10 +303,19 @@ fn one_qubit_gates_become_native_gates() {
     ]);
     for (i, m) in cases.iter().enumerate() {
         let isa = as_isa(m);
-        assert!(isa.iter().all(|(n, _)| ["rz", "sx", "x"].contains(n)), "case {i}: {isa:?}");
-        assert!(same_up_to_phase(&product(&isa), m), "isa differs, case {i}: {isa:?}");
+        assert!(
+            isa.iter().all(|(n, _)| ["rz", "sx", "x"].contains(n)),
+            "case {i}: {isa:?}"
+        );
+        assert!(
+            same_up_to_phase(&product(&isa), m),
+            "isa differs, case {i}: {isa:?}"
+        );
         let named_seq = as_named(m);
-        assert!(same_up_to_phase(&product(&named_seq), m), "names differ, case {i}: {named_seq:?}");
+        assert!(
+            same_up_to_phase(&product(&named_seq), m),
+            "names differ, case {i}: {named_seq:?}"
+        );
     }
 }
 
@@ -309,7 +341,11 @@ fn square_roots_square_back() {
         let vv = mm(&v, &v);
         for i in 0..2 {
             for j in 0..2 {
-                assert!((vv[i][j].re - m[i][j].re).abs() < 1e-8 && (vv[i][j].im - m[i][j].im).abs() < 1e-8, "k={k}");
+                assert!(
+                    (vv[i][j].re - m[i][j].re).abs() < 1e-8
+                        && (vv[i][j].im - m[i][j].im).abs() < 1e-8,
+                    "k={k}"
+                );
             }
         }
     }
@@ -318,7 +354,10 @@ fn square_roots_square_back() {
         let vv = mm(&v, &v);
         for i in 0..2 {
             for j in 0..2 {
-                assert!((vv[i][j].re - m[i][j].re).abs() < 1e-8 && (vv[i][j].im - m[i][j].im).abs() < 1e-8);
+                assert!(
+                    (vv[i][j].re - m[i][j].re).abs() < 1e-8
+                        && (vv[i][j].im - m[i][j].im).abs() < 1e-8
+                );
             }
         }
     }
@@ -349,7 +388,11 @@ fn mid_circuit_measurement_and_noise_warn() {
     let (l, _) = lowered_ops("H [0]\nMEASURE [0]\nX [0]");
     assert!(l.warnings.iter().any(|w| w.contains("mid-circuit")));
     let (l, _) = lowered_ops("NOISE BITFLIP = 0.1\nH [0]");
-    assert!(l.warnings.iter().any(|w| w.contains("NOISE")), "{:?}", l.warnings);
+    assert!(
+        l.warnings.iter().any(|w| w.contains("NOISE")),
+        "{:?}",
+        l.warnings
+    );
 }
 
 fn spec(provider: Provider, qubits: Option<usize>) -> Spec {
@@ -369,26 +412,68 @@ fn spec(provider: Provider, qubits: Option<usize>) -> Spec {
 #[test]
 fn preparing_checks_qubits_and_shots() {
     let c = circuit("H [0]\nX [0] [1]\nX [1] [2]");
-    let p = prepare(&c, Provider::Ionq, "dev", &spec(Provider::Ionq, Some(2)), 5000, None);
+    let p = prepare(
+        &c,
+        Provider::Ionq,
+        "dev",
+        &spec(Provider::Ionq, Some(2)),
+        5000,
+        None,
+    );
     assert!(!p.ok());
-    assert!(p.errors.iter().any(|e| e.contains("5000 shots")), "{:?}", p.errors);
-    assert!(p.errors.iter().any(|e| e.contains("3 qubits and dev has 2")), "{:?}", p.errors);
-    let p = prepare(&c, Provider::Ionq, "dev", &spec(Provider::Ionq, Some(5)), 100, None);
+    assert!(
+        p.errors.iter().any(|e| e.contains("5000 shots")),
+        "{:?}",
+        p.errors
+    );
+    assert!(
+        p.errors
+            .iter()
+            .any(|e| e.contains("3 qubits and dev has 2")),
+        "{:?}",
+        p.errors
+    );
+    let p = prepare(
+        &c,
+        Provider::Ionq,
+        "dev",
+        &spec(Provider::Ionq, Some(5)),
+        100,
+        None,
+    );
     assert!(p.ok(), "{:?}", p.errors);
     assert!(p.qasm.contains("qubit[3] q;"));
     assert!(p.qasm.contains("c[2] = measure q[2];"));
-    let p = prepare(&c, Provider::Ionq, "dev", &spec(Provider::Ionq, Some(5)), 0, None);
+    let p = prepare(
+        &c,
+        Provider::Ionq,
+        "dev",
+        &spec(Provider::Ionq, Some(5)),
+        0,
+        None,
+    );
     assert!(p.errors.iter().any(|e| e.contains("at least 1")));
 }
 
 #[test]
 fn braket_programs_use_braket_spellings() {
     let c = circuit("H [0]\nX [0] [1]\nS [1]\nMEASURE [1]\nMEASURE [0]");
-    let p = prepare(&c, Provider::Braket, "arn:x", &spec(Provider::Braket, Some(34)), 10, None);
+    let p = prepare(
+        &c,
+        Provider::Braket,
+        "arn:x",
+        &spec(Provider::Braket, Some(34)),
+        10,
+        None,
+    );
     assert!(p.ok(), "{:?}", p.errors);
     assert!(p.qasm.starts_with("OPENQASM 3;\n"));
     assert!(p.qasm.contains("cnot q[0], q[1];"), "{}", p.qasm);
-    assert!(p.qasm.contains("measure q[0];\nmeasure q[1];"), "{}", p.qasm);
+    assert!(
+        p.qasm.contains("measure q[0];\nmeasure q[1];"),
+        "{}",
+        p.qasm
+    );
     assert!(!p.qasm.contains("include"));
     assert_eq!(p.measured, vec![0, 1]);
 }
@@ -409,7 +494,14 @@ fn ibm_programs_are_physical_and_native() {
 #[test]
 fn unknown_devices_are_still_checked_against_the_circuit() {
     let c = circuit("H [0]\nX [0] [1]");
-    let p = prepare(&c, Provider::Ibm, "ibm_new", &spec(Provider::Ibm, None), 10, None);
+    let p = prepare(
+        &c,
+        Provider::Ibm,
+        "ibm_new",
+        &spec(Provider::Ibm, None),
+        10,
+        None,
+    );
     assert!(p.ok(), "{:?}", p.errors);
     assert!(p.notes.iter().any(|n| n.contains("nothing is known")));
 }
@@ -417,13 +509,29 @@ fn unknown_devices_are_still_checked_against_the_circuit() {
 #[test]
 fn devices_are_told_from_their_names() {
     use super::parse_device;
-    assert_eq!(parse_device("ibm:ibm_fez").unwrap(), (Provider::Ibm, "ibm_fez".into()));
+    assert_eq!(
+        parse_device("ibm:ibm_fez").unwrap(),
+        (Provider::Ibm, "ibm_fez".into())
+    );
     assert_eq!(parse_device("ibm_fez").unwrap().0, Provider::Ibm);
-    assert_eq!(parse_device("hardware:ionq:qpu.forte-1").unwrap(), (Provider::Ionq, "qpu.forte-1".into()));
+    assert_eq!(
+        parse_device("hardware:ionq:qpu.forte-1").unwrap(),
+        (Provider::Ionq, "qpu.forte-1".into())
+    );
     assert_eq!(parse_device("qpu.forte-1").unwrap().0, Provider::Ionq);
     assert_eq!(parse_device("braket:sv1").unwrap().1, "sv1");
-    assert_eq!(parse_device("arn:aws:braket:::device/quantum-simulator/amazon/sv1").unwrap().0, Provider::Braket);
-    assert_eq!(parse_device("braket:arn:aws:braket:us-east-1::device/qpu/ionq/Forte-1").unwrap().1, "arn:aws:braket:us-east-1::device/qpu/ionq/Forte-1");
+    assert_eq!(
+        parse_device("arn:aws:braket:::device/quantum-simulator/amazon/sv1")
+            .unwrap()
+            .0,
+        Provider::Braket
+    );
+    assert_eq!(
+        parse_device("braket:arn:aws:braket:us-east-1::device/qpu/ionq/Forte-1")
+            .unwrap()
+            .1,
+        "arn:aws:braket:us-east-1::device/qpu/ionq/Forte-1"
+    );
     assert!(parse_device("mystery").is_err());
 }
 
@@ -459,7 +567,11 @@ fn captured_commands_return_their_output_and_never_use_colour() {
     let f = file.to_string_lossy().into_owned();
     let args = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
     let r = crate::api::hardware(&args(&["stats", &f, "--json"]), "").unwrap();
-    assert!(r.ok && r.stdout.contains("\"qubits\":2") && r.stderr.is_empty(), "{}", r.stdout);
+    assert!(
+        r.ok && r.stdout.contains("\"qubits\":2") && r.stderr.is_empty(),
+        "{}",
+        r.stdout
+    );
     let r = crate::api::hardware(&args(&["explain", &f]), "").unwrap();
     assert!(r.ok && !r.stdout.contains('\u{1b}'), "{}", r.stdout);
     let r = crate::api::hardware(&args(&["stats", "/no/such/file.cliq"]), "").unwrap();

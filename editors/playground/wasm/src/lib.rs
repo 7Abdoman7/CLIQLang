@@ -56,7 +56,11 @@ fn list(items: &[String], out: &mut String) {
 }
 
 fn num(x: f64) -> String {
-    if x.is_finite() { format!("{x}") } else { "null".into() }
+    if x.is_finite() {
+        format!("{x}")
+    } else {
+        "null".into()
+    }
 }
 
 fn input<'a>(ptr: *const u8, len: usize) -> &'a str {
@@ -77,7 +81,15 @@ fn ret(json: String) -> *mut u8 {
 
 fn bits(index: usize, n: usize) -> String {
     // CLIQ's order: qubit 0 is the most significant bit
-    (0..n).map(|q| if index >> (n - 1 - q) & 1 == 1 { '1' } else { '0' }).collect()
+    (0..n)
+        .map(|q| {
+            if index >> (n - 1 - q) & 1 == 1 {
+                '1'
+            } else {
+                '0'
+            }
+        })
+        .collect()
 }
 
 /// Runs the circuit once and `shots` more times; `{ok, qubits, seed, states, measured, counts,
@@ -99,7 +111,11 @@ pub extern "C" fn run(ptr: *const u8, len: usize, seed: u32, shots: u32) -> *mut
         return ret(o);
     }
     if src.contains('@') {
-        fail(&mut o, "This circuit has '@' knobs: they are VQE parameters. Replace them with angles to run it here.", &warnings);
+        fail(
+            &mut o,
+            "This circuit has '@' knobs: they are VQE parameters. Replace them with angles to run it here.",
+            &warnings,
+        );
         return ret(o);
     }
     let n = match cliq::api::qubits(src) {
@@ -110,11 +126,21 @@ pub extern "C" fn run(ptr: *const u8, len: usize, seed: u32, shots: u32) -> *mut
         }
     };
     if n > MAX_QUBITS {
-        fail(&mut o, &format!("The playground runs up to {MAX_QUBITS} qubits; this circuit has {n}."), &warnings);
+        fail(
+            &mut o,
+            &format!("The playground runs up to {MAX_QUBITS} qubits; this circuit has {n}."),
+            &warnings,
+        );
         return ret(o);
     }
     let shots = shots.min(100_000) as usize;
-    match cliq::api::simulate(src, u64::from(seed), (shots > 0).then_some(shots), &[], false) {
+    match cliq::api::simulate(
+        src,
+        u64::from(seed),
+        (shots > 0).then_some(shots),
+        &[],
+        false,
+    ) {
         Err(e) => fail(&mut o, &e, &warnings),
         Ok(run) => {
             let mut probs: Vec<(usize, f64)> = run
@@ -131,7 +157,14 @@ pub extern "C" fn run(ptr: *const u8, len: usize, seed: u32, shots: u32) -> *mut
                 if k > 0 {
                     o.push(',');
                 }
-                let _ = write!(o, "{{\"bits\":\"{}\",\"p\":{},\"re\":{},\"im\":{}}}", bits(i, n), num(p), num(re), num(im));
+                let _ = write!(
+                    o,
+                    "{{\"bits\":\"{}\",\"p\":{},\"re\":{},\"im\":{}}}",
+                    bits(i, n),
+                    num(p),
+                    num(re),
+                    num(im)
+                );
             }
             let _ = write!(o, "],\"states_total\":{},\"measured\":[", probs.len());
             for (k, &(q, v)) in run.measured.iter().enumerate() {

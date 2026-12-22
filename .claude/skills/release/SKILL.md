@@ -28,8 +28,7 @@ want to release.
    `https://api.github.com/repos/7Abdoman7/CLIQLang/actions/runs?branch=main`. A red or still
    running check means stop and say so, including the ones branch protection does not require: the
    `release.yml` build runs the tests on macOS and Windows too, so a red
-   `build-test-other-os` job means the release will fail to build. Only `rustfmt (advisory)` may
-   be red.
+   `build-test-other-os` job means the release will fail to build.
 2. **Pick the version** (semver) from `## Unreleased` and propose it with the reason: fixes only is a
    patch, a new command, gate or option is a minor, a breaking change is a major. The user decides.
    Decide the extension version separately: `git diff $(git describe --tags --abbrev=0)..HEAD --stat -- editors/vscode`.

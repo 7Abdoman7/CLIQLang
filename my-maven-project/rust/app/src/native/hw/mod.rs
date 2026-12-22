@@ -8,8 +8,8 @@ pub mod cmd;
 pub mod config;
 pub mod http;
 pub mod ibm;
-pub(crate) mod io;
 pub mod inspect;
+pub(crate) mod io;
 pub mod ionq;
 pub mod lower;
 pub mod price;
@@ -20,8 +20,8 @@ mod tests;
 use config::Provider;
 use lower::{Counts, Dialect, Graph, HOp, Target};
 
-use super::json::Json;
 use super::Circuit;
+use super::json::Json;
 
 // ---- Devices -----------------------------------------------------------------------------------------
 
@@ -73,14 +73,23 @@ impl Spec {
         match &self.origin {
             Origin::Live => "fetched from the provider just now".to_string(),
             Origin::Cache(t) => format!("saved from the provider on {}", config::utc(*t)),
-            Origin::Catalog => "CLIQ's built-in device list (sizes only; connectivity is not checked)".to_string(),
-            Origin::Unknown => "nothing is known about this device offline (only the circuit itself is checked)".to_string(),
+            Origin::Catalog => {
+                "CLIQ's built-in device list (sizes only; connectivity is not checked)".to_string()
+            }
+            Origin::Unknown => {
+                "nothing is known about this device offline (only the circuit itself is checked)"
+                    .to_string()
+            }
         }
     }
 
     fn to_json(&self) -> Json {
         let edges = self.edges.as_ref().map(|e| {
-            Json::Arr(e.iter().map(|&(a, b)| Json::Arr(vec![Json::n(a), Json::n(b)])).collect())
+            Json::Arr(
+                e.iter()
+                    .map(|&(a, b)| Json::Arr(vec![Json::n(a), Json::n(b)]))
+                    .collect(),
+            )
         });
         Json::obj([
             ("provider", Json::s(self.provider.id())),
@@ -88,8 +97,14 @@ impl Spec {
             ("qubits", self.qubits.map_or(Json::Null, Json::n)),
             ("edges", edges.unwrap_or(Json::Null)),
             ("cz", Json::Bool(self.cz)),
-            ("basis", Json::Arr(self.basis.iter().map(|b| Json::s(b.clone())).collect())),
-            ("max_shots", self.max_shots.map_or(Json::Null, |n| Json::Num(n as f64))),
+            (
+                "basis",
+                Json::Arr(self.basis.iter().map(|b| Json::s(b.clone())).collect()),
+            ),
+            (
+                "max_shots",
+                self.max_shots.map_or(Json::Null, |n| Json::Num(n as f64)),
+            ),
             ("simulator", Json::Bool(self.simulator)),
             ("fetched", Json::Num(config::now() as f64)),
         ])
@@ -126,9 +141,17 @@ impl Spec {
 fn cache_file(provider: Provider, name: &str) -> std::path::PathBuf {
     let safe: String = name
         .chars()
-        .map(|c| if c.is_ascii_alphanumeric() || c == '-' || c == '_' || c == '.' { c } else { '_' })
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || c == '-' || c == '_' || c == '.' {
+                c
+            } else {
+                '_'
+            }
+        })
         .collect();
-    config::dir().join("devices").join(format!("{}-{safe}.json", provider.id()))
+    config::dir()
+        .join("devices")
+        .join(format!("{}-{safe}.json", provider.id()))
 }
 
 pub fn save_spec(spec: &Spec) {
@@ -155,9 +178,24 @@ pub const CATALOG: &[(Provider, &str, usize, bool)] = &[
     (Provider::Ionq, "qpu.forte-1", 36, false),
     (Provider::Ionq, "qpu.forte-enterprise-1", 36, false),
     (Provider::Ionq, "qpu.forte-enterprise-3", 36, false),
-    (Provider::Braket, "arn:aws:braket:::device/quantum-simulator/amazon/sv1", 34, true),
-    (Provider::Braket, "arn:aws:braket:::device/quantum-simulator/amazon/dm1", 17, true),
-    (Provider::Braket, "arn:aws:braket:::device/quantum-simulator/amazon/tn1", 50, true),
+    (
+        Provider::Braket,
+        "arn:aws:braket:::device/quantum-simulator/amazon/sv1",
+        34,
+        true,
+    ),
+    (
+        Provider::Braket,
+        "arn:aws:braket:::device/quantum-simulator/amazon/dm1",
+        17,
+        true,
+    ),
+    (
+        Provider::Braket,
+        "arn:aws:braket:::device/quantum-simulator/amazon/tn1",
+        50,
+        true,
+    ),
 ];
 
 pub fn catalog_spec(provider: Provider, name: &str) -> Option<Spec> {
@@ -169,7 +207,10 @@ pub fn catalog_spec(provider: Provider, name: &str) -> Option<Spec> {
         edges: None,
         cz: true,
         basis: if provider == Provider::Ibm {
-            ["cz", "id", "rz", "sx", "x"].iter().map(|s| s.to_string()).collect()
+            ["cz", "id", "rz", "sx", "x"]
+                .iter()
+                .map(|s| s.to_string())
+                .collect()
         } else {
             Vec::new()
         },
@@ -182,7 +223,11 @@ pub fn catalog_spec(provider: Provider, name: &str) -> Option<Spec> {
 /// A device's facts: the provider's answer when `network` and the credentials allow, else what
 /// was saved earlier, else the built-in list.
 pub fn find_spec(provider: Provider, name: &str, network: bool) -> Spec {
-    let name = if provider == Provider::Braket { braket::expand(name) } else { name.to_string() };
+    let name = if provider == Provider::Braket {
+        braket::expand(name)
+    } else {
+        name.to_string()
+    };
     if network && config::missing(provider).is_empty() {
         let live = match provider {
             Provider::Ibm => ibm::spec(&name),
@@ -259,7 +304,6 @@ impl JobState {
             JobState::Cancelled => "cancelled",
         }
     }
-
 }
 
 #[derive(Clone, Debug)]
@@ -378,12 +422,17 @@ pub fn prepare(
     if let Some(max) = spec.max_shots
         && shots > max
     {
-        p.errors.push(format!("{shots} shots is more than {device} takes in one job ({max})"));
+        p.errors.push(format!(
+            "{shots} shots is more than {device} takes in one job ({max})"
+        ));
     }
     if let Some(q) = spec.qubits
         && circuit.qubits > q
     {
-        p.errors.push(format!("the circuit has {} qubits and {device} has {q}", circuit.qubits));
+        p.errors.push(format!(
+            "the circuit has {} qubits and {device} has {q}",
+            circuit.qubits
+        ));
     }
     if circuit.qubits == 0 {
         p.errors.push("the circuit has no qubits".to_string());
@@ -431,8 +480,13 @@ pub fn prepare(
             };
             // with no real coupling map, qubit i stays on qubit i
             let identity: Vec<usize> = (0..lowered.n).collect();
-            let offline_identity = explicit_layout.is_none() && spec.edges.is_none() && graph.n >= lowered.n;
-            let explicit_layout = if offline_identity { Some(&identity[..]) } else { explicit_layout };
+            let offline_identity =
+                explicit_layout.is_none() && spec.edges.is_none() && graph.n >= lowered.n;
+            let explicit_layout = if offline_identity {
+                Some(&identity[..])
+            } else {
+                explicit_layout
+            };
             match lower::place(&merged, lowered.n, &graph, explicit_layout) {
                 Ok((placed, pl)) => {
                     p.swaps = pl.swaps;
@@ -448,7 +502,11 @@ pub fn prepare(
                         .filter(|(_, q)| **q != usize::MAX)
                         .map(|(l, &q)| (l, q))
                         .collect();
-                    let native = if spec.cz { lower::cx_to_cz(&placed) } else { placed };
+                    let native = if spec.cz {
+                        lower::cx_to_cz(&placed)
+                    } else {
+                        placed
+                    };
                     let native = lower::merge(&native);
                     p.after = lower::count(&native, true);
                     let bits = lowered.measured.len();
@@ -464,10 +522,18 @@ pub fn prepare(
             }
         }
         Provider::Ionq | Provider::Braket => {
-            let dialect = if provider == Provider::Braket { Dialect::Braket } else { Dialect::Std };
+            let dialect = if provider == Provider::Braket {
+                Dialect::Braket
+            } else {
+                Dialect::Std
+            };
             // Braket reports bits by qubit number, so measure in qubit order there
             let ops: Vec<HOp> = if provider == Provider::Braket {
-                let mut m: Vec<HOp> = merged.iter().filter(|o| !matches!(o, HOp::Measure(..))).cloned().collect();
+                let mut m: Vec<HOp> = merged
+                    .iter()
+                    .filter(|o| !matches!(o, HOp::Measure(..)))
+                    .cloned()
+                    .collect();
                 let mut ms: Vec<usize> = lowered.measured.clone();
                 ms.sort_unstable();
                 for q in ms {
@@ -481,8 +547,14 @@ pub fn prepare(
                 p.measured.sort_unstable();
             }
             p.after = lower::count(&ops, false);
-            p.qasm = lower::write_qasm(&ops, &Target::Logical { n: lowered.n }, dialect, lowered.measured.len());
-            p.placement = "logical qubits (the provider compiles and routes for the device)".to_string();
+            p.qasm = lower::write_qasm(
+                &ops,
+                &Target::Logical { n: lowered.n },
+                dialect,
+                lowered.measured.len(),
+            );
+            p.placement =
+                "logical qubits (the provider compiles and routes for the device)".to_string();
         }
     }
     p

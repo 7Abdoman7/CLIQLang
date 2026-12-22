@@ -18,7 +18,12 @@ enum Json {
 impl Json {
     fn get(&self, key: &str) -> &Json {
         match self {
-            Json::Obj(o) => &o.iter().find(|(k, _)| k == key).unwrap_or_else(|| panic!("no {key}")).1,
+            Json::Obj(o) => {
+                &o.iter()
+                    .find(|(k, _)| k == key)
+                    .unwrap_or_else(|| panic!("no {key}"))
+                    .1
+            }
             _ => panic!("not an object"),
         }
     }
@@ -68,7 +73,9 @@ fn parse_json(text: &str) -> Json {
                         *i += 1;
                         return Json::Obj(o);
                     }
-                    let Json::Str(k) = value(b, i) else { panic!("key") };
+                    let Json::Str(k) = value(b, i) else {
+                        panic!("key")
+                    };
                     while b[*i] == b':' || b[*i].is_ascii_whitespace() {
                         *i += 1;
                     }
@@ -144,12 +151,25 @@ fn molecule(name: &str) -> (Hamiltonian, usize, usize, f64, Json) {
     (h, n, e, fci, m)
 }
 
-fn minimise_opts(a: &Ansatz, h: &Hamiltonian, n: usize, iters: usize, opts: Options, threads: usize, seed: u64) -> Run {
+fn minimise_opts(
+    a: &Ansatz,
+    h: &Hamiltonian,
+    n: usize,
+    iters: usize,
+    opts: Options,
+    threads: usize,
+    seed: u64,
+) -> Run {
     let c = Compiled::new(&h.compile(n), n);
     minimise_with(a, &c, n, iters, &mut Rng64::new(seed), threads, opts)
 }
 
-const ALL: [Optimizer; 4] = [Optimizer::Bfgs, Optimizer::Lbfgs, Optimizer::Cobyla, Optimizer::Spsa];
+const ALL: [Optimizer; 4] = [
+    Optimizer::Bfgs,
+    Optimizer::Lbfgs,
+    Optimizer::Cobyla,
+    Optimizer::Spsa,
+];
 
 // ---- tied knobs ------------------------------------------------------------------------------------
 
@@ -157,7 +177,10 @@ const ALL: [Optimizer; 4] = [Optimizer::Bfgs, Optimizer::Lbfgs, Optimizer::Cobyl
 fn knob_names_are_split_from_expressions() {
     assert_eq!(split_knob_name("@"), ("@".into(), None));
     assert_eq!(split_knob_name("@g0"), ("@".into(), Some("g0".into())));
-    assert_eq!(split_knob_name("2*@b_1+0.5"), ("2*@+0.5".into(), Some("b_1".into())));
+    assert_eq!(
+        split_knob_name("2*@b_1+0.5"),
+        ("2*@+0.5".into(), Some("b_1".into()))
+    );
     assert_eq!(split_knob_name("-@/2"), ("-@/2".into(), None));
     assert_eq!(split_knob_name("pi"), ("pi".into(), None));
 }
@@ -192,14 +215,24 @@ fn tied_gradient_is_the_sum_over_the_gates_and_matches_differences() {
 
 #[test]
 fn named_linear_angles_have_exact_slopes() {
-    let s = Slot { k: 0, kind: Kind::Rz, expr: "-2.5*@+0.75".into(), named: true };
+    let s = Slot {
+        k: 0,
+        kind: Kind::Rz,
+        expr: "-2.5*@+0.75".into(),
+        named: true,
+    };
     for theta in [-3.0, 0.0, 0.3, 17.0] {
         let (a, d) = s.angle_and_slope(theta);
         assert!((a - (-2.5 * theta + 0.75)).abs() < 1e-12);
         assert_eq!(d, -2.5);
     }
     // a nonlinear one falls back to central differences
-    let s = Slot { k: 0, kind: Kind::Rz, expr: "sin(@)".into(), named: true };
+    let s = Slot {
+        k: 0,
+        kind: Kind::Rz,
+        expr: "sin(@)".into(),
+        named: true,
+    };
     let (_, d) = s.angle_and_slope(0.4);
     assert!((d - 0.4_f64.cos()).abs() < 1e-8);
 }
@@ -220,19 +253,41 @@ fn every_optimiser_finds_the_ground_state_of_a_small_problem() {
     let h = parse_hamiltonian("Z0 Z1 + 0.5*X0 X1 + 0.3*Z0").unwrap();
     let exact = ground_energy(&h, 2).unwrap();
     for o in ALL {
-        let r = minimise_opts(&a, &h, 2, 400, Options { optimizer: o, zero_start: false }, 4, SEED);
+        let r = minimise_opts(
+            &a,
+            &h,
+            2,
+            400,
+            Options {
+                optimizer: o,
+                zero_start: false,
+            },
+            4,
+            SEED,
+        );
         let tol = if o == Optimizer::Spsa { 1e-4 } else { 1e-9 };
-        assert!((r.energy - exact).abs() < tol, "{o:?}: {} vs {exact}", r.energy);
-        assert!(r.energy >= exact - 1e-12, "{o:?} went below the ground energy");
+        assert!(
+            (r.energy - exact).abs() < tol,
+            "{o:?}: {} vs {exact}",
+            r.energy
+        );
+        assert!(
+            r.energy >= exact - 1e-12,
+            "{o:?} went below the ground energy"
+        );
     }
 }
 
 #[test]
 fn results_do_not_depend_on_the_thread_count_for_any_optimiser() {
-    let a = circuit("H [0,1,2]\nRy(@) [0]\nRx(@) [1]\nX [0] [1]\nRz(@) [2]\nX [1] [2]\nRy(@) [0,2]\n");
+    let a =
+        circuit("H [0,1,2]\nRy(@) [0]\nRx(@) [1]\nX [0] [1]\nRz(@) [2]\nX [1] [2]\nRy(@) [0,2]\n");
     let h = parse_hamiltonian("0.7*X0*Y1 - 1.3*Z0*Z2 + 0.4*Y2 + 0.25*X1*X2 - 0.6*Z1").unwrap();
     for o in ALL {
-        let opts = Options { optimizer: o, zero_start: false };
+        let opts = Options {
+            optimizer: o,
+            zero_start: false,
+        };
         let one = minimise_opts(&a, &h, 3, 60, opts, 1, SEED);
         let many = minimise_opts(&a, &h, 3, 60, opts, 8, SEED);
         assert_eq!(one.theta, many.theta, "{o:?}");
@@ -244,10 +299,14 @@ fn results_do_not_depend_on_the_thread_count_for_any_optimiser() {
 
 #[test]
 fn seeds_repeat_runs_and_change_them() {
-    let a = circuit("H [0,1,2]\nRy(@) [0]\nRx(@) [1]\nX [0] [1]\nRz(@) [2]\nX [1] [2]\nRy(@) [0,2]\n");
+    let a =
+        circuit("H [0,1,2]\nRy(@) [0]\nRx(@) [1]\nX [0] [1]\nRz(@) [2]\nX [1] [2]\nRy(@) [0,2]\n");
     let h = parse_hamiltonian("0.7*X0*Y1 - 1.3*Z0*Z2 + 0.4*Y2 + 0.25*X1*X2 - 0.6*Z1").unwrap();
     for o in ALL {
-        let opts = Options { optimizer: o, zero_start: false };
+        let opts = Options {
+            optimizer: o,
+            zero_start: false,
+        };
         let a1 = minimise_opts(&a, &h, 3, 40, opts, 2, 11);
         let a2 = minimise_opts(&a, &h, 3, 40, opts, 2, 11);
         let b = minimise_opts(&a, &h, 3, 40, opts, 2, 12);
@@ -261,7 +320,18 @@ fn seeds_repeat_runs_and_change_them() {
 fn zero_start_begins_at_the_zero_point() {
     let a = circuit("X [0]\nRy(@) [0,1]\nRz(@) [1]\n");
     let h = parse_hamiltonian("Z0 + Z1").unwrap();
-    let r = minimise_opts(&a, &h, 2, 0, Options { optimizer: Optimizer::Lbfgs, zero_start: true }, 1, SEED);
+    let r = minimise_opts(
+        &a,
+        &h,
+        2,
+        0,
+        Options {
+            optimizer: Optimizer::Lbfgs,
+            zero_start: true,
+        },
+        1,
+        SEED,
+    );
     // with no iterations the best start is returned; the zero start of |10> has energy 0
     assert!(r.energy <= 0.0 + 1e-12);
     let c = Compiled::new(&h.compile(2), 2);
@@ -290,7 +360,11 @@ fn each_excitation_has_two_or_eight_commuting_strings() {
             }
             for (i, (a, _)) in g.iter().enumerate() {
                 for (b, _) in &g[i + 1..] {
-                    let anti = a.iter().zip(b).filter(|(x, y)| **x != 0 && **y != 0 && x != y).count();
+                    let anti = a
+                        .iter()
+                        .zip(b)
+                        .filter(|(x, y)| **x != 0 && **y != 0 && x != y)
+                        .count();
                     assert_eq!(anti % 2, 0, "strings of {ex:?} anticommute");
                 }
             }
@@ -329,7 +403,12 @@ fn uccsd_gradients_match_differences() {
         assert!((en - energy(&terms, &a.prepare(n, &theta).a)).abs() < 1e-11);
         let fd = gradient(&mut |t: &[f64]| c.energy(&a.prepare(n, t).a), &theta);
         for k in 0..a.params {
-            assert!((g[k] - fd[k]).abs() < 1e-7, "{name} knob {k}: {} vs {}", g[k], fd[k]);
+            assert!(
+                (g[k] - fd[k]).abs() < 1e-7,
+                "{name} knob {k}: {} vs {}",
+                g[k],
+                fd[k]
+            );
         }
     }
 }
@@ -340,10 +419,31 @@ fn uccsd_reaches_the_fci_energy_with_every_optimiser() {
         let (h, n, e, fci, _) = molecule(name);
         let a = circuit(&chem::uccsd_circuit(e, n).unwrap().0);
         for &o in optimisers {
-            let iters = if o == Optimizer::Cobyla { 3000 } else if o == Optimizer::Spsa { 1500 } else { 200 };
-            let r = minimise_opts(&a, &h, n, iters, Options { optimizer: o, zero_start: true }, 8, SEED);
+            let iters = if o == Optimizer::Cobyla {
+                3000
+            } else if o == Optimizer::Spsa {
+                1500
+            } else {
+                200
+            };
+            let r = minimise_opts(
+                &a,
+                &h,
+                n,
+                iters,
+                Options {
+                    optimizer: o,
+                    zero_start: true,
+                },
+                8,
+                SEED,
+            );
             let tol = if o == Optimizer::Spsa { 1e-5 } else { 1e-8 };
-            assert!((r.energy - fci).abs() < tol, "{name} {o:?}: {} vs {fci}", r.energy);
+            assert!(
+                (r.energy - fci).abs() < tol,
+                "{name} {o:?}: {} vs {fci}",
+                r.energy
+            );
             // never below the exact energy of the electron sector (which is what FCI is)
             assert!(r.energy >= fci - 1e-9, "{name} {o:?} below FCI");
         }
@@ -368,7 +468,11 @@ fn uccsd_rejects_nonsense() {
     assert!(chem::uccsd_circuit(0, 4).is_err());
     assert!(chem::uccsd_circuit(4, 4).is_err());
     assert!(chem::uccsd_circuit(2, 30).is_err());
-    assert!(chem::uccsd_circuit(1, 2).unwrap_err().contains("excitation"));
+    assert!(
+        chem::uccsd_circuit(1, 2)
+            .unwrap_err()
+            .contains("excitation")
+    );
 }
 
 // ---- QAOA ---------------------------------------------------------------------------------------------
@@ -377,13 +481,20 @@ fn graph_h(g: &Json) -> (Hamiltonian, usize) {
     let edges = chem::parse_edges(g.get("edges").str()).unwrap();
     let (terms, constant) = chem::maxcut_terms(&edges);
     let text = chem::z_hamiltonian(&terms, constant);
-    (parse_hamiltonian(&text).unwrap(), g.get("qubits").num() as usize)
+    (
+        parse_hamiltonian(&text).unwrap(),
+        g.get("qubits").num() as usize,
+    )
 }
 
 fn qaoa(g: &Json, layers: usize) -> Ansatz {
     let edges = chem::parse_edges(g.get("edges").str()).unwrap();
     let (terms, _) = chem::maxcut_terms(&edges);
-    circuit(&chem::qaoa_circuit(&terms, g.get("qubits").num() as usize, layers))
+    circuit(&chem::qaoa_circuit(
+        &terms,
+        g.get("qubits").num() as usize,
+        layers,
+    ))
 }
 
 #[test]
@@ -400,7 +511,11 @@ fn qaoa_energies_match_qiskit() {
             let theta: Vec<f64> = (0..p).flat_map(|l| [gammas[l], betas[l]]).collect();
             let got = c.energy(&a.prepare(n, &theta).a);
             let want = check.get("energy").num();
-            assert!((got - want).abs() < 1e-10, "{} p={p}: {got} vs {want}", g.get("name").str());
+            assert!(
+                (got - want).abs() < 1e-10,
+                "{} p={p}: {got} vs {want}",
+                g.get("name").str()
+            );
         }
     }
 }
@@ -410,7 +525,11 @@ fn maxcut_ground_energy_is_minus_the_best_cut() {
     for g in fixtures().get("qaoa").arr() {
         let (h, n) = graph_h(g);
         let best = ground_energy(&h, n).unwrap();
-        assert!((best + g.get("max_cut").num()).abs() < 1e-10, "{}", g.get("name").str());
+        assert!(
+            (best + g.get("max_cut").num()).abs() < 1e-10,
+            "{}",
+            g.get("name").str()
+        );
     }
 }
 
@@ -429,8 +548,23 @@ fn qaoa_optimisation_reaches_the_best_energy_for_its_depth() {
                 let iters = if o == Optimizer::Cobyla { 1500 } else { 300 };
                 let mut found = f64::INFINITY;
                 for seed in 0..60 {
-                    let r = minimise_opts(&a, &h, n, iters, Options { optimizer: o, zero_start: false }, 8, SEED + seed);
-                    assert!(r.energy >= want - 1e-9, "{} p={p} {o:?} below the best", g.get("name").str());
+                    let r = minimise_opts(
+                        &a,
+                        &h,
+                        n,
+                        iters,
+                        Options {
+                            optimizer: o,
+                            zero_start: false,
+                        },
+                        8,
+                        SEED + seed,
+                    );
+                    assert!(
+                        r.energy >= want - 1e-9,
+                        "{} p={p} {o:?} below the best",
+                        g.get("name").str()
+                    );
                     found = found.min(r.energy);
                     if (found - want).abs() < 1e-6 {
                         break;
@@ -443,7 +577,18 @@ fn qaoa_optimisation_reaches_the_best_energy_for_its_depth() {
                 );
             }
             // SPSA is rough: it must not go below the best, and must get most of the way
-            let r = minimise_opts(&a, &h, n, 800, Options { optimizer: Optimizer::Spsa, zero_start: false }, 8, SEED);
+            let r = minimise_opts(
+                &a,
+                &h,
+                n,
+                800,
+                Options {
+                    optimizer: Optimizer::Spsa,
+                    zero_start: false,
+                },
+                8,
+                SEED,
+            );
             assert!(
                 r.energy >= want - 1e-9 && r.energy <= 0.75 * want,
                 "{} spsa {} vs {want}",
@@ -484,7 +629,10 @@ fn qaoa_accepts_a_general_ising_hamiltonian() {
 
 #[test]
 fn edge_lists_are_checked() {
-    assert_eq!(chem::parse_edges("0-1, 1-2:2.5").unwrap(), vec![(0, 1, 1.0), (1, 2, 2.5)]);
+    assert_eq!(
+        chem::parse_edges("0-1, 1-2:2.5").unwrap(),
+        vec![(0, 1, 1.0), (1, 2, 2.5)]
+    );
     for bad in ["", "0-0", "a-1", "0-1:x", "01", "0-1:inf", "0-5000"] {
         assert!(chem::parse_edges(bad).is_err(), "{bad}");
     }
@@ -530,12 +678,22 @@ fn the_fixture_hamiltonians_have_the_known_ground_energies() {
         let of_terms = fixture_file(m.get("file").str()).matches('[').count();
         assert_eq!(terms, of_terms, "{name}");
     }
-    assert_eq!(molecule("lih").0.terms.len(), fixture_file("lih.of").matches('[').count());
+    assert_eq!(
+        molecule("lih").0.terms.len(),
+        fixture_file("lih.of").matches('[').count()
+    );
 }
 
 #[test]
 fn hamiltonian_files_take_either_syntax() {
-    assert_eq!(chem::hamiltonian_from_text("Z0 Z1\n  + 0.5*X0 X1\n").unwrap(), "Z0 Z1 + 0.5*X0 X1");
+    assert_eq!(
+        chem::hamiltonian_from_text("Z0 Z1\n  + 0.5*X0 X1\n").unwrap(),
+        "Z0 Z1 + 0.5*X0 X1"
+    );
     assert!(chem::hamiltonian_from_text("  \n").is_err());
-    assert!(chem::hamiltonian_from_text("0.5 [Z0]").unwrap().starts_with("0.5*Z0"));
+    assert!(
+        chem::hamiltonian_from_text("0.5 [Z0]")
+            .unwrap()
+            .starts_with("0.5*Z0")
+    );
 }

@@ -34,14 +34,24 @@ impl Gate {
     pub(super) fn conj_shifted(&self, by: usize) -> Gate {
         Gate {
             qubits: self.qubits.iter().map(|q| q + by).collect(),
-            m: self.m.iter().map(|c| C { re: c.re, im: -c.im }).collect(),
+            m: self
+                .m
+                .iter()
+                .map(|c| C {
+                    re: c.re,
+                    im: -c.im,
+                })
+                .collect(),
         }
     }
 }
 
 /// Local bit of `qubit` in a matrix on `qubits` (ascending, lowest qubit most significant).
 fn local_bit(qubits: &[usize], qubit: usize) -> usize {
-    let p = qubits.iter().position(|&q| q == qubit).expect("qubit in block");
+    let p = qubits
+        .iter()
+        .position(|&q| q == qubit)
+        .expect("qubit in block");
     1 << (qubits.len() - 1 - p)
 }
 
@@ -221,7 +231,13 @@ pub(super) fn max_qubits(n: usize) -> usize {
         .ok()
         .and_then(|v| v.trim().parse::<usize>().ok())
         .map_or_else(
-            || if super::par::threads() > 1 && n > 20 { 5 } else { 4 },
+            || {
+                if super::par::threads() > 1 && n > 20 {
+                    5
+                } else {
+                    4
+                }
+            },
             |v| v.min(5),
         )
 }

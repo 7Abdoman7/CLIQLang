@@ -11,8 +11,8 @@ use super::mps::{Limits, Mps, MpsBackend};
 use super::stabilizer::Stabilizer;
 use super::tools::{JsonOpts, jnum, jstr, splitmix};
 use super::{
-    Circuit, Op, Outcomes, Rng, Signal, WHILE_MAX_ITER, has_measure, is_loop_control_gate,
-    observe, op_signal, resume_at, while_signal,
+    Circuit, Op, Outcomes, Rng, Signal, WHILE_MAX_ITER, has_measure, is_loop_control_gate, observe,
+    op_signal, resume_at, while_signal,
 };
 
 pub(super) trait Backend {
@@ -129,7 +129,11 @@ fn drive<B: Backend>(
             Some(all)
         }
     };
-    Ok(Done { b, measured, samples })
+    Ok(Done {
+        b,
+        measured,
+        samples,
+    })
 }
 
 fn refuse_unsupported(circuit: &Circuit, o: &JsonOpts, what: &str) -> Result<(), String> {
@@ -147,7 +151,11 @@ fn refuse_unsupported(circuit: &Circuit, o: &JsonOpts, what: &str) -> Result<(),
 /// Bit-vector of a sample as a string, in the requested order.
 fn bitstring(bits: &[u8], qiskit: bool) -> String {
     let it = bits.iter().map(|&b| if b == 1 { '1' } else { '0' });
-    if qiskit { it.rev().collect() } else { it.collect() }
+    if qiskit {
+        it.rev().collect()
+    } else {
+        it.collect()
+    }
 }
 
 fn expect_json(items: &[(&String, observe::Expectation)]) -> String {
@@ -186,7 +194,11 @@ pub(super) fn run(
     json: bool,
 ) -> Result<String, String> {
     let n = circuit.qubits;
-    let name = if kind == Kind::Stabilizer { "stabilizer" } else { "MPS" };
+    let name = if kind == Kind::Stabilizer {
+        "stabilizer"
+    } else {
+        "MPS"
+    };
     refuse_unsupported(circuit, o, name)?;
     let mut extra = String::new();
     let mut lines = String::new();
@@ -223,7 +235,11 @@ pub(super) fn run(
                         .iter()
                         .map(|s| {
                             let (sign, rest) = s.split_at(1);
-                            let body: String = if o.qiskit { rest.chars().rev().collect() } else { rest.to_string() };
+                            let body: String = if o.qiskit {
+                                rest.chars().rev().collect()
+                            } else {
+                                rest.to_string()
+                            };
                             jstr(&format!("{sign}{body}"))
                         })
                         .collect();
@@ -232,7 +248,13 @@ pub(super) fn run(
             }
         }
         Kind::Mps => {
-            let mut d = drive(circuit, &|| MpsBackend { m: Mps::new(n, limits) }, o)?;
+            let mut d = drive(
+                circuit,
+                &|| MpsBackend {
+                    m: Mps::new(n, limits),
+                },
+                o,
+            )?;
             samples = d.samples;
             measured = d.measured;
             let mps = &mut d.b.m;
@@ -242,7 +264,11 @@ pub(super) fn run(
             mps.ready();
             let mps = &*mps;
             let ev = |ops: &[(char, usize)]| -> f64 {
-                if ops.is_empty() { mps.expectation(&[]) } else { mps.expectation(ops) }
+                if ops.is_empty() {
+                    mps.expectation(&[])
+                } else {
+                    mps.expectation(ops)
+                }
             };
             for obs in o.expect {
                 exps.push((obs, observe::expectation_with(obs, n, o.qiskit, &ev)?));
@@ -251,21 +277,33 @@ pub(super) fn run(
                 let _ = writeln!(
                     extra,
                     "  \"bond_dimensions\": [{}],\n  \"max_bond\": {},\n  \"truncation_error\": {},\n  \"fidelity_estimate\": {},",
-                    mps.bonds().iter().map(usize::to_string).collect::<Vec<_>>().join(", "),
+                    mps.bonds()
+                        .iter()
+                        .map(usize::to_string)
+                        .collect::<Vec<_>>()
+                        .join(", "),
                     mps.peak_bond,
                     jnum(mps.truncation_error),
                     jnum(mps.fidelity)
                 );
                 if o.state && n <= 20 {
                     let amps = mps.statevector();
-                    let order = |i: usize| if o.qiskit { i.reverse_bits() >> (usize::BITS as usize - n) } else { i };
+                    let order = |i: usize| {
+                        if o.qiskit {
+                            i.reverse_bits() >> (usize::BITS as usize - n)
+                        } else {
+                            i
+                        }
+                    };
                     let sv: Vec<String> = (0..amps.len())
                         .map(|i| {
                             let a = amps[order(i)];
                             format!("[{}, {}]", jnum(a.re), jnum(a.im))
                         })
                         .collect();
-                    let pr: Vec<String> = (0..amps.len()).map(|i| jnum(amps[order(i)].mag2())).collect();
+                    let pr: Vec<String> = (0..amps.len())
+                        .map(|i| jnum(amps[order(i)].mag2()))
+                        .collect();
                     let _ = write!(
                         extra,
                         "  \"statevector\": [{}],\n  \"probabilities\": [{}],\n",
@@ -284,14 +322,32 @@ pub(super) fn run(
     }
     let mut j = String::from("{\n");
     let _ = writeln!(j, "  \"cliq_version\": \"{}\",", env!("CARGO_PKG_VERSION"));
-    let _ = writeln!(j, "  \"mode\": \"{}\",", if kind == Kind::Stabilizer { "stabilizer" } else { "mps" });
+    let _ = writeln!(
+        j,
+        "  \"mode\": \"{}\",",
+        if kind == Kind::Stabilizer {
+            "stabilizer"
+        } else {
+            "mps"
+        }
+    );
     let _ = writeln!(j, "  \"qubits\": {n},");
-    let _ = writeln!(j, "  \"bit_order\": \"{}\",", if o.qiskit { "qiskit" } else { "q0_leftmost" });
+    let _ = writeln!(
+        j,
+        "  \"bit_order\": \"{}\",",
+        if o.qiskit { "qiskit" } else { "q0_leftmost" }
+    );
     let _ = writeln!(j, "  \"seed\": {},", o.seed);
     j.push_str(&extra);
-    let marg: Vec<String> = marginals.iter().map(|[a, b]| format!("[{}, {}]", jnum(*a), jnum(*b))).collect();
+    let marg: Vec<String> = marginals
+        .iter()
+        .map(|[a, b]| format!("[{}, {}]", jnum(*a), jnum(*b)))
+        .collect();
     let _ = writeln!(j, "  \"marginals\": [{}],", marg.join(", "));
-    let m: Vec<String> = measured.iter().map(|(q, v)| format!("\"{q}\": {v}")).collect();
+    let m: Vec<String> = measured
+        .iter()
+        .map(|(q, v)| format!("\"{q}\": {v}"))
+        .collect();
     let _ = write!(j, "  \"measured\": {{{}}}", m.join(", "));
     if !exps.is_empty() {
         j.push_str(&expect_json(&exps));
@@ -306,7 +362,10 @@ pub(super) fn run(
             }
         }
         let c: Vec<String> = c.iter().map(|(b, c)| format!("\"{b}\": {c}")).collect();
-        let pq: Vec<String> = per_qubit.iter().map(|[a, b]| format!("[{a}, {b}]")).collect();
+        let pq: Vec<String> = per_qubit
+            .iter()
+            .map(|[a, b]| format!("[{a}, {b}]"))
+            .collect();
         let _ = write!(
             j,
             ",\n  \"shots\": {k},\n  \"counts\": {{{}}},\n  \"marginal_counts\": [{}]",
@@ -314,7 +373,10 @@ pub(super) fn run(
             pq.join(", ")
         );
         if o.memory {
-            let mem: Vec<String> = samples.iter().map(|s| format!("\"{}\"", bitstring(s, o.qiskit))).collect();
+            let mem: Vec<String> = samples
+                .iter()
+                .map(|s| format!("\"{}\"", bitstring(s, o.qiskit)))
+                .collect();
             let _ = write!(j, ",\n  \"memory\": [{}]", mem.join(", "));
         }
     }
@@ -353,7 +415,10 @@ impl Backend for MpsBackend {
 }
 
 pub(super) fn default_limits(max_bond: Option<usize>, cutoff: Option<f64>) -> Limits {
-    Limits { max_bond: max_bond.unwrap_or(1024), cutoff: cutoff.unwrap_or(1e-16) }
+    Limits {
+        max_bond: max_bond.unwrap_or(1024),
+        cutoff: cutoff.unwrap_or(1e-16),
+    }
 }
 
 #[cfg(test)]

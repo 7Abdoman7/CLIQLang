@@ -123,7 +123,11 @@ pub(super) fn banner(depth: Depth, width: usize) -> String {
                 _ => ('\u{2588}', 2),
             };
             if depth != Depth::Mono && kind != current && kind != 0 {
-                s.push_str(if kind == 1 { face(depth) } else { shadow(depth) });
+                s.push_str(if kind == 1 {
+                    face(depth)
+                } else {
+                    shadow(depth)
+                });
             }
             if kind != 0 {
                 current = kind;
@@ -185,20 +189,35 @@ mod tests {
         assert!(t.contains("38;2;37;99;235") && t.contains("38;2;125;211;252"));
         assert!(banner(Depth::Ansi256, 80).contains("38;5;27"));
         assert!(banner(Depth::Ansi16, 80).contains("[96m"));
-        assert_eq!(strip(&t), strip(&banner(Depth::Ansi16, 80)).replace('\u{2591}', "\u{2588}"));
+        assert_eq!(
+            strip(&t),
+            strip(&banner(Depth::Ansi16, 80)).replace('\u{2591}', "\u{2588}")
+        );
     }
 
     #[test]
     fn depth_follows_environment() {
         let env = |pairs: &'static [(&'static str, &'static str)]| {
             move |k: &str| {
-                pairs.iter().find(|(n, _)| *n == k).map(|(_, v)| v.to_string())
+                pairs
+                    .iter()
+                    .find(|(n, _)| *n == k)
+                    .map(|(_, v)| v.to_string())
             }
         };
-        assert_eq!(depth_from(env(&[("COLORTERM", "truecolor")]), true), Depth::TrueColor);
-        assert_eq!(depth_from(env(&[("TERM", "xterm-256color")]), true), Depth::Ansi256);
+        assert_eq!(
+            depth_from(env(&[("COLORTERM", "truecolor")]), true),
+            Depth::TrueColor
+        );
+        assert_eq!(
+            depth_from(env(&[("TERM", "xterm-256color")]), true),
+            Depth::Ansi256
+        );
         assert_eq!(depth_from(env(&[("TERM", "linux")]), true), Depth::Ansi16);
-        assert_eq!(depth_from(env(&[("COLORTERM", "truecolor")]), false), Depth::Mono);
+        assert_eq!(
+            depth_from(env(&[("COLORTERM", "truecolor")]), false),
+            Depth::Mono
+        );
     }
 
     #[test]

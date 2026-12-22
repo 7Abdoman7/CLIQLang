@@ -60,7 +60,11 @@ impl Json {
     }
 
     pub fn parse(text: &str) -> Result<Json, String> {
-        let mut p = Parser { b: text.as_bytes(), i: 0, depth: 0 };
+        let mut p = Parser {
+            b: text.as_bytes(),
+            i: 0,
+            depth: 0,
+        };
         let v = p.value()?;
         p.ws();
         if p.i != p.b.len() {
@@ -170,7 +174,11 @@ impl Parser<'_> {
                 if self.depth > 128 {
                     return self.err("nesting too deep");
                 }
-                let v = if c == b'{' { self.object() } else { self.array() };
+                let v = if c == b'{' {
+                    self.object()
+                } else {
+                    self.array()
+                };
                 self.depth -= 1;
                 v
             }
@@ -186,7 +194,10 @@ impl Parser<'_> {
     fn number(&mut self) -> Result<Json, String> {
         let start = self.i;
         while self.i < self.b.len()
-            && matches!(self.b[self.i], b'-' | b'+' | b'.' | b'e' | b'E' | b'0'..=b'9')
+            && matches!(
+                self.b[self.i],
+                b'-' | b'+' | b'.' | b'e' | b'E' | b'0'..=b'9'
+            )
         {
             self.i += 1;
         }
@@ -198,7 +209,10 @@ impl Parser<'_> {
     }
 
     fn hex4(&mut self) -> Result<u32, String> {
-        let h = self.b.get(self.i..self.i + 4).and_then(|s| std::str::from_utf8(s).ok());
+        let h = self
+            .b
+            .get(self.i..self.i + 4)
+            .and_then(|s| std::str::from_utf8(s).ok());
         let v = h.and_then(|h| u32::from_str_radix(h, 16).ok());
         match v {
             Some(v) => {
@@ -260,7 +274,10 @@ impl Parser<'_> {
                         0xe0..=0xef => 3,
                         _ => 4,
                     };
-                    let Some(chunk) = self.b.get(self.i..self.i + len).and_then(|s| std::str::from_utf8(s).ok())
+                    let Some(chunk) = self
+                        .b
+                        .get(self.i..self.i + len)
+                        .and_then(|s| std::str::from_utf8(s).ok())
                     else {
                         return self.err("invalid UTF-8");
                     };
@@ -334,14 +351,28 @@ mod tests {
     fn round_trip() {
         let src = r#"{"a":[1,2.5,-3e2,true,false,null],"b":"x\"y\\z\n\u00e9\ud83d\ude00","c":{}}"#;
         let v = Json::parse(src).unwrap();
-        assert_eq!(v.path(&["b"]).unwrap().str().unwrap(), "x\"y\\z\n\u{e9}\u{1f600}");
+        assert_eq!(
+            v.path(&["b"]).unwrap().str().unwrap(),
+            "x\"y\\z\n\u{e9}\u{1f600}"
+        );
         let again = Json::parse(&v.to_string_compact()).unwrap();
         assert_eq!(v, again);
     }
 
     #[test]
     fn rejects_garbage() {
-        for bad in ["", "{", "[1,]", "{\"a\"}", "tru", "\"x", "1 2", "{\"a\":1,}", "[\"\\q\"]", "\"\\ud800\\u0041\""] {
+        for bad in [
+            "",
+            "{",
+            "[1,]",
+            "{\"a\"}",
+            "tru",
+            "\"x",
+            "1 2",
+            "{\"a\":1,}",
+            "[\"\\q\"]",
+            "\"\\ud800\\u0041\"",
+        ] {
             assert!(Json::parse(bad).is_err(), "{bad}");
         }
         assert!(Json::parse(&"[".repeat(1000)).is_err());

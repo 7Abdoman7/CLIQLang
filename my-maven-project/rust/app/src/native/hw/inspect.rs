@@ -72,16 +72,35 @@ pub struct Token {
 }
 
 const KEYWORDS: &[&str] = &[
-    "DEFINE", "MACRO", "ORACLE", "MATRIX", "NOISE", "MEASURE", "BREAK", "CONTINUE", "end", "endmacro",
-    "for", "endfor", "if", "elif", "else", "endif", "while", "endwhile", "with", "range", "in",
+    "DEFINE", "MACRO", "ORACLE", "MATRIX", "NOISE", "MEASURE", "BREAK", "CONTINUE", "end",
+    "endmacro", "for", "endfor", "if", "elif", "else", "endif", "while", "endwhile", "with",
+    "range", "in",
 ];
 
 fn is_gate_name(w: &str) -> bool {
     let u = w.to_ascii_uppercase();
     matches!(
         u.as_str(),
-        "H" | "X" | "Y" | "Z" | "S" | "T" | "I" | "U" | "V" | "SWAP" | "RX" | "RY" | "RZ" | "PH" | "RPH" | "P" | "CX"
-            | "CNOT" | "CZ" | "CCX" | "TOFFOLI"
+        "H" | "X"
+            | "Y"
+            | "Z"
+            | "S"
+            | "T"
+            | "I"
+            | "U"
+            | "V"
+            | "SWAP"
+            | "RX"
+            | "RY"
+            | "RZ"
+            | "PH"
+            | "RPH"
+            | "P"
+            | "CX"
+            | "CNOT"
+            | "CZ"
+            | "CCX"
+            | "TOFFOLI"
     ) || super::super::gates::fixed(w).is_some()
         || super::super::gates::arity(w).is_some()
 }
@@ -103,23 +122,39 @@ pub fn lex(src: &str) -> Vec<Token> {
             let col = i + 1;
             if c == '#' {
                 let text: String = chars[i..].iter().collect();
-                out.push(Token { line, col, kind: "comment", text: text.trim_end().to_string() });
+                out.push(Token {
+                    line,
+                    col,
+                    kind: "comment",
+                    text: text.trim_end().to_string(),
+                });
                 break;
             }
-            if c.is_ascii_digit() || (c == '.' && chars.get(i + 1).is_some_and(|d| d.is_ascii_digit())) {
+            if c.is_ascii_digit()
+                || (c == '.' && chars.get(i + 1).is_some_and(|d| d.is_ascii_digit()))
+            {
                 let start = i;
                 while i < chars.len()
                     && (chars[i].is_ascii_digit()
                         || chars[i] == '.'
                         || ((chars[i] == 'e' || chars[i] == 'E')
-                            && chars.get(i + 1).is_some_and(|d| d.is_ascii_digit() || *d == '-' || *d == '+')))
+                            && chars
+                                .get(i + 1)
+                                .is_some_and(|d| d.is_ascii_digit() || *d == '-' || *d == '+')))
                 {
-                    if (chars[i] == 'e' || chars[i] == 'E') && chars.get(i + 1).is_some_and(|d| *d == '-' || *d == '+') {
+                    if (chars[i] == 'e' || chars[i] == 'E')
+                        && chars.get(i + 1).is_some_and(|d| *d == '-' || *d == '+')
+                    {
                         i += 1;
                     }
                     i += 1;
                 }
-                out.push(Token { line, col, kind: "number", text: chars[start..i].iter().collect() });
+                out.push(Token {
+                    line,
+                    col,
+                    kind: "number",
+                    text: chars[start..i].iter().collect(),
+                });
                 continue;
             }
             if c.is_alphabetic() || c == '_' {
@@ -140,13 +175,23 @@ pub fn lex(src: &str) -> Vec<Token> {
                 } else {
                     "name"
                 };
-                out.push(Token { line, col, kind, text: w });
+                out.push(Token {
+                    line,
+                    col,
+                    kind,
+                    text: w,
+                });
                 continue;
             }
             // two-character operators
             let two: String = chars[i..chars.len().min(i + 2)].iter().collect();
             if ["==", "!=", "<=", ">=", "&&", "||", "**"].contains(&two.as_str()) {
-                out.push(Token { line, col, kind: "operator", text: two });
+                out.push(Token {
+                    line,
+                    col,
+                    kind: "operator",
+                    text: two,
+                });
                 i += 2;
                 continue;
             }
@@ -155,7 +200,12 @@ pub fn lex(src: &str) -> Vec<Token> {
                 '@' => "parameter",
                 _ => "operator",
             };
-            out.push(Token { line, col, kind, text: c.to_string() });
+            out.push(Token {
+                line,
+                col,
+                kind,
+                text: c.to_string(),
+            });
             i += 1;
         }
     }
@@ -177,10 +227,19 @@ fn tokens(src: &str, file: &str, json: bool) -> ExitCode {
                 })
                 .collect(),
         );
-        println!("{}", Json::obj([("file", Json::s(file)), ("tokens", arr)]).to_string_compact());
+        println!(
+            "{}",
+            Json::obj([("file", Json::s(file)), ("tokens", arr)]).to_string_compact()
+        );
         return ExitCode::SUCCESS;
     }
-    println!("{}", paint(BOLD, &format!("{:>5}:{:<4} {:<12} {}", "line", "col", "kind", "text")));
+    println!(
+        "{}",
+        paint(
+            BOLD,
+            &format!("{:>5}:{:<4} {:<12} {}", "line", "col", "kind", "text")
+        )
+    );
     for t in &toks {
         println!("{:>5}:{:<4} {:<12} {}", t.line, t.col, t.kind, t.text);
     }
@@ -224,7 +283,10 @@ fn is_clifford_1q(m: &M) -> bool {
         paulis.iter().any(|q| {
             same_up_to_phase(&conj, q) && {
                 // the phase must be +-1, not a complex phase
-                let k = (0..2).flat_map(|i| (0..2).map(move |j| (i, j))).find(|&(i, j)| q[i][j].mag2() > 0.5).unwrap();
+                let k = (0..2)
+                    .flat_map(|i| (0..2).map(move |j| (i, j)))
+                    .find(|&(i, j)| q[i][j].mag2() > 0.5)
+                    .unwrap();
                 let r = conj[k.0][k.1].mul(q[k.0][k.1].conj());
                 r.im.abs() < 1e-7
             }
@@ -294,7 +356,13 @@ pub fn stats_of(c: &Circuit) -> Stats {
             2 => s.two_qubit += each,
             _ => s.multi += each,
         }
-        let d = qs.iter().filter(|&&q| q < level.len()).map(|&q| level[q]).max().unwrap_or(0) + 1;
+        let d = qs
+            .iter()
+            .filter(|&&q| q < level.len())
+            .map(|&q| level[q])
+            .max()
+            .unwrap_or(0)
+            + 1;
         for &q in &qs {
             if q < level.len() {
                 level[q] = d;
@@ -315,7 +383,12 @@ pub fn stats_of(c: &Circuit) -> Stats {
 fn stats(c: &Circuit, file: &str, json: bool) -> ExitCode {
     let s = stats_of(c);
     if json {
-        let by = Json::Obj(s.by_gate.iter().map(|(k, v)| (k.clone(), Json::n(*v))).collect());
+        let by = Json::Obj(
+            s.by_gate
+                .iter()
+                .map(|(k, v)| (k.clone(), Json::n(*v)))
+                .collect(),
+        );
         println!(
             "{}",
             Json::obj([
@@ -334,7 +407,10 @@ fn stats(c: &Circuit, file: &str, json: bool) -> ExitCode {
                 ("t_gates", Json::n(s.t_gates)),
                 ("noise", Json::Bool(s.noise)),
                 ("clifford", s.clifford.map_or(Json::Null, Json::Bool)),
-                ("idle_qubits", Json::Arr(s.idle.iter().map(|&q| Json::n(q)).collect())),
+                (
+                    "idle_qubits",
+                    Json::Arr(s.idle.iter().map(|&q| Json::n(q)).collect())
+                ),
             ])
             .to_string_compact()
         );
@@ -342,7 +418,14 @@ fn stats(c: &Circuit, file: &str, json: bool) -> ExitCode {
     }
     println!("{}", paint(CYAN, file));
     println!("  qubits:        {}", s.qubits);
-    println!("  gates:         {} ({} one-qubit, {} two-qubit, {} on three or more qubits; {} controlled)", s.one_qubit + s.two_qubit + s.multi, s.one_qubit, s.two_qubit, s.multi, s.controlled);
+    println!(
+        "  gates:         {} ({} one-qubit, {} two-qubit, {} on three or more qubits; {} controlled)",
+        s.one_qubit + s.two_qubit + s.multi,
+        s.one_qubit,
+        s.two_qubit,
+        s.multi,
+        s.controlled
+    );
     println!("  program lines: {}", s.ops);
     println!("  measurements:  {}", s.measures);
     if s.blocks > 0 {
@@ -358,7 +441,14 @@ fn stats(c: &Circuit, file: &str, json: bool) -> ExitCode {
             None => "unknown (the circuit has parts that cannot be reduced to gates)",
         }
     );
-    println!("  noise:         {}", if s.noise { "yes (NOISE settings)" } else { "none" });
+    println!(
+        "  noise:         {}",
+        if s.noise {
+            "yes (NOISE settings)"
+        } else {
+            "none"
+        }
+    );
     if !s.idle.is_empty() {
         println!("  idle qubits:   {:?} (never used by a gate)", s.idle);
     }
@@ -379,13 +469,20 @@ fn bytes(b: f64) -> String {
         v /= 1000.0;
         i += 1;
     }
-    if i == 0 { format!("{v:.0} B") } else { format!("{v:.1} {}", U[i]) }
+    if i == 0 {
+        format!("{v:.0} B")
+    } else {
+        format!("{v:.1} {}", U[i])
+    }
 }
 
 /// Seconds one operation takes per amplitude on this machine: measured with a short statevector
 /// run, unless `CLIQ_ESTIMATE_NS` (nanoseconds) fixes it.
 fn seconds_per_op_amplitude() -> f64 {
-    if let Some(ns) = std::env::var("CLIQ_ESTIMATE_NS").ok().and_then(|v| v.parse::<f64>().ok()) {
+    if let Some(ns) = std::env::var("CLIQ_ESTIMATE_NS")
+        .ok()
+        .and_then(|v| v.parse::<f64>().ok())
+    {
         return ns * 1e-9;
     }
     let n = 14usize;
@@ -419,23 +516,46 @@ pub fn simulator_rows(c: &Circuit, s: &Stats, shots: u64) -> Vec<SimRow> {
     let k = seconds_per_op_amplitude();
     let ops = s.ops.max(1) as f64;
     // a circuit that measures or has noise is re-run for every shot
-    let reruns = if s.noise || s.measures > 0 || s.blocks > 0 { shots as f64 } else { 1.0 };
+    let reruns = if s.noise || s.measures > 0 || s.blocks > 0 {
+        shots as f64
+    } else {
+        1.0
+    };
     let max_sv = super::super::max_qubits_allowed();
     let mut rows = Vec::new();
     rows.push(if c.qubits > max_sv {
-        SimRow { backend: "statevector", memory: Some(amps * 16.0), seconds: None, note: format!("not possible: the limit is {max_sv} qubits") }
+        SimRow {
+            backend: "statevector",
+            memory: Some(amps * 16.0),
+            seconds: None,
+            note: format!("not possible: the limit is {max_sv} qubits"),
+        }
     } else {
         SimRow {
             backend: "statevector",
             memory: Some(amps * 16.0 * 2.0),
             seconds: Some(ops * amps * k * reruns),
-            note: if reruns > 1.0 { format!("re-run for each of {shots} shots (measurements or noise)") } else { "one run, then sampling".to_string() },
+            note: if reruns > 1.0 {
+                format!("re-run for each of {shots} shots (measurements or noise)")
+            } else {
+                "one run, then sampling".to_string()
+            },
         }
     });
     rows.push(if c.qubits > 13 {
-        SimRow { backend: "density", memory: Some(4f64.powf(n) * 16.0), seconds: None, note: "not possible: --density takes up to 13 qubits".to_string() }
+        SimRow {
+            backend: "density",
+            memory: Some(4f64.powf(n) * 16.0),
+            seconds: None,
+            note: "not possible: --density takes up to 13 qubits".to_string(),
+        }
     } else {
-        SimRow { backend: "density", memory: Some(4f64.powf(n) * 16.0), seconds: Some(ops * 4f64.powf(n) * k * 2.0), note: "exact noise, no sampling".to_string() }
+        SimRow {
+            backend: "density",
+            memory: Some(4f64.powf(n) * 16.0),
+            seconds: Some(ops * 4f64.powf(n) * k * 2.0),
+            note: "exact noise, no sampling".to_string(),
+        }
     });
     rows.push(match s.clifford {
         Some(true) => SimRow {
@@ -444,14 +564,21 @@ pub fn simulator_rows(c: &Circuit, s: &Stats, shots: u64) -> Vec<SimRow> {
             seconds: Some(ops * n * 2e-8 + shots as f64 * n * 5e-8),
             note: "Clifford circuit: cost grows with n^2, not 2^n".to_string(),
         },
-        _ => SimRow { backend: "stabilizer", memory: None, seconds: None, note: "not possible: the circuit has non-Clifford gates".to_string() },
+        _ => SimRow {
+            backend: "stabilizer",
+            memory: None,
+            seconds: None,
+            note: "not possible: the circuit has non-Clifford gates".to_string(),
+        },
     });
     let chi = (2f64.powf((n / 2.0).floor())).min(1024.0);
     rows.push(SimRow {
         backend: "mps",
         memory: Some(n * chi * chi * 16.0 * 2.0),
         seconds: Some(ops * chi * chi * chi * 4e-9),
-        note: format!("an upper bound at bond dimension {chi:.0}; a lightly entangled circuit needs far less"),
+        note: format!(
+            "an upper bound at bond dimension {chi:.0}; a lightly entangled circuit needs far less"
+        ),
     });
     rows
 }
@@ -461,9 +588,18 @@ fn representative_devices() -> Vec<(Provider, String)> {
         (Provider::Ibm, "ibm_fez".to_string()),
         (Provider::Ionq, "simulator".to_string()),
         (Provider::Ionq, "qpu.forte-1".to_string()),
-        (Provider::Braket, "arn:aws:braket:::device/quantum-simulator/amazon/sv1".to_string()),
-        (Provider::Braket, "arn:aws:braket:us-east-1::device/qpu/ionq/Forte-1".to_string()),
-        (Provider::Braket, "arn:aws:braket:us-west-1::device/qpu/rigetti/Cepheus-1-108Q".to_string()),
+        (
+            Provider::Braket,
+            "arn:aws:braket:::device/quantum-simulator/amazon/sv1".to_string(),
+        ),
+        (
+            Provider::Braket,
+            "arn:aws:braket:us-east-1::device/qpu/ionq/Forte-1".to_string(),
+        ),
+        (
+            Provider::Braket,
+            "arn:aws:braket:us-west-1::device/qpu/rigetti/Cepheus-1-108Q".to_string(),
+        ),
     ]
 }
 
@@ -482,13 +618,24 @@ fn estimate(c: &Circuit, file: &str, o: &Opts) -> ExitCode {
     let sim = simulator_rows(c, &s, shots);
     let devices: Vec<(Provider, String)> = if let Some(d) = &o.device {
         match super::parse_device(d) {
-            Ok((p, n)) => vec![(p, if p == Provider::Braket { super::braket::expand(&n) } else { n })],
+            Ok((p, n)) => vec![(
+                p,
+                if p == Provider::Braket {
+                    super::braket::expand(&n)
+                } else {
+                    n
+                },
+            )],
             Err(e) => return error(&e),
         }
     } else {
         representative_devices()
     };
-    let mut hw: Vec<(Provider, String, Result<(super::Prepared, price::Estimate), Vec<String>>)> = Vec::new();
+    let mut hw: Vec<(
+        Provider,
+        String,
+        Result<(super::Prepared, price::Estimate), Vec<String>>,
+    )> = Vec::new();
     if !o.sim_only() {
         for (p, d) in devices {
             let spec: Spec = super::find_spec(p, &d, o.online);
@@ -538,7 +685,10 @@ fn estimate(c: &Circuit, file: &str, o: &Opts) -> ExitCode {
                         ("provider", Json::s(p.id())),
                         ("device", Json::s(d.clone())),
                         ("fits", Json::Bool(false)),
-                        ("errors", Json::Arr(errs.iter().map(|e| Json::s(e.clone())).collect())),
+                        (
+                            "errors",
+                            Json::Arr(errs.iter().map(|e| Json::s(e.clone())).collect()),
+                        ),
                     ]),
                 })
                 .collect(),
@@ -562,7 +712,13 @@ fn estimate(c: &Circuit, file: &str, o: &Opts) -> ExitCode {
     }
     println!(
         "{}",
-        paint(CYAN, &format!("{file}: {} qubits, {} operations, depth {}, {} shots", s.qubits, s.ops, s.depth, shots))
+        paint(
+            CYAN,
+            &format!(
+                "{file}: {} qubits, {} operations, depth {}, {} shots",
+                s.qubits, s.ops, s.depth, shots
+            )
+        )
     );
     println!();
     println!("{}", paint(BOLD, "Simulators on this machine (estimates)"));
@@ -572,7 +728,11 @@ fn estimate(c: &Circuit, file: &str, o: &Opts) -> ExitCode {
             "  {:<12} {:>10} {:>12}  {}",
             r.backend,
             r.memory.map_or("-".to_string(), bytes),
-            r.seconds.map_or("-".to_string(), |s| if s < 0.001 { "<1 ms".to_string() } else { super::fmt_duration(s) }),
+            r.seconds.map_or("-".to_string(), |s| if s < 0.001 {
+                "<1 ms".to_string()
+            } else {
+                super::fmt_duration(s)
+            }),
             r.note
         );
     }
@@ -580,7 +740,13 @@ fn estimate(c: &Circuit, file: &str, o: &Opts) -> ExitCode {
         println!();
         println!(
             "{}",
-            paint(BOLD, &format!("Hardware (estimates, not quotes; list prices as of {})", price::RATES_AS_OF))
+            paint(
+                BOLD,
+                &format!(
+                    "Hardware (estimates, not quotes; list prices as of {})",
+                    price::RATES_AS_OF
+                )
+            )
         );
         for (p, d, r) in &hw {
             match r {
@@ -593,14 +759,24 @@ fn estimate(c: &Circuit, file: &str, o: &Opts) -> ExitCode {
                         e.line()
                     );
                     if o.online && e.live {
-                        println!("  {:<34} (figures from the provider's API where it offers them)", "");
+                        println!(
+                            "  {:<34} (figures from the provider's API where it offers them)",
+                            ""
+                        );
                     }
                 }
-                Err(errs) => println!("  {:<34} {} {}", short(*p, d), paint(RED, "does not fit:"), errs.join("; ")),
+                Err(errs) => println!(
+                    "  {:<34} {} {}",
+                    short(*p, d),
+                    paint(RED, "does not fit:"),
+                    errs.join("; ")
+                ),
             }
         }
         println!();
-        println!("Queue waits are not predictable offline. Add --online (with credentials) for IonQ's own estimate and IBM's queue length.");
+        println!(
+            "Queue waits are not predictable offline. Add --online (with credentials) for IonQ's own estimate and IBM's queue length."
+        );
         println!("Check a circuit for one device: cliq preflight FILE --device ibm:ibm_fez");
     }
     ExitCode::SUCCESS
@@ -617,7 +793,9 @@ impl Opts {
 fn blurb(name: &str) -> String {
     let base = name.split('(').next().unwrap_or(name);
     match base.to_ascii_uppercase().as_str() {
-        "H" => "Hadamard: turns a definite 0 or 1 into an equal mix of both (a superposition)".into(),
+        "H" => {
+            "Hadamard: turns a definite 0 or 1 into an equal mix of both (a superposition)".into()
+        }
         "X" => "NOT: swaps 0 and 1".into(),
         "Y" => "Pauli Y: swaps 0 and 1 and adds a phase".into(),
         "Z" => "Pauli Z: flips the sign of the 1 part (a phase flip)".into(),
@@ -626,7 +804,10 @@ fn blurb(name: &str) -> String {
         "SDG" | "TDG" => "the inverse phase gate".into(),
         "SX" | "V" => "square root of NOT: half of an X".into(),
         "I" => "identity: does nothing".into(),
-        "RX" | "RY" | "RZ" => format!("a rotation about the {} axis by the angle given", base[1..].to_ascii_uppercase()),
+        "RX" | "RY" | "RZ" => format!(
+            "a rotation about the {} axis by the angle given",
+            base[1..].to_ascii_uppercase()
+        ),
         "P" | "PH" | "RPH" | "U1" => "a phase rotation".into(),
         "SWAP" => "exchanges the states of two qubits".into(),
         "ISWAP" => "exchanges two qubits and adds a phase".into(),
@@ -639,12 +820,24 @@ fn blurb(name: &str) -> String {
 fn qlist(q: &[usize]) -> String {
     match q {
         [one] => format!("qubit {one}"),
-        _ => format!("qubits {}", q.iter().map(|x| x.to_string()).collect::<Vec<_>>().join(", ")),
+        _ => format!(
+            "qubits {}",
+            q.iter()
+                .map(|x| x.to_string())
+                .collect::<Vec<_>>()
+                .join(", ")
+        ),
     }
 }
 
 fn explain(c: &Circuit, file: &str) -> ExitCode {
-    println!("{}", paint(CYAN, &format!("{file}: {} qubits, all starting as 0", c.qubits)));
+    println!(
+        "{}",
+        paint(
+            CYAN,
+            &format!("{file}: {} qubits, all starting as 0", c.qubits)
+        )
+    );
     println!();
     // groups of qubits that may be entangled with each other
     let mut group: Vec<usize> = (0..c.qubits.max(1)).collect();
@@ -664,7 +857,10 @@ fn explain(c: &Circuit, file: &str) -> ExitCode {
         step += 1;
         if let Some(b) = &op.cond {
             let kind = if b.is_while { "While" } else { "If" };
-            println!("{step:>3}. line {}: {kind} {}: run {} lines inside only when that holds", op.line, b.text, b.raw_lines);
+            println!(
+                "{step:>3}. line {}: {kind} {}: run {} lines inside only when that holds",
+                op.line, b.text, b.raw_lines
+            );
             continue;
         }
         if op.measure {
@@ -675,23 +871,51 @@ fn explain(c: &Circuit, file: &str) -> ExitCode {
             );
             continue;
         }
-        let mut text = format!("{step:>3}. line {}: {} on {}", op.line, op.gate, qlist(&op.targets));
+        let mut text = format!(
+            "{step:>3}. line {}: {} on {}",
+            op.line,
+            op.gate,
+            qlist(&op.targets)
+        );
         if !op.controls.is_empty() {
-            text.push_str(&format!(", only where {} {} 1", qlist(&op.controls), if op.controls.len() == 1 { "is" } else { "are all" }));
+            text.push_str(&format!(
+                ", only where {} {} 1",
+                qlist(&op.controls),
+                if op.controls.len() == 1 {
+                    "is"
+                } else {
+                    "are all"
+                }
+            ));
         }
         text.push_str(&format!(" - {}", blurb(&op.gate)));
         println!("{text}");
-        let all: Vec<usize> = op.controls.iter().chain(&op.targets).copied().filter(|&q| q < group.len()).collect();
+        let all: Vec<usize> = op
+            .controls
+            .iter()
+            .chain(&op.targets)
+            .copied()
+            .filter(|&q| q < group.len())
+            .collect();
         if all.len() >= 2 {
-            let before: std::collections::BTreeSet<usize> = all.iter().map(|&q| find(&mut group, q)).collect();
+            let before: std::collections::BTreeSet<usize> =
+                all.iter().map(|&q| find(&mut group, q)).collect();
             if before.len() > 1 {
                 let r = find(&mut group, all[0]);
                 for &q in &all[1..] {
                     let rq = find(&mut group, q);
                     group[rq] = r;
                 }
-                let members: Vec<usize> = (0..group.len()).filter(|&q| find(&mut group, q) == r).collect();
-                println!("       {}", paint(YELLOW, &format!("{} can now be entangled with each other", qlist(&members))));
+                let members: Vec<usize> = (0..group.len())
+                    .filter(|&q| find(&mut group, q) == r)
+                    .collect();
+                println!(
+                    "       {}",
+                    paint(
+                        YELLOW,
+                        &format!("{} can now be entangled with each other", qlist(&members))
+                    )
+                );
             }
         }
     }
@@ -714,15 +938,25 @@ fn doctor(o: &Opts) -> ExitCode {
     let bad = |t: &str| println!("  {} {t}", paint(RED, "problem"));
     let mut problems = 0;
     println!("{}", paint(BOLD, "CLIQ"));
-    ok(&format!("cliq {} on {} {}", env!("CARGO_PKG_VERSION"), std::env::consts::OS, std::env::consts::ARCH));
-    ok(&format!("{} simulator threads (CLIQ_THREADS)", super::super::par::threads()));
+    ok(&format!(
+        "cliq {} on {} {}",
+        env!("CARGO_PKG_VERSION"),
+        std::env::consts::OS,
+        std::env::consts::ARCH
+    ));
+    ok(&format!(
+        "{} simulator threads (CLIQ_THREADS)",
+        super::super::par::threads()
+    ));
     println!("{}", paint(BOLD, "Hardware tools"));
     match super::http::curl_version() {
         Ok(v) => {
             ok(&v);
             // Amazon Braket's signed requests need curl's --aws-sigv4 (7.75, January 2021)
             if super::http::version_numbers(&v).is_some_and(|(a, b)| (a, b) < (7, 75)) {
-                warn("this curl is older than 7.75, which Amazon Braket needs for signed requests (IBM and IonQ are fine)");
+                warn(
+                    "this curl is older than 7.75, which Amazon Braket needs for signed requests (IBM and IonQ are fine)",
+                );
             }
         }
         Err(e) => {
@@ -734,7 +968,10 @@ fn doctor(o: &Opts) -> ExitCode {
     ok(&format!("settings folder: {}", dir.display()));
     if config::credentials_path().exists() {
         if config::file_too_open() {
-            warn(&format!("{} can be read by other users: chmod 600 it", config::credentials_path().display()));
+            warn(&format!(
+                "{} can be read by other users: chmod 600 it",
+                config::credentials_path().display()
+            ));
         } else {
             ok("credentials file is readable only by you");
         }
@@ -743,7 +980,11 @@ fn doctor(o: &Opts) -> ExitCode {
         println!("{}", paint(BOLD, p.title()));
         let miss = config::missing(p);
         if miss.is_empty() {
-            let from: Vec<String> = p.fields().iter().filter_map(|f| config::get(p, f.0).map(|(_, s)| s.describe())).collect();
+            let from: Vec<String> = p
+                .fields()
+                .iter()
+                .filter_map(|f| config::get(p, f.0).map(|(_, s)| s.describe()))
+                .collect();
             let mut uniq = from.clone();
             uniq.sort();
             uniq.dedup();
@@ -763,7 +1004,11 @@ fn doctor(o: &Opts) -> ExitCode {
                 }
             }
         } else {
-            warn(&format!("not set up: {} (cliq login {})", miss.join(", "), p.id()));
+            warn(&format!(
+                "not set up: {} (cliq login {})",
+                miss.join(", "),
+                p.id()
+            ));
         }
     }
     if !o.online {
@@ -771,7 +1016,11 @@ fn doctor(o: &Opts) -> ExitCode {
         println!("Add --online to test the credentials against each provider.");
     }
     let _ = Origin::Unknown;
-    if problems > 0 { ExitCode::from(1) } else { ExitCode::SUCCESS }
+    if problems > 0 {
+        ExitCode::from(1)
+    } else {
+        ExitCode::SUCCESS
+    }
 }
 
 #[cfg(test)]

@@ -71,11 +71,21 @@ fn explain(resp: Response, what: &str) -> Result<Response, String> {
             "AWS refused the request (HTTP {}): {}. Check the AWS keys and that the account may use Braket{}",
             resp.status,
             http::reason(&resp.body),
-            if what == "result" { " and read the results bucket" } else { "" }
+            if what == "result" {
+                " and read the results bucket"
+            } else {
+                ""
+            }
         )),
-        404 => Err(format!("Braket does not know that {what} (HTTP 404): {}", http::reason(&resp.body))),
+        404 => Err(format!(
+            "Braket does not know that {what} (HTTP 404): {}",
+            http::reason(&resp.body)
+        )),
         429 => Err("AWS is throttling this account (HTTP 429); wait and retry".to_string()),
-        s => Err(format!("Braket answered HTTP {s}: {}", http::reason(&resp.body))),
+        s => Err(format!(
+            "Braket answered HTTP {s}: {}",
+            http::reason(&resp.body)
+        )),
     }
 }
 
@@ -112,7 +122,8 @@ pub fn devices() -> Result<Vec<DeviceInfo>, String> {
     let mut last_err = None;
     for r in &regions {
         let body = "{\"filters\":[],\"maxResults\":100}";
-        let req = Request::post(format!("{}/devices", endpoint(r)), body).with("Content-Type", "application/json");
+        let req = Request::post(format!("{}/devices", endpoint(r)), body)
+            .with("Content-Type", "application/json");
         let resp = match api(req, r, "device list") {
             Ok(x) => x,
             Err(e) => {
@@ -131,7 +142,10 @@ pub fn devices() -> Result<Vec<DeviceInfo>, String> {
             if out.iter().any(|o| o.name == arn) {
                 continue;
             }
-            let status = d.get("deviceStatus").and_then(Json::str).unwrap_or("UNKNOWN");
+            let status = d
+                .get("deviceStatus")
+                .and_then(Json::str)
+                .unwrap_or("UNKNOWN");
             let kind = d.get("deviceType").and_then(Json::str).unwrap_or("");
             out.push(DeviceInfo {
                 provider: Provider::Braket,
@@ -159,14 +173,21 @@ pub fn devices() -> Result<Vec<DeviceInfo>, String> {
 pub fn spec(arn: &str) -> Result<Spec, String> {
     let arn = expand(arn);
     let r = arn_region(&arn);
-    let resp = api(Request::get(format!("{}/device/{}", endpoint(&r), encode(&arn))), &r, "device")?;
+    let resp = api(
+        Request::get(format!("{}/device/{}", endpoint(&r), encode(&arn))),
+        &r,
+        "device",
+    )?;
     let j = parse(&resp)?;
     let caps = j
         .get("deviceCapabilities")
         .and_then(Json::str)
         .and_then(|s| Json::parse(s).ok())
         .unwrap_or(Json::Null);
-    let qubits = caps.path(&["paradigm", "qubitCount"]).and_then(Json::num).map(|n| n as usize);
+    let qubits = caps
+        .path(&["paradigm", "qubitCount"])
+        .and_then(Json::num)
+        .map(|n| n as usize);
     let max_shots = caps
         .path(&["service", "shotsRange"])
         .and_then(Json::arr)
@@ -188,7 +209,8 @@ pub fn spec(arn: &str) -> Result<Spec, String> {
 }
 
 pub fn bucket() -> Result<String, String> {
-    config::value(Provider::Braket, "s3_bucket").ok_or_else(|| super::missing_message(Provider::Braket))
+    config::value(Provider::Braket, "s3_bucket")
+        .ok_or_else(|| super::missing_message(Provider::Braket))
 }
 
 fn prefix() -> String {
@@ -200,14 +222,23 @@ pub fn action(qasm: &str) -> String {
     Json::obj([
         (
             "braketSchemaHeader",
-            Json::obj([("name", Json::s("braket.ir.openqasm.program")), ("version", Json::s("1"))]),
+            Json::obj([
+                ("name", Json::s("braket.ir.openqasm.program")),
+                ("version", Json::s("1")),
+            ]),
         ),
         ("source", Json::s(qasm)),
     ])
     .to_string_compact()
 }
 
-pub fn payload(arn: &str, qasm: &str, shots: u64, bucket: &str, token: &str) -> (String, String, String) {
+pub fn payload(
+    arn: &str,
+    qasm: &str,
+    shots: u64,
+    bucket: &str,
+    token: &str,
+) -> (String, String, String) {
     let r = arn_region(arn);
     let body = Json::obj([
         ("action", Json::s(action(qasm))),
@@ -217,7 +248,11 @@ pub fn payload(arn: &str, qasm: &str, shots: u64, bucket: &str, token: &str) -> 
         ("outputS3KeyPrefix", Json::s(prefix())),
         ("shots", Json::Num(shots as f64)),
     ]);
-    ("POST".to_string(), format!("{}/quantum-task", endpoint(&r)), body.to_string_compact())
+    (
+        "POST".to_string(),
+        format!("{}/quantum-task", endpoint(&r)),
+        body.to_string_compact(),
+    )
 }
 
 /// A fresh 32-character token that makes a repeated create request idempotent.
@@ -235,7 +270,11 @@ pub fn submit(arn: &str, qasm: &str, shots: u64) -> Result<String, String> {
     let arn = expand(arn);
     let r = arn_region(&arn);
     let (_, url, body) = payload(&arn, qasm, shots, &bucket()?, &client_token());
-    let resp = api(Request::post(url, body).with("Content-Type", "application/json"), &r, "device")?;
+    let resp = api(
+        Request::post(url, body).with("Content-Type", "application/json"),
+        &r,
+        "device",
+    )?;
     let j = parse(&resp)?;
     j.get("quantumTaskArn")
         .and_then(Json::str)
@@ -264,9 +303,16 @@ pub fn status(arn: &str) -> Result<Status, String> {
         "CANCELLED" => JobState::Cancelled,
         "CANCELLING" => JobState::Running,
         "FAILED" => JobState::Failed(
-            j.get("failureReason").and_then(Json::str).unwrap_or("no reason given").to_string(),
+            j.get("failureReason")
+                .and_then(Json::str)
+                .unwrap_or("no reason given")
+                .to_string(),
         ),
-        other => return Err(format!("Braket reports the task status '{other}', which CLIQ does not know")),
+        other => {
+            return Err(format!(
+                "Braket reports the task status '{other}', which CLIQ does not know"
+            ));
+        }
     };
     let mut detail = String::new();
     if let Some(p) = j.path(&["queueInfo", "position"]).and_then(Json::str)
@@ -277,7 +323,11 @@ pub fn status(arn: &str) -> Result<Status, String> {
     Ok(Status {
         state,
         detail,
-        device: j.get("deviceArn").and_then(Json::str).unwrap_or("").to_string(),
+        device: j
+            .get("deviceArn")
+            .and_then(Json::str)
+            .unwrap_or("")
+            .to_string(),
     })
 }
 
@@ -288,7 +338,9 @@ pub fn results(arn: &str, measured: &[usize]) -> Result<HwResult, String> {
         .and_then(Json::str)
         .map(String::from)
         .or_else(|| bucket().ok())
-        .ok_or("Braket did not say where the result is; set the S3 bucket (CLIQ_BRAKET_S3_BUCKET)")?;
+        .ok_or(
+            "Braket did not say where the result is; set the S3 bucket (CLIQ_BRAKET_S3_BUCKET)",
+        )?;
     let dir = j
         .get("outputS3Directory")
         .and_then(Json::str)
@@ -307,13 +359,20 @@ pub fn results(arn: &str, measured: &[usize]) -> Result<HwResult, String> {
 
 pub fn counts_from(res: &Json, measured: &[usize]) -> Result<HwResult, String> {
     let Some(Json::Obj(counts)) = res.get("measurementCounts") else {
-        return Err("the Braket result has no measurementCounts (CLIQ reads gate-model results)".to_string());
+        return Err(
+            "the Braket result has no measurementCounts (CLIQ reads gate-model results)"
+                .to_string(),
+        );
     };
     // bit k of a key is the qubit measuredQubits[k]; ours are in `measured` order
     let qs: Vec<usize> = res
         .get("measuredQubits")
         .and_then(Json::arr)
-        .map(|a| a.iter().filter_map(|x| x.num().map(|n| n as usize)).collect())
+        .map(|a| {
+            a.iter()
+                .filter_map(|x| x.num().map(|n| n as usize))
+                .collect()
+        })
         .unwrap_or_else(|| {
             let mut s = measured.to_vec();
             s.sort_unstable();
@@ -321,25 +380,44 @@ pub fn counts_from(res: &Json, measured: &[usize]) -> Result<HwResult, String> {
         });
     let pos: Vec<usize> = measured
         .iter()
-        .map(|q| qs.iter().position(|x| x == q).ok_or_else(|| format!("the Braket result did not measure qubit {q}")))
+        .map(|q| {
+            qs.iter()
+                .position(|x| x == q)
+                .ok_or_else(|| format!("the Braket result did not measure qubit {q}"))
+        })
         .collect::<Result<_, _>>()?;
     let mut out: BTreeMap<String, u64> = BTreeMap::new();
     let mut shots = 0u64;
     for (k, v) in counts {
-        let n = v.num().ok_or("the Braket result has a count that is not a number")? as u64;
+        let n = v
+            .num()
+            .ok_or("the Braket result has a count that is not a number")? as u64;
         let bits: Vec<char> = k.chars().collect();
-        let key: String = pos.iter().map(|&p| bits.get(p).copied().unwrap_or('0')).collect();
+        let key: String = pos
+            .iter()
+            .map(|&p| bits.get(p).copied().unwrap_or('0'))
+            .collect();
         *out.entry(key).or_insert(0) += n;
         shots += n;
     }
-    Ok(HwResult { counts: out.into_iter().collect(), shots, approx: false })
+    Ok(HwResult {
+        counts: out.into_iter().collect(),
+        shots,
+        approx: false,
+    })
 }
 
 pub fn cancel(arn: &str) -> Result<(), String> {
     let r = arn_region(arn);
     let url = format!("{}/quantum-task/{}/cancel", endpoint(&r), encode(arn));
     let body = Json::obj([("clientToken", Json::s(client_token()))]).to_string_compact();
-    api(Request::post(url, body).method("PUT").with("Content-Type", "application/json"), &r, "task")?;
+    api(
+        Request::post(url, body)
+            .method("PUT")
+            .with("Content-Type", "application/json"),
+        &r,
+        "task",
+    )?;
     Ok(())
 }
 
@@ -349,7 +427,10 @@ mod tests {
 
     #[test]
     fn arns_give_their_region_and_encode_into_paths() {
-        assert_eq!(arn_region("arn:aws:braket:us-west-1::device/qpu/rigetti/Cepheus-1-108Q"), "us-west-1");
+        assert_eq!(
+            arn_region("arn:aws:braket:us-west-1::device/qpu/rigetti/Cepheus-1-108Q"),
+            "us-west-1"
+        );
         assert_eq!(
             encode("arn:aws:braket:us-east-1:123:quantum-task/ab-1"),
             "arn%3Aaws%3Abraket%3Aus-east-1%3A123%3Aquantum-task%2Fab-1"
@@ -361,24 +442,41 @@ mod tests {
     #[test]
     fn the_action_is_an_openqasm_program() {
         let a = Json::parse(&action("OPENQASM 3;\nh q[0];\n")).unwrap();
-        assert_eq!(a.path(&["braketSchemaHeader", "name"]).and_then(Json::str), Some("braket.ir.openqasm.program"));
-        assert_eq!(a.get("source").and_then(Json::str), Some("OPENQASM 3;\nh q[0];\n"));
+        assert_eq!(
+            a.path(&["braketSchemaHeader", "name"]).and_then(Json::str),
+            Some("braket.ir.openqasm.program")
+        );
+        assert_eq!(
+            a.get("source").and_then(Json::str),
+            Some("OPENQASM 3;\nh q[0];\n")
+        );
     }
 
     #[test]
     fn the_payload_carries_the_bucket_and_token_but_no_keys() {
-        let (m, url, body) = payload("arn:aws:braket:::device/quantum-simulator/amazon/sv1", "OPENQASM 3;\n", 50, "amazon-braket-x", "tok");
+        let (m, url, body) = payload(
+            "arn:aws:braket:::device/quantum-simulator/amazon/sv1",
+            "OPENQASM 3;\n",
+            50,
+            "amazon-braket-x",
+            "tok",
+        );
         assert_eq!(m, "POST");
         assert!(url.ends_with("/quantum-task"));
         let j = Json::parse(&body).unwrap();
-        assert_eq!(j.get("outputS3Bucket").and_then(Json::str), Some("amazon-braket-x"));
+        assert_eq!(
+            j.get("outputS3Bucket").and_then(Json::str),
+            Some("amazon-braket-x")
+        );
         assert_eq!(j.get("shots").and_then(Json::num), Some(50.0));
         assert!(j.get("action").and_then(Json::str).is_some());
     }
 
     #[test]
     fn counts_are_reordered_to_the_measured_qubits() {
-        let res = Json::parse("{\"measurementCounts\":{\"01\":3,\"10\":7},\"measuredQubits\":[1,0]}").unwrap();
+        let res =
+            Json::parse("{\"measurementCounts\":{\"01\":3,\"10\":7},\"measuredQubits\":[1,0]}")
+                .unwrap();
         // bit 0 of a key is qubit 1, bit 1 is qubit 0; we ask for qubit 0 then qubit 1
         let r = counts_from(&res, &[0, 1]).unwrap();
         assert_eq!(r.counts, vec![("01".to_string(), 7), ("10".to_string(), 3)]);

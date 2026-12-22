@@ -75,7 +75,10 @@ fn authed(req: Request, token: &str) -> Result<Request, String> {
     Ok(req
         .with("Authorization", &format!("Bearer {token}"))
         .with("Service-CRN", &need("crn")?)
-        .with("IBM-API-Version", &std::env::var("CLIQ_IBM_API_VERSION").unwrap_or_else(|_| API_VERSION.to_string()))
+        .with(
+            "IBM-API-Version",
+            &std::env::var("CLIQ_IBM_API_VERSION").unwrap_or_else(|_| API_VERSION.to_string()),
+        )
         .with("Accept", "application/json"))
 }
 
@@ -95,9 +98,18 @@ fn explain(resp: Response) -> Result<Response, String> {
             "IBM says this instance may not do that (HTTP 403): {}. Check CLIQ_IBM_CRN and your plan",
             http::reason(&resp.body)
         )),
-        404 => Err(format!("IBM does not know that device or job (HTTP 404): {}", http::reason(&resp.body))),
-        429 => Err("IBM is rate limiting this account (HTTP 429): at most 5 jobs a minute; wait and retry".to_string()),
-        s => Err(format!("IBM answered HTTP {s}: {}", http::reason(&resp.body))),
+        404 => Err(format!(
+            "IBM does not know that device or job (HTTP 404): {}",
+            http::reason(&resp.body)
+        )),
+        429 => Err(
+            "IBM is rate limiting this account (HTTP 429): at most 5 jobs a minute; wait and retry"
+                .to_string(),
+        ),
+        s => Err(format!(
+            "IBM answered HTTP {s}: {}",
+            http::reason(&resp.body)
+        )),
     }
 }
 
@@ -112,8 +124,13 @@ pub fn devices() -> Result<Vec<DeviceInfo>, String> {
     let list = j.get("devices").and_then(Json::arr).unwrap_or(&[]);
     let mut out = Vec::new();
     for d in list {
-        let Some(name) = d.get("name").and_then(Json::str) else { continue };
-        let status = d.path(&["status", "name"]).and_then(Json::str).unwrap_or("unknown");
+        let Some(name) = d.get("name").and_then(Json::str) else {
+            continue;
+        };
+        let status = d
+            .path(&["status", "name"])
+            .and_then(Json::str)
+            .unwrap_or("unknown");
         out.push(DeviceInfo {
             provider: Provider::Ibm,
             name: name.to_string(),
@@ -135,7 +152,10 @@ pub fn devices() -> Result<Vec<DeviceInfo>, String> {
 /// The device's configuration: qubits, basis gates, coupling map and shot limit.
 pub fn spec(name: &str) -> Result<Spec, String> {
     let t = token()?;
-    let resp = call(Request::get(format!("{}/backends/{name}/configuration", base())), &t)?;
+    let resp = call(
+        Request::get(format!("{}/backends/{name}/configuration", base())),
+        &t,
+    )?;
     let j = parse(&resp)?;
     let qubits = j.get("n_qubits").and_then(Json::num).map(|n| n as usize);
     let basis: Vec<String> = j
@@ -177,7 +197,10 @@ pub fn spec(name: &str) -> Result<Spec, String> {
 /// How many jobs are queued on the device.
 pub fn queue_length(name: &str) -> Result<u64, String> {
     let t = token()?;
-    let resp = call(Request::get(format!("{}/backends/{name}/status", base())), &t)?;
+    let resp = call(
+        Request::get(format!("{}/backends/{name}/status", base())),
+        &t,
+    )?;
     let j = parse(&resp)?;
     Ok(j.get("length_queue").and_then(Json::num).unwrap_or(0.0) as u64)
 }
@@ -192,13 +215,21 @@ pub fn payload(device: &str, qasm: &str, shots: u64) -> (String, String, String)
             Json::obj([
                 (
                     "pubs",
-                    Json::Arr(vec![Json::Arr(vec![Json::s(qasm), Json::Null, Json::Num(shots as f64)])]),
+                    Json::Arr(vec![Json::Arr(vec![
+                        Json::s(qasm),
+                        Json::Null,
+                        Json::Num(shots as f64),
+                    ])]),
                 ),
                 ("version", Json::Num(2.0)),
             ]),
         ),
     ]);
-    ("POST".to_string(), format!("{}/jobs", base()), body.to_string_compact())
+    (
+        "POST".to_string(),
+        format!("{}/jobs", base()),
+        body.to_string_compact(),
+    )
 }
 
 pub fn submit(device: &str, qasm: &str, shots: u64) -> Result<String, String> {
@@ -222,28 +253,50 @@ pub fn status(id: &str) -> Result<Status, String> {
         .or_else(|| j.get("status"))
         .and_then(Json::str)
         .unwrap_or("Unknown");
-    let reason = j.path(&["state", "reason"]).and_then(Json::str).unwrap_or("").to_string();
+    let reason = j
+        .path(&["state", "reason"])
+        .and_then(Json::str)
+        .unwrap_or("")
+        .to_string();
     let state = match word {
         "Queued" => JobState::Queued,
         "Running" => JobState::Running,
         "Completed" => JobState::Done,
         "Cancelled" => JobState::Cancelled,
-        "Failed" => JobState::Failed(if reason.is_empty() { "no reason given".to_string() } else { reason.clone() }),
-        other => return Err(format!("IBM reports the job state '{other}', which CLIQ does not know")),
-    };
-    let device = j.get("backend").and_then(Json::str).unwrap_or("").to_string();
-    let mut detail = String::new();
-    if state == JobState::Queued && !device.is_empty()
-        && let Ok(n) = queue_length(&device) {
-            detail = format!("{n} jobs queued on {device}");
+        "Failed" => JobState::Failed(if reason.is_empty() {
+            "no reason given".to_string()
+        } else {
+            reason.clone()
+        }),
+        other => {
+            return Err(format!(
+                "IBM reports the job state '{other}', which CLIQ does not know"
+            ));
         }
+    };
+    let device = j
+        .get("backend")
+        .and_then(Json::str)
+        .unwrap_or("")
+        .to_string();
+    let mut detail = String::new();
+    if state == JobState::Queued
+        && !device.is_empty()
+        && let Ok(n) = queue_length(&device)
+    {
+        detail = format!("{n} jobs queued on {device}");
+    }
     if let Some(s) = j.get("estimated_running_time_seconds").and_then(Json::num) {
         if !detail.is_empty() {
             detail.push_str(", ");
         }
         detail.push_str(&format!("about {s:.0} s on the QPU"));
     }
-    Ok(Status { state, detail, device })
+    Ok(Status {
+        state,
+        detail,
+        device,
+    })
 }
 
 /// Counts from the sampler result: the first PUB's first classical register.
@@ -266,7 +319,9 @@ pub fn results(id: &str, measured: &[usize]) -> Result<HwResult, String> {
     let samples = regs
         .iter()
         .find_map(|(_, v)| v.get("samples").and_then(Json::arr))
-        .ok_or("the IBM result has no 'samples' (CLIQ reads the Sampler's classical register samples)")?;
+        .ok_or(
+            "the IBM result has no 'samples' (CLIQ reads the Sampler's classical register samples)",
+        )?;
     let bits = measured.len();
     let mut counts: BTreeMap<String, u64> = BTreeMap::new();
     for s in samples {
@@ -274,16 +329,26 @@ pub fn results(id: &str, measured: &[usize]) -> Result<HwResult, String> {
         let v = u128::from_str_radix(h.trim_start_matches("0x").trim_start_matches("0X"), 16)
             .map_err(|_| format!("the IBM result has a sample '{h}' that is not hexadecimal"))?;
         // Qiskit order: classical bit 0 is the least significant bit; CLIQ prints bit 0 first
-        let key: String = (0..bits).map(|b| if (v >> b) & 1 == 1 { '1' } else { '0' }).collect();
+        let key: String = (0..bits)
+            .map(|b| if (v >> b) & 1 == 1 { '1' } else { '0' })
+            .collect();
         *counts.entry(key).or_insert(0) += 1;
     }
     let shots = samples.len() as u64;
-    Ok(HwResult { counts: counts.into_iter().collect(), shots, approx: false })
+    Ok(HwResult {
+        counts: counts.into_iter().collect(),
+        shots,
+        approx: false,
+    })
 }
 
 pub fn cancel(id: &str) -> Result<(), String> {
     let t = token()?;
-    call(Request::post(format!("{}/jobs/{id}/cancel", base()), "").with("Content-Type", "application/json"), &t)?;
+    call(
+        Request::post(format!("{}/jobs/{id}/cancel", base()), "")
+            .with("Content-Type", "application/json"),
+        &t,
+    )?;
     Ok(())
 }
 
@@ -305,7 +370,9 @@ mod tests {
         let j = Json::parse(&body).unwrap();
         assert_eq!(j.get("program_id").and_then(Json::str), Some("sampler"));
         assert_eq!(j.get("backend").and_then(Json::str), Some("ibm_fez"));
-        let pub0 = j.path(&["params", "pubs"]).and_then(Json::arr).unwrap()[0].arr().unwrap();
+        let pub0 = j.path(&["params", "pubs"]).and_then(Json::arr).unwrap()[0]
+            .arr()
+            .unwrap();
         assert_eq!(pub0[0].str(), Some("OPENQASM 3.0;\nx $0;\n"));
         assert_eq!(pub0[1], Json::Null);
         assert_eq!(pub0[2].num(), Some(500.0));

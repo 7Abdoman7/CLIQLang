@@ -207,7 +207,10 @@ pub fn secrets() -> Vec<String> {
     let mut v = Vec::new();
     for p in ALL {
         for f in p.fields() {
-            if f.0 != "region" && f.0 != "s3_bucket" && f.0 != "s3_prefix" && f.0 != "crn"
+            if f.0 != "region"
+                && f.0 != "s3_bucket"
+                && f.0 != "s3_prefix"
+                && f.0 != "crn"
                 && let Some(s) = value(p, f.0)
             {
                 v.push(s);
@@ -257,7 +260,12 @@ pub fn save(p: Provider, values: &[(String, String)]) -> Result<PathBuf, String>
     if !values.is_empty() {
         top.push((
             p.id().to_string(),
-            Json::Obj(values.iter().map(|(k, v)| (k.clone(), Json::s(v.clone()))).collect()),
+            Json::Obj(
+                values
+                    .iter()
+                    .map(|(k, v)| (k.clone(), Json::s(v.clone())))
+                    .collect(),
+            ),
         ));
     }
     let mut text = String::new();
@@ -271,7 +279,8 @@ pub fn save(p: Provider, values: &[(String, String)]) -> Result<PathBuf, String>
 pub fn write_private(path: &std::path::Path, text: &str) -> Result<(), String> {
     use std::io::Write as _;
     if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent).map_err(|e| format!("cannot create {}: {e}", parent.display()))?;
+        std::fs::create_dir_all(parent)
+            .map_err(|e| format!("cannot create {}: {e}", parent.display()))?;
     }
     let mut opts = std::fs::OpenOptions::new();
     opts.write(true).create(true).truncate(true);
@@ -339,7 +348,10 @@ pub fn record(e: &Entry) {
         ("shots", Json::Num(e.shots as f64)),
         ("submitted", Json::Num(e.submitted as f64)),
         ("file", Json::s(e.file.clone())),
-        ("measured", Json::Arr(e.measured.iter().map(|&q| Json::n(q)).collect())),
+        (
+            "measured",
+            Json::Arr(e.measured.iter().map(|&q| Json::n(q)).collect()),
+        ),
         ("qubits", Json::n(e.qubits)),
     ])
     .to_string_compact();
@@ -347,7 +359,11 @@ pub fn record(e: &Entry) {
     if let Some(parent) = path.parent() {
         let _ = std::fs::create_dir_all(parent);
     }
-    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(&path) {
+    if let Ok(mut f) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(&path)
+    {
         let _ = writeln!(f, "{line}");
     }
 }
@@ -369,7 +385,11 @@ pub fn history() -> Vec<Entry> {
                 measured: j
                     .get("measured")
                     .and_then(Json::arr)
-                    .map(|a| a.iter().filter_map(|x| x.num().map(|n| n as usize)).collect())
+                    .map(|a| {
+                        a.iter()
+                            .filter_map(|x| x.num().map(|n| n as usize))
+                            .collect()
+                    })
                     .unwrap_or_default(),
                 qubits: j.get("qubits").and_then(Json::num).unwrap_or(0.0) as usize,
             })

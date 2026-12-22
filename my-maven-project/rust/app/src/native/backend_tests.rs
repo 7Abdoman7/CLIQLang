@@ -9,7 +9,10 @@ use crate::native::{C, WIDE, observe, parse_circuit};
 struct Lcg(u64);
 impl Lcg {
     fn next(&mut self) -> u64 {
-        self.0 = self.0.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        self.0 = self
+            .0
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
         self.0 >> 33
     }
     fn below(&mut self, n: usize) -> usize {
@@ -28,7 +31,18 @@ impl Lcg {
 }
 
 const ONE_Q_CLIFFORD: [&str; 12] = [
-    "H", "S", "Sdg", "X", "Y", "Z", "SX", "SXdg", "U1(pi/2)", "U3(pi,0,pi)", "U2(0,pi)", "P(pi/2)",
+    "H",
+    "S",
+    "Sdg",
+    "X",
+    "Y",
+    "Z",
+    "SX",
+    "SXdg",
+    "U1(pi/2)",
+    "U3(pi,0,pi)",
+    "U2(0,pi)",
+    "P(pi/2)",
 ];
 
 /// Source of a random Clifford circuit.
@@ -87,7 +101,9 @@ fn stab_run(src: &str, seed: u64) -> Stabilizer {
 
 fn mps_run(src: &str, seed: u64, max_bond: usize, cutoff: f64) -> MpsBackend {
     let c = parse_circuit(src).expect("parses");
-    let mut b = MpsBackend { m: Mps::new(c.qubits, Limits { max_bond, cutoff }) };
+    let mut b = MpsBackend {
+        m: Mps::new(c.qubits, Limits { max_bond, cutoff }),
+    };
     let mut rng = Rng(seed | 1);
     let mut m = Outcomes::new();
     run_ops(&mut b, &mut m, &c.ops, &mut rng).expect("runs");
@@ -96,11 +112,17 @@ fn mps_run(src: &str, seed: u64, max_bond: usize, cutoff: f64) -> MpsBackend {
 
 fn random_pauli(n: usize, rng: &mut Lcg) -> Vec<(char, usize)> {
     let k = 1 + rng.below(n.min(4));
-    rng.distinct(n, k).into_iter().map(|q| (['X', 'Y', 'Z'][rng.below(3)], q)).collect()
+    rng.distinct(n, k)
+        .into_iter()
+        .map(|q| (['X', 'Y', 'Z'][rng.below(3)], q))
+        .collect()
 }
 
 fn pauli_text(ops: &[(char, usize)]) -> String {
-    ops.iter().map(|(p, q)| format!("{p}{q}")).collect::<Vec<_>>().join(" ")
+    ops.iter()
+        .map(|(p, q)| format!("{p}{q}"))
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 #[test]
@@ -112,12 +134,21 @@ fn stabilizer_state_matches_state_vector_on_random_cliffords() {
         let sv = state_of(&src, 1);
         let mut st = stab_run(&src, 1);
         let ov = overlap(&sv, &st.t.statevector());
-        assert!((ov - 1.0).abs() < 1e-9, "trial {trial}: overlap {ov}\n{src}");
+        assert!(
+            (ov - 1.0).abs() < 1e-9,
+            "trial {trial}: overlap {ov}\n{src}"
+        );
         for _ in 0..6 {
             let p = random_pauli(n, &mut rng);
-            let want = observe::expectation(&pauli_text(&p), &sv, n, false).unwrap().value;
+            let want = observe::expectation(&pauli_text(&p), &sv, n, false)
+                .unwrap()
+                .value;
             let got = st.t.expectation(&p);
-            assert!((want - got).abs() < 1e-9, "trial {trial}: <{}> {want} vs {got}\n{src}", pauli_text(&p));
+            assert!(
+                (want - got).abs() < 1e-9,
+                "trial {trial}: <{}> {want} vs {got}\n{src}",
+                pauli_text(&p)
+            );
         }
     }
 }
@@ -143,7 +174,11 @@ fn stabilizer_shots_follow_the_state_vector_distribution() {
             } else {
                 let sigma = (p * (1.0 - p) * shots as f64).sqrt().max(1.0);
                 let dev = (counts[i] as f64 - p * shots as f64).abs();
-                assert!(dev < 6.0 * sigma, "trial {trial}: outcome {i} p={p} got {}", counts[i]);
+                assert!(
+                    dev < 6.0 * sigma,
+                    "trial {trial}: outcome {i} p={p} got {}",
+                    counts[i]
+                );
             }
         }
     }
@@ -180,7 +215,14 @@ fn stabilizer_measurements_collapse_like_the_state_vector() {
 
 #[test]
 fn stabilizer_rejects_non_clifford_with_the_line() {
-    for bad in ["T [0]", "Rz(0.3) [0]", "X [0,1] [2]", "X [0] [1,2]\nT [1]", "SWAP [0] [1,2]", "Rx(pi/3) [1]"] {
+    for bad in [
+        "T [0]",
+        "Rz(0.3) [0]",
+        "X [0,1] [2]",
+        "X [0] [1,2]\nT [1]",
+        "SWAP [0] [1,2]",
+        "Rx(pi/3) [1]",
+    ] {
         let c = parse_circuit(&format!("H [0]\n{bad}\nI [2]\n")).expect("parses");
         let mut b = Stabilizer::new(c.qubits);
         let r = run_ops(&mut b, &mut Outcomes::new(), &c.ops, &mut Rng(1));
@@ -195,15 +237,31 @@ fn general_source(n: usize, gates: usize, rng: &mut Lcg, nonlocal: bool) -> Stri
         match rng.below(7) {
             0 => s += &format!("H [{}]\n", rng.below(n)),
             1 => s += &format!("T [{}]\n", rng.below(n)),
-            2 => s += &format!("Rx({:.4}) [{}]\n", rng.below(600) as f64 / 100.0, rng.below(n)),
-            3 => s += &format!("Rz({:.4}) [{}]\n", rng.below(600) as f64 / 100.0, rng.below(n)),
+            2 => {
+                s += &format!(
+                    "Rx({:.4}) [{}]\n",
+                    rng.below(600) as f64 / 100.0,
+                    rng.below(n)
+                )
+            }
+            3 => {
+                s += &format!(
+                    "Rz({:.4}) [{}]\n",
+                    rng.below(600) as f64 / 100.0,
+                    rng.below(n)
+                )
+            }
             4 | 5 if n > 1 => {
                 let (a, b) = if nonlocal {
                     let q = rng.distinct(n, 2);
                     (q[0], q[1])
                 } else {
                     let a = rng.below(n - 1);
-                    if rng.below(2) == 0 { (a, a + 1) } else { (a + 1, a) }
+                    if rng.below(2) == 0 {
+                        (a, a + 1)
+                    } else {
+                        (a + 1, a)
+                    }
                 };
                 let g = ["X", "Z", "Y"][rng.below(3)];
                 s += &format!("{g} [{a}] [{b}]\n");
@@ -232,8 +290,15 @@ fn mps_matches_state_vector_exactly_without_truncation() {
         let sv = state_of(&src, 1);
         let b = mps_run(&src, 1, 1 << 10, 0.0);
         let got = b.m.statevector();
-        let err = sv.iter().zip(&got).map(|(a, b)| (a.re - b.re).abs().max((a.im - b.im).abs())).fold(0.0, f64::max);
-        assert!(err < 1e-10, "trial {trial}: max amplitude error {err}\n{src}");
+        let err = sv
+            .iter()
+            .zip(&got)
+            .map(|(a, b)| (a.re - b.re).abs().max((a.im - b.im).abs()))
+            .fold(0.0, f64::max);
+        assert!(
+            err < 1e-10,
+            "trial {trial}: max amplitude error {err}\n{src}"
+        );
         assert!(b.m.truncation_error < 1e-20);
     }
 }
@@ -254,9 +319,15 @@ fn mps_expectations_and_marginals_match() {
         b.m.ready();
         for _ in 0..8 {
             let p = random_pauli(n, &mut rng);
-            let w = observe::expectation(&pauli_text(&p), &sv, n, false).unwrap().value;
+            let w = observe::expectation(&pauli_text(&p), &sv, n, false)
+                .unwrap()
+                .value;
             let g = b.m.expectation(&p);
-            assert!((w - g).abs() < 1e-10, "trial {trial} <{}> {w} vs {g}", pauli_text(&p));
+            assert!(
+                (w - g).abs() < 1e-10,
+                "trial {trial} <{}> {w} vs {g}",
+                pauli_text(&p)
+            );
         }
         assert!((b.m.expectation(&[]) - 1.0).abs() < 1e-10);
     }
@@ -274,7 +345,15 @@ fn mps_measurements_follow_the_same_seed_as_the_state_vector() {
         let seed = 100 + trial as u64;
         let c = parse_circuit(&src).unwrap();
         let s = final_run(&c, seed);
-        let mut b = MpsBackend { m: Mps::new(n, Limits { max_bond: 1 << 10, cutoff: 0.0 }) };
+        let mut b = MpsBackend {
+            m: Mps::new(
+                n,
+                Limits {
+                    max_bond: 1 << 10,
+                    cutoff: 0.0,
+                },
+            ),
+        };
         let mut m = Outcomes::new();
         run_ops(&mut b, &mut m, &c.ops, &mut Rng(seed | 1)).unwrap();
         for (q, v) in &s.meas {
@@ -290,7 +369,11 @@ fn brickwork_source(n: usize, layers: usize, rng: &mut Lcg) -> String {
     let mut s = String::new();
     for l in 0..layers {
         for q in 0..n {
-            s += &format!("Ry({:.4}) [{q}]\nRz({:.4}) [{q}]\n", 0.3 + rng.below(250) as f64 / 100.0, rng.below(300) as f64 / 100.0);
+            s += &format!(
+                "Ry({:.4}) [{q}]\nRz({:.4}) [{q}]\n",
+                0.3 + rng.below(250) as f64 / 100.0,
+                rng.below(300) as f64 / 100.0
+            );
         }
         for q in (l % 2..n - 1).step_by(2) {
             s += &format!("X [{q}] [{}]\n", q + 1);
@@ -310,14 +393,23 @@ fn mps_converges_as_the_bond_dimension_grows() {
         let b = mps_run(&src, 1, chi, 0.0);
         let infid = (1.0 - overlap(&sv, &b.m.statevector()).powi(2)).max(0.0);
         assert!(b.m.peak_bond <= chi, "chi {chi} peak {}", b.m.peak_bond);
-        assert!(infid <= last_infid + 1e-9, "chi {chi}: {infid} after {last_infid}");
+        assert!(
+            infid <= last_infid + 1e-9,
+            "chi {chi}: {infid} after {last_infid}"
+        );
         // the reported loss tracks the real one (same order of magnitude)
         let rep = b.m.truncation_error;
-        assert!(infid <= 3.0 * rep + 1e-9 && rep <= 20.0 * infid + 1e-9, "chi {chi}: infidelity {infid}, reported {rep}");
+        assert!(
+            infid <= 3.0 * rep + 1e-9 && rep <= 20.0 * infid + 1e-9,
+            "chi {chi}: infidelity {infid}, reported {rep}"
+        );
         assert!((1.0 - b.m.fidelity - rep).abs() <= rep * rep + 1e-9 || b.m.fidelity <= 1.0);
         last_infid = infid;
     }
-    assert!(last_infid < 1e-12, "bond 32 of 10 qubits is exact, got {last_infid}");
+    assert!(
+        last_infid < 1e-12,
+        "bond 32 of 10 qubits is exact, got {last_infid}"
+    );
 }
 
 #[test]
@@ -329,7 +421,10 @@ fn a_cutoff_alone_bounds_the_loss() {
     for cutoff in [1e-1, 1e-2, 1e-4, 1e-8, 1e-14] {
         let b = mps_run(&src, 1, 1 << 10, cutoff);
         let infid = (1.0 - overlap(&sv, &b.m.statevector()).powi(2)).max(0.0);
-        assert!(infid <= last + 1e-9, "cutoff {cutoff}: {infid} after {last}");
+        assert!(
+            infid <= last + 1e-9,
+            "cutoff {cutoff}: {infid} after {last}"
+        );
         last = infid;
     }
     assert!(last < 1e-12);
@@ -352,7 +447,10 @@ fn mps_samples_follow_the_state_vector_distribution() {
         for (i, a) in sv.iter().enumerate() {
             let p = a.mag2();
             let sigma = (p * (1.0 - p) * shots as f64).sqrt().max(1.0);
-            assert!((counts[i] as f64 - p * shots as f64).abs() < 6.0 * sigma, "trial {trial} outcome {i}");
+            assert!(
+                (counts[i] as f64 - p * shots as f64).abs() < 6.0 * sigma,
+                "trial {trial} outcome {i}"
+            );
         }
     }
 }
@@ -378,7 +476,15 @@ fn ghz_on_many_qubits() {
         assert!(s.iter().all(|&x| x == s[0]));
     }
     // the same circuit on an MPS needs bond dimension 2
-    let mut m = MpsBackend { m: Mps::new(n, Limits { max_bond: 8, cutoff: 1e-16 }) };
+    let mut m = MpsBackend {
+        m: Mps::new(
+            n,
+            Limits {
+                max_bond: 8,
+                cutoff: 1e-16,
+            },
+        ),
+    };
     run_ops(&mut m, &mut Outcomes::new(), &c.ops, &mut Rng(1)).unwrap();
     assert_eq!(m.m.peak_bond, 2);
     assert!(m.m.truncation_error < 1e-20);
@@ -395,13 +501,22 @@ fn same_seed_same_result() {
     let src = clifford_source(6, 40, &mut rng) + "MEASURE [1]\nH [2]\nMEASURE [2]\n";
     let draw = |seed: u64| {
         let mut b = stab_run(&src, seed);
-        (Backend::sample(&mut b, 30, &mut Rng(seed)), b.t.stabilizers())
+        (
+            Backend::sample(&mut b, 30, &mut Rng(seed)),
+            b.t.stabilizers(),
+        )
     };
     assert_eq!(draw(5), draw(5));
     let src = general_source(6, 40, &mut rng, true) + "MEASURE [1]\n";
     let draw = |seed: u64| {
         let mut b = mps_run(&src, seed, 64, 1e-16);
-        (Backend::sample(&mut b, 30, &mut Rng(seed)), b.m.statevector().iter().map(|a| a.re.to_bits()).collect::<Vec<_>>())
+        (
+            Backend::sample(&mut b, 30, &mut Rng(seed)),
+            b.m.statevector()
+                .iter()
+                .map(|a| a.re.to_bits())
+                .collect::<Vec<_>>(),
+        )
     };
     assert_eq!(draw(5), draw(5));
 }
@@ -415,10 +530,21 @@ fn feedback_blocks_run_on_both_backends() {
         let mut s = Stabilizer::new(3);
         run_ops(&mut s, &mut Outcomes::new(), &c.ops, &mut Rng(seed)).unwrap();
         assert_eq!(s.t.expectation(&[('Z', 2)]), -1.0, "stabilizer seed {seed}");
-        let mut m = MpsBackend { m: Mps::new(3, Limits { max_bond: 8, cutoff: 0.0 }) };
+        let mut m = MpsBackend {
+            m: Mps::new(
+                3,
+                Limits {
+                    max_bond: 8,
+                    cutoff: 0.0,
+                },
+            ),
+        };
         run_ops(&mut m, &mut Outcomes::new(), &c.ops, &mut Rng(seed)).unwrap();
         m.m.ready();
-        assert!((m.m.expectation(&[('Z', 2)]) + 1.0).abs() < 1e-10, "mps seed {seed}");
+        assert!(
+            (m.m.expectation(&[('Z', 2)]) + 1.0).abs() < 1e-10,
+            "mps seed {seed}"
+        );
     }
 }
 
@@ -427,7 +553,10 @@ fn svd_reconstructs_random_matrices() {
     let mut rng = Lcg(88);
     for (m, n) in [(1, 1), (4, 4), (6, 3), (3, 6), (8, 8), (2, 9), (1, 4)] {
         let a: Vec<C> = (0..m * n)
-            .map(|_| C { re: rng.below(2000) as f64 / 1000.0 - 1.0, im: rng.below(2000) as f64 / 1000.0 - 1.0 })
+            .map(|_| C {
+                re: rng.below(2000) as f64 / 1000.0 - 1.0,
+                im: rng.below(2000) as f64 / 1000.0 - 1.0,
+            })
             .collect();
         let (u, s, vt) = crate::native::mps::svd(&a, m, n);
         let k = m.min(n);
@@ -439,7 +568,10 @@ fn svd_reconstructs_random_matrices() {
                 for l in 0..k {
                     x = x.add(u[i * k + l].mul(vt[l * n + j]).mul(C { re: s[l], im: 0.0 }));
                 }
-                assert!((x.re - a[i * n + j].re).abs() < 1e-12 && (x.im - a[i * n + j].im).abs() < 1e-12);
+                assert!(
+                    (x.re - a[i * n + j].re).abs() < 1e-12
+                        && (x.im - a[i * n + j].im).abs() < 1e-12
+                );
             }
         }
     }
@@ -455,12 +587,20 @@ fn the_original_rotations_with_nine_digit_pi_still_count_as_clifford() {
     assert!((overlap(&sv, &st.t.statevector()) - 1.0).abs() < 1e-7);
 }
 
-
 #[test]
 fn svd_of_low_rank_matrices_is_orthonormal() {
     let mut rng = Lcg(9);
-    let rand = |rng: &mut Lcg| C { re: rng.below(2000) as f64 / 1000.0 - 1.0, im: rng.below(2000) as f64 / 1000.0 - 1.0 };
-    for (m, n, rank) in [(4usize, 8usize, 2usize), (8, 4, 2), (8, 8, 3), (4, 8, 1), (16, 16, 4)] {
+    let rand = |rng: &mut Lcg| C {
+        re: rng.below(2000) as f64 / 1000.0 - 1.0,
+        im: rng.below(2000) as f64 / 1000.0 - 1.0,
+    };
+    for (m, n, rank) in [
+        (4usize, 8usize, 2usize),
+        (8, 4, 2),
+        (8, 8, 3),
+        (4, 8, 1),
+        (16, 16, 4),
+    ] {
         let l: Vec<C> = (0..m * rank).map(|_| rand(&mut rng)).collect();
         let r: Vec<C> = (0..rank * n).map(|_| rand(&mut rng)).collect();
         let mut a = vec![C::ZERO; m * n];
@@ -480,10 +620,19 @@ fn svd_of_low_rank_matrices_is_orthonormal() {
                 }
                 let mut x = C::ZERO;
                 for i in 0..m {
-                    x = x.add(C { re: u[i * kk + c1].re, im: -u[i * kk + c1].im }.mul(u[i * kk + c2]));
+                    x = x.add(
+                        C {
+                            re: u[i * kk + c1].re,
+                            im: -u[i * kk + c1].im,
+                        }
+                        .mul(u[i * kk + c2]),
+                    );
                 }
                 let want = if c1 == c2 { 1.0 } else { 0.0 };
-                assert!((x.re - want).abs() < 1e-9 && x.im.abs() < 1e-9, "({m},{n},{rank}) U^dU[{c1}][{c2}]");
+                assert!(
+                    (x.re - want).abs() < 1e-9 && x.im.abs() < 1e-9,
+                    "({m},{n},{rank}) U^dU[{c1}][{c2}]"
+                );
             }
         }
     }
@@ -494,13 +643,28 @@ fn svd_survives_noise_columns() {
     // a column of 1e-17 noise next to real ones used to make the rotations non-unitary
     // (the phase of a 1e-160 dot product had modulus != 1)
     let v = [
-        (0.4999999999999998, -3.5e-18), (-3.6e-18, -1.4e-17), (0.24999999999999983, 2.9e-17), (2.7e-17, 0.25000000000000006),
-        (0.4999999999999998, -3.5e-18), (-3.6e-18, -1.4e-17), (0.24999999999999983, 2.9e-17), (2.7e-17, 0.25000000000000006),
-        (4.3e-17, -5.6e-34), (9.3e-18, -2.2e-33), (0.24999999999999992, -2.9e-17), (-3.1e-17, -0.2499999999999999),
-        (4.3e-17, -5.6e-34), (9.3e-18, -2.2e-33), (0.24999999999999992, -2.9e-17), (-3.1e-17, -0.2499999999999999),
+        (0.4999999999999998, -3.5e-18),
+        (-3.6e-18, -1.4e-17),
+        (0.24999999999999983, 2.9e-17),
+        (2.7e-17, 0.25000000000000006),
+        (0.4999999999999998, -3.5e-18),
+        (-3.6e-18, -1.4e-17),
+        (0.24999999999999983, 2.9e-17),
+        (2.7e-17, 0.25000000000000006),
+        (4.3e-17, -5.6e-34),
+        (9.3e-18, -2.2e-33),
+        (0.24999999999999992, -2.9e-17),
+        (-3.1e-17, -0.2499999999999999),
+        (4.3e-17, -5.6e-34),
+        (9.3e-18, -2.2e-33),
+        (0.24999999999999992, -2.9e-17),
+        (-3.1e-17, -0.2499999999999999),
     ];
     let a: Vec<C> = v.iter().map(|&(re, im)| C { re, im }).collect();
     let (_, s, _) = crate::native::mps::svd(&a, 4, 4);
-    assert!((s[0] - 0.75f64.sqrt()).abs() < 1e-14 && (s[1] - 0.5).abs() < 1e-14, "{s:?}");
+    assert!(
+        (s[0] - 0.75f64.sqrt()).abs() < 1e-14 && (s[1] - 0.5).abs() < 1e-14,
+        "{s:?}"
+    );
     assert!(s[2] < 1e-15);
 }

@@ -77,7 +77,11 @@ pub(super) fn lbfgs(
             d = g.iter().map(|v| -v).collect();
             slope = -gnorm * gnorm;
         }
-        let mut step = if pairs.is_empty() { (1.0 / gnorm).min(1.0) } else { 1.0 };
+        let mut step = if pairs.is_empty() {
+            (1.0 / gnorm).min(1.0)
+        } else {
+            1.0
+        };
         let mut xn = x.clone();
         let mut fnew = fx;
         let mut accepted = false;
@@ -239,7 +243,9 @@ pub(super) fn cobyla(
             continue;
         };
         let df: Vec<f64> = others.iter().map(|&j| fv[j] - fv[b]).collect();
-        let g: Vec<f64> = (0..n).map(|i| (0..n).map(|k| inv[i][k] * df[k]).sum()).collect();
+        let g: Vec<f64> = (0..n)
+            .map(|i| (0..n).map(|k| inv[i][k] * df[k]).sum())
+            .collect();
         // geometry: a vertex too far from the base, or too close to the facet of the others
         let col = |idx: usize| -> Vec<f64> { (0..n).map(|i| inv[i][idx]).collect() };
         let mut worst: Option<(usize, f64)> = None;
@@ -393,10 +399,17 @@ mod tests {
     use super::*;
 
     fn quad(x: &[f64]) -> f64 {
-        x.iter().enumerate().map(|(i, v)| (i as f64 + 1.0) * (v - 0.3 * i as f64).powi(2)).sum()
+        x.iter()
+            .enumerate()
+            .map(|(i, v)| (i as f64 + 1.0) * (v - 0.3 * i as f64).powi(2))
+            .sum()
     }
     fn quad_g(x: &[f64]) -> (f64, Vec<f64>) {
-        let g = x.iter().enumerate().map(|(i, v)| 2.0 * (i as f64 + 1.0) * (v - 0.3 * i as f64)).collect();
+        let g = x
+            .iter()
+            .enumerate()
+            .map(|(i, v)| 2.0 * (i as f64 + 1.0) * (v - 0.3 * i as f64))
+            .collect();
         (quad(x), g)
     }
     fn rosen(x: &[f64]) -> f64 {
@@ -416,7 +429,10 @@ mod tests {
     }
     fn himmel_g(x: &[f64]) -> (f64, Vec<f64>) {
         let (a, b) = (x[0] * x[0] + x[1] - 11.0, x[0] + x[1] * x[1] - 7.0);
-        (himmel(x), vec![4.0 * x[0] * a + 2.0 * b, 2.0 * a + 4.0 * x[1] * b])
+        (
+            himmel(x),
+            vec![4.0 * x[0] * a + 2.0 * b, 2.0 * a + 4.0 * x[1] * b],
+        )
     }
 
     #[test]
@@ -424,7 +440,12 @@ mod tests {
         let r = lbfgs(&quad, &quad_g, vec![5.0, -4.0, 3.0, 8.0], 200);
         assert!(r.energy < 1e-14, "{}", r.energy);
         let r = lbfgs(&rosen, &rosen_g, vec![-1.2, 1.0], 500);
-        assert!(r.energy < 1e-12 && (r.theta[0] - 1.0).abs() < 1e-5, "{:?} {}", r.theta, r.energy);
+        assert!(
+            r.energy < 1e-12 && (r.theta[0] - 1.0).abs() < 1e-5,
+            "{:?} {}",
+            r.theta,
+            r.energy
+        );
         // Himmelblau: four minima, all with value 0
         let r = lbfgs(&himmel, &himmel_g, vec![0.5, 0.5], 200);
         assert!(r.energy < 1e-14, "{}", r.energy);
@@ -435,20 +456,48 @@ mod tests {
 
     #[test]
     fn cobyla_known_functions() {
-        let r = cobyla(&quad, vec![5.0, -4.0, 3.0, 8.0], 5000, COBYLA_RHOBEG, COBYLA_RHOEND);
+        let r = cobyla(
+            &quad,
+            vec![5.0, -4.0, 3.0, 8.0],
+            5000,
+            COBYLA_RHOBEG,
+            COBYLA_RHOEND,
+        );
         assert!(r.energy < 1e-10, "{} after {}", r.energy, r.evals);
         let r = cobyla(&rosen, vec![-1.2, 1.0], 20000, COBYLA_RHOBEG, COBYLA_RHOEND);
         // the curved valley is the hard case for a linear model: SciPy's COBYLA gets to 1e-7 in the same 20000 evaluations, this one to about 6e-5
-        assert!(r.energy < 1e-3, "{:?} {} after {}", r.theta, r.energy, r.evals);
+        assert!(
+            r.energy < 1e-3,
+            "{:?} {} after {}",
+            r.theta,
+            r.energy,
+            r.evals
+        );
         let r = cobyla(&himmel, vec![0.5, 0.5], 5000, COBYLA_RHOBEG, COBYLA_RHOEND);
         assert!(r.energy < 1e-9, "{}", r.energy);
         // 1-D, and a function with several local minima: the nearest one is found
-        let r = cobyla(&|x: &[f64]| (x[0] - 2.0).powi(2), vec![-3.0], 500, 1.0, 1e-10);
+        let r = cobyla(
+            &|x: &[f64]| (x[0] - 2.0).powi(2),
+            vec![-3.0],
+            500,
+            1.0,
+            1e-10,
+        );
         assert!((r.theta[0] - 2.0).abs() < 1e-8);
         let r = cobyla(&|x: &[f64]| x[0].cos(), vec![2.5], 500, 1.0, 1e-10);
-        assert!((r.theta[0] - std::f64::consts::PI).abs() < 1e-6, "{:?}", r.theta);
+        assert!(
+            (r.theta[0] - std::f64::consts::PI).abs() < 1e-6,
+            "{:?}",
+            r.theta
+        );
         // the budget is respected
-        let r = cobyla(&quad, vec![5.0, -4.0, 3.0, 8.0], 40, COBYLA_RHOBEG, COBYLA_RHOEND);
+        let r = cobyla(
+            &quad,
+            vec![5.0, -4.0, 3.0, 8.0],
+            40,
+            COBYLA_RHOBEG,
+            COBYLA_RHOEND,
+        );
         assert!(r.evals <= 41);
     }
 

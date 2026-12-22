@@ -4,6 +4,10 @@ Notable changes to CLIQ, newest first. Design decisions and their reasons are in
 [`my-maven-project/rust/DECISIONS.md`](my-maven-project/rust/DECISIONS.md) (the ADR numbers below).
 The VS Code extension has its own [changelog](editors/vscode/CHANGELOG.md).
 
+## Unreleased
+
+- Website: an "About me" section with the author's photo, work, research, projects and community.
+
 ## 2.4.0 (2026-12-22)
 
 - **Windows fixes** (command line and prompt, so also the terminal the VS Code extension opens):

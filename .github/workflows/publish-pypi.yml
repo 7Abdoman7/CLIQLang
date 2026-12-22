@@ -87,8 +87,13 @@ jobs:
   publish:
     name: publish to PyPI
     needs: [wheels, sdist, check-version]
-    # check-version is skipped when the run is not on a tag; still require the builds to succeed.
-    if: ${{ !cancelled() && !failure() }}
+    # Upload nothing unless every build succeeded: a job GitHub cancels (no runner) is not a
+    # failure(), so test each result. check-version is skipped when the run is not on a tag.
+    if: >-
+      ${{ !cancelled()
+      && needs.wheels.result == 'success'
+      && needs.sdist.result == 'success'
+      && (needs.check-version.result == 'success' || needs.check-version.result == 'skipped') }}
     runs-on: ubuntu-latest
     environment:
       name: pypi

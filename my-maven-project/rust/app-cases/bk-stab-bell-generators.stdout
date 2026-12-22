@@ -1,5 +1,5 @@
 {
-  "cliq_version": "2.3.0",
+  "cliq_version": "2.4.0",
   "mode": "stabilizer",
   "qubits": 2,
   "bit_order": "q0_leftmost",

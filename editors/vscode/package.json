@@ -316,7 +316,7 @@
     "package": "npx --yes @vscode/vsce@3 package --no-dependencies -o cliq-lang.vsix"
   },
   "devDependencies": {
-    "@vscode/test-electron": "^3.1.0",
+    "@vscode/test-electron": "^4.0.0",
     "esbuild": "^0.28.2",
     "vscode-oniguruma": "^2.0.1",
     "vscode-textmate": "^9.1.0"

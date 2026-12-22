@@ -25,12 +25,15 @@ want to release.
    local `.claude/settings.json` and `.mcp.json` edits are theirs: leave them out). The latest CI
    run on `main` must be green, read from
    `https://api.github.com/repos/7Abdoman7/CLIQLang/actions/runs?branch=main`. A red or still
-   running required check means stop and say so.
+   running check means stop and say so, including the ones branch protection does not require: the
+   `release.yml` build runs the tests on macOS and Windows too, so a red
+   `build-test-other-os` job means the release will fail to build. Only `rustfmt (advisory)` may
+   be red.
 2. **Pick the version** (semver) from `## Unreleased` and propose it with the reason: fixes only is a
    patch, a new command, gate or option is a minor, a breaking change is a major. The user decides.
    Decide the extension version separately: `git diff $(git describe --tags --abbrev=0)..HEAD --stat -- editors/vscode`.
-   No change there means no extension bump (the Marketplace and Open VSX jobs then end red with
-   "already exists"; that is expected and harmless).
+   No change there means no extension bump (the Marketplace and Open VSX jobs then skip the
+   version they already have).
 3. **Check the changelog** against `git log` since the last tag: nothing missing, nothing that did not
    ship, no secrets or personal data. Fix it on a branch if needed (it needs a normal PR, `main` is
    protected).
@@ -54,7 +57,9 @@ want to release.
    RELEASING.md, Troubleshooting); never `--skip-tests` for a real release.
 5. **Hand the PR to the user.** There is usually no `gh`/token here, so give the compare link
    `https://github.com/7Abdoman7/CLIQLang/compare/main...release/vX.Y.Z?expand=1`. The user opens
-   and merges it. Wait for that; do not tag before it is on `origin/main`.
+   and merges it. Wait for that; do not tag before it is on `origin/main`. The website deploys on that merge and
+   its download links name the new version, so they 404 until the release has its archives: tag
+   soon after merging.
 6. **Tag (publishes publicly, needs the user's explicit yes).** After the merge: `git checkout main
    && git pull --ff-only`, then `scripts/release.sh tag X.Y.Z --dry-run`. The real `tag` asks the
    person at a terminal to type the version, so Claude cannot and must not run it for them: give the

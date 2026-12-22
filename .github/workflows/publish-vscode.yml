@@ -77,10 +77,10 @@ jobs:
       # A token, when one is set, wins; otherwise the job logs in with GitHub's OIDC token.
       - name: Publish with a token
         if: env.VSCE_PAT != ''
-        run: npx --yes @vscode/vsce@4 publish --packagePath "${{ needs.package.outputs.file }}" --pat "$VSCE_PAT"
+        run: npx --yes @vscode/vsce@4 publish --packagePath "${{ needs.package.outputs.file }}" --pat "$VSCE_PAT" --skip-duplicate
       - name: Publish with Trusted Publishing (OIDC)
         if: env.VSCE_PAT == ''
-        run: npx --yes @vscode/vsce@4 publish --packagePath "${{ needs.package.outputs.file }}" --oidc
+        run: npx --yes @vscode/vsce@4 publish --packagePath "${{ needs.package.outputs.file }}" --oidc --skip-duplicate
 
   open-vsx:
     name: publish to Open VSX
@@ -102,7 +102,7 @@ jobs:
         run: echo "::notice::OVSX_PAT is not set; skipping Open VSX publish."
       - name: Publish
         if: env.OVSX_PAT != ''
-        run: npx --yes ovsx@0 publish "${{ needs.package.outputs.file }}" -p "$OVSX_PAT"
+        run: npx --yes ovsx@0 publish "${{ needs.package.outputs.file }}" -p "$OVSX_PAT" --skip-duplicate
 
   attach:
     name: attach .vsix to release

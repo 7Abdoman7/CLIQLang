@@ -18,6 +18,7 @@ Do not type numbers into the sections by hand; read them from `facts`.
 
 - **GitHub Pages**: `.github/workflows/pages.yml` builds the site and the WebAssembly playground and
   serves them at `/` and `/playground/`. Needs Settings, Pages, Source: GitHub Actions (once).
-- **Vercel**: `web/vercel.json` configures the build. Import the repo in Vercel and pick the `web` project (Root Directory `web`; the repo-root `vercel.json` is for a root-directory import). Keep the
-  Root Directory at the repo root; no environment variables are needed. `/playground` redirects to the
+- **Vercel**: `web/vercel.json` configures the build. Import the repo in Vercel and set Root Directory
+  to `web` (the repo-root `vercel.json` is for an import that keeps the repo root instead); no
+  environment variables are needed. `/playground` redirects to the
   Pages copy, because the playground needs the Rust toolchain to build.

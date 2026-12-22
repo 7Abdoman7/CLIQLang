@@ -5512,14 +5512,7 @@ pub fn run(args: &[OsString]) -> ExitCode {
         return ExitCode::from(1);
     };
     let path = std::path::Path::new(file);
-    // `File.getAbsolutePath`: the working directory joined to the path as written.
-    let shown = file.to_string_lossy();
-    let abs_path = if shown.starts_with('/') {
-        shown.into_owned()
-    } else {
-        let cwd = std::env::current_dir().unwrap_or_default();
-        format!("{}/{shown}", cwd.display())
-    };
+    let abs_path = absolute_path(&file.to_string_lossy());
     if !path.exists() {
         return fail(&format!("Error: File not found: {abs_path}"));
     }
@@ -5551,6 +5544,17 @@ pub fn run(args: &[OsString]) -> ExitCode {
         return ExitCode::from(1);
     }
     session(&src, &abs_path, false)
+}
+
+/// `File.getAbsolutePath`: the working directory joined to the path as written. A path that
+/// starts at a root (`/a`, and on Windows `C:\a`, `\a` or `\\server\a`) is left as it is.
+fn absolute_path(shown: &str) -> String {
+    if std::path::Path::new(shown).has_root() {
+        shown.to_string()
+    } else {
+        let cwd = std::env::current_dir().unwrap_or_default();
+        format!("{}/{shown}", cwd.display())
+    }
 }
 
 /// The interactive session on a circuit's source; `qasm` when the file is OpenQASM (and

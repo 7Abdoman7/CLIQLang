@@ -1008,6 +1008,16 @@ fn the_prompts_helper_commands_use_the_loaded_circuit() {
     assert!(posts(&mock).is_empty());
 }
 
+/// The prompt is given an absolute path here, which on Windows starts with a drive letter.
+#[test]
+fn recompile_finds_a_file_given_by_its_absolute_path() {
+    let env = Env::new("prompt-recompile");
+    let file = env.file("bell.cliq", BELL);
+    let o = prompt(&env, &file, &["recompile", "exit"], None);
+    assert!(out(&o).contains("Recompiling"), "{}\n{}", out(&o), err(&o));
+    assert!(!err(&o).contains("Cannot recompile"), "{}", err(&o));
+}
+
 #[test]
 fn login_at_the_prompt_needs_a_terminal_and_never_echoes_a_key() {
     let env = Env::new("prompt-login");

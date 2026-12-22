@@ -62,6 +62,7 @@ def main():
     checks.append(("CITATION.cff version", m.group(1).strip("\"'") if m else None))
     m = re.search(r"^## (\d+\.\d+\.\d+)\b", read("CHANGELOG.md"), re.M)
     checks.append(("CHANGELOG.md newest release heading", m.group(1) if m else None))
+    checks.append(("web/src/data/facts.json version", json.loads(read("web/src/data/facts.json"))["version"]))
     if args.tag:
         checks.append((f"tag {args.tag}", args.tag[1:] if args.tag.startswith("v") else args.tag))
 

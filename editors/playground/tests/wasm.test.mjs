@@ -29,6 +29,22 @@ if (!fs.existsSync(wasmPath)) {
     assert.deepEqual(cliq.run('H [0]\nX [0] [1]\n', { seed: 7, shots: 1000 }), r);
   });
 
+  test('the grader passes every solution of the guide book and no starter', () => {
+    const files = (dir) => fs.readdirSync(path.join(repo, 'book', dir), { recursive: true }).filter((f) => String(f).endsWith('.cliq'));
+    const names = files('solutions');
+    assert.ok(names.length >= 33);
+    for (const f of names) {
+      const r = cliq.check(fs.readFileSync(path.join(repo, 'book/solutions', f), 'utf8'));
+      assert.equal(r.passed, true, `${f}: ${r.error ?? r.message}`);
+    }
+    for (const f of files('exercises')) {
+      const r = cliq.check(fs.readFileSync(path.join(repo, 'book/exercises', f), 'utf8'));
+      assert.equal(r.passed, false, f);
+      assert.ok(r.message && r.hints.length > 0, f);
+    }
+    assert.match(cliq.check('H [0]\n').error, /exercise/);
+  });
+
   test('measurement outcomes follow the seed', () => {
     const outcomes = new Set();
     for (let seed = 1; seed < 40; seed++) {

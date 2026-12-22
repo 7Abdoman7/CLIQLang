@@ -468,6 +468,14 @@ pub fn hardware(args: &[String], stdin: &str) -> Result<CommandOutput, String> {
     Ok(CommandOutput { ok, stdout, stderr })
 }
 
+pub use super::check::Report as ExerciseReport;
+
+/// Grades a guide-book exercise given as source text (it names itself with `# exercise: 2.1`),
+/// with the same grader as `cliq check`.
+pub fn check(src: &str) -> Result<ExerciseReport, String> {
+    super::check::report(src)
+}
+
 /// The crate version.
 pub fn version() -> &'static str {
     env!("CARGO_PKG_VERSION")

@@ -44,6 +44,8 @@ export async function load(source) {
     diagnose: (src) => take(withText(src, (p, n) => x.diagnose(p, n))),
     /** `{ qasm }` or `{ error }`. */
     toQasm: (src) => take(withText(src, (p, n) => x.to_qasm(p, n))),
+    /** Grades a guide-book exercise: `{ id, title, passed, message, hints }` or `{ error }`. */
+    check: (src) => take(withText(src, (p, n) => x.check(p, n))),
     version: () => take(x.version()),
   };
 }

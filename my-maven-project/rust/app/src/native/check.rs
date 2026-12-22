@@ -1295,6 +1295,44 @@ pub(super) fn run(args: &[OsString]) -> ExitCode {
     }
 }
 
+/// What the browser version of the guide book shows for an exercise.
+pub struct Report {
+    pub id: &'static str,
+    pub title: &'static str,
+    pub passed: bool,
+    /// Why it does not pass yet, or a note about what was checked (may be empty).
+    pub message: String,
+    pub hints: Vec<&'static str>,
+}
+
+/// Grades source text the way `cliq check FILE` grades a file, without printing.
+pub(super) fn report(src: &str) -> Result<Report, String> {
+    let id = exercise_id(src).ok_or(
+        "This circuit does not say which exercise it is. Keep the line '# exercise: ...' at the top.",
+    )?;
+    let ex = exercises()
+        .into_iter()
+        .find(|e| e.id == id)
+        .ok_or_else(|| format!("There is no exercise {id}."))?;
+    let (passed, message) = match grade(&ex, src) {
+        Ok(note) => (true, note),
+        Err(why) if why.is_empty() => (
+            false,
+            super::api::diagnose(src)
+                .0
+                .unwrap_or_else(|| "The circuit does not read.".into()),
+        ),
+        Err(why) => (false, why.trim_end().to_string()),
+    };
+    Ok(Report {
+        id: ex.id,
+        title: ex.title,
+        passed,
+        message,
+        hints: ex.hints.to_vec(),
+    })
+}
+
 /// `Err("")` means the circuit did not parse and the parser has the message.
 fn grade(ex: &Exercise, src: &str) -> Verdict {
     if let Goal::Vqe(ham, tol) = &ex.goal {

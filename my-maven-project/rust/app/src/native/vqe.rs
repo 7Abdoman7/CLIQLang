@@ -1153,34 +1153,40 @@ fn minimise_with(
     let next = std::sync::atomic::AtomicUsize::new(0);
     let slots: Vec<std::sync::Mutex<Option<Run>>> =
         (0..STARTS).map(|_| std::sync::Mutex::new(None)).collect();
-    std::thread::scope(|scope| {
-        for _ in 0..threads {
-            scope.spawn(|| {
-                loop {
-                    let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-                    if i >= STARTS {
-                        break;
-                    }
-                    let start = starts[i].clone();
-                    let run = match opts.optimizer {
-                        Optimizer::Bfgs => bfgs(&f, &fg, start, max_iter),
-                        Optimizer::Lbfgs => optim::lbfgs(&f, &fg, start, max_iter),
-                        Optimizer::Cobyla => optim::cobyla(
-                            &f,
-                            start,
-                            max_iter,
-                            optim::COBYLA_RHOBEG,
-                            optim::COBYLA_RHOEND,
-                        ),
-                        Optimizer::Spsa => optim::spsa(&f, start, max_iter, seeds[i]),
-                    };
-                    *slots[i]
-                        .lock()
-                        .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(run);
-                }
-            });
+    let work = || {
+        loop {
+            let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            if i >= STARTS {
+                break;
+            }
+            let start = starts[i].clone();
+            let run = match opts.optimizer {
+                Optimizer::Bfgs => bfgs(&f, &fg, start, max_iter),
+                Optimizer::Lbfgs => optim::lbfgs(&f, &fg, start, max_iter),
+                Optimizer::Cobyla => optim::cobyla(
+                    &f,
+                    start,
+                    max_iter,
+                    optim::COBYLA_RHOBEG,
+                    optim::COBYLA_RHOEND,
+                ),
+                Optimizer::Spsa => optim::spsa(&f, start, max_iter, seeds[i]),
+            };
+            *slots[i]
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(run);
         }
-    });
+    };
+    if threads <= 1 {
+        // no thread to start: also what the browser build needs, which has none
+        work();
+    } else {
+        std::thread::scope(|scope| {
+            for _ in 0..threads {
+                scope.spawn(work);
+            }
+        });
+    }
     let mut best: Option<Run> = None;
     let (mut total_iter, mut total_evals) = (0, 0);
     for slot in slots {

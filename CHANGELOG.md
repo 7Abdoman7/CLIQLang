@@ -4,6 +4,11 @@ Notable changes to CLIQ, newest first. Design decisions and their reasons are in
 [`my-maven-project/rust/DECISIONS.md`](my-maven-project/rust/DECISIONS.md) (the ADR numbers below).
 The VS Code extension has its own [changelog](editors/vscode/CHANGELOG.md).
 
+## Unreleased
+
+- **The guide book's grader runs in the browser**: the WebAssembly build has a `check` function
+  (`cliq::api::check`), the same grader as `cliq check`, VQE exercises included.
+
 ## 2.4.0 (2026-12-22)
 
 - **Windows fixes** (command line and prompt, so also the terminal the VS Code extension opens):

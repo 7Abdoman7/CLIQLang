@@ -227,6 +227,31 @@ pub extern "C" fn to_qasm(ptr: *const u8, len: usize) -> *mut u8 {
     ret(o)
 }
 
+/// Grades a guide-book exercise like `cliq check`: `{id, title, passed, message, hints}` or `{error}`.
+#[unsafe(no_mangle)]
+pub extern "C" fn check(ptr: *const u8, len: usize) -> *mut u8 {
+    let mut o = String::from("{");
+    match cliq::api::check(input(ptr, len)) {
+        Ok(r) => {
+            o.push_str("\"id\":");
+            esc(r.id, &mut o);
+            o.push_str(",\"title\":");
+            esc(r.title, &mut o);
+            let _ = write!(o, ",\"passed\":{},\"message\":", r.passed);
+            esc(&r.message, &mut o);
+            o.push_str(",\"hints\":");
+            let hints: Vec<String> = r.hints.iter().map(|h| h.to_string()).collect();
+            list(&hints, &mut o);
+        }
+        Err(e) => {
+            o.push_str("\"error\":");
+            esc(&e, &mut o);
+        }
+    }
+    o.push('}');
+    ret(o)
+}
+
 #[unsafe(no_mangle)]
 pub extern "C" fn version() -> *mut u8 {
     let mut o = String::new();

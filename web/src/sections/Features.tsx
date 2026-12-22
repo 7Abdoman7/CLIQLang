@@ -1,4 +1,4 @@
-import { useRef, type MouseEvent, type ReactNode } from 'react'
+import { useRef, type ReactNode } from 'react'
 import { Boxes, Cpu, GraduationCap, Network, PlugZap, ShieldCheck, SquareTerminal, Waypoints } from 'lucide-react'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
@@ -13,18 +13,8 @@ gsap.registerPlugin(ScrollTrigger, useGSAP)
 const gates = ['H', 'X', 'Y', 'Z', 'S', 'T', 'SX', 'CX', 'CCX', 'SWAP', 'ISWAP', 'RZZ', 'Rx', 'Ry', 'Rz', 'U3', 'CSWAP', 'MATRIX']
 
 function Tile({ icon, title, children, className = '', foot }: { icon: ReactNode; title: string; children: ReactNode; className?: string; foot?: ReactNode }) {
-  const onMove = (e: MouseEvent<HTMLElement>) => {
-    const r = e.currentTarget.getBoundingClientRect()
-    e.currentTarget.style.setProperty('--mx', `${e.clientX - r.left}px`)
-    e.currentTarget.style.setProperty('--my', `${e.clientY - r.top}px`)
-  }
   return (
-    <article
-      data-tile
-      onMouseMove={onMove}
-      className={`group panel relative flex flex-col gap-3 overflow-hidden p-6 ${className}`}
-      style={{ backgroundImage: 'radial-gradient(320px circle at var(--mx,-999px) var(--my,-999px), rgb(37 99 235 / 0.12), transparent 70%)' }}
-    >
+    <article data-tilt className={`group panel relative flex flex-col gap-3 overflow-hidden p-6 ${className}`}>
       <div className="flex items-center gap-3 text-brand-hi">{icon}<h3 className="text-lg font-semibold tracking-tight text-ink">{title}</h3></div>
       <div className="text-ink-muted">{children}</div>
       {foot && <div className="mt-auto pt-2">{foot}</div>}
@@ -34,21 +24,27 @@ function Tile({ icon, title, children, className = '', foot }: { icon: ReactNode
 
 export function Features() {
   const root = useRef<HTMLDivElement>(null)
+  const marquee = useRef<HTMLDivElement>(null)
   useGSAP(() => {
     const mm = gsap.matchMedia()
     mm.add('(prefers-reduced-motion: no-preference)', () => {
-      gsap.from('[data-tile]', {
-        y: 40, opacity: 0, duration: 0.8, ease: 'power3.out', stagger: 0.07,
-        scrollTrigger: { trigger: root.current, start: 'top 80%', once: true },
+      // the gate tape runs on its own, and faster when you scroll faster
+      const tape = gsap.to(marquee.current, { xPercent: -50, duration: 40, ease: 'none', repeat: -1 })
+      const settle = gsap.to(tape, { timeScale: 1, duration: 1.2, ease: 'power2.out', paused: true })
+      ScrollTrigger.create({
+        trigger: root.current, start: 'top bottom', end: 'bottom top',
+        onUpdate: (s) => {
+          tape.timeScale(1 + Math.min(9, Math.abs(s.getVelocity()) / 260))
+          settle.invalidate().restart()
+        },
       })
-      gsap.from('[data-reveal]', { y: 24, opacity: 0, duration: 0.8, ease: 'power3.out', scrollTrigger: { trigger: '[data-reveal]', start: 'top 85%', once: true } })
     })
   }, { scope: root })
 
   return (
     <div ref={root}>
       <Section id="why" eyebrow="But wait, there is more" title="A whole quantum toolkit. In one binary." sub="Side effects include entanglement. Not valid with classical computers (they still work, we checked).">
-        <div className="grid gap-4 md:grid-cols-6">
+        <div data-stagger className="grid gap-4 md:grid-cols-6">
           <Tile className="md:col-span-4" icon={<SquareTerminal size={20} aria-hidden />} title="A language you can read">
             <p className="mb-4">Gates, controls, macros, loops, measurement with classical control, oracles, noise and custom <code className="font-mono text-cyan">MATRIX</code> gates. A circuit is a text file.</p>
             <Terminal title="ghz.cliq">
@@ -91,8 +87,8 @@ X [0] [2]
         </div>
       </Section>
       <div className="overflow-hidden border-y border-hairline py-4" aria-hidden>
-        <div className="flex w-max animate-[marquee_40s_linear_infinite] gap-3 font-mono text-sm text-ink-subtle">
-          {[...gates, ...gates].map((g, i) => <span key={i} className="rounded-md border border-hairline px-3 py-1">{g}</span>)}
+        <div ref={marquee} className="flex w-max font-mono text-sm text-ink-subtle">
+          {[...gates, ...gates, ...gates, ...gates].map((g, i) => <span key={i} className="mr-3 rounded-md border border-hairline px-3 py-1">{g}</span>)}
         </div>
       </div>
     </div>

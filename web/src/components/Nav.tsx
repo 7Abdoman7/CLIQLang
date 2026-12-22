@@ -1,70 +1,163 @@
-import { useEffect, useRef, useState } from 'react'
-import { Star } from 'lucide-react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Command, Menu, Star, X } from 'lucide-react'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { PixelQ } from '@/components/Logo'
+import { CommandPalette } from '@/components/CommandPalette'
 import { LINKS } from '@/lib/links'
-import { scrollToId } from '@/lib/smoothScroll'
+import { navItems, type NavItem } from '@/lib/nav'
+import { lockScroll, scrollToId } from '@/lib/smoothScroll'
 
 gsap.registerPlugin(ScrollTrigger)
 
-const items = [
-  ['demo', 'Demo'],
-  ['why', 'Why CLIQ'],
-  ['speed', 'Speed'],
-  ['playground', 'Playground'],
-  ['install', 'Install'],
-] as const
+const keyOf = (i: NavItem) => i.id ?? i.href!
+const isMac = /Mac|iPhone|iPad/.test(navigator.userAgent)
 
 export function Nav() {
-  const [hidden, setHidden] = useState(false)
+  const [active, setActive] = useState('')
+  const [hover, setHover] = useState<string | null>(null)
+  const [scrolled, setScrolled] = useState(false)
+  const [menu, setMenu] = useState(false)
+  const [palette, setPalette] = useState(false)
   const bar = useRef<HTMLDivElement>(null)
+  const list = useRef<HTMLUListElement>(null)
+  const pill = useRef<HTMLSpanElement>(null)
+  const burger = useRef<HTMLButtonElement>(null)
 
+  // which section is under the bar, and how far down the page we are
   useEffect(() => {
-    let last = window.scrollY
-    const onScroll = () => {
-      const y = window.scrollY
-      setHidden(y > last && y > 160)
-      last = y
+    let frame = 0
+    const read = () => {
+      frame = 0
+      setScrolled(window.scrollY > 24)
+      const page = document.documentElement.scrollHeight - window.innerHeight
+      if (bar.current) bar.current.style.transform = `scaleX(${page > 0 ? Math.min(1, window.scrollY / page) : 0})`
+      if (location.hash.startsWith('#/')) { setActive(navItems.find((i) => i.href && location.hash.startsWith(i.href))?.href ?? ''); return }
+      const line = window.innerHeight * 0.4
+      let now = ''
+      for (const { id } of navItems) {
+        const r = id && document.getElementById(id)?.getBoundingClientRect()
+        if (r && r.top <= line && r.bottom > line) now = id
+      }
+      setActive(now)
     }
-    window.addEventListener('scroll', onScroll, { passive: true })
-    const tween = gsap.fromTo(bar.current, { scaleX: 0 }, {
-      scaleX: 1, ease: 'none',
-      scrollTrigger: { trigger: document.documentElement, start: 'top top', end: 'bottom bottom', scrub: 0.3 },
-    })
+    const queue = () => { frame ||= requestAnimationFrame(read) }
+    read()
+    window.addEventListener('scroll', queue, { passive: true })
+    window.addEventListener('resize', queue)
+    window.addEventListener('hashchange', queue)
     return () => {
-      window.removeEventListener('scroll', onScroll)
-      tween.scrollTrigger?.kill()
-      tween.kill()
+      cancelAnimationFrame(frame)
+      window.removeEventListener('scroll', queue)
+      window.removeEventListener('resize', queue)
+      window.removeEventListener('hashchange', queue)
     }
   }, [])
 
-  const go = (id: string) => (e: React.MouseEvent) => { e.preventDefault(); scrollToId(id) }
+  // the highlight slides to the link under the pointer, else to the current section
+  const place = useCallback(() => {
+    const p = pill.current
+    const target = hover ?? active
+    const el = target ? list.current?.querySelector<HTMLElement>(`[data-key="${CSS.escape(target)}"]`) : null
+    if (!p) return
+    if (!el) { p.style.opacity = '0'; return }
+    const first = p.style.opacity !== '1'
+    if (first) p.style.transition = 'opacity .2s'
+    p.style.width = `${el.offsetWidth}px`
+    p.style.transform = `translateX(${el.offsetLeft}px)`
+    p.style.opacity = '1'
+    if (first) { void p.offsetWidth; p.style.transition = '' }
+  }, [hover, active])
+  useLayoutEffect(place, [place])
+  useEffect(() => {
+    document.fonts?.ready.then(place)
+    window.addEventListener('resize', place)
+    return () => window.removeEventListener('resize', place)
+  }, [place])
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setMenu(false); setPalette((v) => !v) }
+      if (e.key === 'Escape') setMenu((v) => { if (v) burger.current?.focus(); return false })
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+  useEffect(() => {
+    if (!menu) return
+    lockScroll(true)
+    const wide = window.matchMedia('(min-width: 1024px)')
+    const close = () => wide.matches && setMenu(false)
+    wide.addEventListener('change', close)
+    return () => { lockScroll(false); wide.removeEventListener('change', close) }
+  }, [menu])
+
+  const go = (item: NavItem) => (e: React.MouseEvent) => {
+    setMenu(false)
+    if (!item.id) return
+    e.preventDefault()
+    const id = item.id
+    requestAnimationFrame(() => scrollToId(id)) // after the menu has released the page
+  }
 
   return (
-    <header className={`fixed inset-x-0 top-0 z-50 transition-transform duration-300 ${hidden ? '-translate-y-full' : ''}`}>
-      <nav aria-label="Main" className="border-b border-hairline bg-canvas/70 backdrop-blur-xl">
-        <div className="mx-auto flex h-14 max-w-[1200px] items-center justify-between px-4 sm:px-6">
-          <a href="#top" onClick={go('top')} className="flex items-center gap-2.5 font-semibold tracking-tight">
-            <PixelQ className="size-6" title="CLIQ" />
+    <>
+      <header className={`fixed inset-x-0 top-0 z-50 px-3 transition-[padding] duration-500 ${scrolled ? 'pt-2.5' : 'pt-4 sm:pt-5'}`}>
+        <nav aria-label="Main" data-scrolled={scrolled} className="nav-shell mx-auto flex h-14 items-center justify-between gap-2 rounded-2xl pl-4 pr-2">
+          <a href="#top" onClick={go({ id: 'top', label: 'CLIQ' })} className="group flex items-center gap-2.5 rounded-lg font-semibold tracking-tight">
+            <PixelQ className="size-6 transition-transform duration-500 group-hover:rotate-[360deg]" title="CLIQ" />
             <span>CLIQ</span>
           </a>
-          <ul className="hidden items-center gap-1 md:flex">
-            {items.map(([id, label]) => (
-              <li key={id}>
-                <a href={`#${id}`} onClick={go(id)} className="rounded-md px-3 py-2 text-sm text-ink-muted transition-colors hover:text-ink">{label}</a>
+          <ul ref={list} onPointerLeave={() => setHover(null)} className="relative hidden items-center lg:flex">
+            <span ref={pill} aria-hidden className="nav-pill" />
+            {navItems.map((item) => (
+              <li key={keyOf(item)}>
+                <a
+                  data-key={keyOf(item)}
+                  href={item.href ?? `#${item.id}`}
+                  onClick={go(item)}
+                  onPointerEnter={() => setHover(keyOf(item))}
+                  aria-current={active === keyOf(item) ? 'true' : undefined}
+                  className={`relative block rounded-lg px-3 py-2 text-sm transition-colors ${active === keyOf(item) ? 'text-ink' : 'text-ink-muted hover:text-ink'}`}
+                >
+                  {item.label}
+                </a>
               </li>
             ))}
           </ul>
-          <div className="flex items-center gap-2">
-            <a href={LINKS.repo} className="hidden items-center gap-1.5 rounded-md border border-hairline-strong px-3 py-1.5 text-sm text-ink-muted transition-colors hover:text-ink sm:inline-flex">
+          <div className="flex items-center gap-1.5">
+            <button type="button" onClick={() => setPalette(true)} aria-label="Open the command palette" className="hidden h-9 items-center gap-1.5 rounded-lg border border-hairline-strong bg-white/[0.03] px-2.5 font-mono text-xs text-ink-subtle transition-colors hover:border-ink-subtle hover:text-ink sm:inline-flex">
+              {isMac ? <Command size={13} aria-hidden /> : <span>Ctrl</span>}K
+            </button>
+            <a href={LINKS.repo} className="hidden h-9 items-center gap-1.5 rounded-lg px-3 text-sm text-ink-muted transition-colors hover:text-ink md:inline-flex">
               <Star size={14} aria-hidden /> GitHub
             </a>
-            <a href="#install" onClick={go('install')} className="rounded-md bg-brand px-3.5 py-1.5 text-sm font-medium text-white transition-colors hover:bg-brand-hi">Install</a>
+            <a href="#install" data-magnetic onClick={go({ id: 'install', label: 'Install' })} className="btn-shine inline-flex h-9 items-center rounded-lg bg-brand px-4 text-sm font-medium text-white transition-colors hover:bg-brand-hi">Install</a>
+            <button ref={burger} type="button" onClick={() => setMenu((v) => !v)} aria-expanded={menu} aria-controls="phone-menu" aria-label={menu ? 'Close the menu' : 'Open the menu'} className="inline-flex size-10 items-center justify-center rounded-lg text-ink-muted hover:text-ink lg:hidden">
+              {menu ? <X size={20} aria-hidden /> : <Menu size={20} aria-hidden />}
+            </button>
           </div>
-        </div>
-        <div ref={bar} className="absolute inset-x-0 bottom-0 h-px origin-left bg-cyan/70" aria-hidden />
-      </nav>
-    </header>
+          <div aria-hidden className="absolute inset-x-5 bottom-0 h-px overflow-hidden">
+            <div ref={bar} className="h-full origin-left bg-gradient-to-r from-brand via-brand-hi to-cyan" style={{ transform: 'scaleX(0)' }} />
+          </div>
+        </nav>
+      </header>
+
+      <div id="phone-menu" inert={!menu} data-open={menu} className="phone-menu fixed inset-0 z-40 flex flex-col justify-between overflow-y-auto px-6 pb-8 pt-28 lg:hidden">
+        <ul className="space-y-1">
+          {navItems.map((item, i) => (
+            <li key={keyOf(item)} style={{ transitionDelay: menu ? `${80 + i * 45}ms` : '0ms' }}>
+              <a href={item.href ?? `#${item.id}`} onClick={go(item)} className="flex items-baseline justify-between gap-4 border-b border-hairline py-3.5">
+                <span className="text-2xl font-semibold tracking-tight">{item.label}</span>
+                <span className="text-right font-mono text-xs text-ink-subtle">{item.hint}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-8 font-mono text-xs text-ink-subtle">You opened a menu. It could have stayed closed. Now we know.</p>
+      </div>
+
+      <CommandPalette open={palette} onClose={() => setPalette(false)} />
+    </>
   )
 }

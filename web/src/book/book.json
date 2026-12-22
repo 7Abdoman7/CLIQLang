@@ -1,0 +1,739 @@
+[
+ {
+  "slug": "start",
+  "number": 0,
+  "title": "Start here",
+  "lessons": [
+   {
+    "slug": "getting-started",
+    "title": "Getting started",
+    "body": "A hands-on course that takes you from a single qubit to the variational quantum eigensolver\n(VQE). Every chapter explains one idea with small circuits you can run, then hands you\nexercises: **you** write the circuit, and `cliq check` tells you whether it works and, if not,\nwhat is off.\n\nYou need no physics beyond high-school algebra, and no programming beyond typing a text file.\nFor the CLIQ language itself (every gate, loop and command), see the\n[Walkthrough](../docs/WALKTHROUGH.md); this book links to the parts it uses.\n\n1. Install CLIQ (see the [main README](../README.md#install)). Check that `cliq check --list`\n   prints the list of exercises.\n2. Get the book's files: clone the repository, or download the `book/` folder.\n3. Work in [`exercises/`](exercises/). Each `.cliq` file there is a starter: the comments at\n   the top say what to build, and the first line names the exercise (`# exercise: 2.1`).",
+    "exercises": []
+   },
+   {
+    "slug": "how-to-do-an-exercise",
+    "title": "How to do an exercise",
+    "body": "```text\n$ cd book/exercises/02-superposition\n$ cliq 2.1-plus.cliq              # step through your circuit (run, f, b, state, draw)\n$ cliq check 2.1-plus.cliq        # grade it\nExercise 2.1: A fair coin |+>\n✓ Passed\n```\n\nWhen it does not pass yet, `cliq check` shows what it expected, what your circuit made, and a\nfirst hint. `cliq check <file> --hint 2` shows the next hint. Worked solutions are in\n[`solutions/`](solutions/); try before you look.\n\nSome exercises test your circuit on more than one input. The checker may prepare a starting\nstate before your circuit runs, run your circuit on every basis state, or swap in its own\noracle or error on the line marked `# <- cliq check swaps this line`. Keep that marker in your\nfile. A circuit that measures is run 200 times, so it must work for every measurement outcome.\n\nEditing in VS Code? The [CLIQ extension](../editors/vscode/README.md) highlights `.cliq` files,\nunderlines mistakes, runs the file with a click and has a **CLIQ: Check Exercise** command.",
+    "exercises": []
+   },
+   {
+    "slug": "contents",
+    "title": "Contents",
+    "body": "| Chapter | You learn | Exercises |\n|---|---|---|\n| [1. Qubits and the X gate](01-qubits.md) | kets, registers, your first gates | 1.1 to 1.3 |\n| [2. Superposition](02-superposition.md) | amplitudes, `H`, interference | 2.1 to 2.4 |\n| [3. Phase and rotations](03-phase.md) | phases, the Bloch sphere, `Rx`/`Ry`/`Rz` | 3.1 to 3.4 |\n| [4. Measurement](04-measurement.md) | the Born rule, collapse, `if`, other bases | 4.1 to 4.3 |\n| [5. Entanglement](05-entanglement.md) | CNOT, Bell pairs, GHZ, SWAP | 5.1 to 5.5 |\n| [6. Teleportation and superdense coding](06-teleportation.md) | no-cloning, two protocols | 6.1, 6.2 |\n| [7. Oracles: Deutsch-Jozsa and Bernstein-Vazirani](07-oracles.md) | oracles, phase kickback | 7.1, 7.2 |\n| [8. Grover's search](08-grover.md) | amplitude amplification, the diffuser | 8.1, 8.2 |\n| [9. The quantum Fourier transform](09-qft.md) | the QFT, phase estimation | 9.1 to 9.3 |\n| [10. Noise and error correction](10-noise.md) | noise models, bit- and phase-flip codes | 10.1, 10.2 |\n| [11. VQE: finding the lowest energy](11-vqe.md) | Hamiltonians, ansatz circuits, H₂ | 11.1 to 11.3 |\n\nThe examples shown in each chapter are in [`examples/`](examples/), and all the output in the\nbook is what CLIQ really prints (measurements are random, so yours may differ).",
+    "exercises": []
+   },
+   {
+    "slug": "conventions",
+    "title": "Conventions",
+    "body": "* Qubits are numbered from 0, and CLIQ writes a register with **qubit 0 first**: `|100⟩` means\n  qubit 0 is 1 and the others are 0. (Qiskit writes qubit 0 last.)\n* Angles are in radians: `pi` is half a turn.\n* `√2` is written `sqrt2` in the exercise comments, and `⟩` as `>`.",
+    "exercises": []
+   }
+  ]
+ },
+ {
+  "slug": "01-qubits",
+  "number": 1,
+  "title": "Qubits and the X gate",
+  "lessons": [
+   {
+    "slug": "bits-and-qubits",
+    "title": "Bits and qubits",
+    "body": "In this chapter you meet the qubit, write your first circuit, and learn to read the state that\nCLIQ prints. By the end you will flip qubits on purpose and write numbers into a quantum\nregister.\n\nA normal computer stores information in **bits**. A bit is either `0` or `1`, and that is all\nthere is to know about it.\n\nA quantum computer stores information in **qubits**. A qubit can also be `0` or `1`, which we\nwrite with a funny bracket called a *ket*:\n\n* `|0⟩` is the qubit \"zero\",\n* `|1⟩` is the qubit \"one\".\n\nThe bracket is just a label that says \"this is a quantum state\". So far a qubit looks exactly\nlike a bit. The difference (superposition) comes in chapter 2. First you need to be able to\nmake and read the plain states.\n\nEvery qubit in CLIQ starts as `|0⟩`.",
+    "exercises": []
+   },
+   {
+    "slug": "your-first-circuit",
+    "title": "Your first circuit",
+    "body": "A quantum program is called a **circuit**: a list of **gates**, applied one after another to\nthe qubits. Gates are the quantum version of logic operations like NOT and AND.\n\nThe simplest gate is `X`, the quantum NOT. It turns `|0⟩` into `|1⟩` and `|1⟩` into `|0⟩`.\nA gate line in CLIQ is the gate's name followed by the qubit numbers in square brackets:\n\n[`examples/01-qubits/flip.cliq`](examples/01-qubits/flip.cliq):\n\n```cliq\n# Flip qubit 0 from |0> to |1>\nX [0]\n```\n\nRun it with `cliq flip.cliq`, and type `run` at the `cliq>` prompt:\n\n```text\n$ cliq flip.cliq\ncliq> run\nRunning from step 1 to end...\n--> Applying Step 1/1: L2: X C[] T[0]\nNew State Vector:\n  |1⟩ : 1.000 (P = 1.000000)\nFinal State Vector:\n  |1⟩ : 1.000 (P = 1.000000)\n\ncliq> exit\nExiting.\n```\n\nThe line `|1⟩ : 1.000 (P = 1.000000)` says: the qubit is in state `|1⟩`, its **amplitude** is\n1, and the **probability** of reading `1` is 1 (certain). You will learn what amplitudes are\nin chapter 2. For now, \"1.000\" means \"all of it\".\n\n> **How to run a file.** `cliq flip.cliq` opens the circuit in the `cliq>` prompt. Useful\n> commands: `run` applies every gate and shows each step, `f` applies the next gate, `b`\n> undoes one, `frun` jumps to the end without printing the steps, `state` shows\n> the state, `draw` draws the circuit, `recompile` reloads the file after you edit it, and\n> `exit` quits. The [Walkthrough, chapter 6](../docs/WALKTHROUGH.md#6-the-cliq-prompt-every-command)\n> lists them all.",
+    "exercises": []
+   },
+   {
+    "slug": "several-qubits",
+    "title": "Several qubits",
+    "body": "With more than one qubit, CLIQ writes the whole register in one ket, **qubit 0 first**. So\n`|100⟩` means qubit 0 is 1, qubit 1 is 0 and qubit 2 is 0. You can read it as the binary\nnumber 100, which is 4.\n\nA gate can act on several qubits at once: `X [0,2]` flips qubit 0 **and** qubit 2. The number\nof qubits in a circuit is set by the highest qubit number you use.\n\n[`examples/01-qubits/register.cliq`](examples/01-qubits/register.cliq):\n\n```cliq\n# Three qubits: flip qubit 1, then qubits 0 and 2\nX [1]\nX [0,2]\n```\n\nStep through it with `f` to watch each gate work:\n\n```text\n$ cliq register.cliq\ncliq> f\n--> Applying Step 1/2: L2: X C[] T[1]\nNew State Vector:\n  |010⟩ : 1.000 (P = 1.000000)\n\ncliq> f\n--> Applying Step 2/2: L3: X C[] T[0,2]\nNew State Vector:\n  |111⟩ : 1.000 (P = 1.000000)\n\ncliq> exit\nExiting.\n```\n\nAfter the first step the register is `|010⟩` (the number 2), after the second it is `|111⟩`\n(the number 7).",
+    "exercises": []
+   },
+   {
+    "slug": "gates-are-reversible",
+    "title": "Gates are reversible",
+    "body": "Applying `X` twice gets you back where you started: `X` undoes itself. This is true of every\nquantum gate: each one can be undone by some other gate. Quantum circuits never throw\ninformation away (until you measure, in chapter 4). That is why there is no quantum \"AND\"\nthat turns two bits into one; you will see how quantum computers get around that in\nchapter 5.",
+    "exercises": []
+   },
+   {
+    "slug": "how-the-exercises-work",
+    "title": "How the exercises work",
+    "body": "Each exercise is a starter file in [`exercises/`](exercises/). Open it in your editor: the\ncomments at the top say what to build, and a marked line shows where your gates go.\n\n1. Write your circuit in the file.\n2. Try it with `cliq <file>` and `frun` / `state`, as above.\n3. Grade it with `cliq check <file>`.\n\nHere is what the checker says about an empty starter, and about a wrong answer:\n\n```text\n$ cliq check 1.2-five.cliq\nExercise 1.2: Write the number 5\n✗ Not yet.\n  The circuit has no gates yet. Write your answer below the comments in the file.\nHint 1 of 2: 5 in binary with three digits is 101. Qubit 0 is the leftmost digit.\n  (cliq check 1.2-five.cliq --hint 2 for the next one)\n```\n\n```cliq\n# exercise: 1.2\nX [1,2]\n```\n\n```text\n$ cliq check five-wrong.cliq\nExercise 1.2: Write the number 5\n✗ Not yet.\n  Expected the state:\n      |101⟩ : 1.000 (P = 1.0000)\n  Your circuit gives:\n      |011⟩ : 1.000 (P = 1.0000)\nHint 1 of 2: 5 in binary with three digits is 101. Qubit 0 is the leftmost digit.\n  (cliq check five-wrong.cliq --hint 2 for the next one)\n```\n\nThe checker shows what it wanted, what your circuit made, and a first hint. Ask for more hints\nwith `--hint 2`, `--hint 3`, and so on. Solutions are in [`solutions/`](solutions/), but try\nfirst: you learn the most from the attempts that fail.",
+    "exercises": []
+   },
+   {
+    "slug": "exercises",
+    "title": "Exercises",
+    "body": "| Exercise | File | Task |\n|---|---|---|\n| 1.1 | [`1.1-flip.cliq`](exercises/01-qubits/1.1-flip.cliq) | Make qubit 0 `\\|1⟩`. |\n| 1.2 | [`1.2-five.cliq`](exercises/01-qubits/1.2-five.cliq) | Write the number 5 into three qubits. |\n| 1.3 | [`1.3-flip-all.cliq`](exercises/01-qubits/1.3-flip-all.cliq) | Turn **any** two-qubit input into its opposite. |\n\nExercise 1.3 is different from the first two. The checker does not just start from `|00⟩`: it\nruns your circuit on every input (`|00⟩`, `|01⟩`, `|10⟩`, `|11⟩`) and checks each output.\nIn other words, it checks that you built a **gate**, not just a state.",
+    "exercises": [
+     {
+      "id": "1.1",
+      "file": "1.1-flip.cliq",
+      "starter": "# exercise: 1.1\n# Flip a qubit.\n# Qubit 0 starts as |0>. Make it |1>.\n#\n# Check it: cliq check 1.1-flip.cliq\n\n# ---- your circuit below ----\n\n",
+      "solution": "# exercise: 1.1\n# Flip a qubit.\n# Qubit 0 starts as |0>. Make it |1>.\n#\n# Check it: cliq check 1.1-flip.cliq\n\nX [0]\n"
+     },
+     {
+      "id": "1.2",
+      "file": "1.2-five.cliq",
+      "starter": "# exercise: 1.2\n# Write the number 5.\n# Three qubits start as |000>. Make them |101> (5 in binary).\n# Qubit 0 is the leftmost digit.\n#\n# Check it: cliq check 1.2-five.cliq\n\n# ---- your circuit below ----\n\n",
+      "solution": "# exercise: 1.2\n# Write the number 5.\n# Three qubits start as |000>. Make them |101> (5 in binary).\n# Qubit 0 is the leftmost digit.\n#\n# Check it: cliq check 1.2-five.cliq\n\nX [0,2]\n"
+     },
+     {
+      "id": "1.3",
+      "file": "1.3-flip-all.cliq",
+      "starter": "# exercise: 1.3\n# Flip every bit.\n# Write a circuit on qubits 0 and 1 that turns ANY input into its opposite:\n# 00 -> 11, 01 -> 10, 10 -> 01, 11 -> 00.\n# The checker feeds your circuit all four inputs.\n#\n# Check it: cliq check 1.3-flip-all.cliq\n\n# ---- your circuit below ----\n\n",
+      "solution": "# exercise: 1.3\n# Flip every bit.\n# Write a circuit on qubits 0 and 1 that turns ANY input into its opposite:\n# 00 -> 11, 01 -> 10, 10 -> 01, 11 -> 00.\n# The checker feeds your circuit all four inputs.\n#\n# Check it: cliq check 1.3-flip-all.cliq\n\nX [0]\nX [1]\n"
+     }
+    ]
+   },
+   {
+    "slug": "summary",
+    "title": "Summary",
+    "body": "* A qubit is `|0⟩` or `|1⟩` (and, from the next chapter, more). Qubits start as `|0⟩`.\n* CLIQ writes a register with qubit 0 first: `|100⟩` means qubit 0 is 1.\n* `X` flips a qubit. `X [0,2]` flips several. Every gate can be undone.",
+    "exercises": []
+   }
+  ]
+ },
+ {
+  "slug": "02-superposition",
+  "number": 2,
+  "title": "Superposition",
+  "lessons": [
+   {
+    "slug": "amplitudes",
+    "title": "Amplitudes",
+    "body": "This is where qubits stop looking like bits. A qubit can be in a **superposition**: partly\n`|0⟩` and partly `|1⟩` at the same time.\n\nThe state of one qubit is a pair of numbers, one for `|0⟩` and one for `|1⟩`:\n\n```text\na|0⟩ + b|1⟩\n```\n\n`a` and `b` are called **amplitudes**. When you look at (measure) the qubit, you see `0` with\nprobability `a²` and `1` with probability `b²`. Since you always see something, the\nprobabilities add up to one: `a² + b² = 1`.\n\n(Amplitudes can also be negative, or even complex numbers. Then the probability is the\n*squared size* `|a|²`. Chapter 3 is about that.)\n\n`|0⟩` is the case `a = 1, b = 0`, and `|1⟩` is `a = 0, b = 1`. Everything in between is new.",
+    "exercises": []
+   },
+   {
+    "slug": "the-hadamard-gate",
+    "title": "The Hadamard gate",
+    "body": "The gate that makes superpositions is the **Hadamard** gate, `H`:\n\n* `H|0⟩ = (|0⟩ + |1⟩)/√2`, called `|+⟩` (\"plus\"),\n* `H|1⟩ = (|0⟩ − |1⟩)/√2`, called `|−⟩` (\"minus\").\n\n`1/√2 ≈ 0.7071`, and `0.7071² = 0.5`: both states give `0` or `1` with equal chance, like a\nfair coin.\n\n[`examples/02-superposition/coin.cliq`](examples/02-superposition/coin.cliq):\n\n```cliq\n# A quantum coin\nH [0]\n```\n\n```text\n$ cliq coin.cliq\ncliq> run\nRunning from step 1 to end...\n--> Applying Step 1/1: L2: H C[] T[0]\nNew State Vector:\n  |0⟩ : 0.7071 (P = 0.500000)\n  |1⟩ : 0.7071 (P = 0.500000)\nFinal State Vector:\n  |0⟩ : 0.7071 (P = 0.500000)\n  |1⟩ : 0.7071 (P = 0.500000)\n\ncliq> exit\nExiting.\n```\n\nYou can flip this coin many times with `run <shots>`. CLIQ runs the circuit that many times,\nreads the qubit at the end of each run, and counts what it saw:\n\n```text\n$ cliq coin.cliq\ncliq> run 1000\nShots: 1000\nQubits: 1\nResults:\n  bitstring  count  probability\n  ---------  ----------  ------------\n  1         510      0.510000\n  0         490      0.490000\n\ncliq> exit\nExiting.\n```",
+    "exercises": []
+   },
+   {
+    "slug": "interference-h-twice",
+    "title": "Interference: H twice",
+    "body": "Here is the first truly quantum thing in this book. Apply `H` **twice**:\n\n[`examples/02-superposition/h-twice.cliq`](examples/02-superposition/h-twice.cliq):\n\n```cliq\n# A coin flip, then another one\nH [0]\nH [0]\n```\n\nIf `H` were just a coin flip, two flips would still be a fair coin. But:\n\n```text\n$ cliq h-twice.cliq\ncliq> run\nRunning from step 1 to end...\n--> Applying Step 1/2: L2: H C[] T[0]\nNew State Vector:\n  |0⟩ : 0.7071 (P = 0.500000)\n  |1⟩ : 0.7071 (P = 0.500000)\n--> Applying Step 2/2: L3: H C[] T[0]\nNew State Vector:\n  |0⟩ : 1.000 (P = 1.000000)\nFinal State Vector:\n  |0⟩ : 1.000 (P = 1.000000)\n\ncliq> exit\nExiting.\n```\n\nThe qubit is back to `|0⟩`, every time. What happened? The second `H` sends the `|0⟩` part to\n`(|0⟩ + |1⟩)/√2` and the `|1⟩` part to `(|0⟩ − |1⟩)/√2`. Adding them up, the two `|0⟩`\npieces have the same sign and add, while the two `|1⟩` pieces have opposite signs and cancel:\n\n```text\nH (|0⟩ + |1⟩)/√2 = ½(|0⟩ + |1⟩) + ½(|0⟩ − |1⟩) = |0⟩\n```\n\nThis canceling is called **interference**. Amplitudes can cancel each other; probabilities\ncannot. Every quantum algorithm in this book works by arranging for the wrong answers to cancel\nand the right answers to add up.\n\nNow try `X` then `H` and `H` again: you get `|−⟩` in the middle and `|1⟩` at the end. The minus\nsign in `|−⟩` is invisible to a single measurement (it is still a fair coin), but it changes\nwhat the next gate does.",
+    "exercises": []
+   },
+   {
+    "slug": "many-qubits-in-superposition",
+    "title": "Many qubits in superposition",
+    "body": "With `n` qubits there are `2ⁿ` basis states (`|000⟩`, `|001⟩`, ..., `|111⟩` for three), and\nthe state has one amplitude for each. An `H` on each qubit spreads the state evenly over all of\nthem:\n\n[`examples/02-superposition/uniform-2.cliq`](examples/02-superposition/uniform-2.cliq):\n\n```cliq\n# Two coins at once: four results, each with chance 1/4\nH [0,1]\n```\n\n```text\n$ cliq uniform-2.cliq\ncliq> run\nRunning from step 1 to end...\n--> Applying Step 1/1: L2: H C[] T[0,1]\nNew State Vector:\n  |00⟩ : 0.5000 (P = 0.250000)\n  |01⟩ : 0.5000 (P = 0.250000)\n  |10⟩ : 0.5000 (P = 0.250000)\n  |11⟩ : 0.5000 (P = 0.250000)\nFinal State Vector:\n  |00⟩ : 0.5000 (P = 0.250000)\n  |01⟩ : 0.5000 (P = 0.250000)\n  |10⟩ : 0.5000 (P = 0.250000)\n  |11⟩ : 0.5000 (P = 0.250000)\n\ncliq> exit\nExiting.\n```\n\nEach of the four amplitudes is `1/2`, and `(1/2)² = 1/4`. With 3 qubits you get 8 amplitudes of\n`1/√8`, with 20 qubits about a million. This is the famous \"exponential\" size of the quantum\nstate. (It is also why simulating a quantum computer on a normal one gets hard quickly: CLIQ\nkeeps every amplitude in memory, up to 24 qubits.)\n\nSuperposition alone does not make a quantum computer powerful. Measuring this state just gives\na random number. The power comes from interference: steering the amplitudes so that useful\nanswers come out.",
+    "exercises": []
+   },
+   {
+    "slug": "exercises",
+    "title": "Exercises",
+    "body": "| Exercise | File | Task |\n|---|---|---|\n| 2.1 | [`2.1-plus.cliq`](exercises/02-superposition/2.1-plus.cliq) | Make `\\|+⟩`. |\n| 2.2 | [`2.2-minus.cliq`](exercises/02-superposition/2.2-minus.cliq) | Make `\\|−⟩`. |\n| 2.3 | [`2.3-uniform.cliq`](exercises/02-superposition/2.3-uniform.cliq) | An equal superposition of all 8 three-qubit numbers. |\n| 2.4 | [`2.4-three-qubits.cliq`](exercises/02-superposition/2.4-three-qubits.cliq) | Qubit 0 `\\|+⟩`, qubit 1 `\\|1⟩`, qubit 2 `\\|−⟩`, all at once. |\n\nTip for 2.4: write down what each qubit needs on its own, then put the gates in one file. CLIQ\nshows the combined state, where signs multiply: a `−` on qubit 2 shows up in every basis state\nwhose last digit is 1.",
+    "exercises": [
+     {
+      "id": "2.1",
+      "file": "2.1-plus.cliq",
+      "starter": "# exercise: 2.1\n# A fair coin.\n# Make qubit 0 the state |+> = (|0> + |1>)/sqrt2.\n#\n# Check it: cliq check 2.1-plus.cliq\n\n# ---- your circuit below ----\n\n",
+      "solution": "# exercise: 2.1\n# A fair coin.\n# Make qubit 0 the state |+> = (|0> + |1>)/sqrt2.\n#\n# Check it: cliq check 2.1-plus.cliq\n\nH [0]\n"
+     },
+     {
+      "id": "2.2",
+      "file": "2.2-minus.cliq",
+      "starter": "# exercise: 2.2\n# The minus state.\n# Make qubit 0 the state |-> = (|0> - |1>)/sqrt2.\n#\n# Check it: cliq check 2.2-minus.cliq\n\n# ---- your circuit below ----\n\n",
+      "solution": "# exercise: 2.2\n# The minus state.\n# Make qubit 0 the state |-> = (|0> - |1>)/sqrt2.\n#\n# Check it: cliq check 2.2-minus.cliq\n\nX [0]\nH [0]\n"
+     },
+     {
+      "id": "2.3",
+      "file": "2.3-uniform.cliq",
+      "starter": "# exercise: 2.3\n# Every number at once.\n# Put three qubits in an equal superposition of all 8 numbers 000 ... 111.\n#\n# Check it: cliq check 2.3-uniform.cliq\n\n# ---- your circuit below ----\n\n",
+      "solution": "# exercise: 2.3\n# Every number at once.\n# Put three qubits in an equal superposition of all 8 numbers 000 ... 111.\n#\n# Check it: cliq check 2.3-uniform.cliq\n\nH [0,1,2]\n"
+     },
+     {
+      "id": "2.4",
+      "file": "2.4-three-qubits.cliq",
+      "starter": "# exercise: 2.4\n# Three different qubits.\n# Make qubit 0 |+>, qubit 1 |1> and qubit 2 |->, all at once.\n#\n# Check it: cliq check 2.4-three-qubits.cliq\n\n# ---- your circuit below ----\n\n",
+      "solution": "# exercise: 2.4\n# Three different qubits.\n# Make qubit 0 |+>, qubit 1 |1> and qubit 2 |->, all at once.\n#\n# Check it: cliq check 2.4-three-qubits.cliq\n\nH [0]\nX [1]\nX [2]\nH [2]\n"
+     }
+    ]
+   },
+   {
+    "slug": "summary",
+    "title": "Summary",
+    "body": "* A qubit's state is `a|0⟩ + b|1⟩`; you see `0` with probability `|a|²` and `1` with `|b|²`.\n* `H` makes `|+⟩` from `|0⟩` and `|−⟩` from `|1⟩`, and undoes itself.\n* Amplitudes can cancel (interference). That is the engine of every quantum algorithm.\n* `n` qubits have `2ⁿ` amplitudes. `run <shots>` shows how often each result comes up.",
+    "exercises": []
+   }
+  ]
+ },
+ {
+  "slug": "03-phase",
+  "number": 3,
+  "title": "Phase and rotations",
+  "lessons": [
+   {
+    "slug": "phase-gates",
+    "title": "Phase gates",
+    "body": "Chapter 2 showed that a minus sign in an amplitude changes what happens next, even though a\nmeasurement cannot see it. That sign is a **phase**. This chapter is about the gates that set\nphases and the gates that turn a qubit by any angle.\n\nThe amplitudes of a qubit are **complex numbers**: each one has a size and a direction (an\nangle). The size sets the probability. The direction is the phase. A minus sign is a phase of\nhalf a turn; multiplying by `i` is a quarter turn.\n\nThe phase gates leave `|0⟩` alone and turn the phase of the `|1⟩` part:\n\n| Gate | Multiplies the `\\|1⟩` part by | Turn |\n|---|---|---|\n| `Z` | −1 | half |\n| `S` | i | quarter |\n| `T` | e^(iπ/4) | eighth |\n| `P(θ)` | e^(iθ) | any angle θ |\n\n`Sdg` and `Tdg` turn the other way. Two `T` make an `S`, and two `S` make a `Z`.\n\n[`examples/03-phase/phases.cliq`](examples/03-phase/phases.cliq):\n\n```cliq\n# Phase gates change signs and i's, never the chances\nH [0]\nZ [0]\nS [0]\n```\n\n```text\n$ cliq phases.cliq\ncliq> run\nRunning from step 1 to end...\n--> Applying Step 1/3: L2: H C[] T[0]\nNew State Vector:\n  |0⟩ : 0.7071 (P = 0.500000)\n  |1⟩ : 0.7071 (P = 0.500000)\n--> Applying Step 2/3: L3: Z C[] T[0]\nNew State Vector:\n  |0⟩ : 0.7071 (P = 0.500000)\n  |1⟩ : -0.7071 (P = 0.500000)\n--> Applying Step 3/3: L4: S C[] T[0]\nNew State Vector:\n  |0⟩ : 0.7071 (P = 0.500000)\n  |1⟩ : -0.7071i (P = 0.500000)\nFinal State Vector:\n  |0⟩ : 0.7071 (P = 0.500000)\n  |1⟩ : -0.7071i (P = 0.500000)\n\ncliq> exit\nExiting.\n```\n\nWatch the `P = ...` column: it never changes. Only the amplitudes turn.",
+    "exercises": []
+   },
+   {
+    "slug": "global-and-relative-phase",
+    "title": "Global and relative phase",
+    "body": "If you multiply the **whole** state by the same phase (say `−1`), nothing you can ever measure\nchanges. That is a **global phase**, and it does not matter. CLIQ's checker ignores it too:\n`−|1⟩` counts as `|1⟩`.\n\nWhat matters is the **relative** phase between the parts: `|+⟩ = (|0⟩ + |1⟩)/√2` and\n`|−⟩ = (|0⟩ − |1⟩)/√2` are different states, because `H` turns one into `|0⟩` and the other\ninto `|1⟩`.",
+    "exercises": []
+   },
+   {
+    "slug": "the-bloch-sphere-picture",
+    "title": "The Bloch sphere picture",
+    "body": "A handy picture of one qubit is a point on a sphere, the **Bloch sphere**:\n\n* `|0⟩` is the north pole and `|1⟩` the south pole.\n* The equator holds the even superpositions: `|+⟩` in front, `|−⟩` at the back, and\n  `(|0⟩ ± i|1⟩)/√2` on the sides.\n* The height of the point sets the probabilities; the direction around the equator is the\n  relative phase.\n\nEvery one-qubit gate is a rotation of this sphere. `X` is half a turn around the X axis (north\nand south swap), `Z` is half a turn around the up-down Z axis (front and back swap), and `H` is\nhalf a turn around the diagonal between X and Z, which is why it swaps the poles with the\nequator.",
+    "exercises": []
+   },
+   {
+    "slug": "rotation-gates",
+    "title": "Rotation gates",
+    "body": "`Rx(θ)`, `Ry(θ)` and `Rz(θ)` turn the sphere by any angle `θ` (in radians: `pi` is half a turn)\naround the X, Y or Z axis. The most useful one for us is `Ry`, because it gives real, positive\namplitudes:\n\n```text\nRy(θ)|0⟩ = cos(θ/2)|0⟩ + sin(θ/2)|1⟩\n```\n\nSo `Ry(pi)` is a full flip to `|1⟩`, `Ry(pi/2)` makes `|+⟩`, and any angle in between makes a\n\"loaded coin\":\n\n[`examples/03-phase/loaded.cliq`](examples/03-phase/loaded.cliq):\n\n```cliq\n# A coin that shows 1 about 15% of the time\nRy(pi/4) [0]\n```\n\n```text\n$ cliq loaded.cliq\ncliq> run\nRunning from step 1 to end...\n--> Applying Step 1/1: L2: Ry(pi/4) C[] T[0]\nNew State Vector:\n  |0⟩ : 0.9239 (P = 0.853553)\n  |1⟩ : 0.3827 (P = 0.146447)\nFinal State Vector:\n  |0⟩ : 0.9239 (P = 0.853553)\n  |1⟩ : 0.3827 (P = 0.146447)\n\ncliq> run 1000\nShots: 1000\nQubits: 1\nResults:\n  bitstring  count  probability\n  ---------  ----------  ------------\n  0         852      0.852000\n  1         148      0.148000\n\ncliq> exit\nExiting.\n```\n\n`sin(π/8)² ≈ 0.146`, so about 146 ones in 1000 shots.\n\n`Rz(θ)` turns the phase, like `P(θ)` (they differ only by a global phase). `Rx(θ)` mixes both\nsize and phase. The [Walkthrough, section 7.5](../docs/WALKTHROUGH.md#75-rotation-gates-gates-with-an-angle)\nlists every way to write an angle, and [section 7.6](../docs/WALKTHROUGH.md#76-more-standard-gates)\nthe other standard gates (`SX`, `U3`, ...).",
+    "exercises": []
+   },
+   {
+    "slug": "changing-basis",
+    "title": "Changing basis",
+    "body": "Here is a trick you will use all through the book. `H` swaps the Z picture (`|0⟩`, `|1⟩`) with\nthe X picture (`|+⟩`, `|−⟩`). So a gate sandwiched between two `H` gates does \"the same thing in\nthe other picture\". `Z` swaps `|+⟩` and `|−⟩`, so `H Z H` swaps `|0⟩` and `|1⟩`: it is an `X`.\nThat is exercise 3.3.",
+    "exercises": []
+   },
+   {
+    "slug": "exercises",
+    "title": "Exercises",
+    "body": "| Exercise | File | Task |\n|---|---|---|\n| 3.1 | [`3.1-plus-to-minus.cliq`](exercises/03-phase/3.1-plus-to-minus.cliq) | Turn `\\|+⟩` into `\\|−⟩` with phase gates only. |\n| 3.2 | [`3.2-loaded-coin.cliq`](exercises/03-phase/3.2-loaded-coin.cliq) | Make a qubit that reads 1 one time in four. |\n| 3.3 | [`3.3-x-from-hz.cliq`](exercises/03-phase/3.3-x-from-hz.cliq) | Build an `X` gate out of `H` and `Z`. |\n| 3.4 | [`3.4-plus-i.cliq`](exercises/03-phase/3.4-plus-i.cliq) | Make `(\\|0⟩ + i\\|1⟩)/√2`. |\n\nIn 3.1, the checker prepares `|+⟩` for you before running your circuit. Some exercises allow\nonly certain gates; the checker tells you if a line uses one that is not allowed.",
+    "exercises": [
+     {
+      "id": "3.1",
+      "file": "3.1-plus-to-minus.cliq",
+      "starter": "# exercise: 3.1\n# Turn |+> into |->.\n# The checker starts qubit 0 in |+> for you (it runs H [0] before your circuit).\n# Turn it into |->, using only phase gates: Z, S, Sdg, T, Tdg, Rz, P, RPh, Ph.\n# (To try it yourself, add H [0] at the top, then remove it before checking.)\n#\n# Check it: cliq check 3.1-plus-to-minus.cliq\n\n# ---- your circuit below ----\n\n",
+      "solution": "# exercise: 3.1\n# Turn |+> into |->.\n# The checker starts qubit 0 in |+> for you (it runs H [0] before your circuit).\n# Turn it into |->, using only phase gates: Z, S, Sdg, T, Tdg, Rz, P, RPh, Ph.\n# (To try it yourself, add H [0] at the top, then remove it before checking.)\n#\n# Check it: cliq check 3.1-plus-to-minus.cliq\n\nZ [0]\n"
+     },
+     {
+      "id": "3.2",
+      "file": "3.2-loaded-coin.cliq",
+      "starter": "# exercise: 3.2\n# A loaded coin.\n# Make qubit 0 read 1 one time in four: P(1) = 0.25, with both\n# amplitudes real and positive.\n#\n# Check it: cliq check 3.2-loaded-coin.cliq\n\n# ---- your circuit below ----\n\n",
+      "solution": "# exercise: 3.2\n# A loaded coin.\n# Make qubit 0 read 1 one time in four: P(1) = 0.25, with both\n# amplitudes real and positive.\n#\n# Check it: cliq check 3.2-loaded-coin.cliq\n\nRy(pi/3) [0]\n"
+     },
+     {
+      "id": "3.3",
+      "file": "3.3-x-from-hz.cliq",
+      "starter": "# exercise: 3.3\n# Make X out of H and Z.\n# Using only H and Z gates, build a circuit that acts exactly like X on any input.\n#\n# Check it: cliq check 3.3-x-from-hz.cliq\n\n# ---- your circuit below ----\n\n",
+      "solution": "# exercise: 3.3\n# Make X out of H and Z.\n# Using only H and Z gates, build a circuit that acts exactly like X on any input.\n#\n# Check it: cliq check 3.3-x-from-hz.cliq\n\nH [0]\nZ [0]\nH [0]\n"
+     },
+     {
+      "id": "3.4",
+      "file": "3.4-plus-i.cliq",
+      "starter": "# exercise: 3.4\n# The state (|0> + i|1>)/sqrt2.\n# Make qubit 0 an even superposition where the |1> part has phase i.\n#\n# Check it: cliq check 3.4-plus-i.cliq\n\n# ---- your circuit below ----\n\n",
+      "solution": "# exercise: 3.4\n# The state (|0> + i|1>)/sqrt2.\n# Make qubit 0 an even superposition where the |1> part has phase i.\n#\n# Check it: cliq check 3.4-plus-i.cliq\n\nH [0]\nS [0]\n"
+     }
+    ]
+   },
+   {
+    "slug": "summary",
+    "title": "Summary",
+    "body": "* Amplitudes are complex numbers; their direction is the phase. Phases change no probability\n  by themselves, but they decide how amplitudes interfere.\n* A global phase never matters. A relative phase does.\n* `Z`, `S`, `T`, `P(θ)` set phases; `Rx`, `Ry`, `Rz` rotate the Bloch sphere by any angle.\n* `Ry(θ)|0⟩ = cos(θ/2)|0⟩ + sin(θ/2)|1⟩`.\n* `H ... H` turns a Z-picture gate into an X-picture gate.",
+    "exercises": []
+   }
+  ]
+ },
+ {
+  "slug": "04-measurement",
+  "number": 4,
+  "title": "Measurement",
+  "lessons": [
+   {
+    "slug": "the-rules-of-measurement",
+    "title": "The rules of measurement",
+    "body": "So far you have looked at the state with `state` and `run`. A real quantum computer cannot do\nthat: the only way to learn anything about the qubits is to **measure** them, and measuring\nchanges them. This chapter is about what measurement does and how a circuit can act on what it\nsaw.\n\nWhen you measure a qubit in the state `a|0⟩ + b|1⟩`:\n\n1. You get `0` with probability `|a|²` and `1` with probability `|b|²` (the **Born rule**).\n2. The qubit **collapses** to what you saw: after reading `1`, it *is* `|1⟩`. The superposition\n   is gone, and measuring again gives the same answer.\n\nSo measurement is the one operation in a circuit that cannot be undone. It turns quantum\ninformation into an ordinary bit.\n\nIn CLIQ, `MEASURE [0]` measures qubit 0 in the middle of a circuit:\n\n[`examples/04-measurement/collapse.cliq`](examples/04-measurement/collapse.cliq):\n\n```cliq\n# Make a coin, look at it, and see the state collapse\nH [0]\nMEASURE [0]\n```\n\n```text\n$ cliq collapse.cliq\ncliq> run\nRunning from step 1 to end...\n--> Applying Step 1/2: L2: H C[] T[0]\nNew State Vector:\n  |0⟩ : 0.7071 (P = 0.500000)\n  |1⟩ : 0.7071 (P = 0.500000)\n--> Applying Step 2/2: L3: MEASURE T[0]\n  Measured qubit [0] = 1\nNew State Vector:\n  |1⟩ : 1.000 (P = 1.000000)\nFinal State Vector:\n  |1⟩ : 1.000 (P = 1.000000)\n\ncliq> exit\nExiting.\n```\n\nRun it a few times (`rrun` resets and runs again): sometimes the state ends as `|0⟩`, sometimes\nas `|1⟩`, never as a mix. To get repeatable runs, set `CLIQ_SEED` (for example\n`CLIQ_SEED=7 cliq collapse.cliq`).",
+    "exercises": []
+   },
+   {
+    "slug": "measuring-one-qubit-of-several",
+    "title": "Measuring one qubit of several",
+    "body": "Measuring one qubit collapses only the part of the state that depends on it. In this state,\nqubit 0 is a coin and qubit 1 is a loaded coin:\n\n[`examples/04-measurement/partial.cliq`](examples/04-measurement/partial.cliq):\n\n```cliq\n# Measure qubit 0; qubit 1 keeps its superposition\nH [0]\nRy(pi/3) [1]\nMEASURE [0]\n```\n\n```text\n$ cliq partial.cliq\ncliq> run\nRunning from step 1 to end...\n--> Applying Step 1/3: L2: H C[] T[0]\nNew State Vector:\n  |00⟩ : 0.7071 (P = 0.500000)\n  |10⟩ : 0.7071 (P = 0.500000)\n--> Applying Step 2/3: L3: Ry(pi/3) C[] T[1]\nNew State Vector:\n  |00⟩ : 0.6124 (P = 0.375000)\n  |01⟩ : 0.3536 (P = 0.125000)\n  |10⟩ : 0.6124 (P = 0.375000)\n  |11⟩ : 0.3536 (P = 0.125000)\n--> Applying Step 3/3: L4: MEASURE T[0]\n  Measured qubit [0] = 1\nNew State Vector:\n  |10⟩ : 0.8660 (P = 0.750000)\n  |11⟩ : 0.5000 (P = 0.250000)\nFinal State Vector:\n  |10⟩ : 0.8660 (P = 0.750000)\n  |11⟩ : 0.5000 (P = 0.250000)\n\ncliq> exit\nExiting.\n```\n\nAfter the measurement, qubit 0 is fixed but qubit 1 still has both of its amplitudes. (In\nchapter 5 you will meet states where measuring one qubit **does** fix the other one.)\n\n`show 1` in the prompt prints the chances for qubit 1 alone, without measuring anything.",
+    "exercises": []
+   },
+   {
+    "slug": "doing-something-with-the-result",
+    "title": "Doing something with the result",
+    "body": "A measured bit can decide what the circuit does next, with an `if` block:\n\n[`examples/04-measurement/if.cliq`](examples/04-measurement/if.cliq):\n\n```cliq\n# Measure a coin; if it showed 1, flip qubit 1 too\nH [0]\nMEASURE [0]\nif [0] == 1:\n    X [1]\nendif\n```\n\n```text\n$ cliq if.cliq\ncliq> run\nRunning from step 1 to end...\n--> Applying Step 1/3: L2: H C[] T[0]\nNew State Vector:\n  |00⟩ : 0.7071 (P = 0.500000)\n  |10⟩ : 0.7071 (P = 0.500000)\n--> Applying Step 2/3: L3: MEASURE T[0]\n  Measured qubit [0] = 1\nNew State Vector:\n  |10⟩ : 1.000 (P = 1.000000)\n--> Applying Step 3/3: L4: IF [0] == 1 (1 operations)\nCondition met for L4: IF [0] == 1 (1 operations)\n  [if] Executing 1 operation(s) inside conditional...\n    [if] -> L5: X C[] T[1]\nNew State Vector:\n  |11⟩ : 1.000 (P = 1.000000)\nFinal State Vector:\n  |11⟩ : 1.000 (P = 1.000000)\n\ncliq> exit\nExiting.\n```\n\n`if [0] == 1:` reads the last measurement of qubit 0. Conditions can be combined with `and`\nand `or`, and `while` repeats a block; see the\n[Walkthrough, chapter 8](../docs/WALKTHROUGH.md#8-measuring-and-making-decisions).\nThis \"measure, then decide\" pattern is how teleportation (chapter 6) and error correction\n(chapter 10) work.",
+    "exercises": []
+   },
+   {
+    "slug": "measuring-in-another-basis",
+    "title": "Measuring in another basis",
+    "body": "`MEASURE` asks one question: \"0 or 1?\". It cannot tell `|+⟩` from `|−⟩`: both give a fair coin.\nTo ask \"plus or minus?\", turn the question around first. `H` sends `|+⟩` to `|0⟩` and `|−⟩` to\n`|1⟩`, so `H` followed by `MEASURE` tells them apart every time. This is called measuring in\nthe **X basis**, and it is exercise 4.3.",
+    "exercises": []
+   },
+   {
+    "slug": "exercises",
+    "title": "Exercises",
+    "body": "| Exercise | File | Task |\n|---|---|---|\n| 4.1 | [`4.1-reset.cliq`](exercises/04-measurement/4.1-reset.cliq) | Whatever state the qubit is in, end with `\\|0⟩`. |\n| 4.2 | [`4.2-random-number.cliq`](exercises/04-measurement/4.2-random-number.cliq) | A random number from 0 to 3. |\n| 4.3 | [`4.3-plus-minus-basis.cliq`](exercises/04-measurement/4.3-plus-minus-basis.cliq) | Read `\\|+⟩` as 0 and `\\|−⟩` as 1. |\n\nFor 4.1 and 4.3 the checker prepares the starting state, and it runs your circuit 200 times\nwith different measurement results, so a circuit that works only when the coin lands one way\nwill not pass.\n\nExercise 4.1 is a real thing: hardware needs to **reset** a qubit to reuse it. No gate can do\nit alone, because gates are reversible and a reset forgets the old state. Measurement can.",
+    "exercises": [
+     {
+      "id": "4.1",
+      "file": "4.1-reset.cliq",
+      "starter": "# exercise: 4.1\n# Reset a qubit.\n# The checker puts qubit 0 in some state you do not know.\n# Whatever it was, qubit 0 must end as |0>. You will need MEASURE and if.\n#\n# Check it: cliq check 4.1-reset.cliq\n\n# ---- your circuit below ----\n\n",
+      "solution": "# exercise: 4.1\n# Reset a qubit.\n# The checker puts qubit 0 in some state you do not know.\n# Whatever it was, qubit 0 must end as |0>. You will need MEASURE and if.\n#\n# Check it: cliq check 4.1-reset.cliq\n\nMEASURE [0]\nif [0] == 1:\n    X [0]\nendif\n"
+     },
+     {
+      "id": "4.2",
+      "file": "4.2-random-number.cliq",
+      "starter": "# exercise: 4.2\n# A random number from 0 to 3.\n# Two qubits must give 00, 01, 10 and 11 with equal chance.\n# Try it with `run 1000` in the cliq> prompt.\n#\n# Check it: cliq check 4.2-random-number.cliq\n\n# ---- your circuit below ----\n\n",
+      "solution": "# exercise: 4.2\n# A random number from 0 to 3.\n# Two qubits must give 00, 01, 10 and 11 with equal chance.\n# Try it with `run 1000` in the cliq> prompt.\n#\n# Check it: cliq check 4.2-random-number.cliq\n\nH [0,1]\nMEASURE [0,1]\n"
+     },
+     {
+      "id": "4.3",
+      "file": "4.3-plus-minus-basis.cliq",
+      "starter": "# exercise: 4.3\n# Read the plus/minus basis.\n# The checker starts qubit 0 in |+> or in |->.\n# Measure it so that |+> always reads 0 and |-> always reads 1.\n#\n# Check it: cliq check 4.3-plus-minus-basis.cliq\n\n# ---- your circuit below ----\n\n",
+      "solution": "# exercise: 4.3\n# Read the plus/minus basis.\n# The checker starts qubit 0 in |+> or in |->.\n# Measure it so that |+> always reads 0 and |-> always reads 1.\n#\n# Check it: cliq check 4.3-plus-minus-basis.cliq\n\nH [0]\nMEASURE [0]\n"
+     }
+    ]
+   },
+   {
+    "slug": "summary",
+    "title": "Summary",
+    "body": "* Measuring gives `0` or `1` with probabilities `|a|²` and `|b|²`, and collapses the qubit to\n  that answer.\n* Measuring one qubit leaves the others' superposition alone (unless they are entangled).\n* `if [q] == 1:` ... `endif` acts on a measurement result.\n* To measure in the `|+⟩`/`|−⟩` basis, apply `H` first.",
+    "exercises": []
+   }
+  ]
+ },
+ {
+  "slug": "05-entanglement",
+  "number": 5,
+  "title": "Entanglement",
+  "lessons": [
+   {
+    "slug": "controlled-gates",
+    "title": "Controlled gates",
+    "body": "Two qubits can share a state that neither of them has on its own. Measuring one then tells you\nabout the other, however far apart they are. This is **entanglement**, and every algorithm from\nhere on depends on it.\n\nA **controlled** gate acts on its target qubit only when its control qubit is `1`. In CLIQ you\nwrite the controls in a first list and the targets in a second: `X [0] [1]` means \"flip qubit\n1 if qubit 0 is 1\". This gate is called **CNOT** (controlled NOT). On the four basis states:\n\n| Input | Output of `X [0] [1]` |\n|---|---|\n| `\\|00⟩` | `\\|00⟩` |\n| `\\|01⟩` | `\\|01⟩` |\n| `\\|10⟩` | `\\|11⟩` |\n| `\\|11⟩` | `\\|10⟩` |\n\nQubit 1 becomes `q0 XOR q1`. Any gate can be controlled, and by more than one qubit:\n`X [0,1] [2]` is the **Toffoli** gate (flip qubit 2 when qubits 0 **and** 1 are 1), and\n`P(pi/2) [0] [1]` is a controlled phase. See the\n[Walkthrough, section 7.3](../docs/WALKTHROUGH.md#73-controls-toffoli-and-swap).\n\nThe Toffoli gate is how quantum circuits compute AND without losing information: it writes\n`a AND b` into a third qubit and keeps `a` and `b`.",
+    "exercises": []
+   },
+   {
+    "slug": "a-bell-pair",
+    "title": "A Bell pair",
+    "body": "Put qubit 0 in superposition, then use it as the control of a CNOT:\n\n[`examples/05-entanglement/bell.cliq`](examples/05-entanglement/bell.cliq):\n\n```cliq\n# Two qubits that always agree\nH [0]\nX [0] [1]\n```\n\n```text\n$ cliq bell.cliq\ncliq> run\nRunning from step 1 to end...\n--> Applying Step 1/2: L2: H C[] T[0]\nNew State Vector:\n  |00⟩ : 0.7071 (P = 0.500000)\n  |10⟩ : 0.7071 (P = 0.500000)\n--> Applying Step 2/2: L3: X C[0] T[1]\nNew State Vector:\n  |00⟩ : 0.7071 (P = 0.500000)\n  |11⟩ : 0.7071 (P = 0.500000)\nFinal State Vector:\n  |00⟩ : 0.7071 (P = 0.500000)\n  |11⟩ : 0.7071 (P = 0.500000)\n\ncliq> run 1000\nShots: 1000\nQubits: 2\nResults:\n  bitstring  count  probability\n  ---------  ----------  ------------\n  00         529      0.529000\n  11         471      0.471000\n\ncliq> exit\nExiting.\n```\n\nThe state is `(|00⟩ + |11⟩)/√2`, a **Bell pair**. Each qubit on its own is a fair coin, yet\nthe two always agree: `01` and `10` never happen. Measure qubit 0 and you know qubit 1, and the\nother way round.",
+    "exercises": []
+   },
+   {
+    "slug": "what-makes-a-state-entangled",
+    "title": "What makes a state entangled",
+    "body": "The state from chapter 2, `H [0,1]`, also has four amplitudes, but it is not entangled: it is\n\"qubit 0 is `|+⟩` **and** qubit 1 is `|+⟩`\". A state like that is a **product state**: you can\ndescribe each qubit separately.\n\nThe Bell pair is not a product. Try writing `(|00⟩ + |11⟩)/√2` as\n`(a|0⟩ + b|1⟩)(c|0⟩ + d|1⟩)`: you need `ac` and `bd` non-zero but `ad` and `bc` zero, which is\nimpossible. Neither qubit has a state of its own; only the pair has one. That is what\nentangled means.\n\nYou can see it in CLIQ by measuring only qubit 0:\n\n[`examples/05-entanglement/bell-measure.cliq`](examples/05-entanglement/bell-measure.cliq):\n\n```cliq\n# Measure qubit 0 of a Bell pair: qubit 1 collapses too\nH [0]\nX [0] [1]\nMEASURE [0]\n```\n\n```text\n$ cliq bell-measure.cliq\ncliq> run\nRunning from step 1 to end...\n--> Applying Step 1/3: L2: H C[] T[0]\nNew State Vector:\n  |00⟩ : 0.7071 (P = 0.500000)\n  |10⟩ : 0.7071 (P = 0.500000)\n--> Applying Step 2/3: L3: X C[0] T[1]\nNew State Vector:\n  |00⟩ : 0.7071 (P = 0.500000)\n  |11⟩ : 0.7071 (P = 0.500000)\n--> Applying Step 3/3: L4: MEASURE T[0]\n  Measured qubit [0] = 1\nNew State Vector:\n  |11⟩ : 1.000 (P = 1.000000)\nFinal State Vector:\n  |11⟩ : 1.000 (P = 1.000000)\n\ncliq> exit\nExiting.\n```\n\nCompare with section 4.2, where measuring qubit 0 left qubit 1 alone.",
+    "exercises": []
+   },
+   {
+    "slug": "more-entanglement",
+    "title": "More entanglement",
+    "body": "The four **Bell states** are the four ways two qubits can be maximally entangled:\n\n| Name | State | Circuit |\n|---|---|---|\n| Φ⁺ | `(\\|00⟩ + \\|11⟩)/√2` | `H [0]`, `X [0] [1]` |\n| Φ⁻ | `(\\|00⟩ − \\|11⟩)/√2` | add `Z [0]` |\n| Ψ⁺ | `(\\|01⟩ + \\|10⟩)/√2` | add `X [1]` |\n| Ψ⁻ | `(\\|01⟩ − \\|10⟩)/√2` | add both |\n\nThey come back in chapter 6. With more qubits, CNOTs spread the entanglement further: the\n**GHZ state** `(|000...0⟩ + |111...1⟩)/√2` is a Bell pair stretched over many qubits.",
+    "exercises": []
+   },
+   {
+    "slug": "swap",
+    "title": "SWAP",
+    "body": "`SWAP [] [0,1]` trades the states of two qubits. Real hardware often has no SWAP and builds it\nfrom CNOTs. Recall the trick for swapping two numbers without a spare variable:\n`a ^= b; b ^= a; a ^= b`. Each `^=` is a CNOT. That is exercise 5.4.",
+    "exercises": []
+   },
+   {
+    "slug": "exercises",
+    "title": "Exercises",
+    "body": "| Exercise | File | Task |\n|---|---|---|\n| 5.1 | [`5.1-bell.cliq`](exercises/05-entanglement/5.1-bell.cliq) | Make the Bell pair `(\\|00⟩ + \\|11⟩)/√2`. |\n| 5.2 | [`5.2-singlet.cliq`](exercises/05-entanglement/5.2-singlet.cliq) | Make `(\\|01⟩ − \\|10⟩)/√2`. |\n| 5.3 | [`5.3-ghz.cliq`](exercises/05-entanglement/5.3-ghz.cliq) | Make the 4-qubit GHZ state. |\n| 5.4 | [`5.4-swap-from-cnots.cliq`](exercises/05-entanglement/5.4-swap-from-cnots.cliq) | Build SWAP from CNOTs only. |\n| 5.5 | [`5.5-w-state.cliq`](exercises/05-entanglement/5.5-w-state.cliq) | Challenge: `(\\|001⟩ + \\|010⟩ + \\|100⟩)/√3`. |\n\n5.5 is harder than anything so far. It needs an `Ry` with a carefully chosen angle and a\ncontrolled `Ry`. Use the hints if you get stuck; a W state is worth the effort, since it stays\nentangled even after one of its qubits is lost, unlike GHZ.",
+    "exercises": [
+     {
+      "id": "5.1",
+      "file": "5.1-bell.cliq",
+      "starter": "# exercise: 5.1\n# A Bell pair.\n# Make (|00> + |11>)/sqrt2.\n#\n# Check it: cliq check 5.1-bell.cliq\n\n# ---- your circuit below ----\n\n",
+      "solution": "# exercise: 5.1\n# A Bell pair.\n# Make (|00> + |11>)/sqrt2.\n#\n# Check it: cliq check 5.1-bell.cliq\n\nH [0]\nX [0] [1]\n"
+     },
+     {
+      "id": "5.2",
+      "file": "5.2-singlet.cliq",
+      "starter": "# exercise: 5.2\n# The singlet.\n# Make (|01> - |10>)/sqrt2.\n#\n# Check it: cliq check 5.2-singlet.cliq\n\n# ---- your circuit below ----\n\n",
+      "solution": "# exercise: 5.2\n# The singlet.\n# Make (|01> - |10>)/sqrt2.\n#\n# Check it: cliq check 5.2-singlet.cliq\n\nX [0]\nH [0]\nX [0] [1]\nX [1]\n"
+     },
+     {
+      "id": "5.3",
+      "file": "5.3-ghz.cliq",
+      "starter": "# exercise: 5.3\n# A 4-qubit GHZ state.\n# Make (|0000> + |1111>)/sqrt2.\n#\n# Check it: cliq check 5.3-ghz.cliq\n\n# ---- your circuit below ----\n\n",
+      "solution": "# exercise: 5.3\n# A 4-qubit GHZ state.\n# Make (|0000> + |1111>)/sqrt2.\n#\n# Check it: cliq check 5.3-ghz.cliq\n\nH [0]\nX [0] [1]\nX [1] [2]\nX [2] [3]\n"
+     },
+     {
+      "id": "5.4",
+      "file": "5.4-swap-from-cnots.cliq",
+      "starter": "# exercise: 5.4\n# SWAP from three CNOTs.\n# Build a circuit that swaps qubits 0 and 1, using only X gates with controls\n# (X [a] [b]). The SWAP gate is not allowed.\n#\n# Check it: cliq check 5.4-swap-from-cnots.cliq\n\n# ---- your circuit below ----\n\n",
+      "solution": "# exercise: 5.4\n# SWAP from three CNOTs.\n# Build a circuit that swaps qubits 0 and 1, using only X gates with controls\n# (X [a] [b]). The SWAP gate is not allowed.\n#\n# Check it: cliq check 5.4-swap-from-cnots.cliq\n\nX [1] [0]\nX [0] [1]\nX [1] [0]\n"
+     },
+     {
+      "id": "5.5",
+      "file": "5.5-w-state.cliq",
+      "starter": "# exercise: 5.5\n# Challenge: the W state.\n# Make (|001> + |010> + |100>)/sqrt3: exactly one qubit is 1, and\n# each of the three is equally likely to be the one.\n#\n# Check it: cliq check 5.5-w-state.cliq\n\n# ---- your circuit below ----\n\n",
+      "solution": "# exercise: 5.5\n# Challenge: the W state.\n# Make (|001> + |010> + |100>)/sqrt3: exactly one qubit is 1, and\n# each of the three is equally likely to be the one.\n#\n# Check it: cliq check 5.5-w-state.cliq\n\n# qubit 0 is 1 with chance 1/3 (the angle is 2*acos(sqrt(2/3)))\nRy(1.2309594173407747) [0]\n# when qubit 0 is 0, split the remaining 2/3 between qubits 1 and 2\nX [0]\nRy(pi/2) [0] [1]\nX [0]\nX [0,1]\nX [0,1] [2]\nX [0,1]\n"
+     }
+    ]
+   },
+   {
+    "slug": "going-further-a-thousand-qubits",
+    "title": "Going further: a thousand qubits",
+    "body": "A state vector of 1000 qubits would need more numbers than there are atoms in the universe, yet\na GHZ state is easy to describe. Circuits made only of Clifford gates (`H`, `S`, CNOT, `SWAP`,\n`X`, `Y`, `Z`, ...) can be simulated by tracking a few Pauli strings instead of all the\namplitudes. CLIQ's **stabilizer backend** does that, so this runs instantly:\n\n```cliq stabilizer\n# A 1000-qubit GHZ state\nH [0]\nfor q [range(1, 1000)]:\n    X [q-1] [q]\nendfor\n```\n\n```text\n$ cliq ghz1000.cliq --backend stabilizer --expect \"Z0 Z999\"\n<Z0 Z999> = 1\n$ cliq ghz1000.cliq --backend stabilizer --expect \"Z0\"\n<Z0> = 0\n```\n\nThe two far-apart qubits always agree (`⟨Z0 Z999⟩ = 1`), though each alone is random\n(`⟨Z0⟩ = 0`). Gates that are not Clifford, such as `T`, are refused by this backend. See the\n[Walkthrough, section 17.5](../docs/WALKTHROUGH.md#175-big-circuits---backend-stabilizer-and---backend-mps).",
+    "exercises": []
+   },
+   {
+    "slug": "summary",
+    "title": "Summary",
+    "body": "* `X [c] [t]` is a CNOT; any gate takes controls, and `X [a,b] [t]` is a Toffoli.\n* `H` then CNOT makes a Bell pair: two qubits that always agree, though each alone is random.\n* Entangled means the state is not a product of one-qubit states. Measuring one qubit then\n  collapses the others.\n* SWAP is three CNOTs.",
+    "exercises": []
+   }
+  ]
+ },
+ {
+  "slug": "06-teleportation",
+  "number": 6,
+  "title": "Teleportation and superdense coding",
+  "lessons": [
+   {
+    "slug": "why-not-just-copy-the-qubit",
+    "title": "Why not just copy the qubit?",
+    "body": "Two classic protocols show what entanglement is good for. In **teleportation**, two classical\nbits plus a shared Bell pair move a qubit. In **superdense coding**, one qubit plus a shared\nBell pair moves two classical bits.\n\nAlice has a qubit in some state `a|0⟩ + b|1⟩` and wants Bob to have it. She cannot measure it\nand phone him the numbers `a` and `b`: one measurement gives one bit and destroys the rest. She\ncannot copy it either: the **no-cloning theorem** says no circuit can turn\n`|ψ⟩|0⟩` into `|ψ⟩|ψ⟩` for every `|ψ⟩`. (Try: a CNOT copies `|0⟩` and `|1⟩`, but turns `|+⟩|0⟩`\ninto a Bell pair, not into `|+⟩|+⟩`.)",
+    "exercises": []
+   },
+   {
+    "slug": "the-teleportation-protocol",
+    "title": "The teleportation protocol",
+    "body": "Teleportation uses three qubits: Alice's message (qubit 0), Alice's half of a Bell pair\n(qubit 1) and Bob's half (qubit 2).\n\n1. **Share a Bell pair** on qubits 1 and 2 (made earlier, before Alice and Bob separate).\n2. **Alice** does `X [0] [1]` and `H [0]`, then measures qubits 0 and 1. She sends the two bits\n   to Bob by an ordinary channel.\n3. **Bob** fixes his qubit: an `X` if qubit 1 read 1, then a `Z` if qubit 0 read 1.\n\nAfter step 2, the algebra works out to\n\n```text\n½ |00⟩ (a|0⟩ + b|1⟩)  +  ½ |01⟩ (a|1⟩ + b|0⟩)  +  ½ |10⟩ (a|0⟩ − b|1⟩)  +  ½ |11⟩ (a|1⟩ − b|0⟩)\n```\n\nwhere the first two digits are Alice's qubits and the last part is Bob's qubit. Whatever Alice\nreads, Bob's qubit is the message with an `X`, a `Z`, both or neither applied, and Alice's two\nbits tell him which. After his fix, Bob holds `a|0⟩ + b|1⟩`.\n\nNotice what did **not** happen: no gate ever touched qubit 0 and qubit 2 together, and Alice's\nqubit was destroyed by her measurement, so there is still only one copy. Nothing travels faster\nthan light either: Bob's qubit is useless until the two bits arrive.\n\nThe [Walkthrough, section 16.1](../docs/WALKTHROUGH.md#161-project-quantum-teleportation)\nsteps through a finished teleportation circuit. In exercise 6.1 you write it yourself. The\nchecker prepares five different messages on qubit 0 (including ones with complex phases),\nruns your circuit 200 times for each, and checks that qubit 2 always ends as the message. It\nalso refuses any gate that touches both qubit 0 and qubit 2, and SWAP.",
+    "exercises": []
+   },
+   {
+    "slug": "superdense-coding",
+    "title": "Superdense coding",
+    "body": "Now the other way round. Alice and Bob share a Bell pair `(|00⟩ + |11⟩)/√2`: qubit 0 is\nAlice's, qubit 1 is Bob's. Alice wants to send two bits. She applies one gate to her qubit\nonly:\n\n| Bits | Alice applies | The pair becomes |\n|---|---|---|\n| 00 | `I` (nothing) | `(\\|00⟩ + \\|11⟩)/√2` |\n| 01 | `X` | `(\\|10⟩ + \\|01⟩)/√2` |\n| 10 | `Z` | `(\\|00⟩ − \\|11⟩)/√2` |\n| 11 | `Y` (an `X` and a `Z`) | `(\\|10⟩ − \\|01⟩)/√2`, up to a phase |\n\nShe sends her one qubit to Bob. He now holds both, in one of the four Bell states, and these\nfour states can be told apart perfectly. Your job in exercise 6.2 is Bob's: turn each Bell\nstate back into the plain two bits. Hint: the Bell pair was made by `H` then a CNOT. What\nundoes that?\n\n[`examples/06-teleportation/dense-try.cliq`](examples/06-teleportation/dense-try.cliq):\n\n```cliq\n# Superdense coding, Alice's half: she sends the bits 10\nH [0]\nX [0] [1]\nZ [0]\n```\n\n```text\n$ cliq dense-try.cliq\ncliq> run\nRunning from step 1 to end...\n--> Applying Step 1/3: L2: H C[] T[0]\nNew State Vector:\n  |00⟩ : 0.7071 (P = 0.500000)\n  |10⟩ : 0.7071 (P = 0.500000)\n--> Applying Step 2/3: L3: X C[0] T[1]\nNew State Vector:\n  |00⟩ : 0.7071 (P = 0.500000)\n  |11⟩ : 0.7071 (P = 0.500000)\n--> Applying Step 3/3: L4: Z C[] T[0]\nNew State Vector:\n  |00⟩ : 0.7071 (P = 0.500000)\n  |11⟩ : -0.7071 (P = 0.500000)\nFinal State Vector:\n  |00⟩ : 0.7071 (P = 0.500000)\n  |11⟩ : -0.7071 (P = 0.500000)\n\ncliq> exit\nExiting.\n```",
+    "exercises": []
+   },
+   {
+    "slug": "exercises",
+    "title": "Exercises",
+    "body": "| Exercise | File | Task |\n|---|---|---|\n| 6.1 | [`6.1-teleport.cliq`](exercises/06-teleportation/6.1-teleport.cliq) | Teleport qubit 0 onto qubit 2. |\n| 6.2 | [`6.2-superdense.cliq`](exercises/06-teleportation/6.2-superdense.cliq) | Decode Alice's two bits from the pair. |\n\nIn 6.2 the line marked `# <- cliq check swaps this line` is Alice's encoding. The checker\nreplaces it with `I`, `X`, `Z` and `Y` in turn. While you work, change it yourself to try each\none, and keep the marker comment on it.",
+    "exercises": [
+     {
+      "id": "6.1",
+      "file": "6.1-teleport.cliq",
+      "starter": "# exercise: 6.1\n# Teleport a qubit.\n# Alice holds a message on qubit 0 (the checker prepares it). Qubit 1 is Alice's\n# half of a shared pair, qubit 2 is Bob's half. Move the message onto qubit 2.\n# Rules: no gate may touch both qubit 0 and qubit 2, no SWAP, and Alice must MEASURE.\n#\n# Check it: cliq check 6.1-teleport.cliq\n\n# ---- your circuit below ----\n\n",
+      "solution": "# exercise: 6.1\n# Teleport a qubit.\n# Alice holds a message on qubit 0 (the checker prepares it). Qubit 1 is Alice's\n# half of a shared pair, qubit 2 is Bob's half. Move the message onto qubit 2.\n# Rules: no gate may touch both qubit 0 and qubit 2, no SWAP, and Alice must MEASURE.\n#\n# Check it: cliq check 6.1-teleport.cliq\n\n# a shared Bell pair on qubits 1 and 2\nH [1]\nX [1] [2]\n# Alice mixes her message into the pair and measures\nX [0] [1]\nH [0]\nMEASURE [0,1]\n# Bob fixes his qubit using Alice's two bits\nif [1] == 1:\n    X [2]\nendif\nif [0] == 1:\n    Z [2]\nendif\n"
+     },
+     {
+      "id": "6.2",
+      "file": "6.2-superdense.cliq",
+      "starter": "# exercise: 6.2\n# Superdense coding.\n# Qubits 0 and 1 share a Bell pair. Alice encodes two bits by applying I, X, Z or Y\n# to her qubit 0 (the marked line; the checker tries all four). Write Bob's part:\n# after it, qubits 0 and 1 must read Alice's bits: I -> 00, X -> 01, Z -> 10, Y -> 11.\n#\n# Check it: cliq check 6.2-superdense.cliq\n\nH [0]\nX [0] [1]\n# Alice's encoding:\nZ [0]   # <- cliq check swaps this line\n# ---- your circuit below ----\n\n",
+      "solution": "# exercise: 6.2\n# Superdense coding.\n# Qubits 0 and 1 share a Bell pair. Alice encodes two bits by applying I, X, Z or Y\n# to her qubit 0 (the marked line; the checker tries all four). Write Bob's part:\n# after it, qubits 0 and 1 must read Alice's bits: I -> 00, X -> 01, Z -> 10, Y -> 11.\n#\n# Check it: cliq check 6.2-superdense.cliq\n\nH [0]\nX [0] [1]\n# Alice's encoding:\nZ [0]   # <- cliq check swaps this line\nX [0] [1]\nH [0]\nMEASURE [0,1]\n"
+     }
+    ]
+   },
+   {
+    "slug": "summary",
+    "title": "Summary",
+    "body": "* Quantum states cannot be copied (no-cloning).\n* Teleportation: Bell pair + Alice's `CNOT`, `H`, two measurements + Bob's conditional `X` and\n  `Z` move a qubit using two classical bits.\n* Superdense coding: Bell pair + one of `I`, `X`, `Z`, `Y` on Alice's qubit sends two bits in\n  one qubit. Bob decodes with `CNOT` then `H`.",
+    "exercises": []
+   }
+  ]
+ },
+ {
+  "slug": "07-oracles",
+  "number": 7,
+  "title": "Oracles: Deutsch-Jozsa and Bernstein-Vazirani",
+  "lessons": [
+   {
+    "slug": "functions-as-circuits",
+    "title": "Functions as circuits",
+    "body": "Now for the first algorithms that beat a classical computer. Both answer a question about a\nhidden function with a single call to it, where a classical computer needs many.\n\nAn **oracle** is a black box that computes a function `f(x)` of some input bits. A quantum\ncircuit cannot just overwrite its input with the answer (that would not be reversible), so the\noracle works like this: it flips an extra **answer qubit** when `f(x) = 1`.\n\n```text\n|x⟩|y⟩  →  |x⟩|y XOR f(x)⟩\n```\n\nIn CLIQ, `ORACLE [inputs] [answer] [marked inputs]` builds such a box for any `f`: it flips\nthe answer qubit for the inputs you list. `ORACLE [0,1,2] [3] b[011,101]` flips qubit 3 when\nqubits 0 to 2 read `011` or `101`. Plain gates are oracles too: `X [0] [3]` is the oracle for\n`f(x) = x0`. See the [Walkthrough, chapter 12](../docs/WALKTHROUGH.md#12-ask-a-question-oracle).",
+    "exercises": []
+   },
+   {
+    "slug": "phase-kickback",
+    "title": "Phase kickback",
+    "body": "Here is the key trick. Put the answer qubit in `|−⟩` instead of `|0⟩`. Flipping `|−⟩` gives\n`−|−⟩`, so the oracle does not change the answer qubit at all; it multiplies the state by `−1`\nwhen `f(x) = 1`:\n\n```text\n|x⟩|−⟩  →  (−1)^f(x) |x⟩|−⟩\n```\n\nThe answer has been \"kicked back\" into the **phase** of the input. And with the input in a\nsuperposition of every `x`, one call to the oracle marks every input at once:\n\n[`examples/07-oracles/kickback.cliq`](examples/07-oracles/kickback.cliq):\n\n```cliq\n# Phase kickback: f marks the input 11 with a minus sign\nX [2]\nH [2]\nH [0,1]\nORACLE [0,1] [2] b[11]\n```\n\n```text\n$ cliq kickback.cliq\ncliq> frun\nTime elapsed: 0.008 ms (0.000 s)\n\ncliq> state\nCurrent step: 4/4\nNext operation: L5: X C[0,1] T[2]\nState Vector:\n  |000⟩ : 0.3536 (P = 0.125000)\n  |001⟩ : -0.3536 (P = 0.125000)\n  |010⟩ : 0.3536 (P = 0.125000)\n  |011⟩ : -0.3536 (P = 0.125000)\n  |100⟩ : 0.3536 (P = 0.125000)\n  |101⟩ : -0.3536 (P = 0.125000)\n  |110⟩ : -0.3536 (P = 0.125000)\n  |111⟩ : 0.3536 (P = 0.125000)\n\ncliq> exit\nExiting.\n```\n\nRead the rows in pairs. The last digit is the answer qubit, in `|−⟩`, so for each input `x`\nthe rows `|x0⟩` and `|x1⟩` show `+` then `−`. Except for `x = 11`: there the pair reads `−`\nthen `+`. The whole input `11` picked up a minus sign, and the answer qubit is unchanged. A phase is\ninvisible to a measurement, so this alone tells us nothing. The algorithms below use\ninterference (chapter 2) to turn those phases into an answer.",
+    "exercises": []
+   },
+   {
+    "slug": "deutsch-jozsa",
+    "title": "Deutsch-Jozsa",
+    "body": "**The promise:** `f` takes `n` bits and is either **constant** (the same answer for every\ninput) or **balanced** (0 for exactly half of the inputs, 1 for the other half). Which is it?\n\nA classical computer may need `2ⁿ⁻¹ + 1` calls to be sure. The quantum algorithm needs one:\n\n1. Answer qubit in `|−⟩`, inputs in `|+...+⟩` (an `H` on each).\n2. Call the oracle once.\n3. `H` on each input again, and measure the inputs.\n\nIf `f` is constant, the phases are all equal (a global phase), the last `H`s undo the first\nones and you read `00...0` every time. If `f` is balanced, half the signs are flipped, and the\namplitude of `00...0`, which is the average of all the signs, is exactly zero. So: \"all zeros\"\nmeans constant, anything else means balanced.",
+    "exercises": []
+   },
+   {
+    "slug": "bernstein-vazirani",
+    "title": "Bernstein-Vazirani",
+    "body": "**The promise:** `f(x) = s·x mod 2` for a secret bit string `s`: it adds up (XOR) the bits of `x`\nwhere `s` has a 1. Find `s`.\n\nClassically you need `n` calls (try `x = 100`, `010`, `001`). Quantumly, the **same circuit** as\nDeutsch-Jozsa reads out `s` in one call, because `H` on every qubit turns the phase pattern\n`(−1)^(s·x)` into the basis state `|s⟩`.",
+    "exercises": []
+   },
+   {
+    "slug": "exercises",
+    "title": "Exercises",
+    "body": "| Exercise | File | Task |\n|---|---|---|\n| 7.1 | [`7.1-deutsch-jozsa.cliq`](exercises/07-oracles/7.1-deutsch-jozsa.cliq) | Read `000` exactly when `f` is constant. |\n| 7.2 | [`7.2-bernstein-vazirani.cliq`](exercises/07-oracles/7.2-bernstein-vazirani.cliq) | Read the secret `s` with one oracle call. |\n\nIn both, the oracle is the line marked `# <- cliq check swaps this line`. Build your circuit\naround it. The checker swaps in its own oracles (two constant and three balanced functions in\n7.1, five different secrets in 7.2), so a circuit that only works for the example oracle in\nthe file will not pass. To try your own, edit that line and keep the marker comment.",
+    "exercises": [
+     {
+      "id": "7.1",
+      "file": "7.1-deutsch-jozsa.cliq",
+      "starter": "# exercise: 7.1\n# Deutsch-Jozsa.\n# f takes 3 bits (qubits 0-2) and is either constant (same answer for every input)\n# or balanced (0 for half the inputs, 1 for the other half). The oracle line flips\n# qubit 3 when f(x) = 1. Write the circuit around it so that qubits 0-2 read 000\n# exactly when f is constant. The checker swaps in five different oracles.\n#\n# Check it: cliq check 7.1-deutsch-jozsa.cliq\n\n# ---- before the oracle ----\n\n# The oracle (keep this line and its comment):\nX [0] [3]   # <- cliq check swaps this line\n\n# ---- after the oracle ----\n\n",
+      "solution": "# exercise: 7.1\n# Deutsch-Jozsa.\n# f takes 3 bits (qubits 0-2) and is either constant (same answer for every input)\n# or balanced (0 for half the inputs, 1 for the other half). The oracle line flips\n# qubit 3 when f(x) = 1. Write the circuit around it so that qubits 0-2 read 000\n# exactly when f is constant. The checker swaps in five different oracles.\n#\n# Check it: cliq check 7.1-deutsch-jozsa.cliq\n\nX [3]\nH [3]\nH [0,1,2]\nX [0] [3]   # <- cliq check swaps this line\nH [0,1,2]\nMEASURE [0,1,2]\n"
+     },
+     {
+      "id": "7.2",
+      "file": "7.2-bernstein-vazirani.cliq",
+      "starter": "# exercise: 7.2\n# Bernstein-Vazirani.\n# The oracle computes f(x) = s.x (mod 2) for a secret 3-bit string s: it flips\n# qubit 3 when an odd number of the bits where s has a 1 are 1 in x.\n# With ONE call to the oracle, make qubits 0-2 read s.\n# The marked line is an example oracle for s = 101.\n#\n# Check it: cliq check 7.2-bernstein-vazirani.cliq\n\n# ---- before the oracle ----\n\n# The oracle (keep this line and its comment):\nORACLE [0,1,2] [3] b[001,011,100,110]   # <- cliq check swaps this line\n\n# ---- after the oracle ----\n\n",
+      "solution": "# exercise: 7.2\n# Bernstein-Vazirani.\n# The oracle computes f(x) = s.x (mod 2) for a secret 3-bit string s: it flips\n# qubit 3 when an odd number of the bits where s has a 1 are 1 in x.\n# With ONE call to the oracle, make qubits 0-2 read s.\n# The marked line is an example oracle for s = 101.\n#\n# Check it: cliq check 7.2-bernstein-vazirani.cliq\n\nX [3]\nH [3]\nH [0,1,2]\nORACLE [0,1,2] [3] b[001,011,100,110]   # <- cliq check swaps this line\nH [0,1,2]\nMEASURE [0,1,2]\n"
+     }
+    ]
+   },
+   {
+    "slug": "summary",
+    "title": "Summary",
+    "body": "* An oracle flips an answer qubit when `f(x) = 1`. `ORACLE` builds one for any `f`.\n* With the answer qubit in `|−⟩`, the oracle writes `f` into phases: phase kickback.\n* `H`s, one oracle call, `H`s: Deutsch-Jozsa tells constant from balanced, and\n  Bernstein-Vazirani reads the secret string, each in a single call.",
+    "exercises": []
+   }
+  ]
+ },
+ {
+  "slug": "08-grover",
+  "number": 8,
+  "title": "Grover's search",
+  "lessons": [
+   {
+    "slug": "the-idea-amplify-the-marked-answer",
+    "title": "The idea: amplify the marked answer",
+    "body": "**The problem:** among `N` possible answers, one is marked by an oracle (chapter 7). Find it.\nClassically you try answers one by one, about `N/2` tries on average. **Grover's algorithm**\nneeds only about `(π/4)·√N` oracle calls: 1 for `N = 4`, 2 for `N = 8`, 25 for `N = 1000`.\n\nStart with every answer equally likely (an `H` on each input qubit). Then repeat two steps:\n\n1. **Oracle.** With the answer qubit in `|−⟩`, the oracle flips the **sign** of the marked\n   answer (phase kickback, section 7.2). Its probability is unchanged so far.\n2. **Diffuser.** Reflect every amplitude about the average amplitude. The marked answer's\n   amplitude was below the average (it is negative), so the reflection sends it far above;\n   all the others shrink a little.\n\nEach round moves some probability from the wrong answers to the right one. With 2 input qubits\n(`N = 4`), one round is exactly enough: the marked answer ends with probability 1.",
+    "exercises": []
+   },
+   {
+    "slug": "building-the-diffuser",
+    "title": "Building the diffuser",
+    "body": "\"Reflect about the average\" sounds complicated, but it is:\n\n```text\nH on every input  ·  flip the sign of |00...0⟩  ·  H on every input\n```\n\n(Recall from section 3.5 that `H ... H` does something \"in the other picture\". `|00...0⟩` in\nthe `H` picture is the even superposition, which is the \"average\" direction.)\n\nFlipping the sign of `|00...0⟩` alone: `X` on every input turns `|00...0⟩` into `|11...1⟩`, a\ncontrolled `Z` flips the sign of `|11...1⟩`, and `X` on every input again. CLIQ has no `CZ`\nwritten as one name, but `Z [0] [1]` is a controlled Z, and so is `H [1]`, `X [0] [1]`, `H [1]`\n(an `X` in the `H` picture is a `Z`).\n\nHere is the oracle half for 2 inputs, with the secret `10`:\n\n[`examples/08-grover/grover-oracle.cliq`](examples/08-grover/grover-oracle.cliq):\n\n```cliq\n# Grover, first half: the oracle marks 10 with a minus sign\nX [2]\nH [2]\nH [0,1]\nORACLE [0,1] [2] b[10]\n```\n\n```text\n$ cliq grover-oracle.cliq\ncliq> frun\nTime elapsed: 0.005 ms (0.000 s)\n\ncliq> state\nCurrent step: 5/5\nNext operation: L5: X C[0,1] T[2]\nState Vector:\n  |000⟩ : 0.3536 (P = 0.125000)\n  |001⟩ : -0.3536 (P = 0.125000)\n  |010⟩ : 0.3536 (P = 0.125000)\n  |011⟩ : -0.3536 (P = 0.125000)\n  |100⟩ : -0.3536 (P = 0.125000)\n  |101⟩ : 0.3536 (P = 0.125000)\n  |110⟩ : 0.3536 (P = 0.125000)\n  |111⟩ : -0.3536 (P = 0.125000)\n\ncliq> show 0,1\n|00> 0.250000\n|01> 0.250000\n|10> 0.250000\n|11> 0.250000\n\ncliq> exit\nExiting.\n```\n\n`show 0,1` gives the chances for the two input qubits alone: still 1/4 each. The sign is there\n(on the `|10x⟩` rows) but invisible. The diffuser makes it visible; that is exercise 8.1.",
+    "exercises": []
+   },
+   {
+    "slug": "more-rounds",
+    "title": "More rounds",
+    "body": "With more qubits one round is not enough. The best number of rounds is about `(π/4)·√N`; for\n3 input qubits that is 2 rounds, giving the marked answer a probability of about 0.95. A\n`for` loop repeats the rounds (see the\n[Walkthrough, chapter 9](../docs/WALKTHROUGH.md#9-loops)):\n\n```text\nfor [2]:\n    ...oracle...\n    ...diffuser...\nendfor\n```\n\nToo many rounds overshoot: the probability goes back down. Try 3 or 4 rounds in exercise 8.2\nand watch it fall.",
+    "exercises": []
+   },
+   {
+    "slug": "exercises",
+    "title": "Exercises",
+    "body": "| Exercise | File | Task |\n|---|---|---|\n| 8.1 | [`8.1-grover-2.cliq`](exercises/08-grover/8.1-grover-2.cliq) | Find the marked answer among 4, with certainty. |\n| 8.2 | [`8.2-grover-3.cliq`](exercises/08-grover/8.2-grover-3.cliq) | Find the marked answer among 8, with probability at least 0.9. |\n\nThe checker tries every possible secret in 8.1 and four secrets in 8.2.",
+    "exercises": [
+     {
+      "id": "8.1",
+      "file": "8.1-grover-2.cliq",
+      "starter": "# exercise: 8.1\n# Grover search on 2 qubits.\n# The oracle marks one secret answer out of 00, 01, 10, 11 by flipping qubit 2.\n# Make qubits 0 and 1 read the secret. One round of oracle + diffuser is enough.\n#\n# Check it: cliq check 8.1-grover-2.cliq\n\n# ---- before the oracle ----\n\n# The oracle (keep this line and its comment):\nORACLE [0,1] [2] [3]   # <- cliq check swaps this line\n\n# ---- after the oracle ----\n\n",
+      "solution": "# exercise: 8.1\n# Grover search on 2 qubits.\n# The oracle marks one secret answer out of 00, 01, 10, 11 by flipping qubit 2.\n# Make qubits 0 and 1 read the secret. One round of oracle + diffuser is enough.\n#\n# Check it: cliq check 8.1-grover-2.cliq\n\n# set up\nX [2]\nH [2]\nH [0,1]\nORACLE [0,1] [2] [3]   # <- cliq check swaps this line\n# diffuser\nH [0,1]\nX [0,1]\nH [1]\nX [0] [1]\nH [1]\nX [0,1]\nH [0,1]\n"
+     },
+     {
+      "id": "8.2",
+      "file": "8.2-grover-3.cliq",
+      "starter": "# exercise: 8.2\n# Grover search on 3 qubits.\n# The oracle marks one secret out of 8 by flipping qubit 3. Two rounds of\n# oracle + diffuser give the secret with chance about 0.95.\n# Write the set-up above the loop and the diffuser inside it.\n#\n# Check it: cliq check 8.2-grover-3.cliq\n\n# ---- set up here ----\n\nfor [2]:\n    ORACLE [0,1,2] [3] [5]   # <- cliq check swaps this line\n    # ---- the diffuser here ----\nendfor\n",
+      "solution": "# exercise: 8.2\n# Grover search on 3 qubits.\n# The oracle marks one secret out of 8 by flipping qubit 3. Two rounds of\n# oracle + diffuser give the secret with chance about 0.95.\n# Write the set-up above the loop and the diffuser inside it.\n#\n# Check it: cliq check 8.2-grover-3.cliq\n\nX [3]\nH [3]\nH [0,1,2]\nfor [2]:\n    ORACLE [0,1,2] [3] [5]   # <- cliq check swaps this line\n    H [0,1,2]\n    X [0,1,2]\n    H [2]\n    X [0,1] [2]\n    H [2]\n    X [0,1,2]\n    H [0,1,2]\nendfor\n"
+     }
+    ]
+   },
+   {
+    "slug": "summary",
+    "title": "Summary",
+    "body": "* Grover finds a marked item among `N` in about `(π/4)·√N` oracle calls.\n* Each round: the oracle flips the marked sign, the diffuser reflects about the average.\n* Diffuser = `H` on all, flip the sign of `|0...0⟩` (via `X`s and a controlled `Z`), `H` on all.\n* Stop at the right number of rounds: more rounds can make it worse.",
+    "exercises": []
+   }
+  ]
+ },
+ {
+  "slug": "09-qft",
+  "number": 9,
+  "title": "The quantum Fourier transform",
+  "lessons": [
+   {
+    "slug": "what-the-qft-does",
+    "title": "What the QFT does",
+    "body": "The **quantum Fourier transform** (QFT) is the engine of Shor's factoring algorithm and of\n**phase estimation**, which in turn powers much of quantum chemistry. It turns a number into a\npattern of phases, and a pattern of phases back into a number.\n\nOn `n` qubits (`N = 2ⁿ` basis states), the QFT sends each basis state `|x⟩` to an even\nsuperposition whose phases turn at a speed set by `x`:\n\n```text\nQFT |x⟩ = (1/√N) · Σₖ e^(2πi·x·k/N) |k⟩\n```\n\nFor `x = 0` all phases are 0, so `QFT|0...0⟩` is the even superposition (just like `H`s). For\n`x = 1` the phase goes once around the circle as `k` counts up; for `x = 2`, twice; and so on.\nWith one qubit, the QFT **is** `H`.",
+    "exercises": []
+   },
+   {
+    "slug": "the-circuit",
+    "title": "The circuit",
+    "body": "The QFT has a neat product form. Working from the top (qubit 0 is the high bit):\n\n1. `H` on qubit 0, then a **controlled phase** onto qubit 0 from each qubit below it:\n   `P(pi/2)` from qubit 1, `P(pi/4)` from qubit 2, `P(pi/8)` from qubit 3, ...\n2. The same for qubit 1 with the qubits below it, and so on down to the last qubit, which only\n   gets an `H`.\n3. Reverse the order of the qubits with SWAPs.\n\nA controlled phase is written `P(angle) [control] [target]`. It multiplies `|11⟩` by the phase\nand nothing else, so it is symmetric: control and target can be swapped.\n\nHere is a QFT on 2 qubits applied to `|01⟩` (x = 1):\n\n[`examples/09-qft/qft2-of-1.cliq`](examples/09-qft/qft2-of-1.cliq):\n\n```cliq\n# QFT on 2 qubits, applied to |01> (x = 1)\nX [1]\nH [0]\nP(pi/2) [1] [0]\nH [1]\nSWAP [] [0,1]\n```\n\n```text\n$ cliq qft2-of-1.cliq\ncliq> frun\nTime elapsed: 0.005 ms (0.000 s)\n\ncliq> state\nCurrent step: 6/5\nAt end of circuit.\nState Vector:\n  |00⟩ : 0.5000 (P = 0.250000)\n  |01⟩ : 0.5000i (P = 0.250000)\n  |10⟩ : -0.5000 (P = 0.250000)\n  |11⟩ : -0.5000i (P = 0.250000)\n\ncliq> exit\nExiting.\n```\n\nThe amplitudes are `0.5`, `0.5i`, `−0.5`, `−0.5i`: a phase that turns a quarter turn per step,\nonce around the circle. That is `e^(2πi·1·k/4)`.\n\nExercises 9.1 and 9.2 ask you to build the QFT on 2 and 3 qubits. The checker runs your circuit\non every input and compares it with the QFT matrix.",
+    "exercises": []
+   },
+   {
+    "slug": "phase-estimation",
+    "title": "Phase estimation",
+    "body": "Suppose a gate `U` leaves a state `|u⟩` unchanged except for a phase: `U|u⟩ = e^(2πi·φ)|u⟩`.\n**Phase estimation** measures `φ`. Here `U` is `P(PHI)` and `|u⟩` is `|1⟩`, so `φ = PHI/2π`.\n\n1. Put the eigenstate `|1⟩` on the target qubit and `H` on every counting qubit.\n2. Counting qubit `j` controls `U` applied `2ʲ` times, where `j` counts from the **low** bit:\n   the last counting qubit controls `P(PHI)`, the one above it `P(2*PHI)`, the one above that\n   `P(4*PHI)`. Each controlled `U` kicks its phase back onto the counting qubit (section 7.2).\n3. The counting qubits now hold exactly the phase pattern `QFT|k⟩` makes, for `φ = k/N`. So run\n   the **inverse QFT** and measure `k`.\n\nThe inverse QFT is the QFT backwards: the gates in reverse order, every phase negated (`P(-pi/2)`\ninstead of `P(pi/2)`), and `H` and `SWAP` stay as they are.\n\nIn exercise 9.3 the line `DEFINE PHI = 2*pi*3/8` sets the phase. The checker swaps in several\nvalues `2*pi*k/8` and expects your counting qubits to read `k` in binary.",
+    "exercises": []
+   },
+   {
+    "slug": "exercises",
+    "title": "Exercises",
+    "body": "| Exercise | File | Task |\n|---|---|---|\n| 9.1 | [`9.1-qft-2.cliq`](exercises/09-qft/9.1-qft-2.cliq) | The QFT on 2 qubits. |\n| 9.2 | [`9.2-qft-3.cliq`](exercises/09-qft/9.2-qft-3.cliq) | The QFT on 3 qubits. |\n| 9.3 | [`9.3-phase-estimation.cliq`](exercises/09-qft/9.3-phase-estimation.cliq) | Read a hidden phase in binary. |",
+    "exercises": [
+     {
+      "id": "9.1",
+      "file": "9.1-qft-2.cliq",
+      "starter": "# exercise: 9.1\n# The QFT on 2 qubits.\n# Build the quantum Fourier transform: input |x> becomes\n# (1/2) * sum over k of exp(2*pi*i*x*k/4) |k>. Qubit 0 is the high bit.\n#\n# Check it: cliq check 9.1-qft-2.cliq\n\n# ---- your circuit below ----\n\n",
+      "solution": "# exercise: 9.1\n# The QFT on 2 qubits.\n# Build the quantum Fourier transform: input |x> becomes\n# (1/2) * sum over k of exp(2*pi*i*x*k/4) |k>. Qubit 0 is the high bit.\n#\n# Check it: cliq check 9.1-qft-2.cliq\n\nH [0]\nP(pi/2) [1] [0]\nH [1]\nSWAP [] [0,1]\n"
+     },
+     {
+      "id": "9.2",
+      "file": "9.2-qft-3.cliq",
+      "starter": "# exercise: 9.2\n# The QFT on 3 qubits.\n# Input |x> becomes (1/sqrt8) * sum over k of exp(2*pi*i*x*k/8) |k>.\n#\n# Check it: cliq check 9.2-qft-3.cliq\n\n# ---- your circuit below ----\n\n",
+      "solution": "# exercise: 9.2\n# The QFT on 3 qubits.\n# Input |x> becomes (1/sqrt8) * sum over k of exp(2*pi*i*x*k/8) |k>.\n#\n# Check it: cliq check 9.2-qft-3.cliq\n\nH [0]\nP(pi/2) [1] [0]\nP(pi/4) [2] [0]\nH [1]\nP(pi/2) [2] [1]\nH [2]\nSWAP [] [0,2]\n"
+     },
+     {
+      "id": "9.3",
+      "file": "9.3-phase-estimation.cliq",
+      "starter": "# exercise: 9.3\n# Phase estimation.\n# P(PHI) multiplies |1> by exp(i*PHI), with PHI = 2*pi*k/8 for a secret k from 0 to 7.\n# Use qubits 0-2 to count and qubit 3 as the eigenstate |1>. Make qubits 0-2 read k\n# in binary. The DEFINE line is the one the checker swaps (it tries several k).\n#\n# Check it: cliq check 9.3-phase-estimation.cliq\n\nDEFINE PHI = 2*pi*3/8   # <- cliq check swaps this line\n# ---- your circuit below ----\n\n",
+      "solution": "# exercise: 9.3\n# Phase estimation.\n# P(PHI) multiplies |1> by exp(i*PHI), with PHI = 2*pi*k/8 for a secret k from 0 to 7.\n# Use qubits 0-2 to count and qubit 3 as the eigenstate |1>. Make qubits 0-2 read k\n# in binary. The DEFINE line is the one the checker swaps (it tries several k).\n#\n# Check it: cliq check 9.3-phase-estimation.cliq\n\nDEFINE PHI = 2*pi*3/8   # <- cliq check swaps this line\nX [3]\nH [0,1,2]\nP(PHI) [2] [3]\nP(2*PHI) [1] [3]\nP(4*PHI) [0] [3]\n# the inverse QFT on qubits 0-2\nSWAP [] [0,2]\nH [2]\nP(-pi/2) [2] [1]\nH [1]\nP(-pi/4) [2] [0]\nP(-pi/2) [1] [0]\nH [0]\nMEASURE [0,1,2]\n"
+     }
+    ]
+   },
+   {
+    "slug": "summary",
+    "title": "Summary",
+    "body": "* `QFT|x⟩` is an even superposition with phases turning `x` times around the circle.\n* Circuit: `H` and controlled phases `P(pi/2)`, `P(pi/4)`, ... on each qubit, then reverse the\n  qubits.\n* Phase estimation: controlled powers of `U` kick the phase onto counting qubits, and an\n  inverse QFT reads it out as a binary number.",
+    "exercises": []
+   }
+  ]
+ },
+ {
+  "slug": "10-noise",
+  "number": 10,
+  "title": "Noise and error correction",
+  "lessons": [
+   {
+    "slug": "kinds-of-noise",
+    "title": "Kinds of noise",
+    "body": "Real qubits are fragile. Stray heat, imperfect pulses and leaky wiring all nudge the state a\nlittle, gate after gate. This chapter shows what noise does to a circuit, and how to protect a\nqubit from it with an **error-correcting code**.\n\nMost noise on one qubit can be described as an accidental gate that happens with some\nprobability:\n\n* a **bit flip**: an unwanted `X`,\n* a **phase flip**: an unwanted `Z` (invisible to a measurement on its own, but it ruins\n  interference, see chapter 2),\n* **depolarizing** noise: a random `X`, `Y` or `Z`,\n* **amplitude damping**: `|1⟩` slowly leaks to `|0⟩`, like a battery running down,\n* **readout error**: the qubit is fine, but the measurement reports the wrong answer.\n\nCLIQ can add each of these to a circuit with a `NOISE` line at the top (see the\n[Walkthrough, chapter 13](../docs/WALKTHROUGH.md#13-a-shaky-computer-noise)). Here is a Bell\npair where every gate has a 5% chance of an accidental bit flip on the qubits it touched:\n\n[`examples/10-noise/noisy-bell.cliq`](examples/10-noise/noisy-bell.cliq):\n\n```cliq\n# A Bell pair on a noisy machine: 5% bit flips after each gate\nNOISE BITFLIP = 0.05\nH [0]\nX [0] [1]\n```\n\n```text\n$ cliq noisy-bell.cliq\nBit flip probability set to: 0.05000000074505806\n\ncliq> run 1000\nShots: 1000\nQubits: 2\nResults:\n  bitstring  count  probability\n  ---------  ----------  ------------\n  00         492      0.492000\n  11         465      0.465000\n  10          23      0.023000\n  01          20      0.020000\n\ncliq> exit\nExiting.\n```\n\nWithout noise, `01` and `10` never happen (chapter 5). Now they show up a few percent of the time.\nChange the probability, or try `NOISE PHASEFLIP = 0.05`, and see which results change. (A\nphase flip on a Bell pair changes no counts at all: can you explain why?)",
+    "exercises": []
+   },
+   {
+    "slug": "the-idea-of-a-code-repetition",
+    "title": "The idea of a code: repetition",
+    "body": "The oldest trick against noise is to say things more than once. To send a bit over a noisy\nline, send it three times (`0` → `000`) and take a majority vote: one flipped copy is\noutvoted.\n\nQuantum states seem to forbid this: no-cloning (section 6.1) says `|ψ⟩` cannot be copied into\n`|ψ⟩|ψ⟩|ψ⟩`. But we do not need copies of the state. We need the **basis states** repeated:\n\n```text\na|0⟩ + b|1⟩   →   a|000⟩ + b|111⟩\n```\n\nThat is two CNOTs from qubit 0 onto qubits 1 and 2, and it is allowed: it is an entangled\nstate, not three copies.",
+    "exercises": []
+   },
+   {
+    "slug": "finding-the-error-without-looking-at-the-data",
+    "title": "Finding the error without looking at the data",
+    "body": "If one qubit gets flipped, say qubit 1, the state becomes `a|010⟩ + b|101⟩`. Measuring the\nqubits would destroy `a` and `b`. Instead, we ask only a **parity question**: do qubit 0 and\nqubit 1 agree? do qubit 0 and qubit 2 agree? These answers are the same for both parts of the\nsuperposition, so they reveal **which** qubit flipped without revealing anything about `a` and\n`b`. The answers are called the **syndrome**.\n\n| Error | `q0 XOR q1` | `q0 XOR q2` |\n|---|---|---|\n| none | 0 | 0 |\n| X on qubit 0 | 1 | 1 |\n| X on qubit 1 | 1 | 0 |\n| X on qubit 2 | 0 | 1 |\n\nRunning the two encoding CNOTs again writes exactly these two parities into qubits 1 and 2.\nThen qubit 0 needs fixing only when **both** are 1, and a Toffoli `X [1,2] [0]` does just that.\nNo measurement needed. That is exercise 10.1.",
+    "exercises": []
+   },
+   {
+    "slug": "phase-flips",
+    "title": "Phase flips",
+    "body": "A phase flip turns `|+⟩` into `|−⟩` and back: it is a bit flip in the `H` picture (section\n3.5). So the phase-flip code is the bit-flip code with an `H` on every qubit after encoding and\nbefore decoding. That is exercise 10.2.\n\nReal codes go further. **Shor's 9-qubit code** nests the two codes to fix any single-qubit\nerror, and the **surface code** used by today's hardware arranges many qubits on a grid. They\nall run on the same idea: measure parities, never the data.",
+    "exercises": []
+   },
+   {
+    "slug": "exercises",
+    "title": "Exercises",
+    "body": "| Exercise | File | Task |\n|---|---|---|\n| 10.1 | [`10.1-bit-flip-code.cliq`](exercises/10-noise/10.1-bit-flip-code.cliq) | Protect qubit 0 from one `X` error. |\n| 10.2 | [`10.2-phase-flip-code.cliq`](exercises/10-noise/10.2-phase-flip-code.cliq) | Protect qubit 0 from one `Z` error. |\n\nThe error is the line marked `# <- cliq check swaps this line`, between your encoder and your\ndecoder. The checker tries five messages on qubit 0, each with no error and with an error on\neach of the three qubits: 20 tests.",
+    "exercises": [
+     {
+      "id": "10.1",
+      "file": "10.1-bit-flip-code.cliq",
+      "starter": "# exercise: 10.1\n# The bit-flip code.\n# Qubit 0 holds a message (the checker prepares it). Protect it with qubits 1 and 2\n# so that ONE accidental X on any qubit is undone. The marked line is the error;\n# the checker tries no error and an X on each qubit. Qubit 0 must end as the message.\n#\n# Check it: cliq check 10.1-bit-flip-code.cliq\n\n# ---- encode here ----\n\nX [1]   # <- cliq check swaps this line (the error)\n\n# ---- decode and correct here ----\n\n",
+      "solution": "# exercise: 10.1\n# The bit-flip code.\n# Qubit 0 holds a message (the checker prepares it). Protect it with qubits 1 and 2\n# so that ONE accidental X on any qubit is undone. The marked line is the error;\n# the checker tries no error and an X on each qubit. Qubit 0 must end as the message.\n#\n# Check it: cliq check 10.1-bit-flip-code.cliq\n\n# encode\nX [0] [1]\nX [0] [2]\nX [1]   # <- cliq check swaps this line (the error)\n# decode and correct\nX [0] [1]\nX [0] [2]\nX [1,2] [0]\n"
+     },
+     {
+      "id": "10.2",
+      "file": "10.2-phase-flip-code.cliq",
+      "starter": "# exercise: 10.2\n# The phase-flip code.\n# Same idea, but now the error is an accidental Z (a phase flip) on one qubit.\n#\n# Check it: cliq check 10.2-phase-flip-code.cliq\n\n# ---- encode here ----\n\nZ [1]   # <- cliq check swaps this line (the error)\n\n# ---- decode and correct here ----\n\n",
+      "solution": "# exercise: 10.2\n# The phase-flip code.\n# Same idea, but now the error is an accidental Z (a phase flip) on one qubit.\n#\n# Check it: cliq check 10.2-phase-flip-code.cliq\n\n# encode\nX [0] [1]\nX [0] [2]\nH [0,1,2]\nZ [1]   # <- cliq check swaps this line (the error)\n# decode and correct\nH [0,1,2]\nX [0] [1]\nX [0] [2]\nX [1,2] [0]\n"
+     }
+    ]
+   },
+   {
+    "slug": "going-further-exact-noise",
+    "title": "Going further: exact noise",
+    "body": "`run <shots>` samples noise: each run is one lucky or unlucky history. To get the exact average\nwith no sampling, give CLIQ `--density`: it follows the mixture of all histories (a *density\nmatrix*) at once. For the noisy Bell pair from the start of this chapter:\n\n```text\n$ cliq noisy-bell.cliq --density --expect \"Z0 Z1\"\n<Z0 Z1> = 0.89999999851\n```\n\nA perfect Bell pair gives `⟨Z0 Z1⟩ = 1` (the qubits always agree). The 5% bit flips after each\ngate drag it down to 0.9, because now and then they leave the two qubits disagreeing. A single\nsampled run, `cliq noisy-bell.cliq --expect \"Z0 Z1\"`, only ever shows one history, so it prints\n1 or -1 and you would need many runs to see 0.9. `--density` works up to 13 qubits; add `--json`\nto see the `purity` (1 for a clean state, lower as noise mixes it).",
+    "exercises": []
+   },
+   {
+    "slug": "the-real-thing",
+    "title": "The real thing",
+    "body": "A real chip has noise of its own, so the way to see it is to run the Bell pair there and compare\nwith your model. `cliq run noisy-bell.cliq --device ionq:simulator` is free but noiseless;\nan IBM or Amazon Braket device shows the real thing. (`NOISE` lines are not sent: the hardware's\nnoise replaces them, and `cliq` says so.) Begin with `--dry-run` and `cliq estimate`, which cost\nnothing ([Walkthrough, chapter 19](../docs/WALKTHROUGH.md#19-real-quantum-hardware)).",
+    "exercises": []
+   },
+   {
+    "slug": "summary",
+    "title": "Summary",
+    "body": "* Noise is accidental gates: bit flips, phase flips, damping, readout errors. `NOISE` adds them\n  to a CLIQ circuit; `run <shots>` shows the effect.\n* The bit-flip code stores `a|000⟩ + b|111⟩`, finds the error from parities, and fixes it with\n  a Toffoli.\n* The phase-flip code is the same in the `H` picture.",
+    "exercises": []
+   }
+  ]
+ },
+ {
+  "slug": "11-vqe",
+  "number": 11,
+  "title": "VQE: finding the lowest energy",
+  "lessons": [
+   {
+    "slug": "energy-as-a-measurement",
+    "title": "Energy as a measurement",
+    "body": "The **variational quantum eigensolver** (VQE) is one of the most promising uses of today's\nsmall, noisy quantum computers: finding the lowest energy of a molecule or a material. This\nchapter puts everything together: you write a circuit with knobs, and CLIQ turns the knobs to\nfind the energy.\n\nIn physics, the energy of a system is given by its **Hamiltonian**, `H`. For qubits, a\nHamiltonian is a sum of **Pauli strings**: products of `X`, `Y` and `Z` on some qubits, each\nwith a number in front. For example\n\n```text\nH = −Z0 Z1 − X0 X1\n```\n\nThe energy of a state is the **expectation value** `⟨H⟩`: the average you would get by\nmeasuring each term many times. For one term it is easy to see:\n\n* `⟨Z0⟩` is `(chance qubit 0 reads 0) − (chance it reads 1)`, between −1 and +1.\n* `⟨Z0 Z1⟩` is `(chance the two agree) − (chance they disagree)`.\n* `⟨X0⟩` is the same as `⟨Z0⟩` after an `H` on qubit 0 (measuring in the X basis, section 4.4).\n\nSo `−Z0 Z1` rewards qubits that agree in the Z picture, and `−X0 X1` rewards qubits that agree\nin the X picture. The Bell pair `(|00⟩ + |11⟩)/√2` agrees in both, so its energy is\n`−1 − 1 = −2`, the lowest possible.",
+    "exercises": []
+   },
+   {
+    "slug": "the-variational-idea",
+    "title": "The variational idea",
+    "body": "Finding the lowest energy (the **ground energy**) exactly needs a matrix of size `2ⁿ × 2ⁿ`, far\ntoo big for a large molecule. VQE does this instead:\n\n1. Write a circuit with adjustable angles, called the **ansatz**: `Ry(@) [0]`, where `@` is a\n   knob.\n2. Prepare the state, measure the energy.\n3. Let a classical optimiser turn the knobs to lower the energy, and repeat.\n\nThe **variational principle** guarantees that no state has an energy below the ground energy,\nso the lowest value found is an upper bound, and it equals the ground energy when the ansatz\ncan make the ground state. Choosing a good ansatz is the art: enough knobs and entangling gates\nto reach the ground state, but no more than needed.",
+    "exercises": []
+   },
+   {
+    "slug": "vqe-in-cliq",
+    "title": "VQE in CLIQ",
+    "body": "Mark each knob with `@`. `cliq file.cliq --vqe` asks for the Hamiltonian, a maximum number of\niterations, a number of shots (for an extra \"real hardware\" estimate) and a file for the\nresults. The [Walkthrough, chapter 14](../docs/WALKTHROUGH.md#14-finding-the-lowest-energy-vqe-mode)\nexplains every question and the Hamiltonian syntax.\n\nA first try at `−Z0 Z1 − X0 X1`, with one knob per qubit and no entangling gate:\n\n[`examples/11-vqe/no-entanglement.cliq`](examples/11-vqe/no-entanglement.cliq):\n\n```cliq\n# Two knobs, no entanglement\nRy(@) [0]\nRy(@) [1]\n```\n\n```text\n$ printf -- '-Z0 Z1 - X0 X1\\n100\\n1000\\n/tmp/vqe-try.json\\n' | cliq no-entanglement.cliq --vqe\n=== VQE Mode ===\nCircuit Analysis:\n  Number of qubits: 2\n  Number of parameters (@): 2\n  Measurements found: ✓ No\n\nEnter Hamiltonian (e.g., \"Z0 Z1 + 0.5*X0 X1\"):\n> Number of iterations:\n> Number of shots:\n> Output JSON file:\n> \n🚀 Starting VQE optimization...\n\n=== VQE Final Results ===\nOptimized Energy: -1.00000000\nAnalytical Energy: -2.00000000\nAbsolute Error: 1.00e+00\nRelative Error: 50.000000%\nShot Estimate (1000 shots): -0.944000 ± 0.031964\nIterations: 41\nExecution Time: 0 ms\nResults saved to: /tmp/vqe-try.json\n========================\n```\n\nThe optimiser did its job, but the circuit could not do better than −1: the true lowest energy\n(the \"Analytical Energy\") is −2. The missing piece is entanglement. That is exercise 11.1.\n\n`cliq check` grades VQE exercises by running this same optimiser on your circuit and comparing\nits best energy with the exact ground energy.",
+    "exercises": []
+   },
+   {
+    "slug": "the-hydrogen-molecule",
+    "title": "The hydrogen molecule",
+    "body": "Chemists describe a molecule's electrons in **orbitals**, and a mapping such as Jordan-Wigner\nor parity turns the electronic Hamiltonian into Pauli strings. For the hydrogen molecule H₂ at\nits natural bond length, after removing symmetries, two qubits are enough:\n\n```text\nH = −1.0524 + 0.3979 Z0 − 0.3979 Z1 − 0.0113 Z0 Z1 + 0.1809 X0 X1\n```\n\n(in Hartree, the chemists' energy unit). Getting within **chemical accuracy**, 1.6 × 10⁻³\nHartree, of the ground energy is enough to predict how the molecule reacts. That is\nexercise 11.2, and 11.3 is a small magnet model (the **transverse-field Ising chain**) that\nneeds a deeper ansatz.",
+    "exercises": []
+   },
+   {
+    "slug": "exercises",
+    "title": "Exercises",
+    "body": "| Exercise | File | Task |\n|---|---|---|\n| 11.1 | [`11.1-two-magnets.cliq`](exercises/11-vqe/11.1-two-magnets.cliq) | Reach the ground energy −2 of `−X0 X1 − Z0 Z1`. |\n| 11.2 | [`11.2-hydrogen.cliq`](exercises/11-vqe/11.2-hydrogen.cliq) | Reach the H₂ ground energy within chemical accuracy. |\n| 11.3 | [`11.3-ising-chain.cliq`](exercises/11-vqe/11.3-ising-chain.cliq) | Three magnets in a field: a deeper ansatz. |\n\nThe Hamiltonian for each is written in the starter file. Try your circuit with `--vqe` first,\nthen check it.",
+    "exercises": [
+     {
+      "id": "11.1",
+      "file": "11.1-two-magnets.cliq",
+      "starter": "# exercise: 11.1\n# VQE: two magnets that want to agree.\n# Write a circuit with @ knobs whose lowest energy for\n#     H = -X0 X1 - Z0 Z1\n# reaches the true ground energy, -2. Try it: cliq 11.1-two-magnets.cliq --vqe\n#\n# Check it: cliq check 11.1-two-magnets.cliq\n\n# ---- your circuit below ----\n\n",
+      "solution": "# exercise: 11.1\n# VQE: two magnets that want to agree.\n# Write a circuit with @ knobs whose lowest energy for\n#     H = -X0 X1 - Z0 Z1\n# reaches the true ground energy, -2. Try it: cliq 11.1-two-magnets.cliq --vqe\n#\n# Check it: cliq check 11.1-two-magnets.cliq\n\nRy(@) [0]\nX [0] [1]\n"
+     },
+     {
+      "id": "11.2",
+      "file": "11.2-hydrogen.cliq",
+      "starter": "# exercise: 11.2\n# VQE: the hydrogen molecule.\n# The energy of H2 (bond length 0.735 Angstrom), reduced to two qubits, is\n#   -1.052373245772859 + 0.39793742484318045*Z0 - 0.39793742484318045*Z1\n#   - 0.01128010425623538*Z0 Z1 + 0.18093119978423156*X0 X1\n# Write a circuit with @ knobs that gets within 1.6e-3 (chemical accuracy)\n# of the lowest energy.\n#\n# Check it: cliq check 11.2-hydrogen.cliq\n\n# ---- your circuit below ----\n\n",
+      "solution": "# exercise: 11.2\n# VQE: the hydrogen molecule.\n# The energy of H2 (bond length 0.735 Angstrom), reduced to two qubits, is\n#   -1.052373245772859 + 0.39793742484318045*Z0 - 0.39793742484318045*Z1\n#   - 0.01128010425623538*Z0 Z1 + 0.18093119978423156*X0 X1\n# Write a circuit with @ knobs that gets within 1.6e-3 (chemical accuracy)\n# of the lowest energy.\n#\n# Check it: cliq check 11.2-hydrogen.cliq\n\nRy(@) [0]\nRy(@) [1]\nX [0] [1]\nRy(@) [0]\nRy(@) [1]\n"
+     },
+     {
+      "id": "11.3",
+      "file": "11.3-ising-chain.cliq",
+      "starter": "# exercise: 11.3\n# VQE: three magnets in a field.\n#     H = -Z0 Z1 - Z1 Z2 - 0.5*X0 - 0.5*X1 - 0.5*X2\n# Neighbours want to agree (the Z Z terms) while a sideways field (the X terms)\n# pulls each one over. Get within 1e-3 of the lowest energy.\n#\n# Check it: cliq check 11.3-ising-chain.cliq\n\n# ---- your circuit below ----\n\n",
+      "solution": "# exercise: 11.3\n# VQE: three magnets in a field.\n#     H = -Z0 Z1 - Z1 Z2 - 0.5*X0 - 0.5*X1 - 0.5*X2\n# Neighbours want to agree (the Z Z terms) while a sideways field (the X terms)\n# pulls each one over. Get within 1e-3 of the lowest energy.\n#\n# Check it: cliq check 11.3-ising-chain.cliq\n\nRy(@) [0]\nRy(@) [1]\nRy(@) [2]\nX [0] [1]\nX [1] [2]\nRy(@) [0]\nRy(@) [1]\nRy(@) [2]\nX [0] [1]\nX [1] [2]\nRy(@) [0]\nRy(@) [1]\nRy(@) [2]\n"
+     }
+    ]
+   },
+   {
+    "slug": "where-next",
+    "title": "Where next",
+    "body": "You have gone from a single `X` to a variational eigensolver. Some directions from here:\n\n* **Ready-made ansatzes.** `cliq ansatz uccsd --electrons 2 --qubits 4` prints the chemistry\n  circuit (UCCSD) for H₂, and `cliq ansatz qaoa --maxcut 0-1,1-2,2-0` prints a QAOA circuit for\n  a graph problem; run either with `--vqe`. `cliq hamiltonian --openfermion file.txt` converts\n  a Hamiltonian from OpenFermion. Other optimisers are `--optimizer lbfgs|cobyla|spsa`\n  ([Walkthrough, chapter 14](../docs/WALKTHROUGH.md#14-finding-the-lowest-energy-vqe-mode)).\n* **Run on a real quantum computer.** `cliq run file.cliq --device ionq:simulator` (free), or an\n  IBM or Amazon Braket device, sends a circuit to the service, asks before it submits anything and\n  prints the counts like `run 1000` does. `cliq run file.cliq --device ibm:ibm_fez --dry-run`\n  first shows what would be sent, and `cliq estimate file.cliq` what it would cost\n  ([Walkthrough, chapter 19](../docs/WALKTHROUGH.md#19-real-quantum-hardware)).\n* **Export your circuits** to OpenQASM with `cliq file.cliq --to-qasm` and run them in Qiskit\n  ([Walkthrough, chapter 17](../docs/WALKTHROUGH.md#17-working-with-other-tools-openqasm-and-json)).\n* **Shor's algorithm** is phase estimation (chapter 9) applied to modular multiplication.\n* **Quantum Computation and Quantum Information** by Nielsen and Chuang is the standard textbook\n  for everything in this book and much more.",
+    "exercises": []
+   },
+   {
+    "slug": "summary",
+    "title": "Summary",
+    "body": "* A Hamiltonian is a sum of Pauli strings; the energy of a state is its expectation value.\n* VQE: an ansatz with knobs (`@`), an energy measurement, and a classical optimiser in a loop.\n* The ansatz must be able to make the ground state: entangling gates and enough layers matter.",
+    "exercises": []
+   }
+  ]
+ }
+]

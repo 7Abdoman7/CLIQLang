@@ -6,6 +6,11 @@ The VS Code extension has its own [changelog](editors/vscode/CHANGELOG.md).
 
 ## Unreleased
 
+- **The guide book's grader runs in the browser**: the WebAssembly build has a `check` function
+  (`cliq::api::check`), the same grader as `cliq check`, VQE exercises included.
+- **Website: the guide book, lesson by lesson** (`#/learn`): every chapter split into short lessons,
+  with circuits you can edit and run, exercises graded in the browser, hints, solutions and saved
+  progress. The command line, Python package and extension need no change.
 - Website: an "About me" section with the author's photo, work, research, projects and community.
 
 ## 2.4.0 (2026-12-22)

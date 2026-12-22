@@ -6,9 +6,9 @@ import { LINKS } from '@/lib/links'
 
 const v = facts.version
 const tabs = {
-  Linux: { cmd: `curl -LO ${LINKS.releases}/download/v${v}/cliq-${v}-x86_64-linux.tar.gz\ntar xzf cliq-${v}-x86_64-linux.tar.gz\ninstall -m 755 cliq-*/cliq ~/.local/bin/cliq\ncliq`, note: 'Make sure ~/.local/bin is on your PATH.' },
-  macOS: { cmd: `curl -LO ${LINKS.releases}/download/v${v}/cliq-${v}-aarch64-macos.tar.gz\ntar xzf cliq-${v}-aarch64-macos.tar.gz\ninstall -m 755 cliq-*/cliq ~/.local/bin/cliq\nxattr -d com.apple.quarantine ~/.local/bin/cliq`, note: 'Apple Silicon shown. On Intel use the x86_64-macos archive.' },
-  Windows: { cmd: `# download cliq-${v}-x86_64-windows.zip from\n# ${LINKS.releases}\n# unzip, then put cliq.exe in a folder on your PATH`, note: 'Archives for every platform are on the releases page.' },
+  Linux: { cmd: `curl -LO ${LINKS.releases}/download/v${v}/cliq-v${v}-x86_64-linux.tar.gz\ntar xzf cliq-v${v}-x86_64-linux.tar.gz\ninstall -m 755 cliq-*/cliq ~/.local/bin/cliq\ncliq`, note: 'Make sure ~/.local/bin is on your PATH.' },
+  macOS: { cmd: `curl -LO ${LINKS.releases}/download/v${v}/cliq-v${v}-aarch64-macos.tar.gz\ntar xzf cliq-v${v}-aarch64-macos.tar.gz\ninstall -m 755 cliq-*/cliq ~/.local/bin/cliq\nxattr -d com.apple.quarantine ~/.local/bin/cliq`, note: 'Apple Silicon shown. On Intel use the x86_64-macos archive.' },
+  Windows: { cmd: `# download cliq-v${v}-x86_64-windows.zip from\n# ${LINKS.releases}\n# unzip, then put cliq.exe in a folder on your PATH`, note: 'Archives for every platform are on the releases page.' },
   cargo: { cmd: `cargo install --git ${LINKS.repo} cliq`, note: 'Needs Rust 1.88 or newer.' },
   Python: { cmd: 'pip install cliq-lang', note: 'Runs circuits from Python and Jupyter. It does not include the cliq command.' },
   'VS Code': { cmd: 'code --install-extension 7Abdoman7.cliq-lang', note: 'Syntax highlighting, diagnostics and the language server.' },

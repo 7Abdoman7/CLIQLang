@@ -14,6 +14,17 @@ npm run lint
 exercise counts) from the repo. Without the repo files around `web/` it keeps the committed file.
 Do not type numbers into the sections by hand; read them from `facts`.
 
+## Motion
+
+- `src/components/QuantumField.tsx`: the WebGL particles behind the page. They take a shape per section
+  (`SCENES`, keyed by the section's `id`; the shapes are in `src/lib/shapes.ts`) and move away from the pointer.
+- `src/components/Cursor.tsx`: the light and ring around the pointer. `data-tilt` turns a card towards the
+  pointer (it needs `relative`); `data-magnetic` pulls a button to it.
+- `src/components/PageMotion.tsx`: entrances. `<Section>` headers get one by themselves; put `data-stagger` on a
+  grid to bring its children in one by one.
+- `src/lib/nav.ts`: the links in the bar, the phone menu and the Ctrl+K palette.
+- All of it stops for `prefers-reduced-motion` and for the "Pause motion" button (`src/lib/motion.ts`).
+
 ## Deploy
 
 - **GitHub Pages**: `.github/workflows/pages.yml` builds the site and the WebAssembly playground and

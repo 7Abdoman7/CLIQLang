@@ -28,14 +28,24 @@ const pick = (file, toolList, q = 24) => {
   }
   return res
 }
+// time and memory at every qubit count, for the scaling chart; a missing timing stays null
+const curves = (file, toolList) => {
+  const runs = JSON.parse(read(file)).runs
+  return Object.fromEntries(['ghz', 'qft', 'random', 'vqe'].map((w) => [w, toolList.map((t) => ({
+    tool: t, name: names[t],
+    points: runs.filter((x) => x.tool === t && x.workload === w && x.status === 'ok').sort((a, b) => a.qubits - b.qubits)
+      .map((x) => ({ q: x.qubits, process: x.wall_s_median, sim: x.sim_s_median ?? null, rss: x.max_rss_mb_median })),
+  }))]))
+}
 const oneThread = pick(need[1], tools)
 const allCores = pick(need[2], ['cliq', 'qiskit-aer'])
 const machine = JSON.parse(read(need[1])).machine
 const count = (dir, re) => (existsSync(path.join(root, dir)) ? readdirSync(path.join(root, dir)).filter((f) => re.test(f)).length : null)
 const old = existsSync(out) ? JSON.parse(readFileSync(out, 'utf8')) : {}
+const scaling = { oneThread: curves(need[1], tools), allCores: curves(need[2], ['cliq', 'qiskit-aer']) }
 const facts = {
   version,
-  benchmark: { qubits: 24, cpu: machine.cpu, logicalCpus: machine.logical_cpus, repeats: machine.repeats, oneThread, allCores },
+  benchmark: { qubits: 24, cpu: machine.cpu, logicalCpus: machine.logical_cpus, repeats: machine.repeats, oneThread, allCores, scaling },
   chapters: count('book', /^\d\d-.*\.md$/) ?? old.chapters,
   cases: count('my-maven-project/rust/app-cases', /\.toml$/) ?? old.cases,
   exercises: existsSync(path.join(root, 'book/exercises'))

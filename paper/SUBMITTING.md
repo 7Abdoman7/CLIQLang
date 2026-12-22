@@ -24,6 +24,7 @@ concept DOI, so they need no change per release. The list below is maintained by
 <!-- version-dois:start -->
 - 2.2.0: [10.5281/zenodo.25117348](https://doi.org/10.5281/zenodo.25117348)
 - 2.3.0: [10.5281/zenodo.25146601](https://doi.org/10.5281/zenodo.25146601)
+- 2.4.0: [10.5281/zenodo.25544907](https://doi.org/10.5281/zenodo.25544907)
 <!-- version-dois:end -->
 
 ## 1. Finish the draft

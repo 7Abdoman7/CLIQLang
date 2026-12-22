@@ -86,10 +86,10 @@ Each [release](https://github.com/7Abdoman7/CLIQLang/releases) has an archive pe
 
 | Platform | Archive |
 | --- | --- |
-| Linux x86_64 | `cliq-<version>-x86_64-linux.tar.gz` |
-| macOS Apple Silicon | `cliq-<version>-aarch64-macos.tar.gz` |
-| macOS Intel | `cliq-<version>-x86_64-macos.tar.gz` |
-| Windows x86_64 | `cliq-<version>-x86_64-windows.zip` |
+| Linux x86_64 | `cliq-v<version>-x86_64-linux.tar.gz` |
+| macOS Apple Silicon | `cliq-v<version>-aarch64-macos.tar.gz` |
+| macOS Intel | `cliq-v<version>-x86_64-macos.tar.gz` |
+| Windows x86_64 | `cliq-v<version>-x86_64-windows.zip` |
 
 Each has a `.sha256` next to it. On Linux or macOS:
 

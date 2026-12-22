@@ -1,6 +1,7 @@
 import Lenis from 'lenis'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { isStill } from '@/lib/motion'
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -22,9 +23,16 @@ export const scrollToId = (id: string) => {
   history.replaceState(null, '', `#${id}`)
 }
 
+/** Holds the page still while a dialog is open. */
+export const lockScroll = (on: boolean) => {
+  if (on) current?.stop()
+  else current?.start()
+  document.documentElement.style.overflow = on ? 'hidden' : ''
+}
+
 /** Lenis drives scroll; GSAP ticker drives Lenis; ScrollTrigger follows Lenis. Off for reduced motion. */
 export function initSmoothScroll(): () => void {
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return () => {}
+  if (isStill()) return () => {}
   const lenis = new Lenis({ autoRaf: false, syncTouch: false })
   current = lenis
   lenis.on('scroll', ScrollTrigger.update)

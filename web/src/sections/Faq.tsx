@@ -13,7 +13,7 @@ const faq: [string, string][] = [
 export function Faq() {
   return (
     <Section id="faq" eyebrow="FAQ" title="Questions people ask. Some of them even asked.">
-      <div className="max-w-3xl divide-y divide-hairline border-y border-hairline">
+      <div className="faq max-w-3xl divide-y divide-hairline border-y border-hairline">
         {faq.map(([q, a]) => (
           <details key={q} className="group py-4">
             <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-lg font-medium marker:content-none">

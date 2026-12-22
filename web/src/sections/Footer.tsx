@@ -1,5 +1,7 @@
+import { Pause, Play } from 'lucide-react'
 import { PixelQ } from '@/components/Logo'
 import facts from '@/data/facts.json'
+import { setCalm, systemReduced, useCalm } from '@/lib/motion'
 import { LINKS } from '@/lib/links'
 
 const links: [string, string][] = [
@@ -8,6 +10,7 @@ const links: [string, string][] = [
 ]
 
 export function Footer() {
+  const calm = useCalm()
   return (
     <footer className="border-t border-hairline px-4 py-12 sm:px-6">
       <div className="mx-auto flex max-w-[1200px] flex-col gap-8 md:flex-row md:justify-between">
@@ -20,7 +23,15 @@ export function Footer() {
           {links.map(([l, h]) => <li key={l}><a className="text-ink-muted hover:text-ink" href={h}>{l}</a></li>)}
         </ul></nav>
       </div>
-      <p className="mx-auto mt-8 max-w-[1200px] font-mono text-xs text-ink-subtle">Terms and conditions: the Born rule. No qubits were harmed.</p>
+      <div className="mx-auto mt-8 flex max-w-[1200px] flex-wrap items-center justify-between gap-3 font-mono text-xs text-ink-subtle">
+        <p>Terms and conditions: the Born rule. No qubits were harmed.</p>
+        {!systemReduced() && (
+          <button type="button" onClick={() => setCalm(!calm)} className="inline-flex items-center gap-1.5 rounded-md border border-hairline-strong px-2.5 py-1.5 transition-colors hover:text-ink">
+            {calm ? <Play size={12} aria-hidden /> : <Pause size={12} aria-hidden />}
+            {calm ? 'Resume motion' : 'Pause motion'}
+          </button>
+        )}
+      </div>
     </footer>
   )
 }

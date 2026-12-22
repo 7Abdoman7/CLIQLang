@@ -1,7 +1,11 @@
 import { lazy, Suspense, useEffect, useRef } from 'react'
 import { initSmoothScroll, scrollToId } from '@/lib/smoothScroll'
 import { useLearnRoute } from '@/book/route'
+import { useStill } from '@/lib/motion'
+import { Cursor } from '@/components/Cursor'
 import { Nav } from '@/components/Nav'
+import { PageMotion } from '@/components/PageMotion'
+import { QuantumField } from '@/components/QuantumField'
 import { Hero } from '@/sections/Hero'
 import { CircuitDemo } from '@/sections/CircuitDemo'
 import { Features } from '@/sections/Features'
@@ -19,7 +23,8 @@ export default function App() {
   const learn = useLearnRoute()
   const learning = learn !== null
   const wasLearning = useRef(learning)
-  useEffect(() => initSmoothScroll(), [])
+  const still = useStill()
+  useEffect(() => initSmoothScroll(), [still])
   // Leaving the book for a section (`#speed`): the section only exists once the landing page is back.
   useEffect(() => {
     if (wasLearning.current && !learning) {
@@ -31,6 +36,8 @@ export default function App() {
   return (
     <>
       <a href="#main" className="skip-link" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus() }}>Skip to content</a>
+      <QuantumField />
+      <Cursor />
       <Nav />
       {learning ? (
         <main id="main" tabIndex={-1}>
@@ -54,6 +61,7 @@ export default function App() {
         </>
       )}
       <Footer />
+      {!learning && <PageMotion />}
     </>
   )
 }

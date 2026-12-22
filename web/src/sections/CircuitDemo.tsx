@@ -4,6 +4,7 @@ import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useGSAP } from '@gsap/react'
 import { Chip } from '@/components/Section'
+import { Probabilities, Tally } from '@/components/charts/Outcomes'
 import { Terminal, P, C, Q } from '@/components/Terminal'
 import { bell, h0, initial, labels, probs, type Amp } from '@/lib/quantum'
 
@@ -55,9 +56,10 @@ export function CircuitDemo() {
   const caption = total >= 100 ? 'You have rediscovered the law of large numbers.' : total >= 20 ? 'Statistics is fun. Please stop. You have enough data.' : captions[beat]
   const bp = probs(bell)
 
-  const measure = () => {
-    const r = Math.random() < bp[0] ? 0 : 1
-    setTally((t) => (r ? [t[0], t[1] + 1] : [t[0] + 1, t[1]]))
+  const measure = (shots: number) => {
+    let zeros = 0
+    for (let i = 0; i < shots; i++) if (Math.random() < bp[0]) zeros++
+    setTally((t) => [t[0] + zeros, t[1] + shots - zeros])
   }
   const step = (d: number) => setP(BEATS[Math.min(BEATS.length - 1, Math.max(0, beat + d))] + 0.001)
 
@@ -102,24 +104,15 @@ export function CircuitDemo() {
               </g>
             </svg>
 
-            <div className="mt-2 space-y-2.5" aria-hidden>
-              {labels.map((l, i) => (
-                <div key={l} className="flex items-center gap-3 font-mono text-sm">
-                  <span className="w-12 text-ink-muted">{l}</span>
-                  <div className="h-3 flex-1 overflow-hidden rounded-full bg-surface-3">
-                    <div className="h-full origin-left rounded-full bg-cyan" style={{ transform: `scaleX(${pr[i]})` }} />
-                  </div>
-                  <span className="tnum w-14 text-right text-ink">{(pr[i] * 100).toFixed(1)}%</span>
-                </div>
-              ))}
-            </div>
-            <p className="mt-2 font-mono text-xs text-ink-subtle">First digit is qubit 0, as in CLIQ's own output.</p>
-
-            <div className="mt-5 flex flex-wrap items-center gap-3">
-              <button type="button" onClick={measure} disabled={!measured} className="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white transition-colors enabled:hover:bg-brand-hi disabled:cursor-not-allowed disabled:opacity-40">
+            <Probabilities labels={labels} probs={pr} />
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              <button type="button" onClick={() => measure(1)} disabled={!measured} className="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white transition-colors enabled:hover:bg-brand-hi disabled:cursor-not-allowed disabled:opacity-40">
                 Measure!
               </button>
-              <span className="tnum font-mono text-sm text-ink-muted">00: {tally[0]} · 11: {tally[1]}</span>
+              <button type="button" onClick={() => measure(100)} disabled={!measured} className="rounded-lg border border-hairline-strong px-3 py-2 font-mono text-sm text-ink-muted transition-colors enabled:hover:border-ink-subtle enabled:hover:text-ink disabled:cursor-not-allowed disabled:opacity-40">
+                ×100
+              </button>
+              <Tally tally={tally} onReset={() => setTally([0, 0])} />
               {!pinned && (
                 <span className="ml-auto flex gap-2">
                   <button type="button" aria-label="Previous step" onClick={() => step(-1)} className="rounded-md border border-hairline-strong p-2 hover:border-ink-subtle"><ChevronLeft size={16} /></button>

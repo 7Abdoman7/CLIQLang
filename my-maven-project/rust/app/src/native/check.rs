@@ -897,12 +897,13 @@ fn check_rules(ex: &Exercise, circuit: &Circuit) -> Result<(), String> {
         let name = gate_name(op);
         let line = op.line;
         if let Some(only) = ex.rules.only
-            && !only.contains(&name) {
-                problems.push(format!(
-                    "Line {line} uses {name}, but this exercise allows only: {}.",
-                    only.join(", ")
-                ));
-            }
+            && !only.contains(&name)
+        {
+            problems.push(format!(
+                "Line {line} uses {name}, but this exercise allows only: {}.",
+                only.join(", ")
+            ));
+        }
         if ex.rules.banned.contains(&name) {
             problems.push(format!(
                 "Line {line} uses {name}, which this exercise does not allow."

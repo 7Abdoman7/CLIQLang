@@ -16,24 +16,68 @@ use super::json::Json;
 
 /// (name, signature, description)
 const GATES: &[(&str, &str, &str)] = &[
-    ("H", "H [targets]", "Hadamard: |0> -> (|0>+|1>)/sqrt2. Puts a qubit in an equal mix."),
-    ("X", "X [controls] [targets]", "NOT. With a control list it is CNOT/Toffoli: flips only if all controls are 1."),
+    (
+        "H",
+        "H [targets]",
+        "Hadamard: |0> -> (|0>+|1>)/sqrt2. Puts a qubit in an equal mix.",
+    ),
+    (
+        "X",
+        "X [controls] [targets]",
+        "NOT. With a control list it is CNOT/Toffoli: flips only if all controls are 1.",
+    ),
     ("Y", "Y [targets]", "Pauli Y: a bit flip and a phase flip."),
     ("Z", "Z [targets]", "Pauli Z: flips the sign of |1>."),
-    ("S", "S [targets]", "Phase gate: |1> -> i|1> (quarter turn)."),
-    ("T", "T [targets]", "T gate: |1> -> e^(i pi/4)|1> (eighth turn)."),
+    (
+        "S",
+        "S [targets]",
+        "Phase gate: |1> -> i|1> (quarter turn).",
+    ),
+    (
+        "T",
+        "T [targets]",
+        "T gate: |1> -> e^(i pi/4)|1> (eighth turn).",
+    ),
     ("SWAP", "SWAP [] [a, b]", "Trades the values of two qubits."),
     ("Sdg", "Sdg [targets]", "Inverse of S."),
     ("Tdg", "Tdg [targets]", "Inverse of T."),
     ("SX", "SX [targets]", "Square root of NOT."),
     ("SXdg", "SXdg [targets]", "Inverse of SX."),
-    ("ISWAP", "ISWAP [] [a, b]", "Swap with a phase of i on the swapped states."),
-    ("Rx", "Rx(angle) [targets]", "Rotation about the X axis by an angle in radians. `Rx(@)` makes the angle a VQE knob."),
-    ("Ry", "Ry(angle) [targets]", "Rotation about the Y axis by an angle in radians. `Ry(@)` makes the angle a VQE knob."),
-    ("Rz", "Rz(angle) [targets]", "Rotation about the Z axis by an angle in radians. `Rz(@)` makes the angle a VQE knob."),
-    ("Ph", "Ph(angle) [targets]", "Phase rotation by an angle in radians."),
-    ("RPh", "RPh(angle) [targets]", "Relative phase: |1> -> e^(i angle)|1>."),
-    ("P", "P(angle) [targets]", "OpenQASM phase gate: |1> -> e^(i angle)|1>."),
+    (
+        "ISWAP",
+        "ISWAP [] [a, b]",
+        "Swap with a phase of i on the swapped states.",
+    ),
+    (
+        "Rx",
+        "Rx(angle) [targets]",
+        "Rotation about the X axis by an angle in radians. `Rx(@)` makes the angle a VQE knob.",
+    ),
+    (
+        "Ry",
+        "Ry(angle) [targets]",
+        "Rotation about the Y axis by an angle in radians. `Ry(@)` makes the angle a VQE knob.",
+    ),
+    (
+        "Rz",
+        "Rz(angle) [targets]",
+        "Rotation about the Z axis by an angle in radians. `Rz(@)` makes the angle a VQE knob.",
+    ),
+    (
+        "Ph",
+        "Ph(angle) [targets]",
+        "Phase rotation by an angle in radians.",
+    ),
+    (
+        "RPh",
+        "RPh(angle) [targets]",
+        "Relative phase: |1> -> e^(i angle)|1>.",
+    ),
+    (
+        "P",
+        "P(angle) [targets]",
+        "OpenQASM phase gate: |1> -> e^(i angle)|1>.",
+    ),
     ("U1", "U1(lambda) [targets]", "OpenQASM U1."),
     ("U2", "U2(phi, lambda) [targets]", "OpenQASM U2."),
     ("U3", "U3(theta, phi, lambda) [targets]", "OpenQASM U3."),
@@ -41,36 +85,82 @@ const GATES: &[(&str, &str, &str)] = &[
     ("RXX", "RXX(angle) [] [a, b]", "Two-qubit XX rotation."),
     ("RYY", "RYY(angle) [] [a, b]", "Two-qubit YY rotation."),
     ("RZZ", "RZZ(angle) [] [a, b]", "Two-qubit ZZ rotation."),
-    ("CX", "CX [control, target]", "Controlled X (CNOT), written with one flat list. Same as `X [control] [target]`."),
+    (
+        "CX",
+        "CX [control, target]",
+        "Controlled X (CNOT), written with one flat list. Same as `X [control] [target]`.",
+    ),
     ("CNOT", "CNOT [control, target]", "Same as CX."),
     ("CY", "CY [control, target]", "Controlled Y."),
     ("CZ", "CZ [control, target]", "Controlled Z."),
     ("CH", "CH [control, target]", "Controlled Hadamard."),
     ("CS", "CS [control, target]", "Controlled S."),
     ("CT", "CT [control, target]", "Controlled T."),
-    ("CCX", "CCX [c1, c2, target]", "Toffoli: flips the target when both controls are 1. Same as `X [c1, c2] [target]`."),
+    (
+        "CCX",
+        "CCX [c1, c2, target]",
+        "Toffoli: flips the target when both controls are 1. Same as `X [c1, c2] [target]`.",
+    ),
     ("TOFFOLI", "TOFFOLI [c1, c2, target]", "Same as CCX."),
     ("CCZ", "CCZ [c1, c2, target]", "Controlled-controlled Z."),
-    ("CSWAP", "CSWAP [control, a, b]", "Fredkin: swaps a and b when the control is 1."),
+    (
+        "CSWAP",
+        "CSWAP [control, a, b]",
+        "Fredkin: swaps a and b when the control is 1.",
+    ),
     ("FREDKIN", "FREDKIN [control, a, b]", "Same as CSWAP."),
     ("CRx", "CRx(angle) [control, target]", "Controlled Rx."),
     ("CRy", "CRy(angle) [control, target]", "Controlled Ry."),
     ("CRz", "CRz(angle) [control, target]", "Controlled Rz."),
-    ("CP", "CP(angle) [control, target]", "Controlled phase gate."),
+    (
+        "CP",
+        "CP(angle) [control, target]",
+        "Controlled phase gate.",
+    ),
     ("CPHASE", "CPHASE(angle) [control, target]", "Same as CP."),
 ];
 
 const KEYWORDS: &[(&str, &str)] = &[
-    ("if", "`if [q] == v:` ... `endif`. Runs the block when measured qubits have the given values (`and`, `or`, `&&`, `||`)."),
-    ("while", "`while [q] == v:` ... `endwhile`. Repeats while the condition holds (stops after 10,000 rounds)."),
-    ("for", "`for [n]:` or `for v [list or range(..)]:` ... `endfor`. Repeats a block."),
-    ("with", "`WITH a=0, b=1:` ... `end`. Short-lived names inside the block."),
-    ("macro", "`MACRO NAME [a, b]:` ... `end`. A reusable recipe; call it as `NAME [0, 1]` or `NAME [b=1, a=0]`."),
-    ("define", "`DEFINE NAME = value`. A named constant, substituted before the circuit is read."),
-    ("noise", "`NOISE KIND = p`. Sets a noise probability for the gates that follow. Kinds: DEP, FID, DAMP, PHASEFLIP, BITFLIP, MEAS_ERROR."),
-    ("matrix", "`MATRIX: Name = [a b, c d]`. A custom gate from a table of numbers (rows separated by commas)."),
-    ("oracle", "`ORACLE [inputs] [answer] b[01,10]`. Flips the answer qubit for the listed input states."),
-    ("measure", "`MEASURE [qubits]`. Measures qubits in the 0/1 basis."),
+    (
+        "if",
+        "`if [q] == v:` ... `endif`. Runs the block when measured qubits have the given values (`and`, `or`, `&&`, `||`).",
+    ),
+    (
+        "while",
+        "`while [q] == v:` ... `endwhile`. Repeats while the condition holds (stops after 10,000 rounds).",
+    ),
+    (
+        "for",
+        "`for [n]:` or `for v [list or range(..)]:` ... `endfor`. Repeats a block.",
+    ),
+    (
+        "with",
+        "`WITH a=0, b=1:` ... `end`. Short-lived names inside the block.",
+    ),
+    (
+        "macro",
+        "`MACRO NAME [a, b]:` ... `end`. A reusable recipe; call it as `NAME [0, 1]` or `NAME [b=1, a=0]`.",
+    ),
+    (
+        "define",
+        "`DEFINE NAME = value`. A named constant, substituted before the circuit is read.",
+    ),
+    (
+        "noise",
+        "`NOISE KIND = p`. Sets a noise probability for the gates that follow. Kinds: DEP, FID, DAMP, PHASEFLIP, BITFLIP, MEAS_ERROR.",
+    ),
+    (
+        "matrix",
+        "`MATRIX: Name = [a b, c d]`. A custom gate from a table of numbers (rows separated by commas).",
+    ),
+    (
+        "oracle",
+        "`ORACLE [inputs] [answer] b[01,10]`. Flips the answer qubit for the listed input states.",
+    ),
+    (
+        "measure",
+        "`MEASURE [qubits]`. Measures qubits in the 0/1 basis.",
+    ),
     ("break", "Leaves the innermost loop."),
     ("continue", "Skips to the next loop round."),
     ("end", "Closes a block (`for`, `with`, `macro`)."),
@@ -88,7 +178,10 @@ const CONSTANTS: &[(&str, &str)] = &[
 ];
 
 const FUNCTIONS: &[(&str, &str)] = &[
-    ("range", "`range(n)`, `range(a, b)`, `range(a, b, step)`: a list of numbers (the end is not included)."),
+    (
+        "range",
+        "`range(n)`, `range(a, b)`, `range(a, b, step)`: a list of numbers (the end is not included).",
+    ),
     ("sqrt", "square root"),
     ("sin", "sine (radians)"),
     ("cos", "cosine (radians)"),
@@ -101,20 +194,51 @@ const NOISE_KINDS: &[(&str, &str)] = &[
     ("DAMP", "amplitude damping probability"),
     ("PHASEFLIP", "phase flip probability"),
     ("BITFLIP", "bit flip probability (an extra accidental NOT)"),
-    ("MEAS_ERROR", "readout error: a measurement reports the wrong bit"),
+    (
+        "MEAS_ERROR",
+        "readout error: a measurement reports the wrong bit",
+    ),
 ];
 
 /// Completion snippets for statements (label, snippet, doc).
 const SNIPPETS: &[(&str, &str, &str)] = &[
     ("for", "for [${1:3}]:\n\t$0\nendfor", "repeat a block"),
-    ("while", "while [${1:0}] == ${2:1}:\n\t$0\nendwhile", "repeat while a condition holds"),
-    ("if", "if [${1:0}] == ${2:1}:\n\t$0\nendif", "conditional block"),
-    ("with", "WITH ${1:a}=${2:0}:\n\t$0\nend", "short-lived names"),
-    ("macro", "MACRO ${1:NAME} [${2:a}, ${3:b}]:\n\t$0\nend", "reusable recipe"),
+    (
+        "while",
+        "while [${1:0}] == ${2:1}:\n\t$0\nendwhile",
+        "repeat while a condition holds",
+    ),
+    (
+        "if",
+        "if [${1:0}] == ${2:1}:\n\t$0\nendif",
+        "conditional block",
+    ),
+    (
+        "with",
+        "WITH ${1:a}=${2:0}:\n\t$0\nend",
+        "short-lived names",
+    ),
+    (
+        "macro",
+        "MACRO ${1:NAME} [${2:a}, ${3:b}]:\n\t$0\nend",
+        "reusable recipe",
+    ),
     ("define", "DEFINE ${1:NAME} = ${2:pi/2}", "named constant"),
-    ("noise", "NOISE ${1|BITFLIP,PHASEFLIP,DEP,DAMP,FID,MEAS_ERROR|} = ${2:0.01}", "noise probability"),
-    ("matrix", "MATRIX: ${1:MyGate} = [${2:0 1, 1 0}]", "custom gate"),
-    ("oracle", "ORACLE [${1:0,1}] [${2:2}] b[${3:01,10}]", "oracle from marked inputs"),
+    (
+        "noise",
+        "NOISE ${1|BITFLIP,PHASEFLIP,DEP,DAMP,FID,MEAS_ERROR|} = ${2:0.01}",
+        "noise probability",
+    ),
+    (
+        "matrix",
+        "MATRIX: ${1:MyGate} = [${2:0 1, 1 0}]",
+        "custom gate",
+    ),
+    (
+        "oracle",
+        "ORACLE [${1:0,1}] [${2:2}] b[${3:01,10}]",
+        "oracle from marked inputs",
+    ),
     ("measure", "MEASURE [${1:0}]", "measure qubits"),
 ];
 
@@ -193,7 +317,8 @@ fn symbols(text: &str) -> Vec<Symbol> {
         let mut parts = trimmed.splitn(2, |c: char| c.is_whitespace() || c == ':');
         let head = parts.next().unwrap_or("").to_ascii_lowercase();
         let rest_start = head.len();
-        let rest = trimmed[rest_start..].trim_start_matches(|c: char| c == ':' || c.is_whitespace());
+        let rest =
+            trimmed[rest_start..].trim_start_matches(|c: char| c == ':' || c.is_whitespace());
         let kind = match head.as_str() {
             "define" => Kind::Define,
             "macro" => Kind::Macro,
@@ -206,12 +331,30 @@ fn symbols(text: &str) -> Vec<Symbol> {
         }
         let name_at = code.len() - rest.len();
         let detail = match kind {
-            Kind::Define => rest[name.len()..].trim().trim_start_matches('=').trim().to_string(),
-            Kind::Macro => rest[name.len()..].trim().trim_end_matches(':').trim().to_string(),
-            Kind::Matrix => rest[name.len()..].trim().trim_start_matches('=').trim().to_string(),
+            Kind::Define => rest[name.len()..]
+                .trim()
+                .trim_start_matches('=')
+                .trim()
+                .to_string(),
+            Kind::Macro => rest[name.len()..]
+                .trim()
+                .trim_end_matches(':')
+                .trim()
+                .to_string(),
+            Kind::Matrix => rest[name.len()..]
+                .trim()
+                .trim_start_matches('=')
+                .trim()
+                .to_string(),
         };
         let _ = indent;
-        out.push(Symbol { name, kind, line: n, col: u16len(&code[..name_at]), detail });
+        out.push(Symbol {
+            name,
+            kind,
+            line: n,
+            col: u16len(&code[..name_at]),
+            detail,
+        });
     }
     out
 }
@@ -220,7 +363,7 @@ fn symbols(text: &str) -> Vec<Symbol> {
 
 #[derive(Debug, PartialEq)]
 pub struct Diag {
-    pub line: usize, // 0-based
+    pub line: usize,  // 0-based
     pub severity: u8, // 1 error, 2 warning
     pub message: String,
 }
@@ -255,10 +398,18 @@ pub fn diagnose(text: &str) -> Vec<Diag> {
     }
     for w in grouped {
         let msg = w.strip_prefix("Warning: ").unwrap_or(&w).to_string();
-        out.push(Diag { line: line_in(&msg).map_or(0, |n| n - 1), severity: 2, message: msg });
+        out.push(Diag {
+            line: line_in(&msg).map_or(0, |n| n - 1),
+            severity: 2,
+            message: msg,
+        });
     }
     if let Some(e) = error {
-        out.push(Diag { line: line_in(&e).map_or(0, |n| n - 1), severity: 1, message: e });
+        out.push(Diag {
+            line: line_in(&e).map_or(0, |n| n - 1),
+            severity: 1,
+            message: e,
+        });
     }
     let lines = text.lines().count().max(1);
     for d in &mut out {
@@ -282,19 +433,33 @@ fn range(l0: usize, c0: usize, l1: usize, c1: usize) -> Json {
 }
 
 fn response(id: &Json, result: Json) -> Json {
-    Json::obj([("jsonrpc", Json::s("2.0")), ("id", id.clone()), ("result", result)])
+    Json::obj([
+        ("jsonrpc", Json::s("2.0")),
+        ("id", id.clone()),
+        ("result", result),
+    ])
 }
 
 fn error_response(id: &Json, code: i64, message: &str) -> Json {
     Json::obj([
         ("jsonrpc", Json::s("2.0")),
         ("id", id.clone()),
-        ("error", Json::obj([("code", Json::Num(code as f64)), ("message", Json::s(message))])),
+        (
+            "error",
+            Json::obj([
+                ("code", Json::Num(code as f64)),
+                ("message", Json::s(message)),
+            ]),
+        ),
     ])
 }
 
 fn notification(method: &str, params: Json) -> Json {
-    Json::obj([("jsonrpc", Json::s("2.0")), ("method", Json::s(method)), ("params", params)])
+    Json::obj([
+        ("jsonrpc", Json::s("2.0")),
+        ("method", Json::s(method)),
+        ("params", params),
+    ])
 }
 
 impl Server {
@@ -334,32 +499,52 @@ impl Server {
             return Vec::new(); // a response to us: nothing to do
         };
         if self.shutdown && method != "exit" {
-            return id.map(|id| vec![error_response(id, -32600, "server is shut down")]).unwrap_or_default();
+            return id
+                .map(|id| vec![error_response(id, -32600, "server is shut down")])
+                .unwrap_or_default();
         }
-        let uri = params.path(&["textDocument", "uri"]).and_then(Json::str).map(String::from);
+        let uri = params
+            .path(&["textDocument", "uri"])
+            .and_then(Json::str)
+            .map(String::from);
         match method {
             "initialize" => {
                 let caps = Json::obj([
                     ("textDocumentSync", Json::n(1)),
                     ("hoverProvider", Json::Bool(true)),
-                    ("completionProvider", Json::obj([("triggerCharacters", Json::Arr(vec![Json::s(" ")]))])),
+                    (
+                        "completionProvider",
+                        Json::obj([("triggerCharacters", Json::Arr(vec![Json::s(" ")]))]),
+                    ),
                     ("documentSymbolProvider", Json::Bool(true)),
                     ("definitionProvider", Json::Bool(true)),
                 ]);
-                let info = Json::obj([("name", Json::s("cliq-lsp")), ("version", Json::s(api::version()))]);
-                id.map(|id| vec![response(id, Json::obj([("capabilities", caps), ("serverInfo", info)]))])
-                    .unwrap_or_default()
+                let info = Json::obj([
+                    ("name", Json::s("cliq-lsp")),
+                    ("version", Json::s(api::version())),
+                ]);
+                id.map(|id| {
+                    vec![response(
+                        id,
+                        Json::obj([("capabilities", caps), ("serverInfo", info)]),
+                    )]
+                })
+                .unwrap_or_default()
             }
             "shutdown" => {
                 self.shutdown = true;
-                id.map(|id| vec![response(id, Json::Null)]).unwrap_or_default()
+                id.map(|id| vec![response(id, Json::Null)])
+                    .unwrap_or_default()
             }
             "exit" => {
                 self.exited = true;
                 Vec::new()
             }
             "textDocument/didOpen" => {
-                let text = params.path(&["textDocument", "text"]).and_then(Json::str).unwrap_or("");
+                let text = params
+                    .path(&["textDocument", "text"])
+                    .and_then(Json::str)
+                    .unwrap_or("");
                 match uri {
                     Some(u) => {
                         self.docs.insert(u.clone(), text.to_string());
@@ -393,23 +578,41 @@ impl Server {
                 }
                 None => Vec::new(),
             },
-            "textDocument/hover" | "textDocument/completion" | "textDocument/definition"
+            "textDocument/hover"
+            | "textDocument/completion"
+            | "textDocument/definition"
             | "textDocument/documentSymbol" => {
                 let Some(id) = id else { return Vec::new() };
-                let text = uri.as_deref().and_then(|u| self.docs.get(u)).map(String::as_str).unwrap_or("");
+                let text = uri
+                    .as_deref()
+                    .and_then(|u| self.docs.get(u))
+                    .map(String::as_str)
+                    .unwrap_or("");
                 let pos = params.get("position");
-                let line = pos.and_then(|p| p.get("line")).and_then(Json::num).unwrap_or(0.0) as usize;
-                let col = pos.and_then(|p| p.get("character")).and_then(Json::num).unwrap_or(0.0) as usize;
+                let line = pos
+                    .and_then(|p| p.get("line"))
+                    .and_then(Json::num)
+                    .unwrap_or(0.0) as usize;
+                let col = pos
+                    .and_then(|p| p.get("character"))
+                    .and_then(Json::num)
+                    .unwrap_or(0.0) as usize;
                 let result = match method {
                     "textDocument/hover" => hover(text, line, col),
                     "textDocument/completion" => completion(text, line, col),
-                    "textDocument/definition" => definition(text, uri.as_deref().unwrap_or(""), line, col),
+                    "textDocument/definition" => {
+                        definition(text, uri.as_deref().unwrap_or(""), line, col)
+                    }
                     _ => document_symbols(text),
                 };
                 vec![response(id, result)]
             }
             _ => match id {
-                Some(id) => vec![error_response(id, -32601, &format!("method not found: {method}"))],
+                Some(id) => vec![error_response(
+                    id,
+                    -32601,
+                    &format!("method not found: {method}"),
+                )],
                 None => Vec::new(), // unknown notifications are ignored
             },
         }
@@ -417,23 +620,39 @@ impl Server {
 }
 
 fn hover(text: &str, line: usize, col: usize) -> Json {
-    let Some(raw) = text.lines().nth(line) else { return Json::Null };
+    let Some(raw) = text.lines().nth(line) else {
+        return Json::Null;
+    };
     let at = byte_of(raw, col);
     // no hover inside a comment
     if raw.find('#').is_some_and(|h| at > h) {
         return Json::Null;
     }
-    let Some((word, s, e)) = word_at(raw, at) else { return Json::Null };
+    let Some((word, s, e)) = word_at(raw, at) else {
+        return Json::Null;
+    };
     let lower = word.to_ascii_lowercase();
     let md = if let Some((_, sig, desc)) = GATES.iter().find(|(n, _, _)| *n == word) {
         Some(format!("```cliq\n{sig}\n```\n{desc}"))
     } else if let Some(sym) = symbols(text).into_iter().find(|s| s.name == word) {
         Some(match sym.kind {
-            Kind::Define => format!("```cliq\nDEFINE {} = {}\n```\nconstant", sym.name, sym.detail),
-            Kind::Macro => format!("```cliq\nMACRO {} {}\n```\nmacro (call it as `{} [..]`)", sym.name, sym.detail, sym.name),
-            Kind::Matrix => format!("```cliq\nMATRIX: {} = {}\n```\ncustom gate", sym.name, sym.detail),
+            Kind::Define => format!(
+                "```cliq\nDEFINE {} = {}\n```\nconstant",
+                sym.name, sym.detail
+            ),
+            Kind::Macro => format!(
+                "```cliq\nMACRO {} {}\n```\nmacro (call it as `{} [..]`)",
+                sym.name, sym.detail, sym.name
+            ),
+            Kind::Matrix => format!(
+                "```cliq\nMATRIX: {} = {}\n```\ncustom gate",
+                sym.name, sym.detail
+            ),
         })
-    } else if let Some((_, d)) = NOISE_KINDS.iter().find(|(n, _)| n.eq_ignore_ascii_case(word)) {
+    } else if let Some((_, d)) = NOISE_KINDS
+        .iter()
+        .find(|(n, _)| n.eq_ignore_ascii_case(word))
+    {
         Some(format!("**{}**: {d}", word.to_ascii_uppercase()))
     } else if let Some((_, d)) = KEYWORDS.iter().find(|(n, _)| *n == lower) {
         Some((*d).to_string())
@@ -446,8 +665,14 @@ fn hover(text: &str, line: usize, col: usize) -> Json {
     };
     match md {
         Some(m) => Json::obj([
-            ("contents", Json::obj([("kind", Json::s("markdown")), ("value", Json::s(m))])),
-            ("range", range(line, u16len(&raw[..s]), line, u16len(&raw[..e]))),
+            (
+                "contents",
+                Json::obj([("kind", Json::s("markdown")), ("value", Json::s(m))]),
+            ),
+            (
+                "range",
+                range(line, u16len(&raw[..s]), line, u16len(&raw[..e])),
+            ),
         ]),
         None => Json::Null,
     }
@@ -469,7 +694,11 @@ fn completion(text: &str, line: usize, col: usize) -> Json {
     if before.contains('#') {
         return Json::Arr(Vec::new());
     }
-    let first = before.split_whitespace().next().unwrap_or("").to_ascii_lowercase();
+    let first = before
+        .split_whitespace()
+        .next()
+        .unwrap_or("")
+        .to_ascii_lowercase();
     let mut items = Vec::new();
     let user = symbols(text);
     let in_brackets = before.matches('[').count() > before.matches(']').count()
@@ -488,12 +717,23 @@ fn completion(text: &str, line: usize, col: usize) -> Json {
         for s in user.iter().filter(|s| s.kind == Kind::Define) {
             items.push(item(&s.name, 21, "DEFINE", &s.detail));
         }
-    } else if before.trim().is_empty() || word_at(before, before.len()).is_some_and(|(_, s, _)| before[..s].trim().is_empty()) {
+    } else if before.trim().is_empty()
+        || word_at(before, before.len()).is_some_and(|(_, s, _)| before[..s].trim().is_empty())
+    {
         for (n, sig, d) in GATES {
             items.push(item(n, 3, sig, d));
         }
         for s in user.iter().filter(|s| s.kind != Kind::Define) {
-            items.push(item(&s.name, 3, if s.kind == Kind::Macro { "macro" } else { "MATRIX gate" }, &s.detail));
+            items.push(item(
+                &s.name,
+                3,
+                if s.kind == Kind::Macro {
+                    "macro"
+                } else {
+                    "MATRIX gate"
+                },
+                &s.detail,
+            ));
         }
         for (n, snip, d) in SNIPPETS {
             let mut it = item(n, 15, "statement", d);
@@ -503,7 +743,12 @@ fn completion(text: &str, line: usize, col: usize) -> Json {
             }
             items.push(it);
         }
-        for (n, d) in KEYWORDS.iter().filter(|(n, _)| matches!(*n, "break" | "continue" | "end" | "endfor" | "endif" | "endwhile" | "endwith")) {
+        for (n, d) in KEYWORDS.iter().filter(|(n, _)| {
+            matches!(
+                *n,
+                "break" | "continue" | "end" | "endfor" | "endif" | "endwhile" | "endwith"
+            )
+        }) {
             items.push(item(n, 14, "keyword", d));
         }
     }
@@ -511,12 +756,19 @@ fn completion(text: &str, line: usize, col: usize) -> Json {
 }
 
 fn definition(text: &str, uri: &str, line: usize, col: usize) -> Json {
-    let Some(raw) = text.lines().nth(line) else { return Json::Null };
-    let Some((word, _, _)) = word_at(raw, byte_of(raw, col)) else { return Json::Null };
+    let Some(raw) = text.lines().nth(line) else {
+        return Json::Null;
+    };
+    let Some((word, _, _)) = word_at(raw, byte_of(raw, col)) else {
+        return Json::Null;
+    };
     match symbols(text).into_iter().find(|s| s.name == word) {
         Some(s) => Json::obj([
             ("uri", Json::s(uri)),
-            ("range", range(s.line, s.col, s.line, s.col + u16len(&s.name))),
+            (
+                "range",
+                range(s.line, s.col, s.line, s.col + u16len(&s.name)),
+            ),
         ]),
         None => Json::Null,
     }
@@ -539,7 +791,10 @@ fn document_symbols(text: &str) -> Json {
                     ("detail", Json::s(s.detail.clone())),
                     ("kind", Json::n(kind)),
                     ("range", range(s.line, 0, s.line, full)),
-                    ("selectionRange", range(s.line, s.col, s.line, s.col + u16len(&s.name))),
+                    (
+                        "selectionRange",
+                        range(s.line, s.col, s.line, s.col + u16len(&s.name)),
+                    ),
                 ])
             })
             .collect(),
@@ -591,7 +846,10 @@ pub fn serve(input: &mut impl BufRead, out: &mut impl Write) -> u8 {
         let msg = match msg {
             Ok(m) => m,
             Err(e) => {
-                send(out, &error_response(&Json::Null, -32700, &format!("parse error: {e}")));
+                send(
+                    out,
+                    &error_response(&Json::Null, -32700, &format!("parse error: {e}")),
+                );
                 continue;
             }
         };
@@ -622,20 +880,31 @@ mod tests {
     use super::*;
 
     fn req(id: usize, method: &str, params: Json) -> Json {
-        Json::obj([("jsonrpc", Json::s("2.0")), ("id", Json::n(id)), ("method", Json::s(method)), ("params", params)])
+        Json::obj([
+            ("jsonrpc", Json::s("2.0")),
+            ("id", Json::n(id)),
+            ("method", Json::s(method)),
+            ("params", params),
+        ])
     }
 
     fn open(s: &mut Server, uri: &str, text: &str) -> Vec<Json> {
         s.handle(&notification(
             "textDocument/didOpen",
-            Json::obj([("textDocument", Json::obj([("uri", Json::s(uri)), ("text", Json::s(text))]))]),
+            Json::obj([(
+                "textDocument",
+                Json::obj([("uri", Json::s(uri)), ("text", Json::s(text))]),
+            )]),
         ))
     }
 
     fn at(uri: &str, line: usize, ch: usize) -> Json {
         Json::obj([
             ("textDocument", Json::obj([("uri", Json::s(uri))])),
-            ("position", Json::obj([("line", Json::n(line)), ("character", Json::n(ch))])),
+            (
+                "position",
+                Json::obj([("line", Json::n(line)), ("character", Json::n(ch))]),
+            ),
         ])
     }
 
@@ -649,7 +918,11 @@ mod tests {
         let d = diagnose("H [0]\nFOO [1]\n");
         assert_eq!(d.len(), 1);
         assert_eq!((d[0].line, d[0].severity), (1, 1));
-        assert!(d[0].message.contains("Unknown gate 'FOO'"), "{}", d[0].message);
+        assert!(
+            d[0].message.contains("Unknown gate 'FOO'"),
+            "{}",
+            d[0].message
+        );
     }
 
     #[test]
@@ -675,28 +948,65 @@ mod tests {
     fn publishes_on_open_and_change_and_clears_on_close() {
         let mut s = Server::new();
         let r = open(&mut s, "file:///a.cliq", "FOO [0]\n");
-        let diags = r[0].path(&["params", "diagnostics"]).unwrap().arr().unwrap();
+        let diags = r[0]
+            .path(&["params", "diagnostics"])
+            .unwrap()
+            .arr()
+            .unwrap();
         assert_eq!(diags.len(), 1);
-        assert_eq!(diags[0].path(&["range", "start", "line"]).unwrap().num(), Some(0.0));
+        assert_eq!(
+            diags[0].path(&["range", "start", "line"]).unwrap().num(),
+            Some(0.0)
+        );
         let r = s.handle(&notification(
             "textDocument/didChange",
             Json::obj([
-                ("textDocument", Json::obj([("uri", Json::s("file:///a.cliq"))])),
-                ("contentChanges", Json::Arr(vec![Json::obj([("text", Json::s("H [0]\n"))])])),
+                (
+                    "textDocument",
+                    Json::obj([("uri", Json::s("file:///a.cliq"))]),
+                ),
+                (
+                    "contentChanges",
+                    Json::Arr(vec![Json::obj([("text", Json::s("H [0]\n"))])]),
+                ),
             ]),
         ));
-        assert!(r[0].path(&["params", "diagnostics"]).unwrap().arr().unwrap().is_empty());
-        let r = s.handle(&notification("textDocument/didClose", Json::obj([("textDocument", Json::obj([("uri", Json::s("file:///a.cliq"))]))])));
-        assert!(r[0].path(&["params", "diagnostics"]).unwrap().arr().unwrap().is_empty());
+        assert!(
+            r[0].path(&["params", "diagnostics"])
+                .unwrap()
+                .arr()
+                .unwrap()
+                .is_empty()
+        );
+        let r = s.handle(&notification(
+            "textDocument/didClose",
+            Json::obj([(
+                "textDocument",
+                Json::obj([("uri", Json::s("file:///a.cliq"))]),
+            )]),
+        ));
+        assert!(
+            r[0].path(&["params", "diagnostics"])
+                .unwrap()
+                .arr()
+                .unwrap()
+                .is_empty()
+        );
     }
 
     #[test]
     fn hover_on_gate_define_and_keyword() {
         let mut s = Server::new();
-        open(&mut s, "u", "DEFINE N = 3\nH [0]\nfor [N]:\n    X [0]\nendfor\n");
+        open(
+            &mut s,
+            "u",
+            "DEFINE N = 3\nH [0]\nfor [N]:\n    X [0]\nendfor\n",
+        );
         let mut h = |l, c| {
             let r = s.handle(&req(1, "textDocument/hover", at("u", l, c)));
-            r[0].path(&["result", "contents", "value"]).and_then(Json::str).map(String::from)
+            r[0].path(&["result", "contents", "value"])
+                .and_then(Json::str)
+                .map(String::from)
         };
         assert!(h(1, 0).unwrap().contains("Hadamard"));
         assert!(h(2, 6).unwrap().contains("DEFINE N = 3"));
@@ -717,7 +1027,14 @@ mod tests {
         let mut s = Server::new();
         open(&mut s, "u", "MACRO BELL [a, b]:\n    H [a]\nend\n\nH [0]\n");
         let r = s.handle(&req(1, "textDocument/completion", at("u", 3, 0)));
-        let labels: Vec<&str> = r[0].get("result").unwrap().arr().unwrap().iter().filter_map(|i| i.get("label")?.str()).collect();
+        let labels: Vec<&str> = r[0]
+            .get("result")
+            .unwrap()
+            .arr()
+            .unwrap()
+            .iter()
+            .filter_map(|i| i.get("label")?.str())
+            .collect();
         for want in ["H", "Rx", "SWAP", "BELL", "for", "endfor"] {
             assert!(labels.contains(&want), "{want} missing from {labels:?}");
         }
@@ -729,10 +1046,20 @@ mod tests {
         open(&mut s, "u", "DEFINE N = 3\nH [\nNOISE \n# note\n");
         let mut labels = |l, c| -> Vec<String> {
             let r = s.handle(&req(1, "textDocument/completion", at("u", l, c)));
-            r[0].get("result").unwrap().arr().unwrap().iter().filter_map(|i| i.get("label")?.str().map(String::from)).collect()
+            r[0].get("result")
+                .unwrap()
+                .arr()
+                .unwrap()
+                .iter()
+                .filter_map(|i| i.get("label")?.str().map(String::from))
+                .collect()
         };
         let b = labels(1, 3);
-        assert!(b.contains(&"range".to_string()) && b.contains(&"N".to_string()) && !b.contains(&"H".to_string()));
+        assert!(
+            b.contains(&"range".to_string())
+                && b.contains(&"N".to_string())
+                && !b.contains(&"H".to_string())
+        );
         assert!(labels(2, 6).contains(&"BITFLIP".to_string()));
         assert!(labels(3, 3).is_empty());
     }
@@ -743,11 +1070,28 @@ mod tests {
         let mut s = Server::new();
         open(&mut s, "u", src);
         let r = s.handle(&req(1, "textDocument/documentSymbol", at("u", 0, 0)));
-        let names: Vec<&str> = r[0].get("result").unwrap().arr().unwrap().iter().filter_map(|i| i.get("name")?.str()).collect();
+        let names: Vec<&str> = r[0]
+            .get("result")
+            .unwrap()
+            .arr()
+            .unwrap()
+            .iter()
+            .filter_map(|i| i.get("name")?.str())
+            .collect();
         assert_eq!(names, ["N", "BELL", "Half"]);
         let r = s.handle(&req(2, "textDocument/definition", at("u", 5, 1)));
-        assert_eq!(r[0].path(&["result", "range", "start", "line"]).unwrap().num(), Some(1.0));
-        assert_eq!(r[0].path(&["result", "range", "start", "character"]).unwrap().num(), Some(6.0));
+        assert_eq!(
+            r[0].path(&["result", "range", "start", "line"])
+                .unwrap()
+                .num(),
+            Some(1.0)
+        );
+        assert_eq!(
+            r[0].path(&["result", "range", "start", "character"])
+                .unwrap()
+                .num(),
+            Some(6.0)
+        );
     }
 
     #[test]
@@ -760,7 +1104,12 @@ mod tests {
     fn lifecycle_and_unknown_methods() {
         let mut s = Server::new();
         let r = s.handle(&req(1, "initialize", Json::obj([])));
-        assert_eq!(r[0].path(&["result", "capabilities", "textDocumentSync"]).unwrap().num(), Some(1.0));
+        assert_eq!(
+            r[0].path(&["result", "capabilities", "textDocumentSync"])
+                .unwrap()
+                .num(),
+            Some(1.0)
+        );
         let r = s.handle(&req(2, "foo/bar", Json::Null));
         assert_eq!(r[0].path(&["error", "code"]).unwrap().num(), Some(-32601.0));
         assert!(s.handle(&notification("$/whatever", Json::Null)).is_empty());

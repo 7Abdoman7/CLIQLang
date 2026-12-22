@@ -411,7 +411,10 @@ impl Ansatz {
             let (m, d) = match (&s.slot, &s.fixed) {
                 (Some(sl), _) => {
                     let (a, slope) = sl.angle_and_slope(theta[sl.k]);
-                    (sl.kind.matrix(a), Some((sl.k, sl.kind.derivative(a), slope)))
+                    (
+                        sl.kind.matrix(a),
+                        Some((sl.k, sl.kind.derivative(a), slope)),
+                    )
                 }
                 (None, Some(m)) => (*m, None),
                 _ => continue,
@@ -1308,7 +1311,11 @@ impl Report<'_> {
             format!(
                 "  \"optimizer\": \"{}\",\n  \"initial_point\": \"{}\",\n",
                 self.options.optimizer.name(),
-                if self.options.zero_start { "zero" } else { "random" }
+                if self.options.zero_start {
+                    "zero"
+                } else {
+                    "random"
+                }
             )
         };
         format!(
@@ -1510,7 +1517,15 @@ pub(super) fn run(
             ))
         );
     }
-    let run = minimise_with(&ansatz, &compiled, n, iterations, &mut rng, workers(n), options);
+    let run = minimise_with(
+        &ansatz,
+        &compiled,
+        n,
+        iterations,
+        &mut rng,
+        workers(n),
+        options,
+    );
     let state = ansatz.prepare(n, &run.theta);
     let (shot_energy, shot_error) = shot_estimate(&terms, &state.a, shots, &mut rng);
     let final_circuit = ansatz.finalize(&run.theta);
@@ -1625,8 +1640,18 @@ pub(super) fn reach(src: &str, ham: &str) -> Result<(f64, Option<f64>, String), 
         return Err(Some(format!("{n} qubits is more than this exercise needs")));
     }
     let terms = h.compile(n);
-    let run = minimise(&ansatz, &Compiled::new(&terms, n), n, 300, &mut Rng64::new(SEED));
-    Ok((run.energy, ground_energy(&h, n), ansatz.finalize(&run.theta)))
+    let run = minimise(
+        &ansatz,
+        &Compiled::new(&terms, n),
+        n,
+        300,
+        &mut Rng64::new(SEED),
+    );
+    Ok((
+        run.energy,
+        ground_energy(&h, n),
+        ansatz.finalize(&run.theta),
+    ))
 }
 
 /// What `solve` found: the optimised energy, the exact ground energy (up to 16 qubits), the
@@ -1670,7 +1695,15 @@ pub(super) fn solve(
     let terms = hamiltonian.compile(n);
     let compiled = Compiled::new(&terms, n);
     let mut rng = Rng64::new(seed.unwrap_or(SEED));
-    let run = minimise_with(&ansatz, &compiled, n, iterations, &mut rng, workers(n), options);
+    let run = minimise_with(
+        &ansatz,
+        &compiled,
+        n,
+        iterations,
+        &mut rng,
+        workers(n),
+        options,
+    );
     Ok(Solved {
         qubits: n,
         params: ansatz.params,

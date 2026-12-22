@@ -133,7 +133,8 @@ fn run_json(
         cutoff,
     };
     let src = src.to_owned();
-    py.detach(move || cliq::api::run_json(&src, &req)).map_err(err)
+    py.detach(move || cliq::api::run_json(&src, &req))
+        .map_err(err)
 }
 
 /// vqe(src, hamiltonian, iterations, optimizer, zero_start, seed) -> (qubits, params, energy,

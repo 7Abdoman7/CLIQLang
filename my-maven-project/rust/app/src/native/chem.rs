@@ -72,7 +72,12 @@ impl PauliSum {
     }
     /// The Hermitian conjugate: every Pauli string is Hermitian, so only the coefficients change.
     fn dagger(&self) -> PauliSum {
-        PauliSum(self.0.iter().map(|(s, c)| (s.clone(), (c.0, -c.1))).collect())
+        PauliSum(
+            self.0
+                .iter()
+                .map(|(s, c)| (s.clone(), (c.0, -c.1)))
+                .collect(),
+        )
     }
     fn sub(&self, o: &PauliSum) -> PauliSum {
         let mut out = self.clone();
@@ -119,7 +124,10 @@ pub(super) fn excitations(electrons: usize, qubits: usize) -> Vec<Excitation> {
     for &i in &occ {
         for &a in &virt {
             if i % 2 == a % 2 {
-                out.push(Excitation { from: vec![i], to: vec![a] });
+                out.push(Excitation {
+                    from: vec![i],
+                    to: vec![a],
+                });
             }
         }
     }
@@ -128,7 +136,10 @@ pub(super) fn excitations(electrons: usize, qubits: usize) -> Vec<Excitation> {
             for (y, &a) in virt.iter().enumerate() {
                 for &b in &virt[y + 1..] {
                     if i % 2 + j % 2 == a % 2 + b % 2 {
-                        out.push(Excitation { from: vec![i, j], to: vec![a, b] });
+                        out.push(Excitation {
+                            from: vec![i, j],
+                            to: vec![a, b],
+                        });
                     }
                 }
             }
@@ -163,7 +174,11 @@ fn num(x: f64) -> String {
 }
 
 fn support(s: &[u8]) -> Vec<usize> {
-    s.iter().enumerate().filter(|(_, p)| **p != 0).map(|(q, _)| q).collect()
+    s.iter()
+        .enumerate()
+        .filter(|(_, p)| **p != 0)
+        .map(|(q, _)| q)
+        .collect()
 }
 
 /// Gates for `exp(-i phi/2 P)` with `phi = coeff * knob`: basis changes, a CNOT ladder onto the
@@ -214,7 +229,9 @@ pub(super) fn uccsd_circuit(electrons: usize, qubits: usize) -> Result<(String, 
     }
     let ex = excitations(electrons, qubits);
     if ex.is_empty() {
-        return Err("no spin-conserving excitation exists for this many electrons and spin orbitals".into());
+        return Err(
+            "no spin-conserving excitation exists for this many electrons and spin orbitals".into(),
+        );
     }
     let mut out = String::new();
     let _ = writeln!(
@@ -258,8 +275,14 @@ pub(super) fn parse_edges(text: &str) -> Result<Vec<(usize, usize, f64)>, String
         let (a, b) = pair
             .split_once('-')
             .ok_or(format!("Invalid edge '{item}': write it as 0-1 or 0-1:2.5"))?;
-        let a: usize = a.trim().parse().map_err(|_| format!("Invalid edge '{item}'"))?;
-        let b: usize = b.trim().parse().map_err(|_| format!("Invalid edge '{item}'"))?;
+        let a: usize = a
+            .trim()
+            .parse()
+            .map_err(|_| format!("Invalid edge '{item}'"))?;
+        let b: usize = b
+            .trim()
+            .parse()
+            .map_err(|_| format!("Invalid edge '{item}'"))?;
         if a == b {
             return Err(format!("Edge '{item}' joins a node to itself"));
         }
@@ -298,7 +321,10 @@ pub(super) fn z_hamiltonian(terms: &ZTerms, constant: f64) -> String {
     for (w, qs) in terms {
         push(
             *w,
-            qs.iter().map(|q| format!("Z{q}")).collect::<Vec<_>>().join(" "),
+            qs.iter()
+                .map(|q| format!("Z{q}"))
+                .collect::<Vec<_>>()
+                .join(" "),
         );
     }
     if constant != 0.0 {
@@ -340,7 +366,11 @@ pub(super) fn qaoa_circuit(terms: &ZTerms, n: usize, layers: usize) -> String {
 
 /// A coefficient as OpenFermion prints it: `0.5`, `-1e-3`, `(0.17+0j)`, `(-0.04-1e-18j)`.
 fn parse_coefficient(text: &str) -> Result<f64, String> {
-    let t = text.trim().trim_start_matches('(').trim_end_matches(')').trim();
+    let t = text
+        .trim()
+        .trim_start_matches('(')
+        .trim_end_matches(')')
+        .trim();
     if let Some(body) = t.strip_suffix('j') {
         // real +- imaginary j: the sign that splits them is the last one not after an exponent
         let bytes = body.as_bytes();
@@ -351,8 +381,12 @@ fn parse_coefficient(text: &str) -> Result<f64, String> {
             Some(i) => (&body[..i], &body[i..]),
             None => ("0", body),
         };
-        let re: f64 = re.parse().map_err(|_| format!("Invalid coefficient '{text}'"))?;
-        let im: f64 = im.parse().map_err(|_| format!("Invalid coefficient '{text}'"))?;
+        let re: f64 = re
+            .parse()
+            .map_err(|_| format!("Invalid coefficient '{text}'"))?;
+        let im: f64 = im
+            .parse()
+            .map_err(|_| format!("Invalid coefficient '{text}'"))?;
         if im.abs() > 1e-9 * re.abs().max(1.0) {
             return Err(format!(
                 "Coefficient '{text}' has an imaginary part: a Hamiltonian needs real coefficients"
@@ -384,14 +418,26 @@ pub(super) fn openfermion_to_hamiltonian(text: &str) -> Result<String, String> {
             let mut ch = factor.chars();
             let p = ch.next().unwrap_or(' ');
             let idx = ch.as_str();
-            if !matches!(p, 'X' | 'Y' | 'Z') || idx.is_empty() || !idx.bytes().all(|b| b.is_ascii_digit())
+            if !matches!(p, 'X' | 'Y' | 'Z')
+                || idx.is_empty()
+                || !idx.bytes().all(|b| b.is_ascii_digit())
             {
                 return Err(format!("Invalid Pauli factor '{factor}'"));
             }
             ops.push(factor.to_string());
         }
-        terms.push((coeff, if ops.is_empty() { "I".into() } else { ops.join(" ") }));
-        rest = rest[close + 1..].trim_start().trim_start_matches('+').trim_start();
+        terms.push((
+            coeff,
+            if ops.is_empty() {
+                "I".into()
+            } else {
+                ops.join(" ")
+            },
+        ));
+        rest = rest[close + 1..]
+            .trim_start()
+            .trim_start_matches('+')
+            .trim_start();
     }
     if terms.is_empty() {
         return Err("No terms found".into());
@@ -456,7 +502,10 @@ fn options(args: &[String], known: &[&str]) -> Result<BTreeMap<String, String>, 
 
 fn number(opts: &BTreeMap<String, String>, key: &str) -> Result<Option<usize>, String> {
     opts.get(key)
-        .map(|v| v.parse::<usize>().map_err(|_| format!("{key} needs a whole number, not '{v}'")))
+        .map(|v| {
+            v.parse::<usize>()
+                .map_err(|_| format!("{key} needs a whole number, not '{v}'"))
+        })
         .transpose()
 }
 
@@ -492,7 +541,11 @@ pub(super) fn run_ansatz(args: &[String]) -> ExitCode {
             println!("{ANSATZ_USAGE}");
             return ExitCode::SUCCESS;
         }
-        other => return fail(&format!("unknown ansatz '{other}': use uccsd or qaoa\n{ANSATZ_USAGE}")),
+        other => {
+            return fail(&format!(
+                "unknown ansatz '{other}': use uccsd or qaoa\n{ANSATZ_USAGE}"
+            ));
+        }
     };
     let opts = match options(&args[1..], known) {
         Ok(o) => o,
@@ -554,7 +607,11 @@ pub(super) fn run_hamiltonian(args: &[String]) -> ExitCode {
     }
     let opts = match options(args, &["--openfermion", "--maxcut"]) {
         Ok(o) if o.len() == 1 => o,
-        Ok(_) => return fail(&format!("give exactly one of --openfermion and --maxcut\n{HAMILTONIAN_USAGE}")),
+        Ok(_) => {
+            return fail(&format!(
+                "give exactly one of --openfermion and --maxcut\n{HAMILTONIAN_USAGE}"
+            ));
+        }
         Err(e) => return fail(&format!("{e}\n{HAMILTONIAN_USAGE}")),
     };
     let result = if let Some(path) = opts.get("--openfermion") {

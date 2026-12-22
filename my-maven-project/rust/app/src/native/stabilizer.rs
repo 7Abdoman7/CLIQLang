@@ -307,23 +307,45 @@ impl Tableau {
                 let mut next = v.clone();
                 for (j, a) in v.iter().enumerate() {
                     // P|j> = i^ny (-1)^|j&z| |j^x>
-                    let mut ph = [C::ONE, C { re: 0.0, im: 1.0 }, C { re: -1.0, im: 0.0 }, C { re: 0.0, im: -1.0 }]
-                        [(ny % 4) as usize];
+                    let mut ph = [
+                        C::ONE,
+                        C { re: 0.0, im: 1.0 },
+                        C { re: -1.0, im: 0.0 },
+                        C { re: 0.0, im: -1.0 },
+                    ][(ny % 4) as usize];
                     if (j & z).count_ones() % 2 == 1 {
-                        ph = C { re: -ph.re, im: -ph.im };
+                        ph = C {
+                            re: -ph.re,
+                            im: -ph.im,
+                        };
                     }
                     if self.r[row] {
-                        ph = C { re: -ph.re, im: -ph.im };
+                        ph = C {
+                            re: -ph.re,
+                            im: -ph.im,
+                        };
                     }
                     let t = a.mul(ph);
                     next[j ^ x] = next[j ^ x].add(t);
                 }
-                v = next.into_iter().map(|a| C { re: a.re / 2.0, im: a.im / 2.0 }).collect();
+                v = next
+                    .into_iter()
+                    .map(|a| C {
+                        re: a.re / 2.0,
+                        im: a.im / 2.0,
+                    })
+                    .collect();
             }
             let norm: f64 = v.iter().map(|a| a.mag2()).sum();
             if norm > 1e-9 {
                 let s = norm.sqrt();
-                return v.into_iter().map(|a| C { re: a.re / s, im: a.im / s }).collect();
+                return v
+                    .into_iter()
+                    .map(|a| C {
+                        re: a.re / s,
+                        im: a.im / s,
+                    })
+                    .collect();
             }
         }
         unreachable!("a stabilizer state always overlaps some basis state")
@@ -367,9 +389,9 @@ fn img_apply(p: Prim, (x, z, r): Img) -> Img {
 }
 
 fn pack(images: &[Img]) -> u32 {
-    images
-        .iter()
-        .fold(0u32, |k, &(x, z, r)| (k << 5) | u32::from(x) | u32::from(z) << 2 | u32::from(r) << 4)
+    images.iter().fold(0u32, |k, &(x, z, r)| {
+        (k << 5) | u32::from(x) | u32::from(z) << 2 | u32::from(r) << 4
+    })
 }
 
 /// Every Clifford on `k` qubits (up to phase) with a shortest `H`/`S`/`CX` sequence for it,
@@ -417,7 +439,11 @@ fn table(k: usize) -> &'static HashMap<u32, Vec<Prim>> {
         }
         seen
     };
-    if k == 1 { T1.get_or_init(|| build(1)) } else { T2.get_or_init(|| build(2)) }
+    if k == 1 {
+        T1.get_or_init(|| build(1))
+    } else {
+        T2.get_or_init(|| build(2))
+    }
 }
 
 const TOL: f64 = 5e-8;
@@ -426,15 +452,26 @@ const TOL: f64 = 5e-8;
 /// is the most significant bit of a matrix index).
 fn pauli_matrix(x: u8, z: u8, k: usize) -> Vec<C> {
     let d = 1usize << k;
-    let flip = |m: u8| (0..k).filter(|&q| m >> q & 1 == 1).fold(0usize, |a, q| a | 1 << (k - 1 - q));
+    let flip = |m: u8| {
+        (0..k)
+            .filter(|&q| m >> q & 1 == 1)
+            .fold(0usize, |a, q| a | 1 << (k - 1 - q))
+    };
     let (xi, zi) = (flip(x), flip(z));
     let ny = (x & z).count_ones();
     let mut m = vec![C::ZERO; d * d];
     for j in 0..d {
-        let mut ph = [C::ONE, C { re: 0.0, im: 1.0 }, C { re: -1.0, im: 0.0 }, C { re: 0.0, im: -1.0 }]
-            [(ny % 4) as usize];
+        let mut ph = [
+            C::ONE,
+            C { re: 0.0, im: 1.0 },
+            C { re: -1.0, im: 0.0 },
+            C { re: 0.0, im: -1.0 },
+        ][(ny % 4) as usize];
         if (j & zi).count_ones() % 2 == 1 {
-            ph = C { re: -ph.re, im: -ph.im };
+            ph = C {
+                re: -ph.re,
+                im: -ph.im,
+            };
         }
         m[(j ^ xi) * d + j] = ph;
     }
@@ -458,7 +495,10 @@ fn dagger(a: &[C], d: usize) -> Vec<C> {
     let mut o = vec![C::ZERO; d * d];
     for i in 0..d {
         for j in 0..d {
-            o[j * d + i] = C { re: a[i * d + j].re, im: -a[i * d + j].im };
+            o[j * d + i] = C {
+                re: a[i * d + j].re,
+                im: -a[i * d + j].im,
+            };
         }
     }
     o
@@ -521,7 +561,10 @@ pub(super) struct Stabilizer {
 
 impl Stabilizer {
     pub(super) fn new(n: usize) -> Self {
-        Stabilizer { t: Tableau::new(n), cache: HashMap::new() }
+        Stabilizer {
+            t: Tableau::new(n),
+            cache: HashMap::new(),
+        }
     }
 
     /// Applies the unitary `u` on `qs` (local order) or says why it cannot.

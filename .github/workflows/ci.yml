@@ -180,20 +180,16 @@ jobs:
       - run: cargo clippy --release --all-targets --locked -- -D warnings
 
   format:
-    name: rustfmt (advisory)
+    name: rustfmt
     runs-on: ubuntu-latest
-    # The tree was never formatted with rustfmt; reformatting it would rewrite most files, so this
-    # reports the drift without failing the run. Make it blocking after a one-off `cargo fmt`.
-    continue-on-error: true
-    defaults:
-      run:
-        working-directory: my-maven-project/rust/app
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt
-      - run: cargo fmt --check
+      - run: cargo fmt --check --manifest-path my-maven-project/rust/app/Cargo.toml
+      - run: cargo fmt --check --manifest-path python/Cargo.toml
+      - run: cargo fmt --check --manifest-path editors/playground/wasm/Cargo.toml
 
   msrv:
     name: build on the minimum Rust version (1.88)

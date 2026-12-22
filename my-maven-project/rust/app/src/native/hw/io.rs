@@ -25,7 +25,10 @@ pub(crate) fn capturing() -> bool {
 /// Runs `f` with its output collected; returns what it returned, its stdout and its stderr.
 pub(crate) fn capture<R>(stdin: &str, f: impl FnOnce() -> R) -> (R, String, String) {
     CAP.with(|c| {
-        *c.borrow_mut() = Some(Cap { stdin: stdin.to_string(), ..Cap::default() });
+        *c.borrow_mut() = Some(Cap {
+            stdin: stdin.to_string(),
+            ..Cap::default()
+        });
     });
     let r = f();
     let cap = CAP.with(|c| c.borrow_mut().take()).unwrap_or_default();

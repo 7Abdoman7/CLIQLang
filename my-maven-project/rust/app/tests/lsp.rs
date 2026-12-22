@@ -23,7 +23,12 @@ impl Client {
             .unwrap();
         let stdin = child.stdin.take().unwrap();
         let out = BufReader::new(child.stdout.take().unwrap());
-        Client { child, stdin, out, next: 1 }
+        Client {
+            child,
+            stdin,
+            out,
+            next: 1,
+        }
     }
 
     fn send(&mut self, body: &str) {
@@ -52,12 +57,18 @@ impl Client {
     fn request(&mut self, method: &str, params: &str) -> String {
         let id = self.next;
         self.next += 1;
-        self.send(&format!(r#"{{"jsonrpc":"2.0","id":{id},"method":"{method}","params":{params}}}"#));
+        self.send(&format!(
+            r#"{{"jsonrpc":"2.0","id":{id},"method":"{method}","params":{params}}}"#
+        ));
         self.read()
     }
 
     fn open(&mut self, uri: &str, text: &str) -> String {
-        let text = text.replace('\\', "\\\\").replace('"', "\\\"").replace('\r', "\\r").replace('\n', "\\n");
+        let text = text
+            .replace('\\', "\\\\")
+            .replace('"', "\\\"")
+            .replace('\r', "\\r")
+            .replace('\n', "\\n");
         self.send(&format!(
             r#"{{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{{"textDocument":{{"uri":"{uri}","languageId":"cliq","version":1,"text":"{text}"}}}}}}"#
         ));
@@ -68,13 +79,25 @@ impl Client {
 #[test]
 fn session_over_stdio() {
     let mut c = Client::start();
-    let init = c.request("initialize", r#"{"processId":null,"rootUri":null,"capabilities":{}}"#);
-    assert!(init.contains(r#""hoverProvider":true"#) && init.contains("cliq-lsp"), "{init}");
+    let init = c.request(
+        "initialize",
+        r#"{"processId":null,"rootUri":null,"capabilities":{}}"#,
+    );
+    assert!(
+        init.contains(r#""hoverProvider":true"#) && init.contains("cliq-lsp"),
+        "{init}"
+    );
     c.send(r#"{"jsonrpc":"2.0","method":"initialized","params":{}}"#);
 
     let d = c.open("file:///t.cliq", "H [0]\nFOO [1]\n");
-    assert!(d.contains("publishDiagnostics") && d.contains("Unknown gate 'FOO'"), "{d}");
-    assert!(d.contains(r#""line":1"#) && d.contains(r#""severity":1"#), "{d}");
+    assert!(
+        d.contains("publishDiagnostics") && d.contains("Unknown gate 'FOO'"),
+        "{d}"
+    );
+    assert!(
+        d.contains(r#""line":1"#) && d.contains(r#""severity":1"#),
+        "{d}"
+    );
 
     let h = c.request(
         "textDocument/hover",
@@ -105,20 +128,37 @@ fn survives_garbage_and_exits_nonzero_without_shutdown() {
 fn handles_unicode_and_odd_text() {
     let mut c = Client::start();
     c.request("initialize", "{}");
-    for text in ["", "\n\n", "# caf\u{e9} \u{1f600}\nH [0]\n", "H [0", "for [3]:\n", "MATRIX: = [\n", "ORACLE", "\u{0}"] {
+    for text in [
+        "",
+        "\n\n",
+        "# caf\u{e9} \u{1f600}\nH [0]\n",
+        "H [0",
+        "for [3]:\n",
+        "MATRIX: = [\n",
+        "ORACLE",
+        "\u{0}",
+    ] {
         let d = c.open("file:///u.cliq", &text.replace('\u{0}', ""));
         assert!(d.contains("publishDiagnostics"), "{text:?}: {d}");
     }
-    let r = c.request("textDocument/hover", r#"{"textDocument":{"uri":"file:///nope"},"position":{"line":9,"character":9}}"#);
+    let r = c.request(
+        "textDocument/hover",
+        r#"{"textDocument":{"uri":"file:///nope"},"position":{"line":9,"character":9}}"#,
+    );
     assert!(r.contains(r#""result":null"#), "{r}");
 }
 
 fn repo() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..").canonicalize().unwrap()
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../..")
+        .canonicalize()
+        .unwrap()
 }
 
 fn cliq_files(dir: &Path, out: &mut Vec<PathBuf>) {
-    let Ok(rd) = std::fs::read_dir(dir) else { return };
+    let Ok(rd) = std::fs::read_dir(dir) else {
+        return;
+    };
     for e in rd.flatten() {
         let p = e.path();
         if p.is_dir() {
@@ -147,7 +187,11 @@ fn diagnostics_agree_with_the_cli_on_every_example() {
         if f.to_string_lossy().replace('\\', "/").contains("/errors/") {
             bad += 1;
             // the known-bad examples are bad (except the ones that only warn)
-            assert!(has_error || d.contains(r#""severity":2"#) || f.ends_with("at-without-vqe.cliq"), "{}: {d}", f.display());
+            assert!(
+                has_error || d.contains(r#""severity":2"#) || f.ends_with("at-without-vqe.cliq"),
+                "{}: {d}",
+                f.display()
+            );
         } else {
             clean += 1;
             assert!(!has_error, "{}: {d}", f.display());

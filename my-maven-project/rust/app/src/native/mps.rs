@@ -20,13 +20,22 @@ use super::{C, Op, Rng, gate_matrix};
 pub(super) const MAX_GATE_QUBITS: usize = 8;
 
 fn cadd(a: C, b: C) -> C {
-    C { re: a.re + b.re, im: a.im + b.im }
+    C {
+        re: a.re + b.re,
+        im: a.im + b.im,
+    }
 }
 fn cscale(a: C, k: f64) -> C {
-    C { re: a.re * k, im: a.im * k }
+    C {
+        re: a.re * k,
+        im: a.im * k,
+    }
 }
 fn cconj(a: C) -> C {
-    C { re: a.re, im: -a.im }
+    C {
+        re: a.re,
+        im: -a.im,
+    }
 }
 fn cmul(a: C, b: C) -> C {
     a.mul(b)
@@ -61,9 +70,15 @@ pub(super) fn svd(a: &[C], m: usize, n: usize) -> (Vec<C>, Vec<f64>, Vec<C>) {
         return (u, s, vt);
     }
     // columns of A and of V
-    let mut col: Vec<Vec<C>> = (0..n).map(|j| (0..m).map(|i| a[i * n + j]).collect()).collect();
+    let mut col: Vec<Vec<C>> = (0..n)
+        .map(|j| (0..m).map(|i| a[i * n + j]).collect())
+        .collect();
     let mut v: Vec<Vec<C>> = (0..n)
-        .map(|j| (0..n).map(|i| if i == j { C::ONE } else { C::ZERO }).collect())
+        .map(|j| {
+            (0..n)
+                .map(|i| if i == j { C::ONE } else { C::ZERO })
+                .collect()
+        })
         .collect();
     for _sweep in 0..60 {
         let mut rotated = false;
@@ -84,7 +99,10 @@ pub(super) fn svd(a: &[C], m: usize, n: usize) -> (Vec<C>, Vec<f64>, Vec<C>) {
                 }
                 rotated = true;
                 // e^{-i phi}
-                let ph = C { re: g.re / gm, im: -g.im / gm };
+                let ph = C {
+                    re: g.re / gm,
+                    im: -g.im / gm,
+                };
                 let zeta = (beta - alpha) / (2.0 * gm);
                 let t = zeta.signum() / (zeta.abs() + (1.0 + zeta * zeta).sqrt());
                 let t = if zeta == 0.0 { 1.0 } else { t };
@@ -207,7 +225,10 @@ impl Mps {
         keep
     }
 
-    const EXACT: Limits = Limits { max_bond: usize::MAX, cutoff: 0.0 };
+    const EXACT: Limits = Limits {
+        max_bond: usize::MAX,
+        cutoff: 0.0,
+    };
 
     /// Moves the center one site to the right (`false`) or left (`true`) without loss.
     fn shift(&mut self, left: bool) {
@@ -382,7 +403,10 @@ impl Mps {
         let mut sorted = qs.to_vec();
         sorted.sort_unstable();
         // local index with bits in `qs` order -> the same with bits in ascending order
-        let rank: Vec<usize> = qs.iter().map(|q| sorted.iter().position(|s| s == q).unwrap_or(0)).collect();
+        let rank: Vec<usize> = qs
+            .iter()
+            .map(|q| sorted.iter().position(|s| s == q).unwrap_or(0))
+            .collect();
         let remap = |a: usize| -> usize {
             (0..m)
                 .filter(|&i| a >> (m - 1 - i) & 1 == 1)
@@ -539,7 +563,8 @@ impl Mps {
                     for p in 0..2 {
                         for l in 0..dl {
                             for r in 0..dr {
-                                w[p][r] = cadd(w[p][r], cmul(v[l], self.a[i][(l * 2 + p) * dr + r]));
+                                w[p][r] =
+                                    cadd(w[p][r], cmul(v[l], self.a[i][(l * 2 + p) * dr + r]));
                             }
                         }
                     }
@@ -643,7 +668,10 @@ impl MpsBackend {
             let mut s = qs.to_vec();
             s.sort_unstable();
             if s.windows(2).any(|w| w[0] == w[1]) {
-                return Err(format!("line {}: a qubit appears twice in the gate", op.line));
+                return Err(format!(
+                    "line {}: a qubit appears twice in the gate",
+                    op.line
+                ));
             }
             Ok(())
         };
@@ -660,7 +688,8 @@ impl MpsBackend {
             let mut qs = op.controls.clone();
             qs.extend(&t);
             check(&qs)?;
-            self.m.apply_unitary(&qs, &controlled_matrix(c, big, t.len()));
+            self.m
+                .apply_unitary(&qs, &controlled_matrix(c, big, t.len()));
             return Ok(());
         }
         let Some(m) = op.mat.or_else(|| gate_matrix(&op.gate)) else {

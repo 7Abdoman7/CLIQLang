@@ -33,9 +33,15 @@ fn call(req: Request) -> Result<Response, String> {
             resp.status,
             http::reason(&resp.body)
         )),
-        404 => Err(format!("IonQ does not know that job or backend (HTTP 404): {}", http::reason(&resp.body))),
+        404 => Err(format!(
+            "IonQ does not know that job or backend (HTTP 404): {}",
+            http::reason(&resp.body)
+        )),
         429 => Err("IonQ is rate limiting this key (HTTP 429); wait and retry".to_string()),
-        s => Err(format!("IonQ answered HTTP {s}: {}", http::reason(&resp.body))),
+        s => Err(format!(
+            "IonQ answered HTTP {s}: {}",
+            http::reason(&resp.body)
+        )),
     }
 }
 
@@ -52,7 +58,13 @@ pub fn devices() -> Result<Vec<DeviceInfo>, String> {
     };
     let mut out = Vec::new();
     for d in list {
-        let Some(name) = d.get("backend").or_else(|| d.get("name")).and_then(Json::str) else { continue };
+        let Some(name) = d
+            .get("backend")
+            .or_else(|| d.get("name"))
+            .and_then(Json::str)
+        else {
+            continue;
+        };
         let status = d.get("status").and_then(Json::str).unwrap_or("unknown");
         let degraded = d.get("degraded") == Some(&Json::Bool(true));
         out.push(DeviceInfo {
@@ -69,7 +81,10 @@ pub fn devices() -> Result<Vec<DeviceInfo>, String> {
                     n.push_str("degraded; ");
                 }
                 if let Some(ms) = d.get("average_queue_time").and_then(Json::num) {
-                    n.push_str(&format!("average wait {}", super::fmt_duration(ms / 1000.0)));
+                    n.push_str(&format!(
+                        "average wait {}",
+                        super::fmt_duration(ms / 1000.0)
+                    ));
                 }
                 n
             },
@@ -105,7 +120,11 @@ pub fn payload(device: &str, qasm: &str, shots: u64, name: &str) -> (String, Str
         ("shots", Json::Num(shots as f64)),
         ("input", Json::obj([("data", Json::s(qasm))])),
     ]);
-    ("POST".to_string(), format!("{}/jobs", base()), body.to_string_compact())
+    (
+        "POST".to_string(),
+        format!("{}/jobs", base()),
+        body.to_string_compact(),
+    )
 }
 
 pub fn submit(device: &str, qasm: &str, shots: u64, name: &str) -> Result<String, String> {
@@ -136,7 +155,11 @@ pub fn status(id: &str) -> Result<Status, String> {
                 .unwrap_or("no reason given");
             JobState::Failed(why.to_string())
         }
-        other => return Err(format!("IonQ reports the job status '{other}', which CLIQ does not know")),
+        other => {
+            return Err(format!(
+                "IonQ reports the job status '{other}', which CLIQ does not know"
+            ));
+        }
     };
     let mut detail = String::new();
     if let Some(ms) = j.get("predicted_wait_time_ms").and_then(Json::num) {
@@ -145,14 +168,26 @@ pub fn status(id: &str) -> Result<Status, String> {
     Ok(Status {
         state,
         detail,
-        device: j.get("backend").and_then(Json::str).unwrap_or("").to_string(),
+        device: j
+            .get("backend")
+            .and_then(Json::str)
+            .unwrap_or("")
+            .to_string(),
     })
 }
 
 /// Counts from the probabilities: `shots` shots split by the largest-remainder rule, so they
 /// add up to exactly `shots`.
-pub fn results(id: &str, measured: &[usize], qubits: usize, shots: u64) -> Result<HwResult, String> {
-    let resp = call(Request::get(format!("{}/jobs/{id}/results/probabilities", base())))?;
+pub fn results(
+    id: &str,
+    measured: &[usize],
+    qubits: usize,
+    shots: u64,
+) -> Result<HwResult, String> {
+    let resp = call(Request::get(format!(
+        "{}/jobs/{id}/results/probabilities",
+        base()
+    )))?;
     let j = parse(&resp)?;
     let Json::Obj(kv) = &j else {
         return Err("the IonQ result is not an object of probabilities".to_string());
@@ -171,9 +206,13 @@ pub fn probabilities_to_counts(
         let idx: u128 = k
             .parse()
             .map_err(|_| format!("the IonQ result has a state '{k}' that is not a number"))?;
-        let p = v.num().ok_or("the IonQ result has a probability that is not a number")?;
+        let p = v
+            .num()
+            .ok_or("the IonQ result has a probability that is not a number")?;
         if qubits < 100 && (idx >> qubits) != 0 {
-            return Err(format!("the IonQ result names state {idx}, outside {qubits} qubits"));
+            return Err(format!(
+                "the IonQ result names state {idx}, outside {qubits} qubits"
+            ));
         }
         let key: String = measured
             .iter()
@@ -194,12 +233,21 @@ pub fn probabilities_to_counts(
         .collect();
     let given: u64 = rows.iter().map(|r| r.1).sum();
     let mut order: Vec<usize> = (0..rows.len()).collect();
-    order.sort_by(|&a, &b| rows[b].2.partial_cmp(&rows[a].2).unwrap_or(std::cmp::Ordering::Equal));
+    order.sort_by(|&a, &b| {
+        rows[b]
+            .2
+            .partial_cmp(&rows[a].2)
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
     for &i in order.iter().take((shots - given) as usize) {
         rows[i].1 += 1;
     }
     Ok(HwResult {
-        counts: rows.into_iter().filter(|r| r.1 > 0).map(|r| (r.0, r.1)).collect(),
+        counts: rows
+            .into_iter()
+            .filter(|r| r.1 > 0)
+            .map(|r| (r.0, r.1))
+            .collect(),
         shots,
         approx: true,
     })
@@ -211,17 +259,38 @@ pub fn cancel(id: &str) -> Result<(), String> {
 }
 
 /// IonQ's own estimate for a job of this size: `(cost, unit, run seconds, queue seconds)`.
-pub fn estimate(device: &str, qubits: usize, shots: u64, one_q: usize, two_q: usize) -> Result<(f64, String, f64, f64), String> {
+pub fn estimate(
+    device: &str,
+    qubits: usize,
+    shots: u64,
+    one_q: usize,
+    two_q: usize,
+) -> Result<(f64, String, f64, f64), String> {
     let url = format!(
         "{}/jobs/estimate?backend={device}&qubits={qubits}&shots={shots}&1q_gates={one_q}&2q_gates={two_q}",
         base()
     );
     let resp = call(Request::get(url))?;
     let j = parse(&resp)?;
-    let cost = j.get("estimated_total_cost").and_then(Json::num).ok_or("IonQ's estimate has no cost")?;
-    let unit = j.get("estimated_unit").and_then(Json::str).unwrap_or("").to_string();
-    let run = j.get("estimated_execution_time").and_then(Json::num).unwrap_or(0.0) / 1000.0;
-    let queue = j.get("current_predicted_queue_time").and_then(Json::num).unwrap_or(0.0) / 1000.0;
+    let cost = j
+        .get("estimated_total_cost")
+        .and_then(Json::num)
+        .ok_or("IonQ's estimate has no cost")?;
+    let unit = j
+        .get("estimated_unit")
+        .and_then(Json::str)
+        .unwrap_or("")
+        .to_string();
+    let run = j
+        .get("estimated_execution_time")
+        .and_then(Json::num)
+        .unwrap_or(0.0)
+        / 1000.0;
+    let queue = j
+        .get("current_predicted_queue_time")
+        .and_then(Json::num)
+        .unwrap_or(0.0)
+        / 1000.0;
     Ok((cost, unit, run, queue))
 }
 
@@ -230,15 +299,27 @@ mod tests {
     use super::*;
 
     fn probs(pairs: &[(&str, f64)]) -> Vec<(String, Json)> {
-        pairs.iter().map(|(k, v)| (k.to_string(), Json::Num(*v))).collect()
+        pairs
+            .iter()
+            .map(|(k, v)| (k.to_string(), Json::Num(*v)))
+            .collect()
     }
 
     #[test]
     fn counts_add_up_to_the_shots() {
-        let r = probabilities_to_counts(&probs(&[("0", 1.0 / 3.0), ("3", 2.0 / 3.0)]), &[0, 1], 2, 100).unwrap();
+        let r = probabilities_to_counts(
+            &probs(&[("0", 1.0 / 3.0), ("3", 2.0 / 3.0)]),
+            &[0, 1],
+            2,
+            100,
+        )
+        .unwrap();
         let total: u64 = r.counts.iter().map(|c| c.1).sum();
         assert_eq!(total, 100);
-        assert_eq!(r.counts, vec![("00".to_string(), 33), ("11".to_string(), 67)]);
+        assert_eq!(
+            r.counts,
+            vec![("00".to_string(), 33), ("11".to_string(), 67)]
+        );
         assert!(r.approx);
     }
 
@@ -251,7 +332,13 @@ mod tests {
 
     #[test]
     fn unmeasured_qubits_are_summed_out() {
-        let r = probabilities_to_counts(&probs(&[("0", 0.25), ("1", 0.25), ("2", 0.25), ("3", 0.25)]), &[1], 2, 8).unwrap();
+        let r = probabilities_to_counts(
+            &probs(&[("0", 0.25), ("1", 0.25), ("2", 0.25), ("3", 0.25)]),
+            &[1],
+            2,
+            8,
+        )
+        .unwrap();
         assert_eq!(r.counts, vec![("0".to_string(), 4), ("1".to_string(), 4)]);
     }
 
@@ -261,7 +348,10 @@ mod tests {
         assert!(url.ends_with("/jobs"));
         let j = Json::parse(&body).unwrap();
         assert_eq!(j.get("type").and_then(Json::str), Some("ionq.qasm3.v1"));
-        assert_eq!(j.path(&["input", "data"]).and_then(Json::str), Some("OPENQASM 3.0;\n"));
+        assert_eq!(
+            j.path(&["input", "data"]).and_then(Json::str),
+            Some("OPENQASM 3.0;\n")
+        );
         assert_eq!(j.get("shots").and_then(Json::num), Some(100.0));
     }
 

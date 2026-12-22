@@ -6,10 +6,10 @@
 
 use std::ffi::OsString;
 
+use super::super::{BOLD, CYAN, GREEN, YELLOW};
 use super::cmd::{paint, run as run_command};
 use super::config::{self, ALL, Provider};
 use super::parse_device;
-use super::super::{BOLD, CYAN, GREEN, YELLOW};
 
 /// What the prompt remembers between commands.
 #[derive(Default)]
@@ -25,15 +25,42 @@ const PLAIN_COMMANDS: [&str; 6] = ["login", "logout", "devices", "job", "jobs", 
 
 /// The lines `help` adds for the hardware commands.
 pub(crate) const HELP: [(&str, &str); 9] = [
-    ("login <provider>", "Save credentials for ibm, ionq or braket."),
-    ("devices [provider]", "List the quantum computers you can use."),
-    ("device <name>", "Choose one, for example 'device ionq:simulator' (free)."),
-    ("run <shots> hardware", "Run the circuit on the chosen device (asks first)."),
-    ("run <shots> on <name>", "Run on a named device, for example 'run 1000 on ionq:simulator'."),
-    ("preflight [shots]", "Check the circuit for the chosen device; nothing is sent."),
-    ("estimate | stats | explain | tokens", "Cost and time, statistics, a walk-through, the lexer tokens."),
-    ("job status|results|wait|cancel <id|last>", "Follow a submitted job. Also: jobs"),
-    ("hardware", "Show what is set up and a first run, step by step."),
+    (
+        "login <provider>",
+        "Save credentials for ibm, ionq or braket.",
+    ),
+    (
+        "devices [provider]",
+        "List the quantum computers you can use.",
+    ),
+    (
+        "device <name>",
+        "Choose one, for example 'device ionq:simulator' (free).",
+    ),
+    (
+        "run <shots> hardware",
+        "Run the circuit on the chosen device (asks first).",
+    ),
+    (
+        "run <shots> on <name>",
+        "Run on a named device, for example 'run 1000 on ionq:simulator'.",
+    ),
+    (
+        "preflight [shots]",
+        "Check the circuit for the chosen device; nothing is sent.",
+    ),
+    (
+        "estimate | stats | explain | tokens",
+        "Cost and time, statistics, a walk-through, the lexer tokens.",
+    ),
+    (
+        "job status|results|wait|cancel <id|last>",
+        "Follow a submitted job. Also: jobs",
+    ),
+    (
+        "hardware",
+        "Show what is set up and a first run, step by step.",
+    ),
 ];
 
 fn os(args: &[String]) -> Vec<OsString> {
@@ -45,7 +72,9 @@ fn say(text: &str) {
 }
 
 fn provider_status() -> Vec<(Provider, bool)> {
-    ALL.iter().map(|&p| (p, config::missing(p).is_empty())).collect()
+    ALL.iter()
+        .map(|&p| (p, config::missing(p).is_empty()))
+        .collect()
 }
 
 /// `hardware`: what is set up and what to type next.
@@ -55,14 +84,22 @@ fn overview(state: &State) {
         let id = p.id();
         let title = format!("{:<14}", p.title());
         if ready {
-            say(&format!("  {} {title} credentials saved", paint(GREEN, "ok     ")));
+            say(&format!(
+                "  {} {title} credentials saved",
+                paint(GREEN, "ok     ")
+            ));
         } else {
-            say(&format!("  {} {title} not set up: type 'login {id}'", paint(YELLOW, "not set")));
+            say(&format!(
+                "  {} {title} not set up: type 'login {id}'",
+                paint(YELLOW, "not set")
+            ));
         }
     }
     match &state.device {
         Some(d) => say(&format!("  device: {}", paint(CYAN, d))),
-        None => say("  device: none chosen yet ('devices' lists them, 'device ionq:simulator' is free)"),
+        None => {
+            say("  device: none chosen yet ('devices' lists them, 'device ionq:simulator' is free)")
+        }
     }
     say("");
     say("A first run, in order:");
@@ -77,14 +114,25 @@ fn overview(state: &State) {
 fn no_device(state: &State) {
     let _ = state;
     say(&paint(YELLOW, "No device chosen yet."));
-    let ready: Vec<Provider> = provider_status().into_iter().filter(|x| x.1).map(|x| x.0).collect();
+    let ready: Vec<Provider> = provider_status()
+        .into_iter()
+        .filter(|x| x.1)
+        .map(|x| x.0)
+        .collect();
     if ready.is_empty() {
-        say("First save a key: 'login ionq', 'login ibm' or 'login braket' (IonQ's simulator is free).");
+        say(
+            "First save a key: 'login ionq', 'login ibm' or 'login braket' (IonQ's simulator is free).",
+        );
     } else {
         let names: Vec<&str> = ready.iter().map(|p| p.id()).collect();
-        say(&format!("See what you can use with 'devices {}'.", names[0]));
+        say(&format!(
+            "See what you can use with 'devices {}'.",
+            names[0]
+        ));
         if ready.contains(&Provider::Ionq) {
-            say("Then choose one, for example 'device ionq:simulator', or write 'run 1000 on ionq:simulator'.");
+            say(
+                "Then choose one, for example 'device ionq:simulator', or write 'run 1000 on ionq:simulator'.",
+            );
         } else {
             say("Then choose one with 'device <name>', or write 'run 1000 on <name>'.");
         }
@@ -101,7 +149,9 @@ pub(crate) fn command(
     current: &dyn Fn() -> bool,
 ) -> bool {
     let words: Vec<String> = line.split_whitespace().map(String::from).collect();
-    let Some(first) = words.first() else { return false };
+    let Some(first) = words.first() else {
+        return false;
+    };
     let verb = first.to_ascii_lowercase();
     let rest = &words[1..];
 
@@ -165,7 +215,10 @@ pub(crate) fn command(
 fn choose_device(state: &mut State, rest: &[String]) {
     match rest.first().map(String::as_str) {
         None => match &state.device {
-            Some(d) => say(&format!("Device: {}  ('run 1000 hardware' uses it; 'device none' clears it)", paint(CYAN, d))),
+            Some(d) => say(&format!(
+                "Device: {}  ('run 1000 hardware' uses it; 'device none' clears it)",
+                paint(CYAN, d)
+            )),
             None => no_device(state),
         },
         Some("none" | "clear" | "off") => {
@@ -178,9 +231,18 @@ fn choose_device(state: &mut State, rest: &[String]) {
                 state.device = Some(shown.clone());
                 say(&format!("Device: {}", paint(CYAN, &shown)));
                 if !config::missing(p).is_empty() {
-                    say(&paint(YELLOW, &format!("No credentials for {} yet: type 'login {}'.", p.title(), p.id())));
+                    say(&paint(
+                        YELLOW,
+                        &format!(
+                            "No credentials for {} yet: type 'login {}'.",
+                            p.title(),
+                            p.id()
+                        ),
+                    ));
                 } else {
-                    say("Next: 'preflight' checks the circuit for it, 'run 1000 hardware' submits it.");
+                    say(
+                        "Next: 'preflight' checks the circuit for it, 'run 1000 hardware' submits it.",
+                    );
                 }
             }
             Err(e) => say(&paint(YELLOW, &e)),
@@ -188,10 +250,17 @@ fn choose_device(state: &mut State, rest: &[String]) {
     }
 }
 
-fn run_on_hardware(state: &mut State, rest: &[String], file: &str, current: &dyn Fn() -> bool) -> bool {
+fn run_on_hardware(
+    state: &mut State,
+    rest: &[String],
+    file: &str,
+    current: &dyn Fn() -> bool,
+) -> bool {
     // forms: run <shots> hardware | run <shots> on <device> | run hardware [shots] | run on <device>
     let lower: Vec<String> = rest.iter().map(|w| w.to_ascii_lowercase()).collect();
-    let is_hw = lower.iter().any(|w| w == "hardware" || w == "on" || w == "qpu");
+    let is_hw = lower
+        .iter()
+        .any(|w| w == "hardware" || w == "on" || w == "qpu");
     if !is_hw {
         return false;
     }
@@ -208,7 +277,10 @@ fn run_on_hardware(state: &mut State, rest: &[String], file: &str, current: &dyn
                 match rest.get(i) {
                     Some(d) => device = Some(d.clone()),
                     None => {
-                        say(&paint(YELLOW, "Usage: run <shots> on <device>, for example 'run 1000 on ionq:simulator'."));
+                        say(&paint(
+                            YELLOW,
+                            "Usage: run <shots> on <device>, for example 'run 1000 on ionq:simulator'.",
+                        ));
                         return true;
                     }
                 }
@@ -217,13 +289,20 @@ fn run_on_hardware(state: &mut State, rest: &[String], file: &str, current: &dyn
             _ if w.starts_with('-') => {
                 extra.push(w.clone());
                 // options that take a value
-                if matches!(w.as_str(), "--layout" | "--timeout") && let Some(v) = rest.get(i + 1) {
+                if matches!(w.as_str(), "--layout" | "--timeout")
+                    && let Some(v) = rest.get(i + 1)
+                {
                     extra.push(v.clone());
                     i += 1;
                 }
             }
             _ => {
-                say(&paint(YELLOW, &format!("Did not understand '{w}'. Usage: run <shots> hardware, or run <shots> on <device>.")));
+                say(&paint(
+                    YELLOW,
+                    &format!(
+                        "Did not understand '{w}'. Usage: run <shots> hardware, or run <shots> on <device>."
+                    ),
+                ));
                 return true;
             }
         }
@@ -240,10 +319,14 @@ fn run_on_hardware(state: &mut State, rest: &[String], file: &str, current: &dyn
         no_device(state);
         return true;
     };
-    let mut args = vec!["run".to_string(), file.to_string(), "--device".into(), device];
+    let mut args = vec![
+        "run".to_string(),
+        file.to_string(),
+        "--device".into(),
+        device,
+    ];
     args.extend(["--shots".into(), shots.unwrap_or_else(|| "1000".into())]);
     args.extend(extra);
     let _ = run_command(&os(&args));
     true
 }
-

@@ -26,7 +26,11 @@ pub struct Request {
 
 impl Request {
     pub fn get(url: impl Into<String>) -> Request {
-        Request { method: "GET".into(), url: url.into(), ..Request::default() }
+        Request {
+            method: "GET".into(),
+            url: url.into(),
+            ..Request::default()
+        }
     }
 
     pub fn post(url: impl Into<String>, body: impl Into<String>) -> Request {
@@ -92,7 +96,10 @@ pub fn config(req: &Request) -> String {
         c.push_str(&format!("header = {}\n", quote(&format!("{k}: {v}"))));
     }
     if let Some((id, secret, region, service)) = &req.sigv4 {
-        c.push_str(&format!("aws-sigv4 = {}\n", quote(&format!("aws:amz:{region}:{service}"))));
+        c.push_str(&format!(
+            "aws-sigv4 = {}\n",
+            quote(&format!("aws:amz:{region}:{service}"))
+        ));
         c.push_str(&format!("user = {}\n", quote(&format!("{id}:{secret}"))));
     }
     if let Some(b) = &req.body {
@@ -112,7 +119,11 @@ pub fn curl_version() -> Result<String, String> {
         .arg("--version")
         .output()
         .map_err(|e| missing(&e.to_string()))?;
-    Ok(String::from_utf8_lossy(&out.stdout).lines().next().unwrap_or("curl").to_string())
+    Ok(String::from_utf8_lossy(&out.stdout)
+        .lines()
+        .next()
+        .unwrap_or("curl")
+        .to_string())
 }
 
 /// `(major, minor)` from a line like `curl 7.81.0 (...)`.
@@ -142,13 +153,18 @@ fn once(req: &Request) -> Result<Response, String> {
     let writer = std::thread::spawn(move || {
         let _ = stdin.write_all(cfg.as_bytes());
     });
-    let out = child.wait_with_output().map_err(|e| format!("curl failed: {e}"))?;
+    let out = child
+        .wait_with_output()
+        .map_err(|e| format!("curl failed: {e}"))?;
     let _ = writer.join();
     let text = String::from_utf8_lossy(&out.stdout).into_owned();
     if !out.status.success() && text.trim().is_empty() {
         let err = String::from_utf8_lossy(&out.stderr);
         // curl's message can quote the URL, never the headers or the body
-        return Err(format!("network error: {}", err.trim().trim_start_matches("curl: ")));
+        return Err(format!(
+            "network error: {}",
+            err.trim().trim_start_matches("curl: ")
+        ));
     }
     let Some((body, code)) = text.rsplit_once('\n') else {
         return Err("network error: no response".to_string());
@@ -156,9 +172,15 @@ fn once(req: &Request) -> Result<Response, String> {
     let status: u16 = code.trim().parse().unwrap_or(0);
     if status == 0 {
         let err = String::from_utf8_lossy(&out.stderr);
-        return Err(format!("network error: {}", err.trim().trim_start_matches("curl: ")));
+        return Err(format!(
+            "network error: {}",
+            err.trim().trim_start_matches("curl: ")
+        ));
     }
-    Ok(Response { status, body: body.to_string() })
+    Ok(Response {
+        status,
+        body: body.to_string(),
+    })
 }
 
 fn backoff() -> Duration {
@@ -192,7 +214,14 @@ pub fn send(req: &Request) -> Result<Response, String> {
 /// one, otherwise the first 200 characters.
 pub fn reason(body: &str) -> String {
     if let Ok(j) = super::super::json::Json::parse(body) {
-        for key in ["message", "error_description", "detail", "error", "Message", "errors"] {
+        for key in [
+            "message",
+            "error_description",
+            "detail",
+            "error",
+            "Message",
+            "errors",
+        ] {
             match j.get(key) {
                 Some(super::super::json::Json::Str(s)) => return s.clone(),
                 Some(super::super::json::Json::Arr(a)) if !a.is_empty() => {
@@ -210,7 +239,11 @@ pub fn reason(body: &str) -> String {
         }
     }
     let t: String = body.trim().chars().take(200).collect();
-    if t.is_empty() { "(empty body)".to_string() } else { t }
+    if t.is_empty() {
+        "(empty body)".to_string()
+    } else {
+        t
+    }
 }
 
 #[cfg(test)]
@@ -232,7 +265,12 @@ mod tests {
     #[test]
     fn sigv4_goes_into_the_config() {
         let mut r = Request::get("http://h/");
-        r.sigv4 = Some(("AK".into(), "SK".into(), "us-east-1".into(), "braket".into()));
+        r.sigv4 = Some((
+            "AK".into(),
+            "SK".into(),
+            "us-east-1".into(),
+            "braket".into(),
+        ));
         let c = config(&r);
         assert!(c.contains("aws-sigv4 = \"aws:amz:us-east-1:braket\""));
         assert!(c.contains("user = \"AK:SK\""));
@@ -240,7 +278,10 @@ mod tests {
 
     #[test]
     fn curl_versions_are_read() {
-        assert_eq!(version_numbers("curl 7.81.0 (x86_64-pc-linux-gnu) libcurl/7.81.0"), Some((7, 81)));
+        assert_eq!(
+            version_numbers("curl 7.81.0 (x86_64-pc-linux-gnu) libcurl/7.81.0"),
+            Some((7, 81))
+        );
         assert_eq!(version_numbers("curl 8.4.0 (Windows)"), Some((8, 4)));
         assert_eq!(version_numbers("nonsense"), None);
     }

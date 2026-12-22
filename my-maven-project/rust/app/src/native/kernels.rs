@@ -45,7 +45,10 @@ pub(super) const PAR_FROM: usize = 1 << 17;
 /// cut into tasks for the worker threads when the state is large enough (`par::threads`).
 fn for_each_run(total: usize, fixed: usize, f: &(dyn Fn(usize, usize) + Sync)) {
     let bits = bit_positions(fixed);
-    let low = bits.first().copied().unwrap_or(usize::BITS - total.leading_zeros() - 1);
+    let low = bits
+        .first()
+        .copied()
+        .unwrap_or(usize::BITS - total.leading_zeros() - 1);
     let run = 1usize << low;
     let count = total >> (low + bits.len() as u32); // number of runs
     let threads = super::par::threads();
@@ -352,7 +355,10 @@ unsafe fn dense_run_fma<const D: usize>(
                 _mm256_storeu_pd(oi.as_mut_ptr().add(4 * l), im[l]);
             }
             for r in 0..D {
-                *p.add(base + off[r]) = C { re: or[r], im: oi[r] };
+                *p.add(base + off[r]) = C {
+                    re: or[r],
+                    im: oi[r],
+                };
             }
         }
     }
@@ -396,7 +402,10 @@ unsafe fn dense_run<const D: usize, const FMA: bool>(
         }
         unsafe {
             for r in 0..D {
-                *p.add(base + off[r]) = C { re: re[r], im: im[r] };
+                *p.add(base + off[r]) = C {
+                    re: re[r],
+                    im: im[r],
+                };
             }
         }
     }

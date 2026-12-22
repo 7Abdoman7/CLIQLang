@@ -10,14 +10,19 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 fn repo() -> PathBuf {
     {
         // no `\\?\` prefix on Windows: it stops `..` from being resolved
-        let p = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..").canonicalize().unwrap();
+        let p = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../..")
+            .canonicalize()
+            .unwrap();
         PathBuf::from(p.to_string_lossy().trim_start_matches(r"\\?\"))
     }
 }
 
 fn read(rel: &str) -> String {
     let p = repo().join(rel);
-    std::fs::read_to_string(&p).unwrap_or_else(|e| panic!("{}: {e}", p.display())).replace("\r\n", "\n")
+    std::fs::read_to_string(&p)
+        .unwrap_or_else(|e| panic!("{}: {e}", p.display()))
+        .replace("\r\n", "\n")
 }
 
 struct Run {
@@ -77,7 +82,11 @@ fn parse_md(text: &str) -> (Vec<Block>, Vec<(usize, String)>) {
                 b.body.push('\n');
             }
         } else if let Some(rest) = t.strip_prefix("```") {
-            open = Some(Block { info: rest.split_whitespace().map(str::to_string).collect(), body: String::new(), line: i + 1 });
+            open = Some(Block {
+                info: rest.split_whitespace().map(str::to_string).collect(),
+                body: String::new(),
+                line: i + 1,
+            });
         } else {
             prose.push((i + 1, line.to_string()));
         }
@@ -109,7 +118,11 @@ fn anchors(text: &str) -> BTreeSet<String> {
             }
             let s = slug(&h.replace('`', ""));
             let n = seen.entry(s.clone()).or_insert(0);
-            out.insert(if *n == 0 { s.clone() } else { format!("{s}-{n}") });
+            out.insert(if *n == 0 {
+                s.clone()
+            } else {
+                format!("{s}-{n}")
+            });
             *n += 1;
         }
     }
@@ -139,12 +152,22 @@ fn links(prose: &[(usize, String)]) -> Vec<(usize, String)> {
 }
 
 fn markdown_files() -> Vec<String> {
-    let mut v: Vec<String> = ["README.md", "CHANGELOG.md", "python/README.md", "editors/vscode/README.md",
-        "editors/vscode/CHANGELOG.md", "editors/playground/README.md", "docs/WALKTHROUGH.md", "docs/README_PAPER.md",
-        "docs/VQE_AUDIT.md", "release/README.md", "benchmarks/README.md"]
-        .iter()
-        .map(|s| s.to_string())
-        .collect();
+    let mut v: Vec<String> = [
+        "README.md",
+        "CHANGELOG.md",
+        "python/README.md",
+        "editors/vscode/README.md",
+        "editors/vscode/CHANGELOG.md",
+        "editors/playground/README.md",
+        "docs/WALKTHROUGH.md",
+        "docs/README_PAPER.md",
+        "docs/VQE_AUDIT.md",
+        "release/README.md",
+        "benchmarks/README.md",
+    ]
+    .iter()
+    .map(|s| s.to_string())
+    .collect();
     if let Ok(rd) = std::fs::read_dir(repo().join("book")) {
         for e in rd.flatten() {
             let n = e.file_name().to_string_lossy().into_owned();
@@ -181,7 +204,10 @@ fn fill_knobs(src: &str) -> String {
     let mut chars = src.chars().peekable();
     while let Some(c) = chars.next() {
         if c == '@' {
-            while chars.peek().is_some_and(|c| c.is_alphanumeric() || *c == '_') {
+            while chars
+                .peek()
+                .is_some_and(|c| c.is_alphanumeric() || *c == '_')
+            {
                 chars.next();
             }
             out.push_str("(0.5)");
@@ -198,17 +224,33 @@ fn cliq_code_blocks_in_the_docs_run() {
     let mut failures = Vec::new();
     for f in markdown_files() {
         let (blocks, _) = parse_md(&read(&f));
-        for b in blocks.iter().filter(|b| b.info.first().map(String::as_str) == Some("cliq")) {
-            let Some(flags) = flags_for(&b.info) else { continue };
+        for b in blocks
+            .iter()
+            .filter(|b| b.info.first().map(String::as_str) == Some("cliq"))
+        {
+            let Some(flags) = flags_for(&b.info) else {
+                continue;
+            };
             let r = cliq_src(&fill_knobs(&b.body), "cliq", &flags);
             ran += 1;
             if !r.ok {
-                failures.push(format!("{f}:{}: {}", b.line, r.err.trim().lines().next().unwrap_or("")));
+                failures.push(format!(
+                    "{f}:{}: {}",
+                    b.line,
+                    r.err.trim().lines().next().unwrap_or("")
+                ));
             }
         }
     }
-    assert!(ran >= 40, "found only {ran} cliq blocks: did the fence tags change?");
-    assert!(failures.is_empty(), "cliq blocks that do not run:\n{}", failures.join("\n"));
+    assert!(
+        ran >= 40,
+        "found only {ran} cliq blocks: did the fence tags change?"
+    );
+    assert!(
+        failures.is_empty(),
+        "cliq blocks that do not run:\n{}",
+        failures.join("\n")
+    );
 }
 
 #[test]
@@ -216,7 +258,10 @@ fn qasm_code_blocks_in_the_docs_run() {
     let mut ran = 0;
     for f in markdown_files() {
         let (blocks, _) = parse_md(&read(&f));
-        for b in blocks.iter().filter(|b| b.info.first().map(String::as_str) == Some("qasm")) {
+        for b in blocks
+            .iter()
+            .filter(|b| b.info.first().map(String::as_str) == Some("qasm"))
+        {
             let r = cliq_src(&b.body, "qasm", &["--json", "--no-state", "--seed", "1"]);
             ran += 1;
             assert!(r.ok, "{f}:{}: {}", b.line, r.err);
@@ -249,7 +294,11 @@ fn every_example_file_runs_and_every_error_example_complains() {
     for dir in ["docs/examples", "book/examples", "test", "release"] {
         for ext in ["cliq", "qasm"] {
             for p in files_in(dir, ext) {
-                let rel = p.strip_prefix(repo()).unwrap().to_string_lossy().replace('\\', "/");
+                let rel = p
+                    .strip_prefix(repo())
+                    .unwrap()
+                    .to_string_lossy()
+                    .replace('\\', "/");
                 let src = std::fs::read_to_string(&p).unwrap();
                 let path = p.to_string_lossy().into_owned();
                 if rel.starts_with("docs/examples/errors/") {
@@ -262,7 +311,9 @@ fn every_example_file_runs_and_every_error_example_complains() {
                         .unwrap();
                     let err = String::from_utf8_lossy(&o.stderr);
                     let out = String::from_utf8_lossy(&o.stdout);
-                    let says = err.to_lowercase().contains("error") || err.contains("Warning") || out.to_lowercase().contains("error");
+                    let says = err.to_lowercase().contains("error")
+                        || err.contains("Warning")
+                        || out.to_lowercase().contains("error");
                     assert!(says, "{rel} should fail with an error or warn: {out}{err}");
                 } else if src.contains('@') {
                     // VQE circuit: a plain run must say so instead of running with unset knobs
@@ -294,21 +345,37 @@ fn links_and_anchors_in_the_docs_resolve() {
                 Some((p, a)) => (p, Some(a)),
                 None => (target.as_str(), None),
             };
-            let file = if path.is_empty() { here.clone() } else { here.parent().unwrap().join(path) };
+            let file = if path.is_empty() {
+                here.clone()
+            } else {
+                here.parent().unwrap().join(path)
+            };
             if !file.exists() {
                 problems.push(format!("{f}:{line}: {target} does not exist"));
                 continue;
             }
             if let Some(a) = anchor
-                && file.extension().is_some_and(|e| e == "md") {
-                    let set = anchors(&std::fs::read_to_string(&file).unwrap().replace("\r\n", "\n"));
-                    if !set.contains(a) {
-                        problems.push(format!("{f}:{line}: no heading #{a} in {}", file.file_name().unwrap().to_string_lossy()));
-                    }
+                && file.extension().is_some_and(|e| e == "md")
+            {
+                let set = anchors(
+                    &std::fs::read_to_string(&file)
+                        .unwrap()
+                        .replace("\r\n", "\n"),
+                );
+                if !set.contains(a) {
+                    problems.push(format!(
+                        "{f}:{line}: no heading #{a} in {}",
+                        file.file_name().unwrap().to_string_lossy()
+                    ));
                 }
+            }
         }
     }
-    assert!(problems.is_empty(), "broken links:\n{}", problems.join("\n"));
+    assert!(
+        problems.is_empty(),
+        "broken links:\n{}",
+        problems.join("\n")
+    );
 }
 
 #[test]
@@ -317,9 +384,19 @@ fn readme_and_help_list_the_same_options() {
     let help_flags: BTreeSet<String> = help
         .lines()
         .filter_map(|l| l.trim_start().strip_prefix("--"))
-        .map(|l| format!("--{}", l.split(|c: char| !(c.is_ascii_alphanumeric() || c == '-')).next().unwrap()))
+        .map(|l| {
+            format!(
+                "--{}",
+                l.split(|c: char| !(c.is_ascii_alphanumeric() || c == '-'))
+                    .next()
+                    .unwrap()
+            )
+        })
         .collect();
-    assert!(help_flags.contains("--backend") && help_flags.contains("--density"), "{help}");
+    assert!(
+        help_flags.contains("--backend") && help_flags.contains("--density"),
+        "{help}"
+    );
 
     let readme = read("README.md");
     // every option in the README's usage table exists
@@ -333,16 +410,25 @@ fn readme_and_help_list_the_same_options() {
         }
     }
     for f in &table_flags {
-        assert!(help.contains(f.as_str()), "README documents {f}, which --help does not list");
+        assert!(
+            help.contains(f.as_str()),
+            "README documents {f}, which --help does not list"
+        );
     }
     // every option --help lists is in the README
     for f in &help_flags {
-        assert!(readme.contains(f.as_str()), "--help lists {f}, which the README does not mention");
+        assert!(
+            readme.contains(f.as_str()),
+            "--help lists {f}, which the README does not mention"
+        );
     }
     // and in the Walkthrough's cheat sheet or chapters
     let walk = read("docs/WALKTHROUGH.md");
     for f in &help_flags {
-        assert!(walk.contains(f.as_str()), "--help lists {f}, which the Walkthrough does not mention");
+        assert!(
+            walk.contains(f.as_str()),
+            "--help lists {f}, which the Walkthrough does not mention"
+        );
     }
 }
 
@@ -356,24 +442,44 @@ fn numbers_stated_in_the_docs_match_the_code() {
         .count();
     let stated = format!("{} recorded", group_thousands(cases));
     let readme = read("README.md");
-    assert!(readme.contains(&stated), "README should say `{stated}` (the count of cases in app-cases)");
-    assert!(read("docs/README_PAPER.md").contains(&stated), "docs/README_PAPER.md should say `{stated}`");
+    assert!(
+        readme.contains(&stated),
+        "README should say `{stated}` (the count of cases in app-cases)"
+    );
+    assert!(
+        read("docs/README_PAPER.md").contains(&stated),
+        "docs/README_PAPER.md should say `{stated}`"
+    );
     let total = group_thousands(cases);
     for f in ["paper/paper.md", "docs/PAPER_DRAFT.md"] {
         let text = read(f).replace("\n", " ");
-        assert!(text.contains(&format!("{total} ")), "{f} should state the case count {total}");
+        assert!(
+            text.contains(&format!("{total} ")),
+            "{f} should state the case count {total}"
+        );
     }
 
     // exercises
     let list = cliq(&["check", "--list"]).out;
-    let n = list.lines().filter(|l| l.trim_start().chars().next().is_some_and(|c| c.is_ascii_digit())).count();
+    let n = list
+        .lines()
+        .filter(|l| {
+            l.trim_start()
+                .chars()
+                .next()
+                .is_some_and(|c| c.is_ascii_digit())
+        })
+        .count();
     assert!(n >= 30, "cliq check --list printed {n} exercises");
     for f in ["README.md", "docs/WALKTHROUGH.md", "book/README.md"] {
         let text = read(f);
         for (i, _) in text.match_indices(" exercises") {
             let before = text[..i].split_whitespace().last().unwrap_or("");
             if let Ok(k) = before.parse::<usize>() {
-                assert_eq!(k, n, "{f} says {k} exercises but `cliq check --list` has {n}");
+                assert_eq!(
+                    k, n,
+                    "{f} says {k} exercises but `cliq check --list` has {n}"
+                );
             }
         }
     }
@@ -396,28 +502,65 @@ fn version_is_the_same_everywhere() {
     let v = env!("CARGO_PKG_VERSION");
     assert_eq!(cliq(&["--version"]).out.trim(), format!("cliq {v}"));
     let toml_version = |t: &str| {
-        t.lines().find_map(|l| l.strip_prefix("version = \"")).map(|l| l.trim_end_matches('"').to_string()).unwrap()
+        t.lines()
+            .find_map(|l| l.strip_prefix("version = \""))
+            .map(|l| l.trim_end_matches('"').to_string())
+            .unwrap()
     };
-    assert_eq!(toml_version(&read("python/Cargo.toml")), v, "python/Cargo.toml");
-    assert!(read("CITATION.cff").contains(&format!("version: {v}")), "CITATION.cff");
-    for line in read("docs/WALKTHROUGH.md").lines().filter(|l| l.contains("\"cliq_version\"")) {
-        assert!(line.contains(&format!("\"{v}\"")), "the Walkthrough's JSON sample says {line}, the version is {v}");
+    assert_eq!(
+        toml_version(&read("python/Cargo.toml")),
+        v,
+        "python/Cargo.toml"
+    );
+    assert!(
+        read("CITATION.cff").contains(&format!("version: {v}")),
+        "CITATION.cff"
+    );
+    for line in read("docs/WALKTHROUGH.md")
+        .lines()
+        .filter(|l| l.contains("\"cliq_version\""))
+    {
+        assert!(
+            line.contains(&format!("\"{v}\"")),
+            "the Walkthrough's JSON sample says {line}, the version is {v}"
+        );
     }
     let changelog = read("CHANGELOG.md");
-    assert!(changelog.contains(&format!("## {v} ")) || changelog.contains(&format!("## {v}\n")), "CHANGELOG.md has no entry for {v}");
+    assert!(
+        changelog.contains(&format!("## {v} ")) || changelog.contains(&format!("## {v}\n")),
+        "CHANGELOG.md has no entry for {v}"
+    );
 }
 
 #[test]
 fn walkthrough_table_of_contents_matches_its_chapters() {
     let text = read("docs/WALKTHROUGH.md");
     let (_, prose) = parse_md(&text);
-    let chapters: Vec<String> = prose.iter().filter_map(|(_, l)| l.strip_prefix("## ")).map(str::to_string).collect();
-    let toc: Vec<&String> = prose.iter().map(|(_, l)| l).filter(|l| l.len() > 3 && l.as_bytes()[0].is_ascii_digit() && l.contains("](#")).collect();
+    let chapters: Vec<String> = prose
+        .iter()
+        .filter_map(|(_, l)| l.strip_prefix("## "))
+        .map(str::to_string)
+        .collect();
+    let toc: Vec<&String> = prose
+        .iter()
+        .map(|(_, l)| l)
+        .filter(|l| l.len() > 3 && l.as_bytes()[0].is_ascii_digit() && l.contains("](#"))
+        .collect();
     // chapters are numbered 1..N in order, and the table of contents lists each once
-    let numbered: Vec<&String> = chapters.iter().filter(|c| c.chars().next().is_some_and(|x| x.is_ascii_digit())).collect();
-    assert_eq!(numbered.len(), toc.len(), "chapters {numbered:?}\ntoc {toc:?}");
+    let numbered: Vec<&String> = chapters
+        .iter()
+        .filter(|c| c.chars().next().is_some_and(|x| x.is_ascii_digit()))
+        .collect();
+    assert_eq!(
+        numbered.len(),
+        toc.len(),
+        "chapters {numbered:?}\ntoc {toc:?}"
+    );
     for (i, c) in numbered.iter().enumerate() {
-        assert!(c.starts_with(&format!("{}. ", i + 1)), "chapter {c} is out of order");
+        assert!(
+            c.starts_with(&format!("{}. ", i + 1)),
+            "chapter {c} is out of order"
+        );
         assert!(toc[i].starts_with(&format!("{}. ", i + 1)));
     }
 }

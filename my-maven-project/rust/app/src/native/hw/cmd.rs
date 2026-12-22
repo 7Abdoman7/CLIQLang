@@ -42,7 +42,18 @@ pub(crate) fn error(msg: &str) -> ExitCode {
 }
 
 const COMMANDS: [&str; 13] = [
-    "run", "devices", "job", "jobs", "login", "logout", "preflight", "hardware", "tokens", "stats", "estimate", "explain",
+    "run",
+    "devices",
+    "job",
+    "jobs",
+    "login",
+    "logout",
+    "preflight",
+    "hardware",
+    "tokens",
+    "stats",
+    "estimate",
+    "explain",
     "doctor",
 ];
 
@@ -59,7 +70,9 @@ pub fn wanted(args: &[OsString]) -> bool {
         s == "--device"
             || s.starts_with("--device=")
             || (s == "--backend"
-                && args.get(i + 1).is_some_and(|v| v.to_string_lossy().starts_with("hardware:")))
+                && args
+                    .get(i + 1)
+                    .is_some_and(|v| v.to_string_lossy().starts_with("hardware:")))
             || s.starts_with("--backend=hardware:")
     })
 }
@@ -120,7 +133,10 @@ pub(crate) fn parse_opts(args: &[String]) -> Result<Opts, String> {
             _ => (a.clone(), None),
         };
         let mut value = |what: &str| -> Result<String, String> {
-            inline.clone().or_else(|| it.next()).ok_or_else(|| format!("{key} needs {what}"))
+            inline
+                .clone()
+                .or_else(|| it.next())
+                .ok_or_else(|| format!("{key} needs {what}"))
         };
         match key.as_str() {
             "--device" => o.device = Some(value("a device, for example ibm:ibm_fez")?),
@@ -128,25 +144,29 @@ pub(crate) fn parse_opts(args: &[String]) -> Result<Opts, String> {
                 let v = value("hardware:PROVIDER:DEVICE")?;
                 match v.strip_prefix("hardware:") {
                     Some(rest) => o.device = Some(rest.to_string()),
-                    None => return Err(format!("--backend {v} is not a hardware backend (hardware:ibm:ibm_fez)")),
+                    None => {
+                        return Err(format!(
+                            "--backend {v} is not a hardware backend (hardware:ibm:ibm_fez)"
+                        ));
+                    }
                 }
             }
             "--shots" => {
                 let v = value("a number")?;
-                o.shots = Some(v.parse().ok().filter(|&n: &u64| n > 0).ok_or_else(|| {
-                    format!("--shots needs a positive whole number, not '{v}'")
-                })?);
+                o.shots =
+                    Some(v.parse().ok().filter(|&n: &u64| n > 0).ok_or_else(|| {
+                        format!("--shots needs a positive whole number, not '{v}'")
+                    })?);
             }
             "--timeout" => {
                 let v = value("a number of seconds")?;
-                o.timeout = Some(v.parse().map_err(|_| format!("--timeout needs a whole number of seconds, not '{v}'"))?);
+                o.timeout = Some(v.parse().map_err(|_| {
+                    format!("--timeout needs a whole number of seconds, not '{v}'")
+                })?);
             }
             "--layout" => {
                 let v = value("physical qubits, for example 5,6,7")?;
-                let l: Option<Vec<usize>> = v
-                    .split(',')
-                    .map(|t| t.trim().parse().ok())
-                    .collect();
+                let l: Option<Vec<usize>> = v.split(',').map(|t| t.trim().parse().ok()).collect();
                 o.layout = Some(l.filter(|l| !l.is_empty()).ok_or_else(|| {
                     format!("--layout needs physical qubit numbers separated by commas, not '{v}'")
                 })?);
@@ -160,7 +180,9 @@ pub(crate) fn parse_opts(args: &[String]) -> Result<Opts, String> {
             "--full" => o.full = true,
             "--stdin" => o.stdin = true,
             "--sim-only" => o.sim = true,
-            k if k.starts_with('-') && k.len() > 1 => return Err(format!("Unknown option '{a}' (see cliq --help)")),
+            k if k.starts_with('-') && k.len() > 1 => {
+                return Err(format!("Unknown option '{a}' (see cliq --help)"));
+            }
             _ => {
                 if o.file.is_none() {
                     o.file = Some(a.clone());
@@ -206,7 +228,10 @@ pub fn run(args: &[OsString]) -> ExitCode {
     if !io::capturing() {
         quiet_broken_pipe();
     }
-    let mut a: Vec<String> = args.iter().map(|a| a.to_string_lossy().into_owned()).collect();
+    let mut a: Vec<String> = args
+        .iter()
+        .map(|a| a.to_string_lossy().into_owned())
+        .collect();
     if a.first().is_some_and(|f| f == "hardware") {
         a.remove(0);
         if a.is_empty() {
@@ -214,15 +239,22 @@ pub fn run(args: &[OsString]) -> ExitCode {
             return ExitCode::SUCCESS;
         }
     }
-    if a.iter().any(|x| x == "--help" || x == "-h") && a.first().is_some_and(|f| !f.starts_with('-')) {
-        if a.first().is_some_and(|f| super::inspect::COMMANDS.contains(&f.as_str())) {
+    if a.iter().any(|x| x == "--help" || x == "-h")
+        && a.first().is_some_and(|f| !f.starts_with('-'))
+    {
+        if a.first()
+            .is_some_and(|f| super::inspect::COMMANDS.contains(&f.as_str()))
+        {
             print!("{}", super::inspect::USAGE);
         } else {
             print!("{USAGE}");
         }
         return ExitCode::SUCCESS;
     }
-    let sub = a.first().filter(|f| COMMANDS.contains(&f.as_str())).cloned();
+    let sub = a
+        .first()
+        .filter(|f| COMMANDS.contains(&f.as_str()))
+        .cloned();
     match sub.as_deref() {
         Some("devices") => devices(&a[1..]),
         Some("job") => job(&a[1..]),
@@ -239,7 +271,13 @@ pub fn run(args: &[OsString]) -> ExitCode {
 // ---- run ----------------------------------------------------------------------------------------------
 
 fn counts_line(c: &Counts) -> String {
-    format!("{} gates ({} one-qubit, {} two-qubit), depth {}", c.one + c.two, c.one, c.two, c.depth)
+    format!(
+        "{} gates ({} one-qubit, {} two-qubit), depth {}",
+        c.one + c.two,
+        c.one,
+        c.two,
+        c.depth
+    )
 }
 
 fn job_name(file: &str) -> String {
@@ -255,7 +293,10 @@ fn request_json(p: &Prepared, name: &str) -> Json {
     Json::obj([
         ("method", Json::s(m)),
         ("url", Json::s(url)),
-        ("authentication", Json::s("added at submit time from your credentials; never shown")),
+        (
+            "authentication",
+            Json::s("added at submit time from your credentials; never shown"),
+        ),
         ("body", Json::parse(&body).unwrap_or(Json::Null)),
     ])
 }
@@ -281,7 +322,8 @@ pub(crate) fn enrich(p: &Prepared, e: &mut price::Estimate) {
                 e.live = true;
                 if unit.to_ascii_lowercase().contains("usd") || unit.is_empty() {
                     e.cost_usd = Some(cost);
-                    e.basis = "IonQ's own estimate for your account (API: jobs/estimate)".to_string();
+                    e.basis =
+                        "IonQ's own estimate for your account (API: jobs/estimate)".to_string();
                 } else {
                     e.cost_usd = None;
                     e.basis = format!("IonQ's own estimate for your account: {cost} {unit}");
@@ -290,7 +332,9 @@ pub(crate) fn enrich(p: &Prepared, e: &mut price::Estimate) {
         }
         Provider::Ibm => {
             if let Ok(n) = ibm::queue_length(&p.device) {
-                e.basis.push_str(&format!("; {n} jobs are queued on the device now (IBM does not predict the wait)"));
+                e.basis.push_str(&format!(
+                    "; {n} jobs are queued on the device now (IBM does not predict the wait)"
+                ));
                 e.live = true;
             }
         }
@@ -309,13 +353,20 @@ fn print_report(p: &Prepared, est: &price::Estimate, file: &str, dry: bool, full
     println!("{}", paint(CYAN, &title));
     println!("  device facts: {}", p.spec.origin_text());
     if let Some(q) = p.spec.qubits {
-        let basis = if p.spec.basis.is_empty() { String::new() } else { format!(", native gates {}", p.spec.basis.join(" ")) };
+        let basis = if p.spec.basis.is_empty() {
+            String::new()
+        } else {
+            format!(", native gates {}", p.spec.basis.join(" "))
+        };
         println!("  device:       {q} qubits{basis}");
     }
     println!();
     println!("{}", paint(BOLD, "Checks"));
     if p.errors.is_empty() {
-        println!("  {} the circuit can run on this device", paint(GREEN, "ok"));
+        println!(
+            "  {} the circuit can run on this device",
+            paint(GREEN, "ok")
+        );
     }
     for e in &p.errors {
         println!("  {} {e}", paint(RED, "error"));
@@ -337,9 +388,18 @@ fn print_report(p: &Prepared, est: &price::Estimate, file: &str, dry: bool, full
     println!(
         "  as sent:     {}{}",
         counts_line(&p.after),
-        if p.swaps > 0 { format!(", {} swaps added", p.swaps) } else { String::new() }
+        if p.swaps > 0 {
+            format!(", {} swaps added", p.swaps)
+        } else {
+            String::new()
+        }
     );
-    println!("  qubits:      {} used, {} measured ({})", p.qubits, p.measured.len(), p.placement);
+    println!(
+        "  qubits:      {} used, {} measured ({})",
+        p.qubits,
+        p.measured.len(),
+        p.placement
+    );
     if !p.layout.is_empty() && p.provider == Provider::Ibm {
         let l: Vec<String> = p.layout.iter().map(|(l, q)| format!("q{l}->{q}")).collect();
         println!("  layout:      {}", l.join(" "));
@@ -348,14 +408,26 @@ fn print_report(p: &Prepared, est: &price::Estimate, file: &str, dry: bool, full
     println!();
     println!("{}", paint(BOLD, "Estimate (an estimate, not a quote)"));
     println!("  {}", est.line());
-    println!("  basis: {} (rates as of {})", est.basis, price::RATES_AS_OF);
+    println!(
+        "  basis: {} (rates as of {})",
+        est.basis,
+        price::RATES_AS_OF
+    );
     if dry {
         let (m, url, body) = p.request("cliq");
         println!();
         println!("{}", paint(BOLD, "What would be sent"));
         println!("  {m} {url}");
         println!("  authentication: added at submit time from your credentials (never shown)");
-        let shown: String = if full || body.len() <= 600 { body } else { format!("{}... ({} bytes)", &body[..body.char_indices().take(600).last().map_or(0, |(i, _)| i)], body.len()) };
+        let shown: String = if full || body.len() <= 600 {
+            body
+        } else {
+            format!(
+                "{}... ({} bytes)",
+                &body[..body.char_indices().take(600).last().map_or(0, |(i, _)| i)],
+                body.len()
+            )
+        };
         println!("  body: {shown}");
         println!();
         println!("{}", paint(BOLD, "Program"));
@@ -384,7 +456,10 @@ fn dry_json(p: &Prepared, est: &price::Estimate, file: &str) -> Json {
             "circuit",
             Json::obj([
                 ("qubits", Json::n(p.qubits)),
-                ("measured", Json::Arr(p.measured.iter().map(|&q| Json::n(q)).collect())),
+                (
+                    "measured",
+                    Json::Arr(p.measured.iter().map(|&q| Json::n(q)).collect()),
+                ),
                 ("gates_as_written", Json::n(p.before.one + p.before.two)),
                 ("gates_as_sent", Json::n(p.after.one + p.after.two)),
                 ("two_qubit_gates_as_sent", Json::n(p.after.two)),
@@ -427,20 +502,28 @@ fn run_flow(args: &[String], force_dry: bool) -> ExitCode {
     };
     let dry = o.dry_run || force_dry;
     let Some(file) = o.file.clone() else {
-        return error("give a circuit file: cliq run FILE --device ibm:ibm_fez (see cliq hardware)");
+        return error(
+            "give a circuit file: cliq run FILE --device ibm:ibm_fez (see cliq hardware)",
+        );
     };
     let device_text = o
         .device
         .clone()
         .or_else(|| std::env::var("CLIQ_DEVICE").ok().filter(|d| !d.is_empty()));
     let Some(device_text) = device_text else {
-        return error("name a device: --device ibm:ibm_fez, ionq:simulator or braket:sv1 (list them with: cliq devices), or set CLIQ_DEVICE");
+        return error(
+            "name a device: --device ibm:ibm_fez, ionq:simulator or braket:sv1 (list them with: cliq devices), or set CLIQ_DEVICE",
+        );
     };
     let (provider, device) = match parse_device(&device_text) {
         Ok(d) => d,
         Err(e) => return error(&e),
     };
-    let device = if provider == Provider::Braket { braket::expand(&device) } else { device };
+    let device = if provider == Provider::Braket {
+        braket::expand(&device)
+    } else {
+        device
+    };
     let (circuit, warnings) = match load(&file, o.qasm) {
         Ok(c) => c,
         Err(e) => return error(&e),
@@ -457,7 +540,14 @@ fn run_flow(args: &[String], force_dry: bool) -> ExitCode {
         return error(&super::missing_message(provider));
     }
     let spec = find_spec(provider, &device, network);
-    let p = prepare(&circuit, provider, &device, &spec, shots, o.layout.as_deref());
+    let p = prepare(
+        &circuit,
+        provider,
+        &device,
+        &spec,
+        shots,
+        o.layout.as_deref(),
+    );
     let est = estimate_for(&p, network);
     if dry {
         if o.json {
@@ -465,7 +555,11 @@ fn run_flow(args: &[String], force_dry: bool) -> ExitCode {
         } else {
             print_report(&p, &est, &file, true, o.full);
         }
-        return if p.ok() { ExitCode::SUCCESS } else { ExitCode::from(1) };
+        return if p.ok() {
+            ExitCode::SUCCESS
+        } else {
+            ExitCode::from(1)
+        };
     }
     // ---- a real submission
     if !p.ok() {
@@ -479,7 +573,11 @@ fn run_flow(args: &[String], force_dry: bool) -> ExitCode {
         return error(&super::missing_message(provider));
     }
     if o.json {
-        eprint_line(&format!("Submitting {file} to {device} ({}): {}", provider.title(), est.line()));
+        eprint_line(&format!(
+            "Submitting {file} to {device} ({}): {}",
+            provider.title(),
+            est.line()
+        ));
     } else {
         print_report(&p, &est, &file, false, false);
     }
@@ -491,7 +589,9 @@ fn run_flow(args: &[String], force_dry: bool) -> ExitCode {
     let free_sim = provider == Provider::Ionq && device.starts_with("simulator");
     if !o.yes && (!free_sim || io::capturing()) {
         if !io::stdin_is_terminal() {
-            return error("refusing to submit without confirmation: this is not a terminal, so add --yes (use --dry-run to see what would be sent)");
+            return error(
+                "refusing to submit without confirmation: this is not a terminal, so add --yes (use --dry-run to see what would be sent)",
+            );
         }
         let q = format!(
             "Submit this job to {device} now? It {}.",
@@ -533,14 +633,27 @@ fn run_flow(args: &[String], force_dry: bool) -> ExitCode {
         if o.json {
             println!(
                 "{}",
-                Json::obj([("submitted", Json::Bool(true)), ("job_id", Json::s(full_id)), ("device", Json::s(device))])
-                    .to_string_compact()
+                Json::obj([
+                    ("submitted", Json::Bool(true)),
+                    ("job_id", Json::s(full_id)),
+                    ("device", Json::s(device))
+                ])
+                .to_string_compact()
             );
         }
         return ExitCode::SUCCESS;
     }
-    eprint_line("Waiting for the result. Ctrl-C stops waiting; the job keeps running and can be fetched later.");
-    let meta = Meta { provider, device, id: full_id.clone(), qubits: p.qubits, measured: p.measured.clone(), shots };
+    eprint_line(
+        "Waiting for the result. Ctrl-C stops waiting; the job keeps running and can be fetched later.",
+    );
+    let meta = Meta {
+        provider,
+        device,
+        id: full_id.clone(),
+        qubits: p.qubits,
+        measured: p.measured.clone(),
+        shots,
+    };
     match wait(&meta, o.timeout.unwrap_or(3600)) {
         Ok(()) => fetch_and_print(&meta, o.json),
         Err(e) => {
@@ -564,7 +677,10 @@ fn raw_id(full: &str) -> &str {
 }
 
 fn poll_interval(attempt: u32) -> Duration {
-    if let Some(ms) = std::env::var("CLIQ_POLL_MS").ok().and_then(|v| v.parse::<u64>().ok()) {
+    if let Some(ms) = std::env::var("CLIQ_POLL_MS")
+        .ok()
+        .and_then(|v| v.parse::<u64>().ok())
+    {
         return Duration::from_millis(ms);
     }
     Duration::from_millis((2000.0 * 1.4f64.powi(attempt as i32)).min(15_000.0) as u64)
@@ -590,7 +706,15 @@ fn wait(m: &Meta, timeout_s: u64) -> Result<(), String> {
         match status_of(m.provider, raw_id(&m.id)) {
             Ok(s) => {
                 errors = 0;
-                let line = format!("{}{}", s.state.word(), if s.detail.is_empty() { String::new() } else { format!(" ({})", s.detail) });
+                let line = format!(
+                    "{}{}",
+                    s.state.word(),
+                    if s.detail.is_empty() {
+                        String::new()
+                    } else {
+                        format!(" ({})", s.detail)
+                    }
+                );
                 let elapsed = fmt_duration(start.elapsed().as_secs_f64());
                 if tty {
                     eprint!("\r  [{elapsed}] {line}          ");
@@ -624,7 +748,10 @@ fn wait(m: &Meta, timeout_s: u64) -> Result<(), String> {
             Err(e) => {
                 errors += 1;
                 if errors >= 3 {
-                    return Err(format!("{e} (the job is still on its way: cliq job status {})", m.id));
+                    return Err(format!(
+                        "{e} (the job is still on its way: cliq job status {})",
+                        m.id
+                    ));
                 }
             }
         }
@@ -669,7 +796,12 @@ fn print_result(m: &Meta, r: &HwResult, json: bool) {
     if json {
         let mut by_key = r.counts.clone();
         by_key.sort_by(|a, b| a.0.cmp(&b.0));
-        let counts = Json::Obj(by_key.iter().map(|(k, v)| (k.clone(), Json::Num(*v as f64))).collect());
+        let counts = Json::Obj(
+            by_key
+                .iter()
+                .map(|(k, v)| (k.clone(), Json::Num(*v as f64)))
+                .collect(),
+        );
         let mut marginal: Vec<Json> = Vec::new();
         for q in 0..m.qubits {
             match m.measured.iter().position(|&x| x == q) {
@@ -700,7 +832,10 @@ fn print_result(m: &Meta, r: &HwResult, json: bool) {
                     ("provider", Json::s(m.provider.id())),
                     ("device", Json::s(m.device.clone())),
                     ("job_id", Json::s(m.id.clone())),
-                    ("measured_qubits", Json::Arr(m.measured.iter().map(|&q| Json::n(q)).collect())),
+                    (
+                        "measured_qubits",
+                        Json::Arr(m.measured.iter().map(|&q| Json::n(q)).collect()),
+                    ),
                     ("counts_derived_from_probabilities", Json::Bool(r.approx)),
                 ]),
             ),
@@ -710,13 +845,30 @@ fn print_result(m: &Meta, r: &HwResult, json: bool) {
     }
     let pad_r = |s: &str, w: usize| format!("{s:<w$}");
     let pad_l = |s: &str, w: usize| format!("{s:>w$}");
-    println!("{}{}", paint(CYAN, "Hardware: "), format!("{} on {} (job {})", m.provider.title(), m.device, m.id));
+    println!(
+        "{}{}",
+        paint(CYAN, "Hardware: "),
+        format!("{} on {} (job {})", m.provider.title(), m.device, m.id)
+    );
     println!("{}{}", paint(CYAN, "Shots: "), r.shots);
     println!("{}{}", paint(CYAN, "Qubits: "), m.qubits);
     println!("{}", paint(CYAN, "Results:"));
     let w = m.measured.len().max(9);
-    println!("  {}  {}  {}", pad_r(&paint(BOLD, "bitstring"), w + if use_color() { 8 } else { 0 }), pad_l("count", 10), pad_l("probability", 12));
-    println!("  {}  {}  {}", "-".repeat(w), "-".repeat(10), "-".repeat(12));
+    println!(
+        "  {}  {}  {}",
+        pad_r(
+            &paint(BOLD, "bitstring"),
+            w + if use_color() { 8 } else { 0 }
+        ),
+        pad_l("count", 10),
+        pad_l("probability", 12)
+    );
+    println!(
+        "  {}  {}  {}",
+        "-".repeat(w),
+        "-".repeat(10),
+        "-".repeat(12)
+    );
     for (k, v) in &rows {
         println!(
             "  {}  {}  {:>12.6}",
@@ -726,7 +878,13 @@ fn print_result(m: &Meta, r: &HwResult, json: bool) {
         );
     }
     if r.approx {
-        println!("{}", paint(YELLOW, "Note: IonQ returns probabilities, so these counts are the probabilities times the shots."));
+        println!(
+            "{}",
+            paint(
+                YELLOW,
+                "Note: IonQ returns probabilities, so these counts are the probabilities times the shots."
+            )
+        );
     }
 }
 
@@ -735,17 +893,27 @@ fn print_result(m: &Meta, r: &HwResult, json: bool) {
 fn resolve_job(text: &str) -> Result<(Provider, String, Option<Entry>), String> {
     let hist = config::history();
     let entry = if text == "last" {
-        hist.last().cloned().ok_or("no jobs have been submitted from this computer yet")?
-    } else if let Some(e) = hist.iter().rev().find(|e| e.id == text || raw_id(&e.id) == text) {
+        hist.last()
+            .cloned()
+            .ok_or("no jobs have been submitted from this computer yet")?
+    } else if let Some(e) = hist
+        .iter()
+        .rev()
+        .find(|e| e.id == text || raw_id(&e.id) == text)
+    {
         e.clone()
     } else {
         let (p, rest) = text
             .split_once(':')
             .ok_or_else(|| format!("'{text}' is not a job id: write it as provider:id (ibm:..., ionq:..., braket:arn:...), as `cliq run` printed it"))?;
-        let provider = Provider::parse(p).ok_or_else(|| format!("unknown provider '{p}' in the job id"))?;
+        let provider =
+            Provider::parse(p).ok_or_else(|| format!("unknown provider '{p}' in the job id"))?;
         return Ok((provider, rest.to_string(), None));
     };
-    let (p, rest) = entry.id.split_once(':').ok_or("the saved job id has no provider")?;
+    let (p, rest) = entry
+        .id
+        .split_once(':')
+        .ok_or("the saved job id has no provider")?;
     let provider = Provider::parse(p).ok_or("the saved job id has an unknown provider")?;
     Ok((provider, rest.to_string(), Some(entry)))
 }
@@ -756,7 +924,9 @@ fn job(args: &[String]) -> ExitCode {
         Err(e) => return error(&e),
     };
     let (Some(action), Some(idtext)) = (o.rest.first().cloned(), o.rest.get(1).cloned()) else {
-        return error("usage: cliq job status|results|wait|cancel ID   (ID is provider:id, or `last`)");
+        return error(
+            "usage: cliq job status|results|wait|cancel ID   (ID is provider:id, or `last`)",
+        );
     };
     let (provider, id, entry) = match resolve_job(&idtext) {
         Ok(x) => x,
@@ -771,7 +941,10 @@ fn job(args: &[String]) -> ExitCode {
         device: entry.as_ref().map(|e| e.device.clone()).unwrap_or_default(),
         id: full.clone(),
         qubits: entry.as_ref().map_or(0, |e| e.qubits),
-        measured: entry.as_ref().map(|e| e.measured.clone()).unwrap_or_default(),
+        measured: entry
+            .as_ref()
+            .map(|e| e.measured.clone())
+            .unwrap_or_default(),
         shots: entry.as_ref().map_or(0, |e| e.shots),
     };
     match action.as_str() {
@@ -796,8 +969,20 @@ fn job(args: &[String]) -> ExitCode {
                         .to_string_compact()
                     );
                 } else {
-                    let why = if let JobState::Failed(w) = &s.state { format!(": {w}") } else { String::new() };
-                    println!("{full}  {}{why}{}", s.state.word(), if s.detail.is_empty() { String::new() } else { format!("  ({})", s.detail) });
+                    let why = if let JobState::Failed(w) = &s.state {
+                        format!(": {w}")
+                    } else {
+                        String::new()
+                    };
+                    println!(
+                        "{full}  {}{why}{}",
+                        s.state.word(),
+                        if s.detail.is_empty() {
+                            String::new()
+                        } else {
+                            format!("  ({})", s.detail)
+                        }
+                    );
                 }
                 ExitCode::SUCCESS
             }
@@ -805,7 +990,11 @@ fn job(args: &[String]) -> ExitCode {
         },
         "wait" => match wait(&meta, o.timeout.unwrap_or(3600)) {
             Ok(()) => {
-                eprint_line("completed; fetch it with: cliq job results ".to_string().as_str());
+                eprint_line(
+                    "completed; fetch it with: cliq job results "
+                        .to_string()
+                        .as_str(),
+                );
                 println!("{full}  completed");
                 ExitCode::SUCCESS
             }
@@ -817,18 +1006,30 @@ fn job(args: &[String]) -> ExitCode {
                 // not submitted from here: read the result without the circuit's own shape
                 meta.shots = o.shots.unwrap_or(0);
                 if provider == Provider::Ionq && meta.shots == 0 {
-                    return error("this job was not submitted from this computer: add --shots N (the shots it was run with) so IonQ's probabilities can become counts");
+                    return error(
+                        "this job was not submitted from this computer: add --shots N (the shots it was run with) so IonQ's probabilities can become counts",
+                    );
                 }
                 let bits = o.layout.as_ref().map_or(0, |l| l.len());
                 meta.measured = (0..bits).collect();
                 meta.qubits = bits;
                 if provider != Provider::Braket && bits == 0 {
-                    return error("this job was not submitted from this computer: say how many qubits it measured with --layout 0,1,... (one entry per measured qubit)");
+                    return error(
+                        "this job was not submitted from this computer: say how many qubits it measured with --layout 0,1,... (one entry per measured qubit)",
+                    );
                 }
             }
             match status_of(provider, &id) {
                 Ok(s) if s.state != JobState::Done => {
-                    return error(&format!("the job is {}{}; use cliq job wait {full}", s.state.word(), if s.detail.is_empty() { String::new() } else { format!(" ({})", s.detail) }));
+                    return error(&format!(
+                        "the job is {}{}; use cliq job wait {full}",
+                        s.state.word(),
+                        if s.detail.is_empty() {
+                            String::new()
+                        } else {
+                            format!(" ({})", s.detail)
+                        }
+                    ));
                 }
                 Err(e) => return error(&e),
                 _ => {}
@@ -849,7 +1050,9 @@ fn job(args: &[String]) -> ExitCode {
                 Err(e) => error(&e),
             }
         }
-        other => error(&format!("unknown job action '{other}': status, results, wait or cancel")),
+        other => error(&format!(
+            "unknown job action '{other}': status, results, wait or cancel"
+        )),
     }
 }
 
@@ -881,7 +1084,14 @@ fn jobs(args: &[String]) -> ExitCode {
         return ExitCode::SUCCESS;
     }
     for e in &h {
-        println!("{}  {}  {} shots  {}  {}", config::utc(e.submitted), e.id, e.shots, e.device, e.file);
+        println!(
+            "{}  {}  {} shots  {}  {}",
+            config::utc(e.submitted),
+            e.id,
+            e.shots,
+            e.device,
+            e.file
+        );
     }
     ExitCode::SUCCESS
 }
@@ -906,7 +1116,16 @@ fn devices(args: &[String]) -> ExitCode {
         Some(w) => match Provider::parse(w) {
             Some(p) => vec![p],
             None => match parse_device(w) {
-                Ok((p, _)) => return device_detail(&format!("{}:{}", p.id(), parse_device(w).map(|d| d.1).unwrap_or_default()), o.json),
+                Ok((p, _)) => {
+                    return device_detail(
+                        &format!(
+                            "{}:{}",
+                            p.id(),
+                            parse_device(w).map(|d| d.1).unwrap_or_default()
+                        ),
+                        o.json,
+                    );
+                }
                 Err(e) => return error(&e),
             },
         },
@@ -919,10 +1138,20 @@ fn devices(args: &[String]) -> ExitCode {
         if !config::missing(p).is_empty() {
             let cat: Vec<_> = super::CATALOG.iter().filter(|c| c.0 == p).collect();
             if !o.json {
-                println!("{}  (not signed in: {})", paint(BOLD, p.title()), super::missing_message(p));
+                println!(
+                    "{}  (not signed in: {})",
+                    paint(BOLD, p.title()),
+                    super::missing_message(p)
+                );
                 println!("  built-in list (sizes only, may be out of date):");
                 for c in cat {
-                    println!("    {}:{}  {} qubits{}", p.id(), c.1, c.2, if c.3 { "  (simulator)" } else { "" });
+                    println!(
+                        "    {}:{}  {} qubits{}",
+                        p.id(),
+                        c.1,
+                        c.2,
+                        if c.3 { "  (simulator)" } else { "" }
+                    );
                 }
                 println!();
             }
@@ -937,7 +1166,10 @@ fn devices(args: &[String]) -> ExitCode {
             Ok(list) => all.extend(list),
             Err(e) => {
                 failed = true;
-                eprint_line(&paint(RED, &format!("Error: {}: {}", p.title(), config::redact(&e))));
+                eprint_line(&paint(
+                    RED,
+                    &format!("Error: {}: {}", p.title(), config::redact(&e)),
+                ));
             }
         }
     }
@@ -966,19 +1198,33 @@ fn devices(args: &[String]) -> ExitCode {
                 "  {}:{}  {}{}{}{}{}",
                 d.provider.id(),
                 d.name,
-                if d.online { paint(GREEN, &d.status) } else { paint(YELLOW, &d.status) },
+                if d.online {
+                    paint(GREEN, &d.status)
+                } else {
+                    paint(YELLOW, &d.status)
+                },
                 d.qubits.map_or(String::new(), |q| format!("  {q} qubits")),
                 d.queue.map_or(String::new(), |n| format!("  {n} queued")),
                 if d.simulator { "  (simulator)" } else { "" },
-                if d.note.trim().is_empty() { String::new() } else { format!("  {}", d.note.trim()) },
+                if d.note.trim().is_empty() {
+                    String::new()
+                } else {
+                    format!("  {}", d.note.trim())
+                },
             );
         }
         if !all.is_empty() {
             println!();
-            println!("Show one device's facts (and save them for offline checks): cliq devices ibm:ibm_fez");
+            println!(
+                "Show one device's facts (and save them for offline checks): cliq devices ibm:ibm_fez"
+            );
         }
     }
-    if failed { ExitCode::from(1) } else { ExitCode::SUCCESS }
+    if failed {
+        ExitCode::from(1)
+    } else {
+        ExitCode::SUCCESS
+    }
 }
 
 fn device_detail(text: &str, json: bool) -> ExitCode {
@@ -988,8 +1234,20 @@ fn device_detail(text: &str, json: bool) -> ExitCode {
     };
     let net = config::missing(provider).is_empty();
     let spec = find_spec(provider, &name, net);
-    if !net && matches!(spec.origin, Origin::Cache(_) | Origin::Catalog | Origin::Unknown) {
-        eprint_line(&paint(YELLOW, &format!("Not signed in to {}: showing {}.", provider.title(), spec.origin_text())));
+    if !net
+        && matches!(
+            spec.origin,
+            Origin::Cache(_) | Origin::Catalog | Origin::Unknown
+        )
+    {
+        eprint_line(&paint(
+            YELLOW,
+            &format!(
+                "Not signed in to {}: showing {}.",
+                provider.title(),
+                spec.origin_text()
+            ),
+        ));
     }
     if json {
         println!(
@@ -998,9 +1256,18 @@ fn device_detail(text: &str, json: bool) -> ExitCode {
                 ("provider", Json::s(provider.id())),
                 ("device", Json::s(spec.name.clone())),
                 ("qubits", spec.qubits.map_or(Json::Null, Json::n)),
-                ("basis_gates", Json::Arr(spec.basis.iter().map(|b| Json::s(b.clone())).collect())),
-                ("couplings", Json::n(spec.edges.as_ref().map_or(0, |e| e.len()))),
-                ("max_shots", spec.max_shots.map_or(Json::Null, |n| Json::Num(n as f64))),
+                (
+                    "basis_gates",
+                    Json::Arr(spec.basis.iter().map(|b| Json::s(b.clone())).collect())
+                ),
+                (
+                    "couplings",
+                    Json::n(spec.edges.as_ref().map_or(0, |e| e.len()))
+                ),
+                (
+                    "max_shots",
+                    spec.max_shots.map_or(Json::Null, |n| Json::Num(n as f64))
+                ),
                 ("simulator", Json::Bool(spec.simulator)),
                 ("facts", Json::s(spec.origin_text())),
             ])
@@ -1010,7 +1277,10 @@ fn device_detail(text: &str, json: bool) -> ExitCode {
     }
     println!("{}:{}", provider.id(), spec.name);
     println!("  facts:      {}", spec.origin_text());
-    println!("  qubits:     {}", spec.qubits.map_or("unknown".to_string(), |q| q.to_string()));
+    println!(
+        "  qubits:     {}",
+        spec.qubits.map_or("unknown".to_string(), |q| q.to_string())
+    );
     if !spec.basis.is_empty() {
         println!("  native:     {}", spec.basis.join(" "));
     }
@@ -1021,7 +1291,10 @@ fn device_detail(text: &str, json: bool) -> ExitCode {
         println!("  max shots:  {m} per job");
     }
     if matches!(spec.origin, Origin::Live) {
-        println!("  saved for offline checks in {}", config::dir().join("devices").display());
+        println!(
+            "  saved for offline checks in {}",
+            config::dir().join("devices").display()
+        );
     }
     ExitCode::SUCCESS
 }
@@ -1071,7 +1344,11 @@ fn stty(echo: bool) -> bool {
         if GetConsoleMode(handle, &mut mode) == 0 {
             return false;
         }
-        let mode = if echo { mode | ENABLE_ECHO_INPUT } else { mode & !ENABLE_ECHO_INPUT };
+        let mode = if echo {
+            mode | ENABLE_ECHO_INPUT
+        } else {
+            mode & !ENABLE_ECHO_INPUT
+        };
         SetConsoleMode(handle, mode) != 0
     }
 }
@@ -1090,10 +1367,22 @@ fn login(args: &[String]) -> ExitCode {
         println!("Credentials ({}):", config::credentials_path().display());
         for p in config::ALL {
             let miss = config::missing(p);
-            println!("  {}: {}", p.title(), if miss.is_empty() { "ready".to_string() } else { format!("missing {}", miss.join(", ")) });
+            println!(
+                "  {}: {}",
+                p.title(),
+                if miss.is_empty() {
+                    "ready".to_string()
+                } else {
+                    format!("missing {}", miss.join(", "))
+                }
+            );
             for f in p.fields() {
                 if let Some((v, src)) = config::get(p, f.0) {
-                    let shown = if matches!(f.0, "region" | "s3_bucket" | "s3_prefix") { v } else { config::mask(&v) };
+                    let shown = if matches!(f.0, "region" | "s3_bucket" | "s3_prefix") {
+                        v
+                    } else {
+                        config::mask(&v)
+                    };
                     println!("      {} = {} ({})", f.0, shown, src.describe());
                 }
             }
@@ -1113,15 +1402,30 @@ fn login(args: &[String]) -> ExitCode {
                 if p.fields().iter().any(|f| f.0 == k.trim()) {
                     values.push((k.trim().to_string(), v.trim().to_string()));
                 } else {
-                    return error(&format!("'{}' is not a {} setting ({})", k.trim(), p.title(), p.fields().iter().map(|f| f.0).collect::<Vec<_>>().join(", ")));
+                    return error(&format!(
+                        "'{}' is not a {} setting ({})",
+                        k.trim(),
+                        p.title(),
+                        p.fields()
+                            .iter()
+                            .map(|f| f.0)
+                            .collect::<Vec<_>>()
+                            .join(", ")
+                    ));
                 }
             }
         }
     } else {
         if !io::stdin_is_terminal() {
-            return error("cliq login asks questions: run it in a terminal, or pipe key=value lines with --stdin");
+            return error(
+                "cliq login asks questions: run it in a terminal, or pipe key=value lines with --stdin",
+            );
         }
-        eprintln!("Signing in to {}. Values are saved to {} (readable only by you).", p.title(), config::credentials_path().display());
+        eprintln!(
+            "Signing in to {}. Values are saved to {} (readable only by you).",
+            p.title(),
+            config::credentials_path().display()
+        );
         for f in p.fields() {
             let secret = !matches!(f.0, "region" | "s3_bucket" | "s3_prefix" | "crn");
             let current = config::get(p, f.0).map(|(v, _)| v);
@@ -1169,7 +1473,11 @@ fn logout(args: &[String]) -> ExitCode {
     };
     match config::save(p, &[]) {
         Ok(path) => {
-            println!("Removed the saved {} settings from {} (environment variables are not touched).", p.title(), path.display());
+            println!(
+                "Removed the saved {} settings from {} (environment variables are not touched).",
+                p.title(),
+                path.display()
+            );
             ExitCode::SUCCESS
         }
         Err(e) => error(&e),

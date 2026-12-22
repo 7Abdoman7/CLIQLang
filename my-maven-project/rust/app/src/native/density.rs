@@ -39,7 +39,10 @@ fn superop(kraus: &[[[C; 2]; 2]]) -> Vec<C> {
                 for r0 in 0..2 {
                     for c0 in 0..2 {
                         let b = k[c1][c0];
-                        let t = k[r1][r0].mul(C { re: b.re, im: -b.im });
+                        let t = k[r1][r0].mul(C {
+                            re: b.re,
+                            im: -b.im,
+                        });
                         let e = &mut s[((r1 << 1) | c1) * 4 + ((r0 << 1) | c0)];
                         *e = e.add(t);
                     }
@@ -220,7 +223,9 @@ mod tests {
 
     fn expect(src: &str, obs: &str) -> f64 {
         let (rho, n) = rho_of(src);
-        observe::expectation_rho(obs, &rho, n, false).expect("observable").value
+        observe::expectation_rho(obs, &rho, n, false)
+            .expect("observable")
+            .value
     }
 
     #[test]
@@ -236,13 +241,17 @@ mod tests {
     fn pauli_channels_are_exact() {
         // depolarizing p after H: <X> = 1 - 4p/3 (p as the original reads it, through f32)
         let p = f64::from(0.3f32);
-        assert!((expect("NOISE DEP = 0.3\nH [] [0]\n", "X0") - (1.0 - 4.0 * p / 3.0)).abs() < 1e-12);
+        assert!(
+            (expect("NOISE DEP = 0.3\nH [] [0]\n", "X0") - (1.0 - 4.0 * p / 3.0)).abs() < 1e-12
+        );
         // bit flip p after X: P(1) = 1 - p, so <Z> = 2p - 1
         let p = f64::from(0.2f32);
         assert!((expect("NOISE BITFLIP = 0.2\nX [] [0]\n", "Z0") - (2.0 * p - 1.0)).abs() < 1e-12);
         // phase flip p after H: <X> = 1 - 2p
         let p = f64::from(0.1f32);
-        assert!((expect("NOISE PHASEFLIP = 0.1\nH [] [0]\n", "X0") - (1.0 - 2.0 * p)).abs() < 1e-12);
+        assert!(
+            (expect("NOISE PHASEFLIP = 0.1\nH [] [0]\n", "X0") - (1.0 - 2.0 * p)).abs() < 1e-12
+        );
     }
 
     #[test]
@@ -256,8 +265,8 @@ mod tests {
     fn measurement_removes_coherence_and_conditions_are_refused() {
         // H, measure: a classical mixture, <X> = 0
         assert!(expect("H [] [0]\nMEASURE [0]\n", "X0").abs() < 1e-12);
-        let c = parse_circuit("H [] [0]\nMEASURE [0]\nif [0] == 1:\nX [] [0]\nend\n")
-            .expect("parses");
+        let c =
+            parse_circuit("H [] [0]\nMEASURE [0]\nif [0] == 1:\nX [] [0]\nend\n").expect("parses");
         assert!(run(&c).is_err());
     }
 

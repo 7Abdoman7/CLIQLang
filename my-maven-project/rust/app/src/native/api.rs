@@ -353,7 +353,10 @@ pub fn vqe(
         &circuit,
         &ham,
         iterations,
-        vqe::Options { optimizer, zero_start },
+        vqe::Options {
+            optimizer,
+            zero_start,
+        },
         seed,
     )?;
     let mut warnings = lines(&warnings);
@@ -385,7 +388,11 @@ pub fn maxcut(edges: &str, layers: usize) -> Result<(String, String), String> {
         return Err("layers must be between 1 and 100".into());
     }
     let parsed = chem::parse_edges(edges)?;
-    let n = parsed.iter().flat_map(|&(a, b, _)| [a, b]).max().map_or(0, |m| m + 1);
+    let n = parsed
+        .iter()
+        .flat_map(|&(a, b, _)| [a, b])
+        .max()
+        .map_or(0, |m| m + 1);
     if n > 24 {
         return Err("at most 24 qubits".into());
     }
@@ -422,8 +429,18 @@ pub struct CommandOutput {
 
 /// The first words of every command [`hardware`] runs.
 pub const HARDWARE_COMMANDS: [&str; 12] = [
-    "run", "preflight", "devices", "job", "jobs", "login", "logout", "tokens", "stats", "estimate",
-    "explain", "doctor",
+    "run",
+    "preflight",
+    "devices",
+    "job",
+    "jobs",
+    "login",
+    "logout",
+    "tokens",
+    "stats",
+    "estimate",
+    "explain",
+    "doctor",
 ];
 
 /// Runs one of the hardware or helper commands (`run`, `preflight`, `devices`, `job`, `jobs`,

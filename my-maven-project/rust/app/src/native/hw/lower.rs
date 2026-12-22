@@ -24,7 +24,10 @@ pub const fn z(re: f64, im: f64) -> Z {
 
 impl Z {
     pub fn mul(self, o: Z) -> Z {
-        z(self.re * o.re - self.im * o.im, self.re * o.im + self.im * o.re)
+        z(
+            self.re * o.re - self.im * o.im,
+            self.re * o.im + self.im * o.re,
+        )
     }
     pub fn add(self, o: Z) -> Z {
         z(self.re + o.re, self.im + o.im)
@@ -61,7 +64,10 @@ pub fn mm(a: &M, b: &M) -> M {
 }
 
 pub fn dagger(a: &M) -> M {
-    [[a[0][0].conj(), a[1][0].conj()], [a[0][1].conj(), a[1][1].conj()]]
+    [
+        [a[0][0].conj(), a[1][0].conj()],
+        [a[0][1].conj(), a[1][1].conj()],
+    ]
 }
 
 pub fn from_c(m: &Mat2) -> M {
@@ -130,10 +136,12 @@ pub fn same_up_to_phase(a: &M, b: &M) -> bool {
     if (ph.mag2() - 1.0).abs() > 1e-6 {
         return false;
     }
-    (0..2).all(|i| (0..2).all(|j| {
-        let e = ph.mul(b[i][j]);
-        (e.re - a[i][j].re).abs() < 1e-7 && (e.im - a[i][j].im).abs() < 1e-7
-    }))
+    (0..2).all(|i| {
+        (0..2).all(|j| {
+            let e = ph.mul(b[i][j]);
+            (e.re - a[i][j].re).abs() < 1e-7 && (e.im - a[i][j].im).abs() < 1e-7
+        })
+    })
 }
 
 /// A square root of a 2x2 unitary: `v * v == m`.
@@ -291,7 +299,8 @@ impl Lower {
         }
         let tm = to_c(m);
         let Some((theta, phi, lambda, gamma)) = gates::zyz(&tm) else {
-            self.errors.push("a controlled gate's matrix is not unitary".to_string());
+            self.errors
+                .push("a controlled gate's matrix is not unitary".to_string());
             return;
         };
         // m = e^{i alpha} Rz(phi) Ry(theta) Rz(lambda)
@@ -319,7 +328,9 @@ impl Lower {
             return;
         }
         if super::super::is_loop_control_gate(&op.gate) {
-            self.errors.push(format!("line {line}: BREAK/CONTINUE cannot run on hardware"));
+            self.errors.push(format!(
+                "line {line}: BREAK/CONTINUE cannot run on hardware"
+            ));
             return;
         }
         if op.cond.is_some() {
@@ -356,7 +367,9 @@ impl Lower {
                         self.mcu(&cs, t, &m);
                     }
                 }
-                None => self.errors.push(format!("line {line}: the gate '{name}' has no matrix here")),
+                None => self
+                    .errors
+                    .push(format!("line {line}: the gate '{name}' has no matrix here")),
             },
             Kind::Generic([t, p, l, g]) => {
                 let mut m = u3(t, p, l);
@@ -394,7 +407,8 @@ impl Lower {
                         self.cx(b, a);
                     }
                 } else {
-                    self.errors.push(format!("line {line}: SWAP needs two targets"));
+                    self.errors
+                        .push(format!("line {line}: SWAP needs two targets"));
                 }
             }
             Kind::Two(name, ps) => {
@@ -405,7 +419,8 @@ impl Lower {
                     return;
                 }
                 let [a, b] = op.targets[..] else {
-                    self.errors.push(format!("line {line}: {name} needs two targets"));
+                    self.errors
+                        .push(format!("line {line}: {name} needs two targets"));
                     return;
                 };
                 self.two(name, &ps, a, b);
@@ -444,19 +459,29 @@ impl Lower {
                 self.cx(b, a);
                 self.g1(b, hadamard());
             }
-            other => self.errors.push(format!("the two-qubit gate '{other}' has no lowering")),
+            other => self
+                .errors
+                .push(format!("the two-qubit gate '{other}' has no lowering")),
         }
     }
 }
 
 fn is_exact_x(m: &M) -> bool {
     let x = pauli_x();
-    (0..2).all(|i| (0..2).all(|j| (m[i][j].re - x[i][j].re).abs() < 1e-9 && (m[i][j].im - x[i][j].im).abs() < 1e-9))
+    (0..2).all(|i| {
+        (0..2).all(|j| {
+            (m[i][j].re - x[i][j].re).abs() < 1e-9 && (m[i][j].im - x[i][j].im).abs() < 1e-9
+        })
+    })
 }
 
 fn is_exact_z(m: &M) -> bool {
     let x = pauli_z();
-    (0..2).all(|i| (0..2).all(|j| (m[i][j].re - x[i][j].re).abs() < 1e-9 && (m[i][j].im - x[i][j].im).abs() < 1e-9))
+    (0..2).all(|i| {
+        (0..2).all(|j| {
+            (m[i][j].re - x[i][j].re).abs() < 1e-9 && (m[i][j].im - x[i][j].im).abs() < 1e-9
+        })
+    })
 }
 
 /// The matrix of a named one-qubit gate (the names `classify` gives).
@@ -488,7 +513,11 @@ pub fn named(name: &str, p: &[f64]) -> Option<M> {
 
 /// Lowers a parsed circuit. Every problem is collected, not just the first.
 pub fn lower(circuit: &Circuit) -> Result<Lowered, Vec<String>> {
-    let mut l = Lower { out: Vec::new(), errors: Vec::new(), warnings: Vec::new() };
+    let mut l = Lower {
+        out: Vec::new(),
+        errors: Vec::new(),
+        warnings: Vec::new(),
+    };
     for op in &circuit.ops {
         l.op(op);
     }
@@ -551,7 +580,13 @@ pub fn lower(circuit: &Circuit) -> Result<Lowered, Vec<String>> {
             measured.push(*q);
         }
     }
-    Ok(Lowered { ops, n, measured, warnings: l.warnings, implicit })
+    Ok(Lowered {
+        ops,
+        n,
+        measured,
+        warnings: l.warnings,
+        implicit,
+    })
 }
 
 // ---- Peephole: merge one-qubit gates ------------------------------------------------------------------
@@ -560,13 +595,14 @@ pub fn lower(circuit: &Circuit) -> Result<Lowered, Vec<String>> {
 pub fn merge(ops: &[HOp]) -> Vec<HOp> {
     let mut pending: std::collections::BTreeMap<usize, M> = std::collections::BTreeMap::new();
     let mut out: Vec<HOp> = Vec::new();
-    let flush = |q: usize, pending: &mut std::collections::BTreeMap<usize, M>, out: &mut Vec<HOp>| {
-        if let Some(m) = pending.remove(&q)
-            && !same_up_to_phase(&m, &eye())
-        {
-            out.push(HOp::G1(q, m));
-        }
-    };
+    let flush =
+        |q: usize, pending: &mut std::collections::BTreeMap<usize, M>, out: &mut Vec<HOp>| {
+            if let Some(m) = pending.remove(&q)
+                && !same_up_to_phase(&m, &eye())
+            {
+                out.push(HOp::G1(q, m));
+            }
+        };
     for op in ops {
         match op {
             HOp::G1(q, m) => {
@@ -679,7 +715,11 @@ pub fn as_isa(m: &M) -> Vec<Named> {
     let theta = theta.abs();
     let rzs = |a: f64| -> Vec<Named> {
         let a = wrap(a);
-        if near(a, 0.0) { Vec::new() } else { vec![("rz", vec![a])] }
+        if near(a, 0.0) {
+            Vec::new()
+        } else {
+            vec![("rz", vec![a])]
+        }
     };
     let mut v = Vec::new();
     if theta < 1e-9 {
@@ -793,7 +833,12 @@ fn interactions(ops: &[HOp]) -> Vec<(usize, usize)> {
 }
 
 /// Looks for an assignment of logical to physical qubits with every CNOT on a coupled pair.
-fn embed(used: &[usize], edges: &[(usize, usize)], g: &Graph, budget: &mut u64) -> Option<Vec<usize>> {
+fn embed(
+    used: &[usize],
+    edges: &[(usize, usize)],
+    g: &Graph,
+    budget: &mut u64,
+) -> Option<Vec<usize>> {
     // logical order: breadth first from the busiest qubit, so each one is next to a placed one
     let mut deg = std::collections::BTreeMap::new();
     for &(a, b) in edges {
@@ -810,7 +855,15 @@ fn embed(used: &[usize], edges: &[(usize, usize)], g: &Graph, budget: &mut u64) 
             order.push(x);
             let mut nb: Vec<usize> = edges
                 .iter()
-                .filter_map(|&(a, b)| if a == x { Some(b) } else if b == x { Some(a) } else { None })
+                .filter_map(|&(a, b)| {
+                    if a == x {
+                        Some(b)
+                    } else if b == x {
+                        Some(a)
+                    } else {
+                        None
+                    }
+                })
                 .filter(|q| rest.contains(q))
                 .collect();
             nb.sort_by_key(|q| std::cmp::Reverse(deg.get(q).copied().unwrap_or(0)));
@@ -841,7 +894,15 @@ fn embed(used: &[usize], edges: &[(usize, usize)], g: &Graph, budget: &mut u64) 
         let l = order[i];
         let placed: Vec<usize> = edges
             .iter()
-            .filter_map(|&(a, b)| if a == l { Some(b) } else if b == l { Some(a) } else { None })
+            .filter_map(|&(a, b)| {
+                if a == l {
+                    Some(b)
+                } else if b == l {
+                    Some(a)
+                } else {
+                    None
+                }
+            })
             .filter_map(|o| assign.get(&o).copied())
             .collect();
         let need = edges.iter().filter(|&&(a, b)| a == l || b == l).count();
@@ -914,12 +975,18 @@ pub fn place(
     if let Some(list) = explicit {
         how = "explicit layout";
         if list.len() < n {
-            return Err(format!("--layout lists {} qubits but the circuit has {n}", list.len()));
+            return Err(format!(
+                "--layout lists {} qubits but the circuit has {n}",
+                list.len()
+            ));
         }
         let mut seen = std::collections::BTreeSet::new();
         for (l, &p) in list.iter().enumerate().take(n) {
             if p >= g.n {
-                return Err(format!("--layout names physical qubit {p}, but the device has {}", g.n));
+                return Err(format!(
+                    "--layout names physical qubit {p}, but the device has {}",
+                    g.n
+                ));
             }
             if !seen.insert(p) {
                 return Err(format!("--layout uses physical qubit {p} twice"));
@@ -979,9 +1046,9 @@ pub fn place(
             HOp::Cx(a, b) => {
                 let (pa, pb) = (l2p[*a], l2p[*b]);
                 if !g.linked(pa, pb) {
-                    let path = g
-                        .path(pa, pb)
-                        .ok_or_else(|| format!("physical qubits {pa} and {pb} are not connected on this device"))?;
+                    let path = g.path(pa, pb).ok_or_else(|| {
+                        format!("physical qubits {pa} and {pb} are not connected on this device")
+                    })?;
                     // walk the control's state along the path until it is next to the target
                     for w in 0..path.len() - 2 {
                         let (x, y) = (path[w], path[w + 1]);
@@ -1008,7 +1075,12 @@ pub fn place(
     Ok((out, Placement { layout, swaps, how }))
 }
 
-fn greedy(used: &[usize], edges: &[(usize, usize)], g: &Graph, layout: &mut [usize]) -> Result<(), String> {
+fn greedy(
+    used: &[usize],
+    edges: &[(usize, usize)],
+    g: &Graph,
+    layout: &mut [usize],
+) -> Result<(), String> {
     let mut deg = std::collections::BTreeMap::new();
     for &(a, b) in edges {
         *deg.entry(a).or_insert(0usize) += 1;
@@ -1017,7 +1089,9 @@ fn greedy(used: &[usize], edges: &[(usize, usize)], g: &Graph, layout: &mut [usi
     let mut logical: Vec<usize> = used.to_vec();
     logical.sort_by_key(|q| std::cmp::Reverse(deg.get(q).copied().unwrap_or(0)));
     // physical qubits in breadth-first order from the best connected one
-    let start = (0..g.n).max_by_key(|&p| g.adj[p].len()).ok_or("the device has no qubits")?;
+    let start = (0..g.n)
+        .max_by_key(|&p| g.adj[p].len())
+        .ok_or("the device has no qubits")?;
     let mut phys: Vec<usize> = Vec::new();
     let mut seen = vec![false; g.n];
     let mut q = std::collections::VecDeque::from([start]);
@@ -1045,7 +1119,13 @@ fn greedy(used: &[usize], edges: &[(usize, usize)], g: &Graph, layout: &mut [usi
         while let Some(x) = qu.pop_front() {
             order.push(x);
             for &(a, b) in edges {
-                let o = if a == x { b } else if b == x { a } else { continue };
+                let o = if a == x {
+                    b
+                } else if b == x {
+                    a
+                } else {
+                    continue;
+                };
                 if left.contains(&o) {
                     left.retain(|&r| r != o);
                     qu.push_back(o);
@@ -1124,7 +1204,10 @@ pub(super) fn angle(a: f64) -> String {
             _ => format!("{k}*pi/4"),
         };
     }
-    format!("{a:.15}").trim_end_matches('0').trim_end_matches('.').to_string()
+    format!("{a:.15}")
+        .trim_end_matches('0')
+        .trim_end_matches('.')
+        .to_string()
 }
 
 /// The program text. `ops` are the (already placed and rewritten) ops; `bits` the number of
@@ -1132,7 +1215,11 @@ pub(super) fn angle(a: f64) -> String {
 pub fn write_qasm(ops: &[HOp], target: &Target, dialect: Dialect, bits: usize) -> String {
     let mut s = String::new();
     let std = dialect == Dialect::Std;
-    s.push_str(if std { "OPENQASM 3.0;\n" } else { "OPENQASM 3;\n" });
+    s.push_str(if std {
+        "OPENQASM 3.0;\n"
+    } else {
+        "OPENQASM 3;\n"
+    });
     if std && matches!(target, Target::Physical) {
         s.push_str("include \"stdgates.inc\";\n");
     }
@@ -1150,7 +1237,11 @@ pub fn write_qasm(ops: &[HOp], target: &Target, dialect: Dialect, bits: usize) -
     for op in ops {
         match op {
             HOp::G1(i, m) => {
-                let seq = if matches!(target, Target::Physical) { as_isa(m) } else { as_named(m) };
+                let seq = if matches!(target, Target::Physical) {
+                    as_isa(m)
+                } else {
+                    as_named(m)
+                };
                 for (name, p) in seq {
                     let name = if std {
                         name.to_string()
@@ -1202,13 +1293,22 @@ pub fn count(ops: &[HOp], isa: bool) -> Counts {
     for op in ops {
         match op {
             HOp::G1(q, m) => {
-                let k = if isa { as_isa(m).len() } else { as_named(m).len() };
+                let k = if isa {
+                    as_isa(m).len()
+                } else {
+                    as_named(m).len()
+                };
                 c.one += k;
                 *level.entry(*q).or_insert(0) += k;
             }
             HOp::Cx(a, b) | HOp::Cz(a, b) => {
                 c.two += 1;
-                let d = level.get(a).copied().unwrap_or(0).max(level.get(b).copied().unwrap_or(0)) + 1;
+                let d = level
+                    .get(a)
+                    .copied()
+                    .unwrap_or(0)
+                    .max(level.get(b).copied().unwrap_or(0))
+                    + 1;
                 level.insert(*a, d);
                 level.insert(*b, d);
             }

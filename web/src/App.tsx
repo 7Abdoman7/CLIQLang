@@ -13,6 +13,7 @@ import { Speed } from '@/sections/Speed'
 import { Playground } from '@/sections/Playground'
 import { Install } from '@/sections/Install'
 import { Quotes } from '@/sections/Quotes'
+import { About } from '@/sections/About'
 import { Faq } from '@/sections/Faq'
 import { FinalCta } from '@/sections/FinalCta'
 import { Footer } from '@/sections/Footer'
@@ -55,6 +56,7 @@ export default function App() {
             <Playground />
             <Install />
             <Quotes />
+            <About />
             <Faq />
           </main>
           <FinalCta />

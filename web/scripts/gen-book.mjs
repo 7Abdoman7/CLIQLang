@@ -75,4 +75,14 @@ const chapters = fs.readdirSync(book)
   .sort((a, b) => a.number - b.number)
 
 fs.writeFileSync(out, JSON.stringify(chapters, null, 1) + '\n')
+// What the landing page shows of the book: the list of lessons and the first exercise, without the book itself.
+const outline = {
+  chapters: chapters.map(({ slug, number, title, lessons }) => ({
+    slug, number, title,
+    exercises: lessons.reduce((n, l) => n + l.exercises.length, 0),
+    lessons: lessons.map((l) => ({ slug: l.slug, title: l.title })),
+  })),
+  first: chapters.flatMap((c) => c.lessons.flatMap((l) => l.exercises))[0],
+}
+fs.writeFileSync(path.join(web, 'src', 'book', 'outline.json'), JSON.stringify(outline, null, 1) + '\n')
 console.log(`gen-book: ${chapters.length} chapters, ${chapters.flatMap((c) => c.lessons).length} lessons, ${chapters.flatMap((c) => c.lessons.flatMap((l) => l.exercises)).length} exercises`)

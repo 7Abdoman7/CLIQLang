@@ -6,7 +6,7 @@ Vite 8, React 19, Tailwind 4, GSAP (ScrollTrigger, SplitText) and Lenis. Plan: `
 cd web
 npm ci
 npm run dev        # http://localhost:5173
-npm run build      # gen-facts, tsc, vite build -> dist/
+npm run build      # gen-*, tsc, vite build -> dist/
 npm run lint
 ```
 
@@ -14,7 +14,19 @@ npm run lint
 exercise counts) from the repo. Without the repo files around `web/` it keeps the committed file.
 Do not type numbers into the sections by hand; read them from `facts`.
 
+`npm run build` also regenerates `src/book/book.json` and `outline.json` from `book/`, and
+`src/walkthrough/walkthrough.json` from `docs/WALKTHROUGH.md`. Commit them.
+
+## Colour: 60-30-10
+
+About 60% canvas, 30% charcoal surfaces (`.panel`, bars, code), 10% blue and cyan. Most of the 10% is in the two
+`.accent-panel` blocks (the guide book and the last call to action), so don't add a third without taking
+something away. The tokens are in `src/index.css`.
+
 ## Motion
+
+- `src/lib/usePageSlide.ts`: the move between the landing page, the guide book and the walkthrough. The page
+  slides in from the side its tab is on. `src/lib/pages.ts` loads a page when the pointer reaches its tab.
 
 - `src/components/QuantumField.tsx`: the WebGL particles behind the page. They take a shape per section
   (`SCENES`, keyed by the section's `id`; the shapes are in `src/lib/shapes.ts`) and move away from the pointer.

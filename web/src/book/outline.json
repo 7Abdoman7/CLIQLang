@@ -1,0 +1,402 @@
+{
+ "chapters": [
+  {
+   "slug": "start",
+   "number": 0,
+   "title": "Start here",
+   "exercises": 0,
+   "lessons": [
+    {
+     "slug": "getting-started",
+     "title": "Getting started"
+    },
+    {
+     "slug": "how-to-do-an-exercise",
+     "title": "How to do an exercise"
+    },
+    {
+     "slug": "contents",
+     "title": "Contents"
+    },
+    {
+     "slug": "conventions",
+     "title": "Conventions"
+    }
+   ]
+  },
+  {
+   "slug": "01-qubits",
+   "number": 1,
+   "title": "Qubits and the X gate",
+   "exercises": 3,
+   "lessons": [
+    {
+     "slug": "bits-and-qubits",
+     "title": "Bits and qubits"
+    },
+    {
+     "slug": "your-first-circuit",
+     "title": "Your first circuit"
+    },
+    {
+     "slug": "several-qubits",
+     "title": "Several qubits"
+    },
+    {
+     "slug": "gates-are-reversible",
+     "title": "Gates are reversible"
+    },
+    {
+     "slug": "how-the-exercises-work",
+     "title": "How the exercises work"
+    },
+    {
+     "slug": "exercises",
+     "title": "Exercises"
+    },
+    {
+     "slug": "summary",
+     "title": "Summary"
+    }
+   ]
+  },
+  {
+   "slug": "02-superposition",
+   "number": 2,
+   "title": "Superposition",
+   "exercises": 4,
+   "lessons": [
+    {
+     "slug": "amplitudes",
+     "title": "Amplitudes"
+    },
+    {
+     "slug": "the-hadamard-gate",
+     "title": "The Hadamard gate"
+    },
+    {
+     "slug": "interference-h-twice",
+     "title": "Interference: H twice"
+    },
+    {
+     "slug": "many-qubits-in-superposition",
+     "title": "Many qubits in superposition"
+    },
+    {
+     "slug": "exercises",
+     "title": "Exercises"
+    },
+    {
+     "slug": "summary",
+     "title": "Summary"
+    }
+   ]
+  },
+  {
+   "slug": "03-phase",
+   "number": 3,
+   "title": "Phase and rotations",
+   "exercises": 4,
+   "lessons": [
+    {
+     "slug": "phase-gates",
+     "title": "Phase gates"
+    },
+    {
+     "slug": "global-and-relative-phase",
+     "title": "Global and relative phase"
+    },
+    {
+     "slug": "the-bloch-sphere-picture",
+     "title": "The Bloch sphere picture"
+    },
+    {
+     "slug": "rotation-gates",
+     "title": "Rotation gates"
+    },
+    {
+     "slug": "changing-basis",
+     "title": "Changing basis"
+    },
+    {
+     "slug": "exercises",
+     "title": "Exercises"
+    },
+    {
+     "slug": "summary",
+     "title": "Summary"
+    }
+   ]
+  },
+  {
+   "slug": "04-measurement",
+   "number": 4,
+   "title": "Measurement",
+   "exercises": 3,
+   "lessons": [
+    {
+     "slug": "the-rules-of-measurement",
+     "title": "The rules of measurement"
+    },
+    {
+     "slug": "measuring-one-qubit-of-several",
+     "title": "Measuring one qubit of several"
+    },
+    {
+     "slug": "doing-something-with-the-result",
+     "title": "Doing something with the result"
+    },
+    {
+     "slug": "measuring-in-another-basis",
+     "title": "Measuring in another basis"
+    },
+    {
+     "slug": "exercises",
+     "title": "Exercises"
+    },
+    {
+     "slug": "summary",
+     "title": "Summary"
+    }
+   ]
+  },
+  {
+   "slug": "05-entanglement",
+   "number": 5,
+   "title": "Entanglement",
+   "exercises": 5,
+   "lessons": [
+    {
+     "slug": "controlled-gates",
+     "title": "Controlled gates"
+    },
+    {
+     "slug": "a-bell-pair",
+     "title": "A Bell pair"
+    },
+    {
+     "slug": "what-makes-a-state-entangled",
+     "title": "What makes a state entangled"
+    },
+    {
+     "slug": "more-entanglement",
+     "title": "More entanglement"
+    },
+    {
+     "slug": "swap",
+     "title": "SWAP"
+    },
+    {
+     "slug": "exercises",
+     "title": "Exercises"
+    },
+    {
+     "slug": "going-further-a-thousand-qubits",
+     "title": "Going further: a thousand qubits"
+    },
+    {
+     "slug": "summary",
+     "title": "Summary"
+    }
+   ]
+  },
+  {
+   "slug": "06-teleportation",
+   "number": 6,
+   "title": "Teleportation and superdense coding",
+   "exercises": 2,
+   "lessons": [
+    {
+     "slug": "why-not-just-copy-the-qubit",
+     "title": "Why not just copy the qubit?"
+    },
+    {
+     "slug": "the-teleportation-protocol",
+     "title": "The teleportation protocol"
+    },
+    {
+     "slug": "superdense-coding",
+     "title": "Superdense coding"
+    },
+    {
+     "slug": "exercises",
+     "title": "Exercises"
+    },
+    {
+     "slug": "summary",
+     "title": "Summary"
+    }
+   ]
+  },
+  {
+   "slug": "07-oracles",
+   "number": 7,
+   "title": "Oracles: Deutsch-Jozsa and Bernstein-Vazirani",
+   "exercises": 2,
+   "lessons": [
+    {
+     "slug": "functions-as-circuits",
+     "title": "Functions as circuits"
+    },
+    {
+     "slug": "phase-kickback",
+     "title": "Phase kickback"
+    },
+    {
+     "slug": "deutsch-jozsa",
+     "title": "Deutsch-Jozsa"
+    },
+    {
+     "slug": "bernstein-vazirani",
+     "title": "Bernstein-Vazirani"
+    },
+    {
+     "slug": "exercises",
+     "title": "Exercises"
+    },
+    {
+     "slug": "summary",
+     "title": "Summary"
+    }
+   ]
+  },
+  {
+   "slug": "08-grover",
+   "number": 8,
+   "title": "Grover's search",
+   "exercises": 2,
+   "lessons": [
+    {
+     "slug": "the-idea-amplify-the-marked-answer",
+     "title": "The idea: amplify the marked answer"
+    },
+    {
+     "slug": "building-the-diffuser",
+     "title": "Building the diffuser"
+    },
+    {
+     "slug": "more-rounds",
+     "title": "More rounds"
+    },
+    {
+     "slug": "exercises",
+     "title": "Exercises"
+    },
+    {
+     "slug": "summary",
+     "title": "Summary"
+    }
+   ]
+  },
+  {
+   "slug": "09-qft",
+   "number": 9,
+   "title": "The quantum Fourier transform",
+   "exercises": 3,
+   "lessons": [
+    {
+     "slug": "what-the-qft-does",
+     "title": "What the QFT does"
+    },
+    {
+     "slug": "the-circuit",
+     "title": "The circuit"
+    },
+    {
+     "slug": "phase-estimation",
+     "title": "Phase estimation"
+    },
+    {
+     "slug": "exercises",
+     "title": "Exercises"
+    },
+    {
+     "slug": "summary",
+     "title": "Summary"
+    }
+   ]
+  },
+  {
+   "slug": "10-noise",
+   "number": 10,
+   "title": "Noise and error correction",
+   "exercises": 2,
+   "lessons": [
+    {
+     "slug": "kinds-of-noise",
+     "title": "Kinds of noise"
+    },
+    {
+     "slug": "the-idea-of-a-code-repetition",
+     "title": "The idea of a code: repetition"
+    },
+    {
+     "slug": "finding-the-error-without-looking-at-the-data",
+     "title": "Finding the error without looking at the data"
+    },
+    {
+     "slug": "phase-flips",
+     "title": "Phase flips"
+    },
+    {
+     "slug": "exercises",
+     "title": "Exercises"
+    },
+    {
+     "slug": "going-further-exact-noise",
+     "title": "Going further: exact noise"
+    },
+    {
+     "slug": "the-real-thing",
+     "title": "The real thing"
+    },
+    {
+     "slug": "summary",
+     "title": "Summary"
+    }
+   ]
+  },
+  {
+   "slug": "11-vqe",
+   "number": 11,
+   "title": "VQE: finding the lowest energy",
+   "exercises": 3,
+   "lessons": [
+    {
+     "slug": "energy-as-a-measurement",
+     "title": "Energy as a measurement"
+    },
+    {
+     "slug": "the-variational-idea",
+     "title": "The variational idea"
+    },
+    {
+     "slug": "vqe-in-cliq",
+     "title": "VQE in CLIQ"
+    },
+    {
+     "slug": "the-hydrogen-molecule",
+     "title": "The hydrogen molecule"
+    },
+    {
+     "slug": "exercises",
+     "title": "Exercises"
+    },
+    {
+     "slug": "where-next",
+     "title": "Where next"
+    },
+    {
+     "slug": "summary",
+     "title": "Summary"
+    }
+   ]
+  }
+ ],
+ "first": {
+  "id": "1.1",
+  "file": "1.1-flip.cliq",
+  "starter": "# exercise: 1.1\n# Flip a qubit.\n# Qubit 0 starts as |0>. Make it |1>.\n#\n# Check it: cliq check 1.1-flip.cliq\n\n# ---- your circuit below ----\n\n",
+  "solution": "# exercise: 1.1\n# Flip a qubit.\n# Qubit 0 starts as |0>. Make it |1>.\n#\n# Check it: cliq check 1.1-flip.cliq\n\nX [0]\n"
+ }
+}

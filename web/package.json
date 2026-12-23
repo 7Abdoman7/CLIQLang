@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "gen-facts": "node scripts/gen-facts.mjs",
-    "build": "node scripts/gen-facts.mjs && node scripts/gen-book.mjs && tsc -b && vite build",
+    "build": "node scripts/gen-facts.mjs && node scripts/gen-book.mjs && node scripts/gen-walkthrough.mjs && tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview"
   },

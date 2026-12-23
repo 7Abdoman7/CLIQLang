@@ -6,6 +6,7 @@
     release.sh tag X.Y.Z       only if that did not run: confirm, tag and push by hand
     release.sh doi [X.Y.Z]     after Zenodo archived the release: record its version DOI
     release.sh status          repo version vs PyPI, Marketplace, Open VSX, GitHub, Zenodo
+    release.sh verify [X.Y.Z]  after a release: download, install and run what users get
 
 Only the Python standard library is used. Nothing here touches main, uploads to a package
 index or publishes to a store. Merging the release PR publishes; `tag` does too, and asks first.
@@ -675,6 +676,12 @@ def cmd_status(a):
         return 1
 
 
+def cmd_verify(a):
+    import check_release  # it imports this module, so not at the top
+
+    return check_release.main(([a.version] if a.version else []) + (["--no-install"] if a.no_install else []))
+
+
 # ---------------------------------------------------------------- dispatch
 WORKFLOWS = {  # name -> (file, publishes?, inputs)
     "pypi": ("publish-pypi.yml", True, {}),
@@ -864,6 +871,11 @@ def main(argv=None) -> int:
     p = sub.add_parser("status", help="repo version vs PyPI, Marketplace, Open VSX, GitHub, Zenodo")
     p.add_argument("--strict", action="store_true", help="exit 1 on any mismatch")
     p.set_defaults(fn=cmd_status)
+
+    p = sub.add_parser("verify", help="after a release: check what users get (downloads, pip install, stores, website, DOI)")
+    p.add_argument("version", nargs="?", help="default: the newest tag")
+    p.add_argument("--no-install", action="store_true", help="do not pip install or run the downloaded program")
+    p.set_defaults(fn=cmd_verify)
 
     p = sub.add_parser("dispatch", help="start a workflow by hand: pypi, vscode, vscode-package, python, paper")
     p.add_argument("workflow", choices=sorted(WORKFLOWS))

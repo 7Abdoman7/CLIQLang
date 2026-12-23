@@ -12,6 +12,10 @@ The VS Code extension has its own [changelog](editors/vscode/CHANGELOG.md).
   with circuits you can edit and run, exercises graded in the browser, hints, solutions and saved
   progress. The command line, Python package and extension need no change.
 - Website: an "About me" section with the author's photo, work, research, projects and community.
+- **Release check** (`scripts/release.sh verify`, and the project skill `post-release-check`): after a
+  release it downloads, installs and runs what users get from GitHub, PyPI, the VS Code Marketplace
+  and Open VSX, and checks the website, the playground and the DOI. For maintainers; the command line,
+  Python package and extension do not change.
 
 ## 2.4.0 (2026-12-22)
 

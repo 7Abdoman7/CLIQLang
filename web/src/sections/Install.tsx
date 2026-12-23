@@ -1,6 +1,8 @@
 import { useState } from 'react'
+import { Share2 } from 'lucide-react'
 import { Section } from '@/components/Section'
 import { CopyButton } from '@/components/CopyButton'
+import { prefersReducedMotion } from '@/hooks/useReducedMotion'
 import facts from '@/data/facts.json'
 import { LINKS } from '@/lib/links'
 
@@ -20,6 +22,10 @@ const detect = (): Tab => {
   return /Windows/.test(ua) ? 'Windows' : /Mac/.test(ua) ? 'macOS' : 'Linux'
 }
 
+// CLIQ runs on computers, so a phone can hand the command over to one
+const canSend = window.matchMedia('(pointer: coarse)').matches && !!navigator.share
+const send = (text: string) => { navigator.share({ title: 'Install CLIQ', text, url: 'https://cliqlang.org/#install' }).catch(() => { /* changed their mind */ }) }
+
 export function Install() {
   const [tab, setTab] = useState<Tab>(detect)
   const names = Object.keys(tabs) as Tab[]
@@ -31,14 +37,19 @@ export function Install() {
   return (
     <Section id="install" eyebrow="Close the deal" title="Installation takes about as long as this sentence.">
       <div className="panel overflow-hidden">
-        <div role="tablist" aria-label="Install method" onKeyDown={onKey} className="flex gap-1 overflow-x-auto border-b border-hairline bg-surface-2 p-2">
+        <div role="tablist" aria-label="Install method" onKeyDown={onKey} className="swipe flex gap-1 overflow-x-auto border-b border-hairline bg-surface-2 p-2">
           {names.map((n) => (
-            <button key={n} role="tab" aria-selected={tab === n} tabIndex={tab === n ? 0 : -1} onClick={() => setTab(n)} className={`whitespace-nowrap rounded-md px-3.5 py-2 text-sm transition-colors ${tab === n ? 'bg-brand text-white' : 'text-ink-muted hover:text-ink'}`}>{n}</button>
+            <button key={n} role="tab" aria-selected={tab === n} tabIndex={tab === n ? 0 : -1} onClick={(e) => { setTab(n); e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'center', behavior: prefersReducedMotion() ? 'auto' : 'smooth' }) }} className={`whitespace-nowrap rounded-md px-3.5 py-2 text-sm transition-colors ${tab === n ? 'bg-brand text-white' : 'text-ink-muted hover:text-ink'}`}>{n}</button>
           ))}
         </div>
         <div role="tabpanel" className="p-5">
           <div className="mb-3 flex items-center justify-between gap-3"><p className="text-sm text-ink-subtle">{tabs[tab].note}</p><CopyButton text={tabs[tab].cmd} /></div>
           <pre className="m-0 overflow-x-auto rounded-lg bg-canvas p-4 font-mono text-sm text-ink">{tabs[tab].cmd}</pre>
+          {canSend && (
+            <button type="button" onClick={() => send(tabs[tab].cmd)} className="btn-shine mt-4 inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-brand font-medium text-white">
+              <Share2 size={16} aria-hidden /> Send it to your computer
+            </button>
+          )}
         </div>
       </div>
       <p className="mt-4 font-mono text-xs text-ink-subtle">Terms and conditions: the Born rule. Cancellation policy: you cannot unmeasure a qubit.</p>

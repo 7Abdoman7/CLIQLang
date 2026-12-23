@@ -32,7 +32,7 @@ export function Speed() {
           <div className="mb-6 flex flex-wrap items-center gap-3">
             <Segmented label="Workload" mono options={workloads.map((x) => ({ id: x, label: x }))} value={w} onChange={setW} />
             <Segmented label="Measure" options={METRICS} value={metric} onChange={setMetric} />
-            <label className="ml-auto flex items-center gap-2 text-sm text-ink-muted">
+            <label className="flex items-center gap-2 py-1 sm:ml-auto text-sm text-ink-muted">
               <input type="checkbox" checked={cores} onChange={(e) => setCores(e.target.checked)} className="size-4 accent-[#2563eb]" />
               All {b.logicalCpus} cores (CLIQ and Aer only)
             </label>
@@ -59,7 +59,7 @@ export function Speed() {
         </div>
 
         <div className="mt-8 overflow-x-auto">
-          <table className="w-full min-w-[520px] text-left text-sm">
+          <table className="w-full text-left text-xs sm:min-w-[520px] sm:text-sm">
             <caption className="sr-only">Process and simulation-only seconds for {w}, {b.qubits} qubits</caption>
             <thead className="text-ink-subtle"><tr><th className="py-2 font-normal">Tool</th><th className="font-normal">Process</th><th className="font-normal">Sim only</th><th className="font-normal">Peak memory</th></tr></thead>
             <tbody className="tnum font-mono">

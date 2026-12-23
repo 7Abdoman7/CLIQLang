@@ -4,6 +4,7 @@ import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useGSAP } from '@gsap/react'
 import { Chip, Section } from '@/components/Section'
+import { BackendArt, CasesArt, ChaptersArt, FormatsArt, StepArt, VqeArt } from '@/components/PhoneArt'
 import { Terminal, P, C, Q } from '@/components/Terminal'
 import facts from '@/data/facts.json'
 import { LINKS } from '@/lib/links'
@@ -12,11 +13,12 @@ gsap.registerPlugin(ScrollTrigger, useGSAP)
 
 const gates = ['H', 'X', 'Y', 'Z', 'S', 'T', 'SX', 'CX', 'CCX', 'SWAP', 'ISWAP', 'RZZ', 'Rx', 'Ry', 'Rz', 'U3', 'CSWAP', 'MATRIX']
 
-function Tile({ icon, title, children, className = '', foot }: { icon: ReactNode; title: string; children: ReactNode; className?: string; foot?: ReactNode }) {
+function Tile({ icon, title, children, className = '', foot, art }: { icon: ReactNode; title: string; children: ReactNode; className?: string; foot?: ReactNode; art?: ReactNode }) {
   return (
     <article data-tilt className={`group panel relative flex flex-col gap-3 overflow-hidden p-6 ${className}`}>
       <div className="flex items-center gap-3 text-brand-hi">{icon}<h3 className="text-lg font-semibold tracking-tight text-ink">{title}</h3></div>
       <div className="text-ink-muted">{children}</div>
+      {art}
       {foot && <div className="mt-auto pt-2">{foot}</div>}
     </article>
   )
@@ -44,7 +46,7 @@ export function Features() {
   return (
     <div ref={root}>
       <Section id="why" eyebrow="But wait, there is more" title="A whole quantum toolkit. In one binary." sub="Side effects include entanglement. Not valid with classical computers (they still work, we checked).">
-        <div data-stagger className="grid gap-4 md:grid-cols-6">
+        <div data-stagger data-stack className="flex flex-col gap-4 md:grid md:grid-cols-6">
           <Tile className="md:col-span-4" icon={<SquareTerminal size={20} aria-hidden />} title="A language you can read">
             <p className="mb-4">Gates, controls, macros, loops, measurement with classical control, oracles, noise and custom <code className="font-mono text-cyan">MATRIX</code> gates. A circuit is a text file.</p>
             <Terminal title="ghz.cliq">
@@ -55,16 +57,16 @@ X [0] [2]
 `}<Q>{`MEASURE [0,1,2]`}</Q>
             </Terminal>
           </Tile>
-          <Tile className="md:col-span-2" icon={<Waypoints size={20} aria-hidden />} title="Step through it">
+          <Tile className="md:col-span-2" icon={<Waypoints size={20} aria-hidden />} title="Step through it" art={<StepArt />}>
             <p>The <code className="font-mono text-cyan">cliq&gt;</code> prompt has <code className="font-mono text-cyan">forward</code>, <code className="font-mono text-cyan">backward</code> and <code className="font-mono text-cyan">draw</code>. Like a debugger, but the bug is physics.</p>
           </Tile>
-          <Tile className="md:col-span-2" icon={<Cpu size={20} aria-hidden />} title="Four backends">
+          <Tile className="md:col-span-2" icon={<Cpu size={20} aria-hidden />} title="Four backends" art={<BackendArt />}>
             <p>State vector, density matrix, stabilizer (Clifford circuits, thousands of qubits) and matrix product state. Bring a bigger circuit. We will find a backend.</p>
           </Tile>
-          <Tile className="md:col-span-2" icon={<Boxes size={20} aria-hidden />} title="VQE mode">
+          <Tile className="md:col-span-2" icon={<Boxes size={20} aria-hidden />} title="VQE mode" art={<VqeArt />}>
             <p>Mark an angle with <code className="font-mono text-cyan">@</code> and CLIQ tunes it: <code className="font-mono">bfgs</code>, <code className="font-mono">lbfgs</code>, <code className="font-mono">cobyla</code>, <code className="font-mono">spsa</code>, plus built-in UCCSD and QAOA ansatz.</p>
           </Tile>
-          <Tile className="md:col-span-2" icon={<Network size={20} aria-hidden />} title="Plays well with others">
+          <Tile className="md:col-span-2" icon={<Network size={20} aria-hidden />} title="Plays well with others" art={<FormatsArt />}>
             <p>OpenQASM 2 and 3 in and out, <code className="font-mono text-cyan">--json</code>, Qiskit's gate matrices. Diff your answers against Qiskit like a responsible adult.</p>
           </Tile>
           <Tile className="md:col-span-3" icon={<PlugZap size={20} aria-hidden />} title="Real hardware" foot={<Chip>Run live on IonQ's cloud simulator. IBM and Braket are tested against mock servers only, so far. We are being honest. It is a feature.</Chip>}>
@@ -78,10 +80,10 @@ X [0] [2]
 `}<Q>{`{'00': 498, '11': 502}`}</Q>
             </Terminal>
           </Tile>
-          <Tile className="md:col-span-3" icon={<GraduationCap size={20} aria-hidden />} title="Learn by doing">
+          <Tile className="md:col-span-3" icon={<GraduationCap size={20} aria-hidden />} title="Learn by doing" art={<ChaptersArt count={facts.chapters} />}>
             <p>A <a className="text-ink underline decoration-hairline-strong underline-offset-4 hover:decoration-cyan" href={LINKS.book}>guide book</a> from one qubit to VQE: {facts.chapters} chapters and {facts.exercises} exercises that <code className="font-mono text-cyan">cliq check</code> grades.</p>
           </Tile>
-          <Tile className="md:col-span-3" icon={<ShieldCheck size={20} aria-hidden />} title="Trustworthy">
+          <Tile className="md:col-span-3" icon={<ShieldCheck size={20} aria-hidden />} title="Trustworthy" art={<CasesArt />}>
             <p>{facts.cases.toLocaleString('en-US')} recorded end-to-end cases pin the behaviour and are replayed in CI. A <a className="text-ink underline decoration-hairline-strong underline-offset-4 hover:decoration-cyan" href={LINKS.doi}>DOI on Zenodo</a> and a <code className="font-mono">CITATION.cff</code> make it citable.</p>
           </Tile>
         </div>

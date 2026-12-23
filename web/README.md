@@ -34,6 +34,14 @@ something away. The tokens are in `src/index.css`.
   pointer (it needs `relative`); `data-magnetic` pulls a button to it.
 - `src/components/PageMotion.tsx`: entrances. `<Section>` headers get one by themselves; put `data-stagger` on a
   grid to bring its children in one by one.
+- Phones (under 768px) get the same show from scrolling, swiping and touch:
+  - `<Stage>` (`Section.tsx`) is room above a heading where the particles draw the section's shape. The shape scrolls
+    with it, then spreads out dimly behind the text. The particles also follow the finger, the speed of the scroll and,
+    on Android, the tilt of the phone; a phone that can't keep up draws fewer pixels.
+  - The demo holds still with `position: sticky` while you scroll through it (a script that pins lags behind a finger).
+  - `data-stack` makes a grid a pile of cards that slide over each other, `.deck` (`src/lib/useDeck.ts`) a row to
+    swipe. Both are ordinary grids from 768px up. `PhoneArt.tsx` has the pictures on the feature cards.
+  - Anything that waits beside the screen must be inside `main`, which clips it; otherwise the phone zooms out.
 - `src/lib/nav.ts`: the links in the bar, the phone menu and the Ctrl+K palette.
 - All of it stops for `prefers-reduced-motion` and for the "Pause motion" button (`src/lib/motion.ts`).
 

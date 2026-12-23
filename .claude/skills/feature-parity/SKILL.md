@@ -39,8 +39,11 @@ A change to what is built, tested, versioned or published also changes these. Ch
 | New crate, package, lock file or file carrying the version | `scripts/release.py` (`prepare`), `scripts/check_versions.py`, the table in `RELEASING.md` |
 | New test suite or surface | a job in `.github/workflows/ci.yml` or `python.yml`, and `prepare` in `release.py` |
 | New command, option or extension command | `scripts/parity.json` |
-| New release target or package | `release.yml` or `publish-*.yml`, `README.md` install table, `web/src/sections/Install.tsx` |
+| New release target or package, or an archive name | `release.yml` or `publish-*.yml`, `README.md` install table, `web/src/sections/Install.tsx`. The archives are `cliq-vX.Y.Z-<target>` (with the `v`); the three places must agree, and nothing checks that but you |
 | New file the website or playground reads | `web/scripts/gen-facts.mjs` and the `paths` in `pages.yml` |
+| Chapter, exercise or solution in `book/` | the exercise table in `check.rs`; then `npm run build` in `web/`, which regenerates `web/src/book/book.json` for the website's Guide book tab: commit it |
+| Code the browser runs (`api.rs`, `check.rs`, the simulators) | the WebAssembly build (`editors/playground/`, its `tests/`): the playground and the Guide book tab both use it. It has no threads, so code that spawns them needs an inline path for one thread |
+| New section on the website | an `id` on it, a link in `web/src/lib/nav.ts` and a particle shape in `SCENES` (`web/src/components/QuantumField.tsx`); `web/README.md`, "Motion", explains the rest |
 | New directory with its own dependencies | `.github/dependabot.yml` and `security.yml` |
 
 Code that opens files, spawns programs or talks to the terminal must work on Windows: use `Path`
@@ -56,8 +59,10 @@ methods, not `/` prefixes, and check the Windows CI job even though it is not a 
 3. The guide: `docs/WALKTHROUGH.md` (the chapter for the feature, and 18.5 for a Python function), and `book/` if the change
    affects what a learner types.
 4. The website: `web/` (the site sources: feature lists, command reference, install and Python
-   pages, screenshots and examples). Build it (`cd web && npm run build`) if you touched it. If
-   another branch owns the website, do not edit it here: list in the PR what needs updating.
+   pages, screenshots and examples). If you touched it, build it (`cd web && npm run build && npm run lint`)
+   and look at it in a browser: desktop and phone width, reduced motion, no console errors. Try the
+   commands it tells people to copy. If another branch owns the website, do not edit it here: list in
+   the PR what needs updating. A merge that touches the site deploys it (`pages.yml`).
 5. `graphify update .` after code changes.
 
 ## 4. Check before saying done
@@ -72,8 +77,21 @@ methods, not `/` prefixes, and check the Windows CI job even though it is not a 
 - `grep` the old behaviour in README, WALKTHROUGH, python README, the extension README, `docs/README_PAPER.md`,
   `docs/PAPER_DRAFT.md`, `paper/paper.md` and `web/`:
   nothing may still describe the old behaviour.
+- `cargo fmt` for all three crates (`my-maven-project/rust/app`, `python`, `editors/playground/wasm`):
+  CI fails on unformatted code.
 - `cargo test`, `cargo clippy --all-targets -- -D warnings`, `pytest python/tests` (the tests that
   compare with the installed `cliq` binary need `CLIQ_BIN` pointing at a current build), the
   extension tests if it changed.
 - Releasing is a separate step with its own rules: use the `release` skill, if present, or
   `RELEASING.md`. Parity work never publishes anything itself.
+
+## 5. Several changes at once
+
+Branches made side by side from `main` conflict in the files they all edit: `CHANGELOG.md` (every one
+adds to `## Unreleased`), `web/src/App.tsx` and `graphify-out/`. So:
+
+- Agree first who owns which files, and add to a shared file as little as possible.
+- Before giving the user several PR links, merge the branches together locally. If they conflict,
+  resolve it yourself in one combined branch, test that, and give one link. Say which separate PRs it
+  replaces. If they do not conflict, say so, and give the order if it matters.
+- Run `graphify update .` once, on the combined branch.

@@ -96,7 +96,7 @@ every platform built and passed its tests:
 
 | Workflow | Does |
 | --- | --- |
-| `publish-pypi.yml` | builds wheels and sdist, uploads `cliq-lang` to PyPI; files PyPI already has are skipped |
+| `publish-pypi.yml` | builds wheels and sdist, uploads `cliq-lang` to PyPI once every build has succeeded; files PyPI already has are skipped |
 | `publish-vscode.yml` | packages the `.vsix`, publishes to the Marketplace and Open VSX (a version a store has is skipped), attaches the `.vsix` to the release |
 
 `release.yml` starts them itself because GitHub does not run workflows for a release made with the
@@ -161,6 +161,9 @@ public indexes, so you must type the workflow name to confirm. Run on a tag
   `rust/stat/rerecord.sh` (see its header) and re-run.
 - **leftover-version warnings**: lines still naming the old version; fix them or confirm they are
   history. Edit the allow-list `LEFTOVER_OK` in `scripts/release.py` if a place is always fine.
+- **a Mac job stays queued or is cancelled**: GitHub had no free Mac machine; the code is fine. Open the
+  run and press **Re-run failed jobs** (finished builds are kept), later if GitHub is busy. It runs the
+  workflow file saved in the tag. PyPI uploads wait until every build has succeeded.
 - **PyPI `publish` job fails with a trusted-publisher error**: the PyPI publisher settings do not
   match repo, workflow name and environment `pypi` exactly.
 - **Publish workflows did not start**: look at the last step of the `Release` run ("Start the PyPI

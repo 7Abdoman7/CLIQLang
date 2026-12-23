@@ -4,7 +4,7 @@ import path from 'node:path'
 import { defineConfig } from 'vite'
 
 export default defineConfig({
-  // relative asset URLs: the site is served from https://7abdoman7.github.io/CLIQLang/, not from /
+  // relative asset URLs: the same build works at https://cliqlang.org/ and under a sub-path
   base: './',
   plugins: [react(), tailwindcss()],
   resolve: { alias: { '@': path.resolve(import.meta.dirname, 'src') } },

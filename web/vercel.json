@@ -1,11 +1,11 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
-  "buildCommand": "VITE_PLAYGROUND_URL=https://7abdoman7.github.io/CLIQLang/playground/ npm run build",
+  "buildCommand": "VITE_PLAYGROUND_URL=https://cliqlang.org/playground/ npm run build",
   "outputDirectory": "dist",
   "redirects": [
-    { "source": "/playground", "destination": "https://7abdoman7.github.io/CLIQLang/playground/", "permanent": false },
-    { "source": "/playground/(.*)", "destination": "https://7abdoman7.github.io/CLIQLang/playground/", "permanent": false }
+    { "source": "/playground", "destination": "https://cliqlang.org/playground/", "permanent": false },
+    { "source": "/playground/(.*)", "destination": "https://cliqlang.org/playground/", "permanent": false }
   ],
   "headers": [
     { "source": "/assets/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }] },

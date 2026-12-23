@@ -40,7 +40,10 @@ something away. The tokens are in `src/index.css`.
 ## Deploy
 
 - **GitHub Pages**: `.github/workflows/pages.yml` builds the site and the WebAssembly playground and
-  serves them at `/` and `/playground/`. Needs Settings, Pages, Source: GitHub Actions (once).
+  serves them at <https://cliqlang.org/> and `/playground/`. Needs Settings, Pages, Source: GitHub Actions (once).
+  The domain is set there too (Custom domain), not in a `CNAME` file, which a workflow deploy ignores. Its DNS is at
+  Cloudflare: GitHub's four `A` and four `AAAA` records on `cliqlang.org` and a `CNAME` from `www` to
+  `7abdoman7.github.io`, all "DNS only". The old github.io address redirects to it.
 - **Vercel**: `web/vercel.json` configures the build. Import the repo in Vercel and set Root Directory
   to `web` (the repo-root `vercel.json` is for an import that keeps the repo root instead); no
   environment variables are needed. `/playground` redirects to the

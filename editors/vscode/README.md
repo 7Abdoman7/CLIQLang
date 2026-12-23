@@ -1,6 +1,6 @@
 # CLIQ for VS Code
 
-Language support and one-click runs for [CLIQ](https://github.com/7Abdoman7/CLIQLang), a small
+Language support and one-click runs for [CLIQ](https://cliqlang.org/), a small
 language for quantum circuits (`.cliq` files) with a fast simulator and a VQE mode.
 
 ```text

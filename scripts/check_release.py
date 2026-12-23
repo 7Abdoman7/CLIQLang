@@ -35,7 +35,7 @@ from pathlib import Path
 
 import release as R
 
-SITE = "https://7abdoman7.github.io/CLIQLang/"
+SITE = "https://cliqlang.org/"
 OK, BAD, UNKNOWN = "ok", "FAIL", "?"
 BELL = "H [0]\nX [0] [1]\n"
 

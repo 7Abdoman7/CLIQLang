@@ -3862,6 +3862,9 @@ shots, and the output says so.
 * **Leaving a loop early.** Use `break` and `continue` inside an `if` (chapter 9.3).
 * **Where the rules come from.** Every design choice in CLIQ is written down, with reasons, in
   `my-maven-project/rust/DECISIONS.md` (the "ADR" entries).
+* **Say thanks.** CLIQ is free. The coffee behind it is not. If this guide helped, you can
+  [support me on PayPal](https://paypal.me/Abdoman77). Not supporting me is also a valid state,
+  and every command keeps working.
 
 ---
 

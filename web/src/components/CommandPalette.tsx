@@ -22,6 +22,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
         run: () => (i.id ? scrollToId(i.id) : void (location.hash = i.href!)), words: 'go section page',
       })),
       { label: 'Questions', hint: 'Some of them even asked', icon: <Hash size={15} />, run: () => scrollToId('faq'), words: 'faq help' },
+      { label: 'Support me', hint: 'Coffee, mostly', icon: <Hash size={15} />, run: () => scrollToId('support'), words: 'paypal donate sponsor coffee' },
       { label: 'Copy pip install cliq-lang', hint: 'To the clipboard', icon: <Copy size={15} />, run: () => void navigator.clipboard?.writeText('pip install cliq-lang').catch(() => {}), words: 'python install' },
       { label: 'Collapse the wavefunction', hint: 'Reversible, unlike the real one', icon: <Minimize2 size={15} />, run: () => setTimeout(collapseField, 150), words: 'measure particles easter' },
       calm

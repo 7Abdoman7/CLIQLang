@@ -6,7 +6,7 @@ import { LINKS } from '@/lib/links'
 
 const links: [string, string][] = [
   ['GitHub', LINKS.repo], ['Releases', LINKS.releases], ['PyPI', LINKS.pypi], ['VS Code', LINKS.vscode],
-  ['Guide book', LINKS.book], ['Walkthrough', LINKS.walkthrough], ['Changelog', LINKS.changelog], ['DOI', LINKS.doi],
+  ['Guide book', LINKS.book], ['Walkthrough', LINKS.walkthrough], ['Changelog', LINKS.changelog], ['DOI', LINKS.doi], ['Buy me a coffee', LINKS.support],
 ]
 
 export function Footer() {

@@ -61,6 +61,10 @@ underlines mistakes, runs the file with a click and has a **CLIQ: Check Exercise
 The examples shown in each chapter are in [`examples/`](examples/), and all the output in the
 book is what CLIQ really prints (measurements are random, so yours may differ).
 
+The book is free, and `cliq check` does not grade generosity. If it taught you something, you can
+[support me on PayPal](https://paypal.me/Abdoman77). It will be converted into coffee, and the
+coffee into more exercises.
+
 ## Conventions
 
 * Qubits are numbered from 0, and CLIQ writes a register with **qubit 0 first**: `|100⟩` means

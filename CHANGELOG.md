@@ -35,6 +35,9 @@ The VS Code extension has its own [changelog](editors/vscode/CHANGELOG.md).
   open it; the `cliq` command does not change.
 - The README and the website open with what sets CLIQ apart: it works like a debugger for quantum
   circuits. Text only; the command line, Python package and extension do not change.
+- **A way to say thanks**: a "Support me" section on the website, the README, the walkthrough and the guide
+  book, and GitHub's Sponsor button, all linking to the author's PayPal. The command line, Python package
+  and extension do not change.
 
 ## 2.4.0 (2026-12-22)
 

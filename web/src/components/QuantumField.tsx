@@ -14,6 +14,7 @@ const SCENES: Record<string, Scene> = {
   install: { shape: 'helix', x: 0.68, y: 0, size: 1.05, alpha: 0.7 },
   quotes: { shape: 'cat', x: 0.6, y: 0.42, size: 0.72, alpha: 0.85 },
   about: { shape: 'orbital', x: 0.62, y: 0.42, size: 0.6, alpha: 0.65 },
+  support: { shape: 'cup', x: 0.62, y: 0.5, size: 0.6, alpha: 0.75 },
   faq: { shape: 'question', x: 0.66, y: 0, size: 0.95, alpha: 0.75 },
   cta: { shape: 'logo', x: 0, y: 0.05, size: 1.15, alpha: 0.6 },
 }
@@ -27,7 +28,7 @@ const INTRO_SECONDS = 2.6
  * `data-stage` (see <Stage>), scrolls with it, and spreads out dimly behind the text once the stage has left.
  * The number is how much of the stage's height the shape's radius takes.
  */
-const STAGED: Partial<Record<ShapeName, number>> = { bloch: 0.43, pair: 0.6, book: 0.62, logo: 0.5, wave: 0.5, knot: 0.62, helix: 0.44, cat: 0.6, orbital: 0.55, question: 0.56 }
+const STAGED: Partial<Record<ShapeName, number>> = { bloch: 0.43, pair: 0.6, book: 0.62, logo: 0.5, wave: 0.5, knot: 0.62, helix: 0.44, cat: 0.6, orbital: 0.55, question: 0.56, cup: 0.6 }
 
 const VERT = `
 attribute vec3 aFrom, aTo;

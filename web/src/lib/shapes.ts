@@ -2,7 +2,7 @@
 // returns `n` points (x, y, z) in a box of about -1 to 1.
 import mark from '@/data/mark.json'
 
-export type ShapeName = 'bloch' | 'pair' | 'logo' | 'wave' | 'knot' | 'helix' | 'cat' | 'question' | 'orbital' | 'book'
+export type ShapeName = 'bloch' | 'pair' | 'logo' | 'wave' | 'knot' | 'helix' | 'cat' | 'question' | 'orbital' | 'book' | 'cup'
 
 const TAU = Math.PI * 2
 const rnd = (a = 1) => (Math.random() * 2 - 1) * a
@@ -151,6 +151,21 @@ const cat = (c: CanvasRenderingContext2D) => {
   c.stroke()
 }
 
+/** Coffee. The energy source behind every commit. */
+const cup = (c: CanvasRenderingContext2D) => {
+  c.lineWidth = 6
+  c.lineJoin = c.lineCap = 'round'
+  c.beginPath()
+  c.moveTo(38, 84); c.lineTo(138, 84)
+  c.bezierCurveTo(138, 140, 124, 160, 104, 160)
+  c.lineTo(72, 160)
+  c.bezierCurveTo(52, 160, 38, 140, 38, 84)
+  c.moveTo(137, 98); c.bezierCurveTo(178, 90, 176, 138, 128, 136)
+  c.moveTo(26, 178); c.lineTo(150, 178)
+  for (const x of [64, 88, 112]) { c.moveTo(x, 66); c.bezierCurveTo(x - 14, 52, x + 14, 38, x, 22) }
+  c.stroke()
+}
+
 const question = (c: CanvasRenderingContext2D, size: number) => {
   c.font = `600 ${size * 0.98}px "Geist Variable", sans-serif`
   c.textAlign = 'center'
@@ -162,7 +177,7 @@ export function makeShape(name: ShapeName, n: number): Float32Array {
   const out = new Float32Array(n * 3)
   const one: Partial<Record<ShapeName, (i: number, n: number) => [number, number, number]>> = { bloch, pair, logo, wave, knot, helix, orbital, book }
   const f = one[name]
-  const pts = f ? null : drawn(n, name === 'cat' ? cat : question)
+  const pts = f ? null : drawn(n, name === 'cat' ? cat : name === 'cup' ? cup : question)
   for (let i = 0; i < n; i++) out.set(f ? f(i, n) : pts![i], i * 3)
   return out
 }

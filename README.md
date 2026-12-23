@@ -438,6 +438,12 @@ If you use CLIQ in research, please cite it. The concept DOI
 [10.5281/zenodo.25117347](https://doi.org/10.5281/zenodo.25117347) always resolves to the latest
 version; [CITATION.cff](CITATION.cff) has the full metadata (GitHub's "Cite this repository" button reads it).
 
+## Support
+
+CLIQ is free and MIT licensed. The coffee behind it is neither. If it saved you an evening, you can
+[support me on PayPal](https://paypal.me/Abdoman77). You get nothing in return except a warm feeling,
+which has not been benchmarked. A star on the repository also works, and costs $0.00.
+
 ## Changes
 
 Every release is listed in [CHANGELOG.md](CHANGELOG.md).

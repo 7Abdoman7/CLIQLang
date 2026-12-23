@@ -9,6 +9,9 @@ You need no physics beyond high-school algebra, and no programming beyond typing
 For the CLIQ language itself (every gate, loop and command), see the
 [Walkthrough](../docs/WALKTHROUGH.md); this book links to the parts it uses.
 
+You can also take the whole course in your browser, with nothing to install, at
+[cliqlang.org](https://cliqlang.org/#/learn).
+
 ## Getting started
 
 1. Install CLIQ (see the [main README](../README.md#install)). Check that `cliq check --list`

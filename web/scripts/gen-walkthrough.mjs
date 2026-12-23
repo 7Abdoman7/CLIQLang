@@ -37,7 +37,8 @@ for (const line of fs.readFileSync(source, 'utf8').replace(/\r\n/g, '\n').split(
 
 const tidy = (lines) => lines.join('\n').trim().replace(/\n+---$/, '').trim()
 const data = {
-  intro: tidy(intro),
+  // without "you can also read this guide on the website": the reader is there
+  intro: tidy(intro).replace(/\n+You can also read this guide (?:.+\n?)+/, '\n').trim(),
   // the table of contents is the list beside the page
   chapters: chapters.filter((c) => c.number).map(({ lines, ...c }) => ({ ...c, body: tidy(lines) })),
 }

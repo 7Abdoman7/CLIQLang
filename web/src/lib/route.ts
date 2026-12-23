@@ -1,5 +1,8 @@
 import { useSyncExternalStore } from 'react'
 
+// VS Code opens links with the slash after `#` encoded (`#%2Flearn`)
+if (/^#%2F/i.test(window.location.hash)) window.history.replaceState(null, '', decodeURIComponent(window.location.hash))
+
 const subscribe = (cb: () => void) => {
   window.addEventListener('hashchange', cb)
   return () => window.removeEventListener('hashchange', cb)

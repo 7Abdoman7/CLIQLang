@@ -24,8 +24,8 @@
   <a href="#install">Install</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#usage">Usage</a> ·
-  <a href="docs/WALKTHROUGH.md">Walkthrough</a> ·
-  <a href="book/README.md">Guide book</a> ·
+  <a href="https://cliqlang.org/#/walkthrough">Walkthrough</a> ·
+  <a href="https://cliqlang.org/#/learn">Guide book</a> ·
   <a href="docs/examples/">Examples</a> ·
   <a href="CHANGELOG.md">Changelog</a>
 </p>
@@ -77,8 +77,8 @@ Final State Vector:
 | **Fast** | Gate fusion and AVX2/FMA kernels, multi-threaded. Numbers against Qiskit Aer, Cirq, qsim and Qulacs are in [benchmarks/RESULTS.md](benchmarks/RESULTS.md). |
 | **Real hardware** | Send a circuit to IBM Quantum, IonQ or Amazon Braket. Nothing is submitted without your confirmation. |
 | **Python and Jupyter** | `pip install cliq-lang` runs CLIQ, OpenQASM, Qiskit and Cirq circuits on the same simulator. |
-| **Editor tools** | VS Code extension, a language server (`cliq lsp`) and a WebAssembly playground. |
-| **Learn by doing** | A [guide book](book/README.md) from one qubit to VQE, with exercises that `cliq check` grades. |
+| **Editor tools** | VS Code extension, a language server (`cliq lsp`) and a [playground](https://cliqlang.org/playground/) that runs in the browser. |
+| **Learn by doing** | A [guide book](book/README.md) from one qubit to VQE, with exercises that `cliq check` grades, or [the website](https://cliqlang.org/#/learn) in your browser. |
 
 ## Install
 
@@ -338,7 +338,7 @@ Ry(@) [0]                 # @ marks an angle for VQE mode to tune
 ```
 
 Custom `MATRIX` gates are supported too. For the full guide, start with the beginner-friendly
-**[Walkthrough](docs/WALKTHROUGH.md)**. Every feature has a runnable file in
+**[Walkthrough](docs/WALKTHROUGH.md)**, also [on the website](https://cliqlang.org/#/walkthrough) with circuits you can edit and run. Every feature has a runnable file in
 [`docs/examples/`](docs/examples/), from a coin flip up to teleportation, Grover search and
 noisy GHZ states.
 
@@ -371,7 +371,8 @@ which needs Rust). It runs every simulator (`cliq.simulate(..., backend="density
 The **[guide book](book/README.md)** is a hands-on course from a single qubit to VQE:
 superposition, measurement, entanglement, teleportation, Deutsch-Jozsa, Grover, the quantum
 Fourier transform, error correction and the hydrogen molecule. Each chapter ends with
-exercises where you write the circuit yourself, and `cliq check` grades it with hints:
+exercises where you write the circuit yourself, and `cliq check` grades it with hints.
+You can take it [on the website](https://cliqlang.org/#/learn), with nothing to install, or in your terminal:
 
 <details>
 <summary><b>Example: grading an exercise</b></summary>
@@ -394,7 +395,7 @@ $ cliq check --list               # all 33 exercises
 
 - **VS Code** ([`editors/vscode`](editors/vscode/README.md)): syntax highlighting, snippets, a language client for `cliq lsp`, a play button and **CLIQ: Run with Backend...** (state vector, density matrix, stabilizer, MPS, VQE), OpenQASM export, cost estimates and hardware dry runs, exercise checking and a getting-started page. Install it from the [Marketplace](https://marketplace.visualstudio.com/items?itemName=7Abdoman7.cliq-lang) with `code --install-extension 7Abdoman7.cliq-lang`, or build it with `npm run package` and `code --install-extension cliq-lang.vsix`.
 - **Language server**: `cliq lsp` speaks the Language Server Protocol over stdio. Diagnostics come from CLIQ's own parser, plus hover, completion, document symbols and go-to-definition. Any LSP client can use it.
-- **Playground** (`editors/playground`): the simulator compiled to WebAssembly, with an editor, live diagnostics, state vector, shots and OpenQASM export in the browser. `editors/playground/build.sh`, then serve `web/`.
+- **Playground** ([cliqlang.org/playground](https://cliqlang.org/playground/)): the simulator compiled to WebAssembly, with an editor, live diagnostics, state vector, shots and OpenQASM export in the browser. To run it yourself: `editors/playground/build.sh`, then serve `editors/playground/web/`.
 
 ## Development
 

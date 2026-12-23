@@ -9,8 +9,8 @@ const { commandLine, shellKind, BACKENDS, backendArgs, DEVICES, reportArgs } = r
 let client;
 let terminal;
 
-const walkthroughUrl = 'https://github.com/7Abdoman7/CLIQLang/blob/main/docs/WALKTHROUGH.md';
-const bookUrl = 'https://github.com/7Abdoman7/CLIQLang/blob/main/book/README.md';
+const walkthroughUrl = 'https://cliqlang.org/#/walkthrough';
+const bookUrl = 'https://cliqlang.org/#/learn';
 
 function cliqPath() {
   return vscode.workspace.getConfiguration('cliq.server').get('path') || 'cliq';

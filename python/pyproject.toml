@@ -25,6 +25,7 @@ test = ["pytest>=7"]
 
 [project.urls]
 Homepage = "https://cliqlang.org/"
+Documentation = "https://cliqlang.org/#/walkthrough"
 Repository = "https://github.com/7Abdoman7/CLIQLang"
 
 [tool.maturin]

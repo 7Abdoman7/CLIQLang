@@ -514,7 +514,7 @@ variant, the section passes the budget locally, and a screenshot or short record
 
 ## 12. Deployment: GitHub Pages
 
-Repo: `7Abdoman7/CLIQLang`; the site would be served at `https://7abdoman7.github.io/CLIQLang/`.
+Repo: `7Abdoman7/CLIQLang`; the site is served at <https://cliqlang.org/> (since Dec 2026; the plan below assumed `https://7abdoman7.github.io/CLIQLang/`).
 
 - **Vite base**: set `base: '/CLIQLang/'` in `web/vite.config.ts` (or `'/'` if a custom domain is attached later); all asset URLs through `import.meta.env.BASE_URL`; the router uses the same base.
 - **Workflow** `.github/workflows/pages.yml` (new, on push to `main` when `web/**`, `editors/playground/**`, `benchmarks/results/**` or `docs/examples/**` change, plus `workflow_dispatch`):

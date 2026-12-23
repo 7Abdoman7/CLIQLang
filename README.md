@@ -19,6 +19,8 @@
 </p>
 
 <p>
+  <a href="https://cliqlang.org/"><strong>cliqlang.org</strong></a> ·
+  <a href="https://cliqlang.org/playground/">Playground</a> ·
   <a href="#install">Install</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#usage">Usage</a> ·

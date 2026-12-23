@@ -1,6 +1,6 @@
 # CLIQ for Python
 
-Run [CLIQ](https://github.com/7Abdoman7/CLIQLang) circuits, OpenQASM programs, and Qiskit or
+Run [CLIQ](https://cliqlang.org/) circuits, OpenQASM programs, and Qiskit or
 Cirq circuits on CLIQ's statevector simulator from Python and Jupyter. The simulator is the
 same Rust code as the `cliq` command, so a run with the same seed gives the same state, counts
 and expectation values as `cliq FILE --json --seed N`.

@@ -35,7 +35,7 @@ It takes under a minute and expects what the files in the tag promise:
 
 `FAIL` is a real problem or something not there yet. `?` means this machine could not look (blocked
 network, no `venv`): never report it as fine; look another way or name it as not checked.
-A cloud session needs these hosts allowed: `7abdoman7.github.io`, `api.datacite.org`,
+A cloud session needs these hosts allowed: `cliqlang.org`, `api.datacite.org`,
 `open-vsx.org`, `openvsx.eclipsecontent.org`, `marketplace.visualstudio.com`.
 
 ## 3. What a FAIL means

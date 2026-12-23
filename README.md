@@ -10,6 +10,11 @@
 <p><strong>Quantum circuits in your terminal</strong></p>
 
 <p>
+  CLIQ works like a debugger for quantum circuits: step through gate by gate and watch the state
+  change, or run it all at once at full speed.
+</p>
+
+<p>
   <a href="https://github.com/7Abdoman7/CLIQLang/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/7Abdoman7/CLIQLang/ci.yml?branch=main&label=CI"></a>
   <a href="https://github.com/7Abdoman7/CLIQLang/releases"><img alt="Release" src="https://img.shields.io/github/v/release/7Abdoman7/CLIQLang?label=release&color=blue"></a>
   <a href="https://pypi.org/project/cliq-lang/"><img alt="PyPI" src="https://img.shields.io/pypi/v/cliq-lang?label=PyPI&color=blue"></a>

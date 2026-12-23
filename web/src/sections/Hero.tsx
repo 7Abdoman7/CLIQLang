@@ -37,7 +37,7 @@ export function Hero() {
         </h1>
         <p data-hero-in className="mx-auto mt-5 max-w-xl font-mono text-sm text-ink-subtle">One binary. Zero runtimes. A suspicious amount of qubits.</p>
         <p data-hero-in className="mx-auto mt-6 max-w-2xl text-lg text-ink-muted">
-          Write a circuit in plain text. Step through it gate by gate. Watch the state change. No Java. No runtime. No excuses.
+          CLIQ works like a debugger for quantum circuits: step through gate by gate and watch the state change, or run it all at once at full speed. <span className="block">No Java. No runtime. No excuses.</span>
         </p>
         <div data-hero-in className="mt-8 flex flex-wrap items-center justify-center gap-3">
           <a href="#install" onClick={(e) => { e.preventDefault(); scrollToId('install') }} data-magnetic className="btn-shine inline-flex items-center gap-2 rounded-lg bg-brand px-5 py-3 font-medium text-white transition-colors hover:bg-brand-hi">

@@ -3,18 +3,24 @@ import Markdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { Circuit } from './Circuit'
 import { Code } from './Code'
+import { anchorOf } from '@/lib/anchor'
 import { resolveLink } from './data'
 
+const textOf = (node: ReactNode): string =>
+  Array.isArray(node) ? node.map(textOf).join('')
+    : isValidElement<{ children?: ReactNode }>(node) ? textOf(node.props.children)
+    : typeof node === 'string' || typeof node === 'number' ? String(node) : ''
+
 /** The Markdown of one lesson. Every complete .cliq block becomes an editable circuit. */
-export function Prose({ id, body }: { id: string; body: string }) {
+export function Prose({ id, body, resolve = resolveLink }: { id: string; body: string; resolve?: (link: string) => string }) {
   const components = useMemo<Components>(() => ({
     h2: ({ children }) => <h2 className="mt-10 mb-4 text-2xl font-semibold tracking-tight first:mt-0">{children}</h2>,
-    h3: ({ children }) => <h3 className="mt-8 mb-3 text-lg font-semibold">{children}</h3>,
+    h3: ({ children }) => <h3 id={anchorOf(textOf(children))} className="mt-8 mb-3 text-lg font-semibold">{children}</h3>,
     p: ({ children }) => <p className="my-4 text-ink-muted">{children}</p>,
     ul: ({ children }) => <ul className="my-4 list-disc space-y-1.5 pl-5 text-ink-muted marker:text-ink-subtle">{children}</ul>,
     ol: ({ children }) => <ol className="my-4 list-decimal space-y-1.5 pl-5 text-ink-muted marker:text-ink-subtle">{children}</ol>,
     strong: ({ children }) => <strong className="font-semibold text-ink">{children}</strong>,
-    a: ({ href = '', children }) => <a href={resolveLink(href)} className="text-brand-hi underline-offset-4 hover:underline">{children}</a>,
+    a: ({ href = '', children }) => <a href={resolve(href)} className="text-brand-hi underline-offset-4 hover:underline">{children}</a>,
     blockquote: ({ children }) => <blockquote className="my-5 rounded-r-lg border-l-2 border-cyan/60 bg-cyan/5 px-4 py-0.5">{children}</blockquote>,
     table: ({ children }) => <div className="panel my-5 overflow-x-auto"><table className="w-full text-left text-sm">{children}</table></div>,
     th: ({ children }) => <th className="border-b border-hairline px-4 py-2 font-medium">{children}</th>,
@@ -29,6 +35,6 @@ export function Prose({ id, body }: { id: string; body: string }) {
       const n = node?.position?.start.line ?? 0
       return <Circuit id={`${id}:${n}`} code={code} label="circuit: edit it, then Run" />
     },
-  }), [id])
+  }), [id, resolve])
   return <Markdown remarkPlugins={[remarkGfm]} components={components}>{body}</Markdown>
 }

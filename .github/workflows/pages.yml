@@ -17,6 +17,7 @@ on:
       - "benchmarks/results/**"
       - "benchmarks/results-threads/**"
       - "book/**"
+      - "docs/WALKTHROUGH.md"
       - "my-maven-project/rust/app-cases/**"
       - ".github/workflows/pages.yml"
   pull_request:

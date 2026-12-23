@@ -7,6 +7,7 @@ type Scene = { shape: ShapeName; x: number; y: number; size: number; alpha: numb
 const SCENES: Record<string, Scene> = {
   top: { shape: 'bloch', x: 0, y: 0.06, size: 1.22, alpha: 0.85 },
   demo: { shape: 'pair', x: 0.42, y: 0.6, size: 0.62, alpha: 0.75 },
+  guide: { shape: 'book', x: 0, y: 0.62, size: 0.8, alpha: 0.8 },
   why: { shape: 'logo', x: 0.62, y: 0.1, size: 0.9, alpha: 0.6 },
   speed: { shape: 'wave', x: 0, y: -0.25, size: 1.5, alpha: 0.5 },
   playground: { shape: 'knot', x: 0.6, y: 0.2, size: 1, alpha: 0.75 },

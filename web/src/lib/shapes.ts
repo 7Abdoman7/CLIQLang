@@ -2,7 +2,7 @@
 // returns `n` points (x, y, z) in a box of about -1 to 1.
 import mark from '@/data/mark.json'
 
-export type ShapeName = 'bloch' | 'pair' | 'logo' | 'wave' | 'knot' | 'helix' | 'cat' | 'question' | 'orbital'
+export type ShapeName = 'bloch' | 'pair' | 'logo' | 'wave' | 'knot' | 'helix' | 'cat' | 'question' | 'orbital' | 'book'
 
 const TAU = Math.PI * 2
 const rnd = (a = 1) => (Math.random() * 2 - 1) * a
@@ -88,6 +88,17 @@ function orbital(i: number): [number, number, number] {
   return [x * Math.cos(tilt) - y * Math.sin(tilt), x * Math.sin(tilt) + y * Math.cos(tilt), Math.sin(a) * 0.8]
 }
 
+/** An open book: two curved pages with lines of text on them, and the edges. */
+function book(i: number): [number, number, number] {
+  const side = i % 2 ? 1 : -1
+  let u = Math.random() // from the spine to the edge
+  let v = rnd(0.72)
+  const kind = i % 10
+  if (kind < 3) { if (kind) v = 0.72 * (kind === 1 ? 1 : -1); else u = Math.random() < 0.3 ? 0 : 1 }
+  else { u = 0.14 + u * 0.72; v = (Math.round(((v + 0.72) / 1.44) * 8) / 8) * 1.2 - 0.6 }
+  return [side * u * 1.05 + rnd(0.006), v + Math.sin(u * Math.PI) * 0.12 + rnd(0.006), Math.sin(u * Math.PI) * 0.16]
+}
+
 /** Points sampled from something drawn on a 2D canvas. */
 function drawn(n: number, draw: (c: CanvasRenderingContext2D, size: number) => void): [number, number, number][] {
   const size = 200
@@ -149,7 +160,7 @@ const question = (c: CanvasRenderingContext2D, size: number) => {
 
 export function makeShape(name: ShapeName, n: number): Float32Array {
   const out = new Float32Array(n * 3)
-  const one: Partial<Record<ShapeName, (i: number, n: number) => [number, number, number]>> = { bloch, pair, logo, wave, knot, helix, orbital }
+  const one: Partial<Record<ShapeName, (i: number, n: number) => [number, number, number]>> = { bloch, pair, logo, wave, knot, helix, orbital, book }
   const f = one[name]
   const pts = f ? null : drawn(n, name === 'cat' ? cat : question)
   for (let i = 0; i < n; i++) out.set(f ? f(i, n) : pts![i], i * 3)

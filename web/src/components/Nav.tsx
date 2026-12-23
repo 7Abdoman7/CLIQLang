@@ -1,16 +1,16 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Command, Menu, Star, X } from 'lucide-react'
+import { BookOpen, Command, Menu, Star, X } from 'lucide-react'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { PixelQ } from '@/components/Logo'
 import { CommandPalette } from '@/components/CommandPalette'
 import { LINKS } from '@/lib/links'
-import { navItems, type NavItem } from '@/lib/nav'
-import { lockScroll, scrollToId } from '@/lib/smoothScroll'
+import { currentTab, keyOf, navItems, tabOfHash, type NavItem } from '@/lib/nav'
+import { preload } from '@/lib/pages'
+import { lockScroll, scrollTarget, scrollToId } from '@/lib/smoothScroll'
 
 gsap.registerPlugin(ScrollTrigger)
 
-const keyOf = (i: NavItem) => i.id ?? i.href!
 const isMac = /Mac|iPhone|iPad/.test(navigator.userAgent)
 
 export function Nav() {
@@ -32,12 +32,15 @@ export function Nav() {
       setScrolled(window.scrollY > 24)
       const page = document.documentElement.scrollHeight - window.innerHeight
       if (bar.current) bar.current.style.transform = `scaleX(${page > 0 ? Math.min(1, window.scrollY / page) : 0})`
-      if (location.hash.startsWith('#/')) { setActive(navItems.find((i) => i.href && location.hash.startsWith(i.href))?.href ?? ''); return }
+      if (location.hash.startsWith('#/')) { setActive(tabOfHash(location.hash)?.href ?? ''); return }
+      const going = scrollTarget()
+      if (going) { setActive(navItems.some((i) => i.id === going) ? going : ''); return }
       const line = window.innerHeight * 0.4
       let now = ''
-      for (const { id } of navItems) {
+      for (const item of navItems) {
+        const id = item.id ?? item.section
         const r = id && document.getElementById(id)?.getBoundingClientRect()
-        if (r && r.top <= line && r.bottom > line) now = id
+        if (r && r.top <= line && r.bottom > line) now = keyOf(item)
       }
       setActive(now)
     }
@@ -46,13 +49,17 @@ export function Nav() {
     window.addEventListener('scroll', queue, { passive: true })
     window.addEventListener('resize', queue)
     window.addEventListener('hashchange', queue)
+    window.addEventListener('cliq:going', queue)
     return () => {
       cancelAnimationFrame(frame)
       window.removeEventListener('scroll', queue)
       window.removeEventListener('resize', queue)
       window.removeEventListener('hashchange', queue)
+      window.removeEventListener('cliq:going', queue)
     }
   }, [])
+
+  useEffect(() => { currentTab.key = active }, [active])
 
   // the highlight slides to the link under the pointer, else to the current section
   const place = useCallback(() => {
@@ -116,10 +123,12 @@ export function Nav() {
                   data-key={keyOf(item)}
                   href={item.href ?? `#${item.id}`}
                   onClick={go(item)}
-                  onPointerEnter={() => setHover(keyOf(item))}
+                  onPointerEnter={() => { setHover(keyOf(item)); preload(item.href) }}
+                  onFocus={() => preload(item.href)}
                   aria-current={active === keyOf(item) ? 'true' : undefined}
-                  className={`relative block rounded-lg px-3 py-2 text-sm transition-colors ${active === keyOf(item) ? 'text-ink' : 'text-ink-muted hover:text-ink'}`}
+                  className={`relative flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-2 text-sm transition-colors duration-300 xl:px-3 ${active === keyOf(item) || item.star ? 'text-ink' : 'text-ink-muted hover:text-ink'}`}
                 >
+                  {item.star && <BookOpen size={14} aria-hidden className="text-cyan" />}
                   {item.label}
                 </a>
               </li>
@@ -129,7 +138,7 @@ export function Nav() {
             <button type="button" onClick={() => setPalette(true)} aria-label="Open the command palette" className="hidden h-9 items-center gap-1.5 rounded-lg border border-hairline-strong bg-white/[0.03] px-2.5 font-mono text-xs text-ink-subtle transition-colors hover:border-ink-subtle hover:text-ink sm:inline-flex">
               {isMac ? <Command size={13} aria-hidden /> : <span>Ctrl</span>}K
             </button>
-            <a href={LINKS.repo} className="hidden h-9 items-center gap-1.5 rounded-lg px-3 text-sm text-ink-muted transition-colors hover:text-ink md:inline-flex">
+            <a href={LINKS.repo} className="hidden h-9 items-center gap-1.5 rounded-lg px-3 text-sm text-ink-muted transition-colors hover:text-ink md:inline-flex lg:hidden xl:inline-flex">
               <Star size={14} aria-hidden /> GitHub
             </a>
             <a href="#install" data-magnetic onClick={go({ id: 'install', label: 'Install' })} className="btn-shine inline-flex h-9 items-center rounded-lg bg-brand px-4 text-sm font-medium text-white transition-colors hover:bg-brand-hi">Install</a>
@@ -148,7 +157,7 @@ export function Nav() {
           {navItems.map((item, i) => (
             <li key={keyOf(item)} style={{ transitionDelay: menu ? `${80 + i * 45}ms` : '0ms' }}>
               <a href={item.href ?? `#${item.id}`} onClick={go(item)} className="flex items-baseline justify-between gap-4 border-b border-hairline py-3.5">
-                <span className="text-2xl font-semibold tracking-tight">{item.label}</span>
+                <span className="flex items-center gap-2.5 text-2xl font-semibold tracking-tight">{item.label}{item.star && <BookOpen size={18} aria-hidden className="text-cyan" />}</span>
                 <span className="text-right font-mono text-xs text-ink-subtle">{item.hint}</span>
               </a>
             </li>

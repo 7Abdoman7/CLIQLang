@@ -444,6 +444,8 @@ CLIQ is free and MIT licensed. The coffee behind it is neither. If it saved you 
 [support me on PayPal](https://paypal.me/Abdoman77). You get nothing in return except a warm feeling,
 which has not been benchmarked. A star on the repository also works, and costs $0.00.
 
+PayPal will show the name Abdelrahman Abdelkareem. That is also me, measured in a different basis.
+
 ## Changes
 
 Every release is listed in [CHANGELOG.md](CHANGELOG.md).

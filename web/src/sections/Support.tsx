@@ -19,6 +19,7 @@ export function Support() {
             <a href={LINKS.support} target="_blank" rel="noopener" data-magnetic className="btn-shine inline-flex items-center gap-2 rounded-lg bg-brand px-5 py-3 font-medium text-white transition-colors hover:bg-brand-hi"><Coffee size={16} aria-hidden /> Support me on PayPal</a>
             <a href={LINKS.repo} data-magnetic className="inline-flex items-center gap-2 rounded-lg border border-hairline-strong bg-canvas/60 px-5 py-3 font-medium text-ink-muted transition-colors hover:text-ink"><Star size={16} aria-hidden /> Or star it, for $0.00</a>
           </div>
+          <p className="mt-4 text-sm text-ink-subtle">PayPal will show the name Abdelrahman Abdelkareem. That is also me, measured in a different basis.</p>
         </div>
         <ul data-stagger className="grid gap-3">
           {outcomes.map(([ket, title, text]) => (

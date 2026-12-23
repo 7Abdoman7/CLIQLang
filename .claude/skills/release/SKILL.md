@@ -69,12 +69,29 @@ want to release.
    checks it, builds and tests 4 targets, creates the GitHub release and starts `Publish to PyPI` and
    `Publish VS Code extension` on the tag. Look at `.../actions/runs?per_page=10` for all three, plus CI, Security, CodeQL and, if the site changed, `Deploy site to
    GitHub Pages`. Report each as success, failure or still running. A failed required job: read the
-   reason (the job's annotations are public), fix forward, and say so plainly. If the
+   reason (the job's annotations are public), fix forward, and say so plainly.
+   **A Mac job that is queued or cancelled is not a code failure.** GitHub's Mac machines can keep a job
+   waiting and then cancel it (2.4.0: both `Release` and `Publish to PyPI`). The build
+   itself takes a minute or two. Give the user the run's link and ask for **Re-run failed jobs**, which
+   keeps the builds that passed; if it is cancelled again, try later. A re-run uses the workflow file
+   saved in the tag, so a workflow fix merged afterwards does not change it. PyPI gets nothing until every
+   build has succeeded. If the
    publish workflows did not start, `RELEASING.md` (Troubleshooting) has the `dispatch` commands.
 8. **DOI.** About 10 minutes after the release, `scripts/release.sh doi X.Y.Z` records the Zenodo
-   version DOI on `release/doi-vX.Y.Z`; give the user the compare link for that PR as in step 5. If
-   DataCite does not list it yet, wait and retry (do not poll in a loop: one check per user turn).
-9. **Verify.** `scripts/release.sh status` shows the repo version against PyPI, the Marketplace,
+   version DOI on `release/doi-vX.Y.Z`; give the user the compare link for that PR as in step 5.
+   It needs `api.datacite.org`, which a cloud session may not reach: run it on the user's computer then.
+   If DataCite does not list it yet, wait and retry (do not poll in a loop: one check per user turn).
+9. **Verify what people get, not only that the runs are green.**
+   - PyPI: the version's file list has every wheel `publish-pypi.yml` builds (Linux and macOS, two
+     each, and Windows) and the sdist. A missing wheel means `pip` compiles from source there. Then
+     `pip install cliq-lang==X.Y.Z` in a new virtual environment and run a circuit.
+   - Downloads: request the archive links in `web/src/sections/Install.tsx` and the README table; each
+     must answer, and the unpacked `cliq --version` must say X.Y.Z.
+   - Stores: they list a new version some minutes after the publish job succeeds. An old version
+     right after publishing is not a failure; look again later before reporting one.
+   - Website: it shows the new version.
+
+   `scripts/release.sh status` shows the repo version against PyPI, the Marketplace,
    Open VSX, the latest GitHub release and the Zenodo DOI. Report a table with what is live, what
    is behind and why. Then update the project memory (`cliq-open-todo`) if anything stays open.
 

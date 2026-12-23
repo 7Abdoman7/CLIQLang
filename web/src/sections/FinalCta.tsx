@@ -1,11 +1,13 @@
 import { Star } from 'lucide-react'
+import { Stage } from '@/components/Section'
 import { Terminal, P, Q } from '@/components/Terminal'
 import { LINKS } from '@/lib/links'
 import { scrollToId } from '@/lib/smoothScroll'
 
 export function FinalCta() {
   return (
-    <section id="cta" className="relative mx-auto w-full max-w-[1200px] px-4 py-16 text-center sm:px-6 md:py-24" aria-labelledby="cta-h">
+    <section id="cta" className="relative mx-auto w-full max-w-[1200px] px-4 pb-16 pt-10 text-center sm:px-6 md:py-24" aria-labelledby="cta-h">
+      <Stage className="mb-6 h-44" />
       <div className="accent-panel px-5 py-14 sm:px-8 sm:py-20">
       <div data-reveal>
         <h2 id="cta-h" className="display-lg mx-auto max-w-3xl">Act now. Or do not. Superposition.</h2>

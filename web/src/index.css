@@ -71,7 +71,7 @@
     font-size: 16px;
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
-    overflow-x: hidden;
+    overflow-x: clip; /* `hidden` would make the body a scroller of its own while a dialog is open, and drop what is sticky */
   }
   :focus-visible { outline: 2px solid var(--color-brand-hi); outline-offset: 3px; border-radius: 4px; }
   ::selection { background: color-mix(in oklab, var(--color-brand) 55%, transparent); }
@@ -98,9 +98,6 @@
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
-
-/* leave room for the floating bar where sections have less padding of their own */
-@media (max-width: 767px) { section[id] { scroll-margin-top: 28px; } }
 
 /* The bar: glass with a lit edge. A light runs around the edge while it floats over the hero. */
 @property --turn { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
@@ -140,11 +137,12 @@
   background: rgb(1 1 2 / 0.97);
   backdrop-filter: blur(22px);
   -webkit-backdrop-filter: blur(22px);
-  opacity: 0;
+  /* opens out of its button */
+  clip-path: circle(0 at calc(100% - 40px) 44px);
   visibility: hidden;
-  transition: opacity 0.3s, visibility 0.3s;
+  transition: clip-path 0.5s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.5s;
 }
-.phone-menu[data-open='true'] { opacity: 1; visibility: visible; }
+.phone-menu[data-open='true'] { clip-path: circle(150% at calc(100% - 40px) 44px); visibility: visible; transition-duration: 0.8s; }
 .phone-menu li { opacity: 0; transform: translateY(18px); transition: opacity 0.4s, transform 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
 .phone-menu[data-open='true'] li { opacity: 1; transform: none; }
 
@@ -217,3 +215,80 @@
 .faq details::details-content { height: 0; opacity: 0; overflow: clip; transition: height 0.4s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s, content-visibility 0.4s allow-discrete; }
 .faq details[open]::details-content { height: auto; opacity: 1; }
 
+
+/* Phones: what a pointer does on a larger screen is done here by scrolling, swiping and pressing. */
+.swipe { scrollbar-width: none; }
+.swipe::-webkit-scrollbar { display: none; }
+
+@media (max-width: 767px) {
+  /* what waits beside the screen must not make the page wider: a phone would zoom out to show it */
+  main { overflow-x: clip; }
+  .swipe { mask-image: linear-gradient(90deg, #000 88%, transparent); padding-right: 2.5rem; }
+
+  /* a pile of cards (PageMotion.tsx sets --i, --tall and --dim) */
+  [data-stack='on'] > * {
+    position: sticky;
+    top: calc(84px + var(--i) * 7px);
+    min-height: var(--tall, 0);
+    transform-origin: 50% 0;
+    background: var(--color-surface-2);
+    box-shadow: 0 -14px 30px -12px rgb(0 0 0 / 0.8);
+  }
+  [data-stack='on'] > *::before { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; background: var(--color-canvas); opacity: var(--dim, 0); pointer-events: none; }
+
+  /* a row to swipe; the cards turn as they pass (useDeck.ts sets --d and --far) */
+  .deck {
+    position: relative;
+    display: flex;
+    margin-inline: -16px;
+    padding: 6px 9vw;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+  .deck::-webkit-scrollbar { display: none; }
+  .deck > * {
+    flex: 0 0 82vw;
+    min-height: 15rem;
+    scroll-snap-align: center;
+    transform: perspective(900px) rotateY(calc(var(--d, 0) * -22deg)) scale(calc(1 - var(--far, 0) * 0.09));
+    opacity: calc(1 - var(--far, 0) * 0.45);
+  }
+  .deck > * blockquote { font-size: 1.125rem; }
+  .deck > [data-on='true'] .stamp { animation: stamp 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
+}
+@keyframes stamp { from { opacity: 0; transform: scale(2.4) rotate(-14deg); } }
+
+/* the chapters are a wire to swipe along */
+@media (max-width: 639px) {
+  .chapters { display: flex; gap: 0; margin-inline: -20px; padding: 4px 20px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-left: 20px; scrollbar-width: none; mask-image: linear-gradient(90deg, #000 85%, transparent); }
+  .chapters::-webkit-scrollbar { display: none; }
+  .chapters > li { position: relative; flex: 0 0 8rem; scroll-snap-align: start; }
+  .chapters > li:not(:last-child)::before { content: ''; position: absolute; left: 0; right: 0; top: 25px; height: 2px; background: rgb(255 255 255 / 0.45); }
+  .chapters a { flex-direction: column; align-items: flex-start; padding-right: 0.75rem; line-height: 1.35; }
+}
+
+@media (hover: none) {
+  .btn-shine::after { animation: shine 6s ease-in-out 2s infinite; }
+  :is(button, summary, .btn-shine, [data-magnetic]) { transition-property: color, background-color, border-color, scale; transition-duration: 0.2s; -webkit-tap-highlight-color: transparent; }
+  :is(button, .btn-shine, [data-magnetic]):active:not(:disabled) { scale: 0.95; }
+}
+@keyframes shine { 0%, 82% { transform: translateX(-110%); } 100% { transform: translateX(110%); } }
+
+/* the demo's button, once there is something to measure */
+.invite { animation: invite 1.8s ease-out infinite; }
+@keyframes invite { from { box-shadow: 0 0 0 0 rgb(59 130 246 / 0.7); } 70%, to { box-shadow: 0 0 0 14px rgb(59 130 246 / 0); } }
+
+/* the pictures on the feature cards (PhoneArt.tsx) */
+.art-play { animation: art-play 7s cubic-bezier(0.65, 0, 0.35, 1) infinite; }
+@keyframes art-play { 0% { transform: none; } 18%, 25% { transform: translateX(46px); } 43%, 50% { transform: translateX(136px); } 68%, 78% { transform: translateX(226px); } 100% { transform: none; } }
+.art-turn { animation: art-turn 4.8s infinite; }
+@keyframes art-turn { 0%, 22% { opacity: 1; } 28%, 94% { opacity: 0; } }
+.art-draw { stroke-dasharray: 1; animation: art-draw 5s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+@keyframes art-draw { from { stroke-dashoffset: 1; } 60%, 90% { stroke-dashoffset: 0; opacity: 1; } to { stroke-dashoffset: 0; opacity: 0; } }
+.art-flow { stroke-dasharray: 10 40; animation: art-flow 1.6s linear infinite; }
+@keyframes art-flow { to { stroke-dashoffset: -50; } }
+.art-read { animation: art-read 5s infinite; }
+@keyframes art-read { 0% { opacity: 0; } 6%, 80% { opacity: 1; } 88%, 100% { opacity: 0; } }
+.art-case { opacity: 0.35; animation: art-case 3.4s infinite; }
+@keyframes art-case { 0%, 100% { opacity: 0.2; } 12% { opacity: 1; } 40% { opacity: 0.35; } }

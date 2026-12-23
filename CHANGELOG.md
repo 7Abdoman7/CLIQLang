@@ -24,6 +24,11 @@ The VS Code extension has its own [changelog](editors/vscode/CHANGELOG.md).
   release it downloads, installs and runs what users get from GitHub, PyPI, the VS Code Marketplace
   and Open VSX, and checks the website, the playground and the DOI. For maintainers; the command line,
   Python package and extension do not change.
+- **Website: phones get the full show.** Every section has its particle shape in the open instead of behind the
+  text, and the particles follow the finger; the demo builds its circuit as you scroll; features are a pile of
+  cards with small moving pictures; testimonials and chapters are rows to swipe; the menu, the charts and the
+  install box fit small screens, and the install command can be sent to a computer. Larger screens look the same.
+  The command line, Python package and extension need no change.
 - **The website is at <https://cliqlang.org/>** (playground at <https://cliqlang.org/playground/>). The old
   github.io address redirects there. The README, the citation file, the guide book, the walkthrough, the
   PyPI page and the extension's store page link to it, and the extension's guide book and walkthrough commands

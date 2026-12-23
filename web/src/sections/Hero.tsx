@@ -4,6 +4,7 @@ import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useGSAP } from '@gsap/react'
 import SplitText from '@/components/SplitText'
+import { Stage } from '@/components/Section'
 import { Terminal, P, C, Q } from '@/components/Terminal'
 import facts from '@/data/facts.json'
 import { LINKS } from '@/lib/links'
@@ -28,18 +29,19 @@ export function Hero() {
   }, { scope: root })
 
   return (
-    <section ref={root} id="top" className="relative flex min-h-[100svh] flex-col items-center justify-center overflow-hidden px-4 pb-16 pt-28 text-center">
+    <section ref={root} id="top" className="relative flex min-h-[100svh] flex-col items-center justify-center overflow-hidden px-4 pb-16 pt-20 text-center md:pt-28">
       <div aria-hidden className="pointer-events-none absolute left-1/2 top-[8%] -z-[1] h-[560px] w-[900px] max-w-[140vw] -translate-x-1/2 rounded-full opacity-[0.14] blur-3xl" style={{ background: 'radial-gradient(closest-side, #2563eb, transparent)' }} />
+      <Stage className="h-[clamp(8rem,25svh,16rem)] w-full" />
       <div className="relative z-10 mx-auto max-w-4xl">
-        <p data-hero-in className="eyebrow mb-5">v{facts.version} · MIT · one binary</p>
+        <p data-hero-in className="eyebrow mb-3 md:mb-5">v{facts.version} · MIT · one binary</p>
         <h1 className="display-xl">
           <SplitText text="Quantum circuits in your terminal." tag="span" splitType="words" effect="rise" trigger="load" delay={40} className="display-xl" textAlign="center" />
         </h1>
-        <p data-hero-in className="mx-auto mt-5 max-w-xl font-mono text-sm text-ink-subtle">One binary. Zero runtimes. A suspicious amount of qubits.</p>
-        <p data-hero-in className="mx-auto mt-6 max-w-2xl text-lg text-ink-muted">
+        <p data-hero-in className="mx-auto mt-4 max-w-xl font-mono md:mt-5 text-sm text-ink-subtle">One binary. Zero runtimes. A suspicious amount of qubits.</p>
+        <p data-hero-in className="mx-auto mt-4 max-w-2xl md:mt-6 md:text-lg text-ink-muted">
           CLIQ works like a debugger for quantum circuits: step through gate by gate and watch the state change, or run it all at once at full speed. <span className="block">No Java. No runtime. No excuses.</span>
         </p>
-        <div data-hero-in className="mt-8 flex flex-wrap items-center justify-center gap-3">
+        <div data-hero-in className="mt-6 flex flex-wrap items-center md:mt-8 justify-center gap-3">
           <a href="#install" onClick={(e) => { e.preventDefault(); scrollToId('install') }} data-magnetic className="btn-shine inline-flex items-center gap-2 rounded-lg bg-brand px-5 py-3 font-medium text-white transition-colors hover:bg-brand-hi">
             Install in 10 seconds <ArrowRight size={16} aria-hidden />
           </a>

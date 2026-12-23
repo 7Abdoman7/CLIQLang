@@ -126,7 +126,7 @@ function Portrait() {
   const rest = () => { gsap.to(card.current, { rotationX: 0, rotationY: 0, duration: 0.6, ease: 'power3.out' }) }
   return (
     <figure ref={card} onPointerMove={tilt} onPointerLeave={rest} className="panel m-0 overflow-hidden p-2">
-      <img src={photo} width={800} height={1000} loading="lazy" alt="Abdelrahman smiling with arms crossed on a sunny street lined with palm trees" className="block aspect-[4/5] w-full rounded-xl object-cover" />
+      <div className="overflow-hidden rounded-xl"><img data-photo src={photo} width={800} height={1000} loading="lazy" alt="Abdelrahman smiling with arms crossed on a sunny street lined with palm trees" className="block aspect-[4/5] w-full object-cover" /></div>
       <figcaption className="px-3 py-3">
         <p className="text-lg font-semibold tracking-tight">Abdelrahman Elsayed Ahmed</p>
         <p className="mt-1 flex items-center gap-1.5 text-sm text-ink-subtle"><MapPin size={14} aria-hidden /> Alexandria, Egypt</p>
@@ -147,6 +147,10 @@ export function About() {
         y: 40, opacity: 0, duration: 0.8, ease: 'power3.out', stagger: 0.1,
         scrollTrigger: { trigger: root.current, start: 'top 75%', once: true },
       })
+    })
+    // phones have no pointer to turn the portrait with, so it settles as you scroll
+    mm.add('(max-width: 767px) and (prefers-reduced-motion: no-preference)', () => {
+      gsap.fromTo('[data-photo]', { scale: 1.22, yPercent: -5 }, { scale: 1, yPercent: 0, ease: 'none', scrollTrigger: { trigger: '[data-photo]', start: 'top bottom', end: 'top 15%', scrub: true } })
     })
   }, { scope: root })
 

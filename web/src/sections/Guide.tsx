@@ -5,6 +5,7 @@ import outline from '@/book/outline.json'
 import { load, save } from '@/book/store'
 import facts from '@/data/facts.json'
 import { preload } from '@/lib/pages'
+import { Stage } from '@/components/Section'
 
 const { chapters, first } = outline
 const lessons = chapters.flatMap((c) => c.lessons.map((l) => ({ id: `${c.slug}/${l.slug}`, title: l.title })))
@@ -27,7 +28,8 @@ export function Guide() {
     : { href: '#/learn', label: 'Start the guide book' }
 
   return (
-    <section id="guide" aria-labelledby="guide-h" className="relative mx-auto w-full max-w-[1200px] px-4 py-16 sm:px-6 md:py-24">
+    <section id="guide" aria-labelledby="guide-h" className="relative mx-auto w-full max-w-[1200px] px-4 pb-14 pt-10 sm:px-6 md:py-24">
+      <Stage />
       <div className="accent-panel p-5 sm:p-8 lg:p-12">
         <div className="grid items-center gap-8 lg:grid-cols-2 lg:gap-12">
           <div data-reveal>
@@ -46,7 +48,7 @@ export function Guide() {
         </div>
 
         {/* the chapters, as gates on one wire */}
-        <ol data-stagger className="wire mt-6 grid gap-x-2 gap-y-1 sm:grid-cols-2 lg:mt-10 lg:grid-cols-11">
+        <ol data-stagger className="wire chapters mt-6 grid gap-x-2 gap-y-1 sm:grid-cols-2 lg:mt-10 lg:grid-cols-11">
           {numbered.map((c) => {
             const done = c.lessons.every((l) => read.includes(`${c.slug}/${l.slug}`))
             return (

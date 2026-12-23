@@ -2,10 +2,23 @@ import { useEffect, useRef } from 'react'
 import { gsap } from 'gsap'
 import { useStill } from '@/lib/motion'
 
+/** The result of measuring a qubit, floating up from where you clicked. */
+function measured(x: number, y: number) {
+  const s = document.createElement('span')
+  s.className = 'measured'
+  s.setAttribute('aria-hidden', 'true')
+  s.textContent = Math.random() < 0.5 ? '|0⟩' : '|1⟩'
+  s.style.left = `${x}px`
+  s.style.top = `${y}px`
+  document.body.append(s)
+  gsap.fromTo(s, { y: 0, opacity: 1, scale: 0.7 }, { y: -46, opacity: 0, scale: 1.15, duration: 0.95, ease: 'power2.out', onComplete: () => s.remove() })
+}
+
 /**
  * A glow and a ring that follow the pointer. The real cursor stays: this is decoration, not a replacement.
  * The ring wraps what can be clicked, `data-magnetic` elements lean towards the pointer, `data-tilt`
- * cards turn with it, and a click measures a qubit.
+ * cards turn with it, and a click measures a qubit. On a touch screen only the last one is left, and the
+ * particles follow the finger (QuantumField.tsx).
  */
 export function Cursor() {
   const glow = useRef<HTMLDivElement>(null)
@@ -13,7 +26,13 @@ export function Cursor() {
   const still = useStill()
 
   useEffect(() => {
-    if (still || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return
+    if (still) return
+    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+      // `click` and not `pointerdown`: that one also starts every scroll. A key press has no place (0, 0).
+      const onTap = (e: MouseEvent) => { if (e.clientX || e.clientY) measured(e.clientX, e.clientY - 14) }
+      window.addEventListener('click', onTap)
+      return () => window.removeEventListener('click', onTap)
+    }
     const g = glow.current!
     const r = ring.current!
     gsap.set([g, r], { xPercent: -50, yPercent: -50 })
@@ -65,14 +84,7 @@ export function Cursor() {
     const onDown = (e: PointerEvent) => {
       if (e.pointerType === 'touch') return
       gsap.fromTo(r, { scale: 0.6 }, { scale: 1, duration: 0.5, ease: 'back.out(3)' })
-      const s = document.createElement('span')
-      s.className = 'measured'
-      s.setAttribute('aria-hidden', 'true')
-      s.textContent = Math.random() < 0.5 ? '|0⟩' : '|1⟩'
-      s.style.left = `${e.clientX}px`
-      s.style.top = `${e.clientY}px`
-      document.body.append(s)
-      gsap.fromTo(s, { y: 0, opacity: 1, scale: 0.7 }, { y: -46, opacity: 0, scale: 1.15, duration: 0.95, ease: 'power2.out', onComplete: () => s.remove() })
+      measured(e.clientX, e.clientY)
     }
     window.addEventListener('pointermove', onMove, { passive: true })
     window.addEventListener('pointerdown', onDown, { passive: true })

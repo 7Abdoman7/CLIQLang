@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { BookOpen, Command, Menu, Star, X } from 'lucide-react'
+import { BookOpen, Command, Menu, Search, Star, X } from 'lucide-react'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { PixelQ } from '@/components/Logo'
@@ -115,6 +115,10 @@ export function Nav() {
             <PixelQ className="size-6 transition-transform duration-500 group-hover:rotate-[360deg]" title="CLIQ" />
             <span>CLIQ</span>
           </a>
+          {/* phones: where you are, in the space the tabs have on a larger screen */}
+          <p aria-hidden className="min-w-0 flex-1 overflow-hidden text-center font-mono text-xs text-cyan max-[359px]:hidden lg:hidden">
+            <span key={active} className="block truncate animate-in fade-in slide-in-from-bottom-3 duration-300">{navItems.find((i) => keyOf(i) === active)?.label}</span>
+          </p>
           <ul ref={list} onPointerLeave={() => setHover(null)} className="relative hidden items-center lg:flex">
             <span ref={pill} aria-hidden className="nav-pill" />
             {navItems.map((item) => (
@@ -152,18 +156,22 @@ export function Nav() {
         </nav>
       </header>
 
-      <div id="phone-menu" inert={!menu} data-open={menu} className="phone-menu fixed inset-0 z-40 flex flex-col justify-between overflow-y-auto px-6 pb-8 pt-28 lg:hidden">
+      <div id="phone-menu" inert={!menu} data-open={menu} className="phone-menu fixed inset-0 z-40 flex flex-col justify-between overflow-y-auto px-6 pb-8 pt-24 lg:hidden">
         <ul className="space-y-1">
           {navItems.map((item, i) => (
             <li key={keyOf(item)} style={{ transitionDelay: menu ? `${80 + i * 45}ms` : '0ms' }}>
-              <a href={item.href ?? `#${item.id}`} onClick={go(item)} className="flex items-baseline justify-between gap-4 border-b border-hairline py-3.5">
-                <span className="flex items-center gap-2.5 text-2xl font-semibold tracking-tight">{item.label}{item.star && <BookOpen size={18} aria-hidden className="text-cyan" />}</span>
-                <span className="text-right font-mono text-xs text-ink-subtle">{item.hint}</span>
+              <a href={item.href ?? `#${item.id}`} onClick={go(item)} onTouchStart={() => void preload(item.href)} aria-current={active === keyOf(item) ? 'true' : undefined} className="flex items-baseline justify-between gap-4 border-b border-hairline py-2.5 aria-[current]:border-brand-hi">
+                <span className="flex items-center gap-2.5 whitespace-nowrap text-2xl font-semibold tracking-tight"><span aria-hidden className={`tnum w-6 font-mono text-xs font-normal ${active === keyOf(item) ? 'text-cyan' : 'text-ink-subtle'}`}>{i.toString(2).padStart(3, '0')}</span>{item.label}{item.star && <BookOpen size={18} aria-hidden className="text-cyan" />}</span>
+                <span className="whitespace-nowrap text-right font-mono text-[11px] tracking-tighter text-ink-subtle max-[379px]:hidden">{item.hint}</span>
               </a>
             </li>
           ))}
         </ul>
-        <p className="mt-8 font-mono text-xs text-ink-subtle">You opened a menu. It could have stayed closed. Now we know.</p>
+        <div className="mt-6 grid grid-cols-2 gap-3">
+          <button type="button" onClick={() => { setMenu(false); setPalette(true) }} className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-hairline-strong bg-surface-2 text-sm font-medium"><Search size={16} aria-hidden /> Search</button>
+          <a href={LINKS.repo} className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-hairline-strong bg-surface-2 text-sm font-medium"><Star size={16} aria-hidden /> GitHub</a>
+        </div>
+        <p className="mt-5 font-mono text-xs text-ink-subtle">You opened a menu. It could have stayed closed. Now we know.</p>
       </div>
 
       <CommandPalette open={palette} onClose={() => setPalette(false)} />

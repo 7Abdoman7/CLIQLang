@@ -26,6 +26,8 @@ The VS Code extension has its own [changelog](editors/vscode/CHANGELOG.md).
   github.io address redirects there. The README, the citation file, the guide book, the walkthrough, the
   PyPI page and the extension's store page link to it, and the extension's guide book and walkthrough commands
   open it; the `cliq` command does not change.
+- The README and the website open with what sets CLIQ apart: it works like a debugger for quantum
+  circuits. Text only; the command line, Python package and extension do not change.
 
 ## 2.4.0 (2026-12-22)
 

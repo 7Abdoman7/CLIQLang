@@ -29,6 +29,9 @@ Documentation = "https://cliqlang.org/#/walkthrough"
 Repository = "https://github.com/7Abdoman7/CLIQLang"
 
 [tool.maturin]
+# maturin 1.17 packs the output folder too, so `sdist --out dist` would add its own half-written
+# archive to itself until the disk is full.
+exclude = [{ path = "dist/**", format = "sdist" }]
 module-name = "cliq._native"
 python-source = "."
 python-packages = ["cliq"]

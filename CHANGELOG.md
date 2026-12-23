@@ -6,6 +6,8 @@ The VS Code extension has its own [changelog](editors/vscode/CHANGELOG.md).
 
 ## Unreleased
 
+- **Building the Python source package works with maturin 1.17**, which packed its own unfinished archive
+  into itself until the disk was full. For maintainers; nothing changes for users.
 - **The guide book's grader runs in the browser**: the WebAssembly build has a `check` function
   (`cliq::api::check`), the same grader as `cliq check`, VQE exercises included.
 - **Website: the guide book, lesson by lesson** (`#/learn`): every chapter split into short lessons,

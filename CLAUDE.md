@@ -23,4 +23,6 @@ Rules:
   changelog if `editors/vscode` changed). When the user asks for a release, a new version or a
   publish, use the project skill `release` (`.claude/skills/release/SKILL.md`): it follows
   `RELEASING.md`, and only the user merges the release PR, because
-  merging it publishes the version.
+  merging it publishes the version. Afterwards, `post-release-check`
+  (`.claude/skills/post-release-check/SKILL.md`) confirms it is live on PyPI, the extension stores and
+  the website.

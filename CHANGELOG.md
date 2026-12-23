@@ -18,6 +18,10 @@ The VS Code extension has its own [changelog](editors/vscode/CHANGELOG.md).
   slide in from the side of their tab, and scrolling to a section is smoother; the existing colours are
   used in 60-30-10 proportions (canvas, charcoal surfaces, blue). The command line, Python package and
   extension need no change.
+- **Release check** (`scripts/release.sh verify`, and the project skill `post-release-check`): after a
+  release it downloads, installs and runs what users get from GitHub, PyPI, the VS Code Marketplace
+  and Open VSX, and checks the website, the playground and the DOI. For maintainers; the command line,
+  Python package and extension do not change.
 
 ## 2.4.0 (2026-12-22)
 

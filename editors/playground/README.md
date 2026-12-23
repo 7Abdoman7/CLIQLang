@@ -3,6 +3,7 @@
 CLIQ in the browser: the real simulator and parser compiled to WebAssembly (about 430 KB), with a
 highlighted editor, live diagnostics from CLIQ's own parser, the state vector, sampled shots and
 the OpenQASM export. Nothing leaves the page.
+It is live at <https://cliqlang.org/playground/>; to build and serve your own copy:
 
 ```bash
 rustup target add wasm32-unknown-unknown   # once

@@ -54,6 +54,8 @@ const chapters = fs.readdirSync(book)
       .replace(/^# .*\n+/, '')
       .replace(/^\[Contents\]\(README\.md\).*\n+/m, '')
       .replace(/\n---\n+\[[^\n]*\n*$/, '\n')
+      // "you can also take the course on the website": the reader is there
+      .replace(/^You can also (?:.+\n)*?.*\]\(https:\/\/cliqlang\.org\/.*\n+/m, '')
     const [lead, ...sections] = split(body)
     // the chapter's opening paragraph is read with its first section
     if (lead.body && sections.length) sections[0].body = `${lead.body}\n\n${sections[0].body}`

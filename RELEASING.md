@@ -149,7 +149,7 @@ crate version.
 `status` compares version numbers; `verify` tries the release the way a user does (default: the
 newest tag; 2.4.0 or newer). It downloads every archive and checks its checksum and program type,
 runs the one for this computer, looks for every wheel on PyPI and does a clean `pip install`,
-downloads the extension from both stores, and checks the website, the playground and the DOI. It
+downloads the extension from both stores, and checks the website (<https://cliqlang.org/>), the playground and the DOI. It
 changes nothing. Exit code 0: all live; 1: something is missing or wrong; 2: something could not be
 checked from here. `--no-install` skips running and installing. The project skill
 `post-release-check` says what each failure means.

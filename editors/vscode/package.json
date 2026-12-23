@@ -258,7 +258,7 @@
           {
             "id": "cliq.install",
             "title": "Install the cliq command",
-            "description": "The extension colours your code by itself. Running circuits and the language server need the `cliq` program on your PATH.\n[Open the install instructions](https://github.com/7Abdoman7/CLIQLang#install)",
+            "description": "The extension colours your code by itself. Running circuits and the language server need the `cliq` program on your PATH.\n[Open the install instructions](https://cliqlang.org/#install)",
             "media": {
               "markdown": "walkthrough/install.md"
             }

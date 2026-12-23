@@ -11,6 +11,9 @@ you see was produced by actually running CLIQ on that file. When an output depen
 (quantum measurements are random!), the guide tells you how to get exactly the same luck on
 your computer.
 
+You can also read this guide at [cliqlang.org](https://cliqlang.org/#/walkthrough), where you can edit and run the circuits
+in the page.
+
 ---
 
 ## Table of contents
@@ -3594,8 +3597,8 @@ with the line and column.
 
 [`editors/playground`](../editors/playground/README.md) compiles CLIQ to WebAssembly: an editor
 with live diagnostics, the state vector, shot counts and OpenQASM export, all in a web page with
-no server. Run `editors/playground/build.sh`, then serve the `web/` folder with any static file
-server.
+no server. Open it at <https://cliqlang.org/playground/>. To run your own copy, run
+`editors/playground/build.sh`, then serve the `web/` folder with any static file server.
 
 ### 18.4 The guide book and `cliq check`
 

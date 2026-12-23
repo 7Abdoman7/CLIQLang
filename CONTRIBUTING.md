@@ -38,7 +38,7 @@ Other parts, each with its own tests:
 | --- | --- | --- |
 | Python package | `python/` | `pip install maturin pytest numpy && cd python && maturin develop --release && pytest` |
 | VS Code extension | `editors/vscode/` | `npm ci && npm test` |
-| Playground (WebAssembly) | `editors/playground/` | `editors/playground/build.sh && node --test editors/playground/tests/` |
+| [Playground](https://cliqlang.org/playground/) (WebAssembly) | `editors/playground/` | `editors/playground/build.sh && node --test editors/playground/tests/` |
 | Version files agree | `scripts/check_versions.py` | `python3 scripts/check_versions.py` |
 
 ## Pull requests

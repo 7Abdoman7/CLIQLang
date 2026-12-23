@@ -5,6 +5,7 @@ edition = "2024"
 publish = false
 description = "Python bindings for CLIQ"
 license = "MIT"
+homepage = "https://cliqlang.org/"
 repository = "https://github.com/7Abdoman7/CLIQLang"
 rust-version = "1.88"
 

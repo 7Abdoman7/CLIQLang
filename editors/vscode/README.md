@@ -29,7 +29,7 @@ MEASURE [0, 1]
 | `CLIQ: Run File` (play button, `Ctrl+Alt+R`) | Open the circuit in the stepping `cliq>` prompt in a terminal |
 | `CLIQ: Run with Backend...` | Run with the state vector, density matrix (exact noise), stabilizer (Clifford circuits, thousands of qubits) or matrix product state simulator; prints JSON |
 | `CLIQ: Run VQE` | Tune the `@` angles of the circuit to find the lowest energy |
-| `CLIQ: Check Exercise` | Grade the open file with `cliq check`, for the [guide book](https://github.com/7Abdoman7/CLIQLang/blob/main/book/README.md) exercises |
+| `CLIQ: Check Exercise` | Grade the open file with `cliq check`, for the [guide book](https://cliqlang.org/#/learn) exercises |
 | `CLIQ: Show as OpenQASM` | Open the circuit as OpenQASM 3.0 beside the editor |
 | `CLIQ: Estimate Memory, Time and Cost` | `cliq estimate`: simulator memory and time per backend, hardware run time and price (estimates) |
 | `CLIQ: Check for a Quantum Device (dry run)` | `cliq preflight`: checks the circuit for an IBM, IonQ or Braket device and shows what would be sent; nothing is submitted |
@@ -43,7 +43,7 @@ MEASURE [0, 1]
 ## Requirements
 
 Highlighting and snippets work on their own. Everything else runs the `cliq` command, so
-[install it](https://github.com/7Abdoman7/CLIQLang#install) and make sure it is on your PATH,
+[install it](https://cliqlang.org/#install) and make sure it is on your PATH,
 or set `cliq.server.path`. Without it the extension shows one warning and keeps highlighting.
 
 ## Settings
@@ -83,6 +83,7 @@ Changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
 ## Links
 
+[Website](https://cliqlang.org/) ·
 [CLIQ repository](https://github.com/7Abdoman7/CLIQLang) ·
-[Language walkthrough](https://github.com/7Abdoman7/CLIQLang/blob/main/docs/WALKTHROUGH.md) ·
+[Language walkthrough](https://cliqlang.org/#/walkthrough) ·
 [Issues](https://github.com/7Abdoman7/CLIQLang/issues) · MIT licence

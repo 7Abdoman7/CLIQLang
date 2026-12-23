@@ -30,7 +30,7 @@ It takes under a minute and expects what the files in the tag promise:
 | GitHub release | it is the latest; every archive downloads, matches its `.sha256` and holds a program for that platform; the one for this computer runs, says X.Y.Z and simulates a Bell pair; the `.vsix` is attached |
 | PyPI | a wheel for every platform `publish-pypi.yml` builds, and the source package; `pip install cliq-lang==X.Y.Z` in a clean environment runs a circuit |
 | VS Code Marketplace, Open VSX | each lists the extension's version (its own number, not X.Y.Z), and the package downloads |
-| Website | shows X.Y.Z, which its download links use; the playground loads |
+| Website (<https://cliqlang.org/>) | shows X.Y.Z, which its download links use; the playground loads |
 | Zenodo | the version has a DOI, and `paper/SUBMITTING.md` on `main` records it |
 
 `FAIL` is a real problem or something not there yet. `?` means this machine could not look (blocked

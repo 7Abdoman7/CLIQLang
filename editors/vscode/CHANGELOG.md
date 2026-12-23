@@ -1,7 +1,8 @@
 # Changelog
 
 ## Unreleased
-- The homepage link now goes to the CLIQ website, <https://cliqlang.org/>.
+- The homepage link, and the commands that open the guide book and the walkthrough, now go to the CLIQ website,
+  <https://cliqlang.org/>, where the circuits run in the page.
 
 ## 0.4.1
 - Highlighting for the controlled gates' usual names: `CX`, `CNOT`, `CY`, `CZ`, `CH`, `CS`, `CT`, `CCX`, `TOFFOLI`, `CCZ`, `CSWAP`, `FREDKIN`, `CRx`, `CRy`, `CRz`, `CP`, `CPHASE`.

@@ -59,7 +59,7 @@ methods, not `/` prefixes, and check the Windows CI job even though it is not a 
    `python/README.md` for the package.
 3. The guide: `docs/WALKTHROUGH.md` (the chapter for the feature, and 18.5 for a Python function), and `book/` if the change
    affects what a learner types.
-4. The website: `web/` (the site sources: feature lists, command reference, install and Python
+4. The website, <https://cliqlang.org/>: `web/` (the site sources: feature lists, command reference, install and Python
    pages, screenshots and examples). If you touched it, build it (`cd web && npm run build && npm run lint`)
    and look at it in a browser: desktop and phone width, reduced motion, no console errors. Try the
    commands it tells people to copy. If another branch owns the website, do not edit it here: list in

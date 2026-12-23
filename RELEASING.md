@@ -5,7 +5,7 @@ One helper drives the whole flow from a terminal: `scripts/release.sh` (a thin w
 `rust-anything` (CI pins 5.1.1) and, for the optional steps, `npm`, `gh`.
 
 ```
-prepare X.Y.Z  ->  merge the release PR  ->  (GitHub tags, builds and publishes)  ->  doi  ->  status
+prepare X.Y.Z  ->  merge the release PR  ->  (GitHub tags, builds and publishes)  ->  verify  ->  doi
 ```
 
 **Merging the release PR publishes it**, and a PyPI version can never be replaced: the merge is the
@@ -143,6 +143,16 @@ release and tag, and the newest Zenodo version DOI, and flags anything behind. A
 unreachable shows `?` and does not fail the run; `--strict` exits 1 on any mismatch. The
 extension is compared with its own version (`editors/vscode/package.json`), the rest with the
 crate version.
+
+### `scripts/release.sh verify [X.Y.Z]`: did it reach people?
+
+`status` compares version numbers; `verify` tries the release the way a user does (default: the
+newest tag; 2.4.0 or newer). It downloads every archive and checks its checksum and program type,
+runs the one for this computer, looks for every wheel on PyPI and does a clean `pip install`,
+downloads the extension from both stores, and checks the website, the playground and the DOI. It
+changes nothing. Exit code 0: all live; 1: something is missing or wrong; 2: something could not be
+checked from here. `--no-install` skips running and installing. The project skill
+`post-release-check` says what each failure means.
 
 ## 7. `scripts/release.sh dispatch WORKFLOW [--ref REF] [--dry-run]`
 

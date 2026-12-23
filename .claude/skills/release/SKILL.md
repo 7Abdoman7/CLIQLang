@@ -81,19 +81,9 @@ want to release.
    version DOI on `release/doi-vX.Y.Z`; give the user the compare link for that PR as in step 5.
    It needs `api.datacite.org`, which a cloud session may not reach: run it on the user's computer then.
    If DataCite does not list it yet, wait and retry (do not poll in a loop: one check per user turn).
-9. **Verify what people get, not only that the runs are green.**
-   - PyPI: the version's file list has every wheel `publish-pypi.yml` builds (Linux and macOS, two
-     each, and Windows) and the sdist. A missing wheel means `pip` compiles from source there. Then
-     `pip install cliq-lang==X.Y.Z` in a new virtual environment and run a circuit.
-   - Downloads: request the archive links in `web/src/sections/Install.tsx` and the README table; each
-     must answer, and the unpacked `cliq --version` must say X.Y.Z.
-   - Stores: they list a new version some minutes after the publish job succeeds. An old version
-     right after publishing is not a failure; look again later before reporting one.
-   - Website: it shows the new version.
-
-   `scripts/release.sh status` shows the repo version against PyPI, the Marketplace,
-   Open VSX, the latest GitHub release and the Zenodo DOI. Report a table with what is live, what
-   is behind and why. Then update the project memory (`cliq-open-todo`) if anything stays open.
+9. **Verify what people get, not only that the runs are green**: follow the `post-release-check`
+   skill (`scripts/release.sh verify X.Y.Z`). The release is not done until it reports every place
+   live, or you have told the user what is not and why.
 
 ## Rules
 

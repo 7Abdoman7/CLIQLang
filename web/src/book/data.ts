@@ -11,12 +11,14 @@ export const pages = chapters.flatMap((chapter) =>
 )
 export const href = (id: string) => `#/learn/${id}`
 
-/** Links in the book are relative to book/. Chapters stay on the site; everything else opens on GitHub. */
+/** Links in the book are relative to book/. Chapters stay on the site; so does the walkthrough; everything else opens on GitHub. */
 export function resolveLink(link: string): string {
   if (/^(https?:|mailto:)/.test(link)) return link
   const chapter = link.match(/^(\d\d-[\w-]+)\.md/)
   if (chapter) return `#/learn/${chapter[1]}`
   if (link.startsWith('README.md')) return '#/learn'
+  const guide = link.match(/WALKTHROUGH\.md(?:#(.*))?$/)
+  if (guide) return `#/walkthrough${guide[1] ? `/${guide[1]}` : ''}`
   const url = new URL(link, `${REPO}/blob/main/book/`).href
   return url.endsWith('/') ? url.replace('/blob/', '/tree/') : url
 }

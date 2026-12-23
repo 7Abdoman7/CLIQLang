@@ -12,6 +12,12 @@ The VS Code extension has its own [changelog](editors/vscode/CHANGELOG.md).
   with circuits you can edit and run, exercises graded in the browser, hints, solutions and saved
   progress. The command line, Python package and extension need no change.
 - Website: an "About me" section with the author's photo, work, research, projects and community.
+- **Website: the walkthrough is a tab** (`#/walkthrough`): `docs/WALKTHROUGH.md`, a chapter at a time, with
+  its circuits editable and runnable in the browser. Links from the guide book to it stay on the site.
+- Website: the guide book has its own block on the landing page, with the first exercise ready to solve; pages
+  slide in from the side of their tab, and scrolling to a section is smoother; the existing colours are
+  used in 60-30-10 proportions (canvas, charcoal surfaces, blue). The command line, Python package and
+  extension need no change.
 - **Release check** (`scripts/release.sh verify`, and the project skill `post-release-check`): after a
   release it downloads, installs and runs what users get from GitHub, PyPI, the VS Code Marketplace
   and Open VSX, and checks the website, the playground and the DOI. For maintainers; the command line,

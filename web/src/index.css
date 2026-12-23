@@ -7,7 +7,12 @@
 @custom-variant dark (&:is(.dark *));
 
 /* CLIQ site tokens. Dark only. Layout and type ideas follow DESIGN.md (Linear reference); the palette is CLIQ's own:
-   blue is for action, cyan is for live state, amber is for honest footnotes. */
+   blue is for action, cyan is for live state, amber is for honest footnotes.
+   How much of each (60-30-10):
+   - 60%: the canvas, behind everything.
+   - 30%: the charcoal surfaces: `.panel`, bars, code blocks.
+   - 10%: blue and cyan. Most of it is in two places, both `.accent-panel`: the guide book and the last call to
+     action. Elsewhere it stays on buttons, the current tab and results, so it always means something. */
 @theme inline {
   --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
   --font-heading: var(--font-sans);
@@ -77,7 +82,11 @@
 .display-lg { font-size: clamp(2rem, 5vw, 3.5rem); line-height: 1.08; letter-spacing: -0.032em; font-weight: 600; }
 .display-md { font-size: clamp(1.5rem, 3vw, 2.5rem); line-height: 1.12; letter-spacing: -0.025em; font-weight: 600; }
 .eyebrow { font-family: var(--font-mono); font-size: 0.8125rem; letter-spacing: 0.02em; color: var(--color-cyan); }
-.panel { background: color-mix(in srgb, var(--color-surface-1) 90%, transparent); border: 1px solid var(--color-hairline); border-radius: 16px; }
+.panel { background: color-mix(in srgb, var(--color-surface-2) 94%, transparent); border: 1px solid var(--color-hairline); border-radius: 16px; }
+/* A block of solid accent. Text on it is white: anything dimmer is too hard to read on this blue. */
+.accent-panel { background: var(--color-brand); color: #fff; border-radius: 24px; }
+.accent-panel :focus-visible { outline-color: #fff; }
+
 
 .skip-link { position: absolute; left: 12px; top: -60px; z-index: 100; background: var(--color-brand); color: #fff; padding: 8px 14px; border-radius: 8px; }
 .skip-link:focus { top: 12px; }
@@ -196,6 +205,12 @@
 .cursor-ring[data-on='link']::before { transform: scale(1.7); background: rgb(125 211 252 / 0.1); border-color: rgb(125 211 252 / 0.9); }
 .cursor-ring[data-on='text']::before { transform: scale(0.35); background: rgb(125 211 252 / 0.6); }
 .measured { position: fixed; z-index: 61; margin: -10px 0 0 12px; font: 600 14px var(--font-mono); color: var(--color-cyan); pointer-events: none; }
+
+/* The guide book's chapters sit on this line, as gates do on a qubit's */
+@media (min-width: 1024px) {
+  .wire { position: relative; }
+  .wire::before { content: ''; position: absolute; left: 0; right: 0; top: 25px; height: 2px; background: rgb(255 255 255 / 0.45); }
+}
 
 /* Answers slide open where the browser can animate to an automatic height */
 .faq { interpolate-size: allow-keywords; }

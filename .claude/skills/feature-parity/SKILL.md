@@ -42,6 +42,7 @@ A change to what is built, tested, versioned or published also changes these. Ch
 | New release target or package, or an archive name | `release.yml` or `publish-*.yml`, `README.md` install table, `web/src/sections/Install.tsx`. The archives are `cliq-vX.Y.Z-<target>` (with the `v`); the three places must agree, and nothing checks that but you |
 | New file the website or playground reads | `web/scripts/gen-facts.mjs` and the `paths` in `pages.yml` |
 | Chapter, exercise or solution in `book/` | the exercise table in `check.rs`; then `npm run build` in `web/`, which regenerates `web/src/book/book.json` for the website's Guide book tab: commit it |
+| `docs/WALKTHROUGH.md` | `npm run build` in `web/`, which regenerates `web/src/walkthrough/walkthrough.json` for the Walkthrough tab: commit it |
 | Code the browser runs (`api.rs`, `check.rs`, the simulators) | the WebAssembly build (`editors/playground/`, its `tests/`): the playground and the Guide book tab both use it. It has no threads, so code that spawns them needs an inline path for one thread |
 | New section on the website | an `id` on it, a link in `web/src/lib/nav.ts` and a particle shape in `SCENES` (`web/src/components/QuantumField.tsx`); `web/README.md`, "Motion", explains the rest |
 | New directory with its own dependencies | `.github/dependabot.yml` and `security.yml` |

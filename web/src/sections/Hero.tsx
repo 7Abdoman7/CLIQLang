@@ -47,6 +47,9 @@ export function Hero() {
             Try it in your browser
           </a>
         </div>
+        <p data-hero-in className="mt-5 text-sm text-ink-muted">
+          New to qubits? <a href={LINKS.book} className="font-medium text-ink underline decoration-brand-hi decoration-2 underline-offset-4 transition-colors hover:decoration-cyan">The guide book starts from zero</a>
+        </p>
         <p data-hero-in className="mt-4 text-sm text-ink-subtle">Free forever. Operators are standing by. They are also qubits, so they are in several states.</p>
       </div>
       <div data-hero-term className="relative z-10 mt-12 w-full max-w-xl text-left">

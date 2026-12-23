@@ -27,7 +27,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       calm
         ? { label: 'Resume motion', hint: 'Unleash the particles', icon: <Play size={15} />, run: () => setCalm(false), words: 'animation calm' }
         : { label: 'Pause motion', hint: 'The particles will wait', icon: <Pause size={15} />, run: () => setCalm(true), words: 'animation calm stop reduce' },
-      ...([['GitHub', LINKS.repo], ['Releases', LINKS.releases], ['PyPI', LINKS.pypi], ['VS Code extension', LINKS.vscode], ['Walkthrough', LINKS.walkthrough], ['Changelog', LINKS.changelog]] as const)
+      ...([['GitHub', LINKS.repo], ['Releases', LINKS.releases], ['PyPI', LINKS.pypi], ['VS Code extension', LINKS.vscode], ['Changelog', LINKS.changelog]] as const)
         .map(([label, href]) => ({ label, hint: 'Opens in a new tab', icon: <ExternalLink size={15} />, run: out(href), words: 'link docs' })),
     ].filter((i) => !(systemReduced() && /motion|Collapse/.test(i.label)))
   }, [calm])

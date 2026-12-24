@@ -6,6 +6,10 @@ The VS Code extension has its own [changelog](editors/vscode/CHANGELOG.md).
 
 ## Unreleased
 
+- **An agent team for working on CLIQ** (`.claude/agents/`, led by the project skill `cliq-team`): fifteen
+  specialists who plan, build, check, secure, release and promote it, and an engineer who interviews the
+  maintainer before a feature is built. For maintainers; the command line, Python package and extension
+  do not change.
 - **Building the Python source package works with maturin 1.17**, which packed its own unfinished archive
   into itself until the disk was full. For maintainers; nothing changes for users.
 - **The guide book's grader runs in the browser**: the WebAssembly build has a `check` function

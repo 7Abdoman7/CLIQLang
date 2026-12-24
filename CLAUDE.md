@@ -1,3 +1,11 @@
+## The team
+
+For a feature, a fix with several parts, a release, a security check, research, design or marketing work,
+use the project skill `cliq-team` (`.claude/skills/cliq-team/SKILL.md`): it says which agents in
+`.claude/agents/` to start and in what order. A new feature always begins with the engineer's questions
+to the user (`feature-interview`), before anything is built. Members started this way follow
+`team-rules` and never run the team themselves.
+
 ## Feature parity
 
 A change is made in the command line, the Python package and the VS Code extension wherever each

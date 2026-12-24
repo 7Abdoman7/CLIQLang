@@ -11,9 +11,9 @@ downloads and installs into a temporary folder; it never publishes, tags or re-r
 
 ## 1. Has the release finished?
 
-Read `https://api.github.com/repos/7Abdoman7/CLIQLang/actions/runs?per_page=20` (public). On the tag
-`vX.Y.Z`: `Release`, `Publish to PyPI` and `Publish VS Code extension`; on `main`: `Deploy site to
-GitHub Pages`. If one is still running, say so and come back later; do not poll in a loop. If one
+Read `https://api.github.com/repos/7Abdoman7/CLIQLang/actions/runs?branch=vX.Y.Z` (public; a tag works as
+the branch) for `Release`, `Publish to PyPI` and `Publish VS Code extension`, and `?branch=main` for `Deploy
+site to GitHub Pages`. Mention any other red run on `main` too. If one is still running, say so and come back later; do not poll in a loop. If one
 failed, or a Mac job was cancelled, go to the `release` skill, step 7, first.
 
 ## 2. Run the check
@@ -65,7 +65,7 @@ Check again at most a few times, further apart each time, and only what failed m
 ## 5. Report
 
 One line first: "X.Y.Z is live everywhere", or what is not and what the user has to do, with the
-link. Then a short table: place, version, state. Update the project memory if anything stays open.
+link. Then a short table: place, version, state. If anything stays open, say so for the project memory.
 
 If a platform, store or page is added to a release, archives and wheels are picked up from the
 workflows by themselves; anything else needs a check in `scripts/check_release.py`.

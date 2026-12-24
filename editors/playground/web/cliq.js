@@ -44,6 +44,8 @@ export async function load(source) {
     diagnose: (src) => take(withText(src, (p, n) => x.diagnose(p, n))),
     /** `{ qasm }` or `{ error }`. */
     toQasm: (src) => take(withText(src, (p, n) => x.to_qasm(p, n))),
+    /** OpenQASM 2 or 3 as a CLIQ circuit: `{ cliq }` or `{ error }`. */
+    fromQasm: (src) => take(withText(src, (p, n) => x.from_qasm(p, n))),
     /** Grades a guide-book exercise: `{ id, title, passed, message, hints }` or `{ error }`. */
     check: (src) => take(withText(src, (p, n) => x.check(p, n))),
     version: () => take(x.version()),
@@ -54,4 +56,12 @@ export async function load(source) {
 export function lineOf(message) {
   const m = /line (\d+)/.exec(message || '');
   return m ? Number(m[1]) : null;
+}
+
+/** What someone pasted: 'cliq', 'qasm', or 'python' (which cannot run here, so it is worth naming). */
+export function languageOf(src) {
+  const code = src.replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, '');
+  if (/^\s*(OPENQASM\b|include\s*"|(qreg|creg)\s+\w+\s*\[|(qubit|bit)(\s*\[\s*\d+\s*\])?\s+\w+\s*;)/m.test(code)) return 'qasm';
+  if (/^\s*(from\s+[\w.]+\s+import\b|import\s+\w+)|\bQuantumCircuit\s*\(/m.test(src)) return 'python';
+  return 'cliq';
 }

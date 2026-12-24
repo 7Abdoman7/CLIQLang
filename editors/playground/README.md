@@ -2,7 +2,7 @@
 
 CLIQ in the browser: the real simulator and parser compiled to WebAssembly (about 430 KB), with a
 highlighted editor, live diagnostics from CLIQ's own parser, the state vector, sampled shots and
-the OpenQASM export. Nothing leaves the page.
+the OpenQASM export. OpenQASM 2 or 3 runs too: paste it, and the export tab shows it in CLIQ. Nothing leaves the page.
 The circuit is kept in the browser between visits, and **Copy link** puts it, with its seed and shots, in the address
 (after the `#`, so no server sees it).
 It is live at <https://cliqlang.org/playground/>; to build and serve your own copy:

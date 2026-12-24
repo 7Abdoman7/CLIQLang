@@ -43,6 +43,13 @@ The VS Code extension has its own [changelog](editors/vscode/CHANGELOG.md).
   website's colours and links back to it. Browser only; the command line, Python package and extension need no change.
 - **Install steps fixed** on the website and in the README: they create `~/.local/bin` first, Windows gets a download
   button, and the last block of the page no longer suggests that `pip install cliq-lang` installs the `cliq` command.
+- **The playground runs OpenQASM**: paste OpenQASM 2 or 3 (what Qiskit prints) and it runs, with the CLIQ version in the
+  last tab. Pasted Python gets a message saying how to export the circuit. The two VQE examples, which only the command
+  line can run, are no longer in its list. Browser only; the command line and Python already read OpenQASM.
+- **A clearer error for `CX [0] [1]`** and the other standard controlled gates written with two lists: it shows the
+  one-list form and the two-list form instead of a gate list that already has `CX` in it. Command line, Python, language
+  server and playground.
+- Walkthrough: chapter 3 starts with the ready-made downloads instead of building from source.
 
 ## 2.4.0 (2026-12-22)
 

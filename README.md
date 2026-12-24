@@ -401,7 +401,7 @@ $ cliq check --list               # all 33 exercises
 
 - **VS Code** ([`editors/vscode`](editors/vscode/README.md)): syntax highlighting, snippets, a language client for `cliq lsp`, a play button and **CLIQ: Run with Backend...** (state vector, density matrix, stabilizer, MPS, VQE), OpenQASM export, cost estimates and hardware dry runs, exercise checking and a getting-started page. Install it from the [Marketplace](https://marketplace.visualstudio.com/items?itemName=7Abdoman7.cliq-lang) with `code --install-extension 7Abdoman7.cliq-lang`, or build it with `npm run package` and `code --install-extension cliq-lang.vsix`.
 - **Language server**: `cliq lsp` speaks the Language Server Protocol over stdio. Diagnostics come from CLIQ's own parser, plus hover, completion, document symbols and go-to-definition. Any LSP client can use it.
-- **Playground** ([cliqlang.org/playground](https://cliqlang.org/playground/)): the simulator compiled to WebAssembly, with an editor, live diagnostics, state vector, shots and OpenQASM export in the browser. To run it yourself: `editors/playground/build.sh`, then serve `editors/playground/web/`.
+- **Playground** ([cliqlang.org/playground](https://cliqlang.org/playground/)): the simulator compiled to WebAssembly, with an editor, live diagnostics, state vector, shots and OpenQASM import and export in the browser. To run it yourself: `editors/playground/build.sh`, then serve `editors/playground/web/`.
 
 ## Development
 

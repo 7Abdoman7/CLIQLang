@@ -49,8 +49,8 @@ cliq> frun
 Time elapsed: 0.008 ms (0.000 s)
 
 cliq> state
-Current step: 4/4
-Next operation: L5: X C[0,1] T[2]
+Current step: 5/4
+At end of circuit.
 State Vector:
   |000⟩ : 0.3536 (P = 0.125000)
   |001⟩ : -0.3536 (P = 0.125000)

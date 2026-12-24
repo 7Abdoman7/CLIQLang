@@ -6,6 +6,65 @@ The VS Code extension has its own [changelog](editors/vscode/CHANGELOG.md).
 
 ## Unreleased
 
+- **Wrong results corrected: `run <shots>` runs the `if` and `while` blocks** (ADR-065). With more than 10 shots, a
+  circuit without `NOISE` and with no `MEASURE` outside a block was, on most computers, counted as if its blocks were
+  not there: a loop that repeats until it measures 1 gave 0 every time. Every shot now runs the whole circuit. **The
+  counts of such circuits change.** At the prompt, a table of theirs that repeated from 11 to 999 shots no longer does:
+  if the circuit measures, it draws fresh luck each time unless `CLIQ_SEED` is set. Nothing changes here for circuits
+  without `if` and `while`. Prompt, `--json --shots`, Python package and playground (more than 5 qubits there);
+  the stabilizer and MPS backends were right already.
+- **Wrong results corrected: `frun` runs the gates that are left, each one once** (ADR-065). It counted groups of gates
+  where the rest of the prompt counts gates. So `f` and then `frun` could skip gates (two `H` in a row ended as a coin
+  instead of `|0⟩`), `run` after `frun` could apply the last gates again, and `state` and `draw` could show finished
+  gates as still to do. Now `frun` starts at the step you are on and ends after the last gate, and `b` after it undoes
+  one gate. A plain `frun` from the start gave the right state before and gives the same one now. Prompt only, so also
+  the terminal the VS Code extension opens; `--json`, `--expect` and Python have no steps to count.
+- **Wrong results corrected: `frun` with `NOISE BITFLIP` or `PHASEFLIP`** (ADR-065) gave a whole group of gates one
+  chance of an error. Now every gate has its own, so `frun` ends in the same state as `run`. **The state after a noisy
+  `frun` changes.** Prompt only; `--density`, `--json` and Python did not have the mistake.
+- **`b` takes back the whole step** (ADR-065, ADR-066): the measured bits and the round of a `while` loop, and not only
+  the state. Before, stepping back over a `MEASURE` and forward again could make an `if` choose differently, and `b`
+  after a round of a `while` left the loop. Measuring again still draws a new result. Prompt only.
+- **`b` in big circuits** (ADR-065, ADR-066). From 20 qubits CLIQ keeps no earlier states, but `b` still moved the step
+  number, so the next `f` applied a gate a second time. Now it says that it cannot step back and changes nothing. Below
+  20 qubits the states kept for `b` take at most 1 GB, where a long circuit could fill the memory: the last 128 steps
+  at 19 qubits, 1,024 at 16. Prompt only.
+- **Every step and message names the right line** (ADR-066). Inside loops, macros, `WITH`, and blocks with comments or
+  empty lines, the line numbers were counted wrongly: the third round of a loop on line 2 said `L4`, and a mistake in a
+  macro was reported on a line after the call. Now a step, an error, a warning, `cliq explain` and the marks in the
+  editor all name the line where the text stands in your file. A macro's steps show the lines of its definition, and an
+  error there says on a second line where the macro was called. For a `.qasm` file they are the lines of that file.
+  Command line, Python package, language server (so also the VS Code extension) and playground; for OpenQASM the
+  playground still counts the lines of the converted CLIQ text, which it shows.
+- **`endfor` closes a `for` inside an `if` or a `while`** (ADR-066). Only `end` worked there, and `endfor` gave an error
+  about a missing `end`. Command line, Python package, language server and playground.
+- **Python: `warnings` is filled in** (ADR-065). `cliq.run` and `cliq.simulate` always returned an empty list, so a line
+  that CLIQ skipped went unnoticed. The quick start notebook had one: `NOISE DEPOLARIZING 0.05` was ignored, and it is
+  now `NOISE DEP = 0.05`. The command line printed these warnings already.
+- **`run` shows its steps as it goes** (ADR-065) instead of collecting all of them first, which could fill the memory
+  when there are many qubits. Prompt only.
+- **Wrong results corrected: noise hits every qubit of a gate** (ADR-067). A gate's errors skipped its control qubits,
+  so a controlled NOT had half of its noise. Now each qubit of the gate has its own chance of an error, targets first
+  and then controls. **All noisy counts, states and expectation values of circuits with controlled gates change**, and
+  `NOISE` breaks more runs than before: a Bell pair with 5% bit flips now has `<Z0 Z1>` = 0.81 with `--density`, and
+  had 0.9. Prompt, `--json`, `--expect`, `--density`, Python package and playground; the stabilizer and MPS backends
+  take no `NOISE`.
+- **Wrong results corrected: `NOISE DAMP` is amplitude damping when it is sampled** (ADR-067). A run moved the whole
+  `|1⟩` part to `|0⟩` or did nothing, which lost too much of the superposition. Now a qubit that does not leak changes
+  too, and the step says so (`No decay on qubit [0], so |1> is less likely`). The average of many shots
+  is what `--density` gives, for every kind of noise. `NOISE DAMP` also works with a `MATRIX` gate on several qubits,
+  which was refused. **The results of sampled runs with `NOISE DAMP` change.** Prompt, `--json`, `--expect`, Python
+  package and playground.
+- **Wrong results corrected: counts of an OpenQASM, Qiskit or Cirq circuit are over its own classical bits** (ADR-067).
+  They were over all its qubits, so `measure q[0] -> a[1]` landed in the wrong place and qubits that nobody measured
+  were counted. **A script that reads `counts` or `memory` of such a circuit sees other keys.** For `31-bits.qasm` in
+  `docs/examples/` (3 qubits, registers `a` of 2 bits and `b` of 1), before: `{"100": 507, "110": 493}`, now:
+  `{"01 0": 507, "01 1": 493}`. A key has the registers in the order they are declared, bit 0 first, with a space
+  between them, and a new field `registers` names them. With `--qiskit-order` (`bit_order="qiskit"` in Python) the keys
+  are the ones of Qiskit's `get_counts()`. `.cliq` files and programs that measure nothing are counted as before, and
+  `marginal_counts` stays per qubit. `--density --shots` refuses a program that uses a qubit again after measuring it.
+  Prompt, `--json` on every backend and Python package; the playground turns OpenQASM into CLIQ first, so it still
+  counts qubits, and hardware results are as before.
 - **An agent team for working on CLIQ** (`.claude/agents/`, led by the project skill `cliq-team`): fifteen
   specialists who plan, build, check, secure, release and promote it, and an engineer who interviews the
   maintainer before a feature is built. For maintainers; the command line, Python package and extension

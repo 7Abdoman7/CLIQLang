@@ -269,7 +269,7 @@ CLIQ has built-in tests. From the `my-maven-project/rust/app` folder:
 ```text
 $ cargo test --release
 ...
-test result: ok. 201 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.65s
+test result: ok. 204 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.88s
 ...
 ```
 
@@ -414,12 +414,12 @@ letters (`RUN` works like `run`).
 | Command | Short | What it does |
 |---|---|---|
 | `forward` | `f` | Apply the next gate and show the new state. |
-| `backward` | `b` | Undo the last gate and show the state before it. |
+| `backward` | `b` | Undo the last gate and show the state before it (up to 19 qubits). |
 | `state` | | Show which step you are on and the current state. |
 | `reset` | `r` | Go back to the start: every qubit is 0 again. |
 | `run` | | Run every remaining gate, showing each step. |
 | `run <shots>` | | Run the whole circuit from the start `<shots>` times, measure everything each time, and print a table of results. |
-| `frun` | | "Fast run": run every remaining gate quietly. |
+| `frun` | | "Fast run": run every remaining gate quietly, from the step you are on. |
 | `rrun` | | Reset, then `run` from the beginning. |
 | `show <qubits>` | | Show the chances for only some qubits, like `show 0` or `show 0,2`. |
 | `draw` | `draw 60` | Draw the whole circuit as a picture made of text (optionally this many characters wide). |
@@ -450,12 +450,25 @@ Available commands:
   recompile     - Reload and restart CLIQ with the same file.
   draw [width]  - Draw the whole circuit, wrapped to the width.
 
+Quantum hardware (type 'hardware' for a first run):
+  login <provider>                         - Save credentials for ibm, ionq or braket.
+  devices [provider]                       - List the quantum computers you can use.
+  device <name>                            - Choose one, for example 'device ionq:simulator' (free).
+  run <shots> hardware                     - Run the circuit on the chosen device (asks first).
+  run <shots> on <name>                    - Run on a named device, for example 'run 1000 on ionq:simulator'.
+  preflight [shots]                        - Check the circuit for the chosen device; nothing is sent.
+  estimate | stats | explain | tokens      - Cost and time, statistics, a walk-through, the lexer tokens.
+  job status|results|wait|cancel <id|last> - Follow a submitted job. Also: jobs
+  hardware                                 - Show what is set up and a first run, step by step.
+
   exit / quit   - Exit the application.
   help          - Show this help message.
 
 cliq> exit
 Exiting.
 ```
+
+Chapter 19 explains the hardware commands. You do not need them to learn CLIQ.
 
 ### `forward` (`f`), `backward` (`b`) and `state`
 
@@ -498,6 +511,22 @@ Notice `Current step: 2/2` and `Next operation: L3 ...` after going back: step 2
 that will run *next*. If you press `b` at the very start, CLIQ says
 `Already at the start of the circuit.`, and pressing `f` after the end says
 `End of circuit reached.`
+
+`b` takes back everything the step did, not only the state. It also takes back the results that
+a `MEASURE` wrote down, and the last round of a `while` loop (chapter 8 explains both). So when
+you step back over an `if` and forward again, the `if` makes the same choice. Only luck is not
+kept: when you step forward over a `MEASURE` again, CLIQ draws a new result, which may be
+different.
+
+To go back, CLIQ has to remember the state from before each step, and every extra qubit doubles
+the size of a state. So there is a limit:
+
+* **Up to 19 qubits** the remembered states take at most 1 GB of memory. That is enough for the
+  last 128 steps at 19 qubits, the last 1,024 at 16, and thousands in smaller circuits. If you go
+  back further than that, `b` says
+  `Cannot step back further: at 19 qubits CLIQ keeps the last 128 states. Type 'reset' to start again.`
+* **From 20 qubits up** CLIQ remembers no states. `b` changes nothing and says
+  `Cannot step back: from 20 qubits up CLIQ keeps no earlier states. Type 'reset' to start again.`
 
 ### `reset` (`r`)
 
@@ -561,8 +590,9 @@ Exiting.
 
 ### `frun` and then `state`: the quick way
 
-`frun` runs everything without printing each step. It only prints how long it took (in
-milliseconds, thousandths of a second). Use `state` afterwards to see the answer:
+`frun` runs all the gates that are left, from the step you are on to the end, without printing
+each step. It only prints how long it took (in milliseconds, thousandths of a second). Use
+`state` afterwards to see the answer:
 
 ```text
 $ cliq 02-bell.cliq
@@ -582,6 +612,9 @@ Exiting.
 ```
 
 (`Current step: 3/2` just means "past the end". The time will be different on your computer.)
+
+You can start with a few `f` and finish with `frun`. After `frun`, `b` undoes one gate, the last
+one, and not the whole run.
 
 ### `rrun`: reset and run again
 
@@ -619,6 +652,16 @@ Exiting.
 This file (`27-random-number.cliq`) puts three qubits into 50/50 and measures them, so each of
 the 8 numbers from `000` to `111` (0 to 7 in binary) comes up about 100 times out of 800. That
 is a quantum random number generator.
+
+**Do you get the same table twice?** That depends on the circuit:
+
+* **It measures something itself**, like this one. A `MEASURE` inside an `if` or a `while`
+  counts too. Each time you ask, the counts are a little different. To get the same table every
+  time, set `CLIQ_SEED` (see [chapter 20](#20-tips-tricks-and-things-to-know)).
+* **It has no `MEASURE` at all**, like the Bell pair. From 11 to 999 shots, you get the same
+  table each time you open the file and ask for the same number of shots. With fewer or more
+  shots the table changes, unless `CLIQ_SEED` is set.
+* **It has `NOISE` lines.** Chapter 13 explains what happens then.
 
 If you type something that is not a positive whole number, CLIQ complains politely:
 
@@ -777,6 +820,7 @@ characters wide, before any step has run:
 
 ```text
 $ cliq 24-grover.cliq
+Defined: SECRET = 3
 
 cliq> draw 60
 Circuit: 3 qubits, 11 steps (none applied yet, dotted)
@@ -1191,8 +1235,8 @@ cliq> frun
 Time elapsed: 0.014 ms (0.000 s)
 
 cliq> state
-Current step: 7/7
-Next operation: L8: RZZ(π/3) C[] T[1,2]
+Current step: 8/7
+At end of circuit.
 State Vector:
   |000⟩ : 0.3415+0.09151i (P = 0.125000)
   |001⟩ : 0.09151+0.3415i (P = 0.125000)
@@ -1380,7 +1424,8 @@ cliq> exit
 Exiting.
 ```
 
-You can also put an `if` inside another `if`, or inside a `while`.
+You can also put an `if` inside another `if`, or inside a `while`. Each block needs its own
+`endif` (or `end`).
 
 ### 8.4 `while`: repeat as long as something is true
 
@@ -1449,8 +1494,10 @@ cliq> exit
 Exiting.
 ```
 
-This session was run with `CLIQ_SEED=16`. The first measurement gave 0, so the loop started. In round 1 the coin gave 0 again, so the loop went around once more. In round 2 it gave 1, so the next `f` left the loop. To protect you
-from a loop that never ends, CLIQ stops any `while` loop after **10,000 rounds**.
+This session was run with `CLIQ_SEED=16`. The first measurement gave 0, so the loop started. In
+round 1 the coin gave 0 again, so the loop went around once more. In round 2 it gave 1, so the
+next `f` left the loop. `b` goes back one round at a time too. To protect you from a loop that
+never ends, CLIQ stops any `while` loop after **10,000 rounds**.
 
 ---
 
@@ -1483,11 +1530,11 @@ Running from step 1 to end...
   [for] iteration 1/3
 New State Vector:
   |0⟩ : 1.000 (P = 1.000000)
---> Applying Step 2/6: L2: H C[] T[0]
+--> Applying Step 2/6: L3: H C[] T[0]
 New State Vector:
   |0⟩ : 0.7071 (P = 0.500000)
   |1⟩ : 0.7071 (P = 0.500000)
---> Applying Step 3/6: L3: [for] iteration 2/3
+--> Applying Step 3/6: L2: [for] iteration 2/3
   [for] iteration 2/3
 New State Vector:
   |0⟩ : 0.7071 (P = 0.500000)
@@ -1495,11 +1542,11 @@ New State Vector:
 --> Applying Step 4/6: L3: H C[] T[0]
 New State Vector:
   |0⟩ : 1.000 (P = 1.000000)
---> Applying Step 5/6: L4: [for] iteration 3/3
+--> Applying Step 5/6: L2: [for] iteration 3/3
   [for] iteration 3/3
 New State Vector:
   |0⟩ : 1.000 (P = 1.000000)
---> Applying Step 6/6: L4: H C[] T[0]
+--> Applying Step 6/6: L3: H C[] T[0]
 New State Vector:
   |0⟩ : 0.7071 (P = 0.500000)
   |1⟩ : 0.7071 (P = 0.500000)
@@ -1512,8 +1559,9 @@ Exiting.
 ```
 
 Each round starts with a `[for] iteration ...` step that does nothing except tell you where you
-are. Three H gates in a row are the same as one H (two H's cancel out), so the final state is a
-50/50 mix. (The `L1`, `L2`, `L3` labels count rounds in a slightly odd way; that is normal.)
+are. The labels say where a line stands in your file, so they are the same in every round: `L2`
+is the `for` line and `L3` is the `H` inside it. Three H gates in a row are the same as one H
+(two H's cancel out), so the final state is a 50/50 mix.
 
 ### 9.2 A loop variable
 
@@ -1575,7 +1623,9 @@ A single number counts, just like `for [3]:`: `for i [3]:` gives `i` the values 
 same as `for i [range(3)]:`). If you really want a loop that runs once with `i = 3`, write the
 list with a comma: `for i [3,]:`.
 
-Loops can be nested (a loop inside a loop) and can contain `if` and `while` blocks.
+Loops can be nested (a loop inside a loop). A loop can contain `if` and `while` blocks, and it
+can stand inside one. Wherever a block stands, you close it with `end` or with its own word:
+`endfor`, `endif` or `endwhile`.
 
 ### 9.3 `break` and `continue`
 
@@ -1609,50 +1659,50 @@ Running from step 1 to end...
   [for] i=0 (iteration 1/4)
 New State Vector:
   |0000⟩ : 1.000 (P = 1.000000)
---> Applying Step 2/16: L2: H C[] T[0]
+--> Applying Step 2/16: L3: H C[] T[0]
 New State Vector:
   |0000⟩ : 0.7071 (P = 0.500000)
   |1000⟩ : 0.7071 (P = 0.500000)
---> Applying Step 3/16: L3: MEASURE T[0]
+--> Applying Step 3/16: L4: MEASURE T[0]
   Measured qubit [0] = 0
 New State Vector:
   |0000⟩ : 1.000 (P = 1.000000)
---> Applying Step 4/16: L4: IF [0] == 1 (1 operations)
-Condition not met for L4: IF [0] == 1 (1 operations)
+--> Applying Step 4/16: L5: IF [0] == 1 (1 operations)
+Condition not met for L5: IF [0] == 1 (1 operations)
 New State Vector:
   |0000⟩ : 1.000 (P = 1.000000)
---> Applying Step 5/16: L3: [for] i=1 (iteration 2/4)
+--> Applying Step 5/16: L2: [for] i=1 (iteration 2/4)
   [for] i=1 (iteration 2/4)
 New State Vector:
   |0000⟩ : 1.000 (P = 1.000000)
---> Applying Step 6/16: L7: H C[] T[1]
+--> Applying Step 6/16: L3: H C[] T[1]
 New State Vector:
   |0000⟩ : 0.7071 (P = 0.500000)
   |0100⟩ : 0.7071 (P = 0.500000)
---> Applying Step 7/16: L8: MEASURE T[1]
+--> Applying Step 7/16: L4: MEASURE T[1]
   Measured qubit [1] = 0
 New State Vector:
   |0000⟩ : 1.000 (P = 1.000000)
---> Applying Step 8/16: L9: IF [1] == 1 (1 operations)
-Condition not met for L9: IF [1] == 1 (1 operations)
+--> Applying Step 8/16: L5: IF [1] == 1 (1 operations)
+Condition not met for L5: IF [1] == 1 (1 operations)
 New State Vector:
   |0000⟩ : 1.000 (P = 1.000000)
---> Applying Step 9/16: L4: [for] i=2 (iteration 3/4)
+--> Applying Step 9/16: L2: [for] i=2 (iteration 3/4)
   [for] i=2 (iteration 3/4)
 New State Vector:
   |0000⟩ : 1.000 (P = 1.000000)
---> Applying Step 10/16: L12: H C[] T[2]
+--> Applying Step 10/16: L3: H C[] T[2]
 New State Vector:
   |0000⟩ : 0.7071 (P = 0.500000)
   |0010⟩ : 0.7071 (P = 0.500000)
---> Applying Step 11/16: L13: MEASURE T[2]
+--> Applying Step 11/16: L4: MEASURE T[2]
   Measured qubit [2] = 1
 New State Vector:
   |0010⟩ : 1.000 (P = 1.000000)
---> Applying Step 12/16: L14: IF [2] == 1 (1 operations)
-Condition met for L14: IF [2] == 1 (1 operations)
+--> Applying Step 12/16: L5: IF [2] == 1 (1 operations)
+Condition met for L5: IF [2] == 1 (1 operations)
   [if] Executing 1 operation(s) inside conditional...
-    [if] -> L15: BREAK C[] T[]
+    [if] -> L6: BREAK C[] T[]
   [break] Breaking out of loop
 New State Vector:
   |0010⟩ : 1.000 (P = 1.000000)
@@ -1692,37 +1742,37 @@ Running from step 1 to end...
   [for] i=0 (iteration 1/2)
 New State Vector:
   |0000⟩ : 1.000 (P = 1.000000)
---> Applying Step 2/10: L2: H C[] T[0]
+--> Applying Step 2/10: L3: H C[] T[0]
 New State Vector:
   |0000⟩ : 0.7071 (P = 0.500000)
   |1000⟩ : 0.7071 (P = 0.500000)
---> Applying Step 3/10: L3: MEASURE T[0]
+--> Applying Step 3/10: L4: MEASURE T[0]
   Measured qubit [0] = 1
 New State Vector:
   |1000⟩ : 1.000 (P = 1.000000)
---> Applying Step 4/10: L4: IF [0] == 0 (1 operations)
-Condition not met for L4: IF [0] == 0 (1 operations)
+--> Applying Step 4/10: L5: IF [0] == 0 (1 operations)
+Condition not met for L5: IF [0] == 0 (1 operations)
 New State Vector:
   |1000⟩ : 1.000 (P = 1.000000)
---> Applying Step 5/10: L7: X C[0] T[1]
+--> Applying Step 5/10: L8: X C[0] T[1]
 New State Vector:
   |1100⟩ : 1.000 (P = 1.000000)
---> Applying Step 6/10: L3: [for] i=2 (iteration 2/2)
+--> Applying Step 6/10: L2: [for] i=2 (iteration 2/2)
   [for] i=2 (iteration 2/2)
 New State Vector:
   |1100⟩ : 1.000 (P = 1.000000)
---> Applying Step 7/10: L8: H C[] T[2]
+--> Applying Step 7/10: L3: H C[] T[2]
 New State Vector:
   |1100⟩ : 0.7071 (P = 0.500000)
   |1110⟩ : 0.7071 (P = 0.500000)
---> Applying Step 8/10: L9: MEASURE T[2]
+--> Applying Step 8/10: L4: MEASURE T[2]
   Measured qubit [2] = 0
 New State Vector:
   |1100⟩ : 1.000 (P = 1.000000)
---> Applying Step 9/10: L10: IF [2] == 0 (1 operations)
-Condition met for L10: IF [2] == 0 (1 operations)
+--> Applying Step 9/10: L5: IF [2] == 0 (1 operations)
+Condition met for L5: IF [2] == 0 (1 operations)
   [if] Executing 1 operation(s) inside conditional...
-    [if] -> L11: CONTINUE C[] T[]
+    [if] -> L6: CONTINUE C[] T[]
   [continue] Continuing to next iteration
 New State Vector:
   |1100⟩ : 1.000 (P = 1.000000)
@@ -1832,21 +1882,21 @@ Defined Macro: BELL
 
 cliq> run
 Running from step 1 to end...
---> Applying Step 1/4: L7: H C[] T[0]
+--> Applying Step 1/4: L3: H C[] T[0]
 New State Vector:
   |0000⟩ : 0.7071 (P = 0.500000)
   |1000⟩ : 0.7071 (P = 0.500000)
---> Applying Step 2/4: L8: X C[0] T[1]
+--> Applying Step 2/4: L4: X C[0] T[1]
 New State Vector:
   |0000⟩ : 0.7071 (P = 0.500000)
   |1100⟩ : 0.7071 (P = 0.500000)
---> Applying Step 3/4: L8: H C[] T[2]
+--> Applying Step 3/4: L3: H C[] T[2]
 New State Vector:
   |0000⟩ : 0.5000 (P = 0.250000)
   |0010⟩ : 0.5000 (P = 0.250000)
   |1100⟩ : 0.5000 (P = 0.250000)
   |1110⟩ : 0.5000 (P = 0.250000)
---> Applying Step 4/4: L9: X C[2] T[3]
+--> Applying Step 4/4: L4: X C[2] T[3]
 New State Vector:
   |0000⟩ : 0.5000 (P = 0.250000)
   |0011⟩ : 0.5000 (P = 0.250000)
@@ -1874,6 +1924,17 @@ Legend: ● control   ⊕ NOT target
 
 cliq> exit
 Exiting.
+```
+
+The steps show the lines of the recipe: `L3` is the `H` and `L4` is the `X` inside `MACRO BELL`,
+both times. The lines that use the recipe, 7 and 8, make no steps of their own.
+
+A mistake names a line of the recipe too, and then the line that used it. If line 7 said
+`BELL [0, 0]`, CLIQ would answer:
+
+```text
+Error: Gate on line 4 uses qubit 0 more than once
+  BELL was called on line 7
 ```
 
 Values can be given **in order** (`BELL [0, 1]`) or **by name** (`BELL [b=3, a=2]`). A macro
@@ -2101,8 +2162,10 @@ lines at the top of your file:
 | `NOISE DAMP = p` | "Amplitude damping": a 1 can leak down to 0, like a battery running out. |
 | `NOISE MEAS_ERROR = p` | A **reading mistake**: a measurement reports the wrong answer with chance p. |
 
-`p` is a chance between 0 and 1: `0.1` means 10%. The errors hit the qubits that a gate
-touched, right after that gate. When CLIQ starts, it prints each noise setting. The long
+`p` is a chance between 0 and 1: `0.1` means 10%. The errors come right after a gate, and they
+can hit **every qubit of the gate**: first its targets, then its controls, each with its own
+chance. So a controlled NOT, which has two qubits, goes wrong more often than an `H`. When CLIQ
+starts, it prints each noise setting. The long
 decimals (like `0.10000000149011612`) are just how the computer stores 0.1; they are not a
 mistake.
 
@@ -2137,10 +2200,10 @@ Qubits: 2
 Results:
   bitstring  count  probability
   ---------  ----------  ------------
-  00         476      0.476000
-  11         447      0.447000
-  10          41      0.041000
-  01          36      0.036000
+  00         422      0.422000
+  11         410      0.410000
+  01          90      0.090000
+  10          78      0.078000
 
 cliq> exit
 Exiting.
@@ -2149,7 +2212,7 @@ Exiting.
 In the step-by-step `run`, the fixed pattern of accidents (see below) happened to contain none,
 so the state looks perfect. The 1000-shot experiment tells the real story. Without noise a Bell
 pair only gives `00` and `11`. With 10% bit flips, the "impossible" answers
-`01` and `10` now show up a few percent of the time.
+`01` and `10` now show up about one time in six.
 
 Some things to know:
 
@@ -2158,7 +2221,10 @@ Some things to know:
   `[bit-flip] Applied X on qubit [0] (p=0.5)`.
 * `run <shots>` on a noisy circuit is also repeatable: the same file gives the same table every
   time.
-* `NOISE DAMP` cannot be combined with a `MATRIX` gate on several qubits.
+* With `NOISE DAMP`, a qubit that does **not** leak changes a little too. Not seeing a leak makes
+  it more likely that the qubit was 0 all along. After `NOISE DAMP = 0.3` and `H [0]`, the step
+  says so, and the chance of a 1 has dropped from 50% to 41%:
+  `[decoherence] No decay on qubit [0], so |1> is less likely (p=0.30000001192092896)`.
 * VQE mode does not allow noise.
 
 ### Reading mistakes: `NOISE MEAS_ERROR`
@@ -2226,7 +2292,8 @@ shots (319 here) show `0` even though the qubit is always 1.
 By default noise is sampled: each run flips a coin for every noisy gate, so one run is one
 possible history, and you need many shots to see the average. With `--density`, CLIQ instead
 follows the whole *mixture* of histories at once (a density matrix), so the answer is the exact
-average and does not depend on luck. It works with `--json` and `--expect`, up to 13 qubits.
+average and does not depend on luck. The more shots you take with `run <shots>`, the closer their
+table comes to it, for every kind of noise. It works with `--json` and `--expect`, up to 13 qubits.
 
 ```cliq
 # A bit flip that happens 10% of the time
@@ -2976,25 +3043,25 @@ New State Vector:
 New State Vector:
   |0000⟩ : 0.7071 (P = 0.500000)
   |1000⟩ : 0.7071 (P = 0.500000)
---> Applying Step 3/7: L10: X C[0] T[1]
+--> Applying Step 3/7: L6: X C[0] T[1]
 New State Vector:
   |0000⟩ : 0.7071 (P = 0.500000)
   |1100⟩ : 0.7071 (P = 0.500000)
---> Applying Step 4/7: L11: [for] i=2 (iteration 2/3)
+--> Applying Step 4/7: L10: [for] i=2 (iteration 2/3)
   [for] i=2 (iteration 2/3)
 New State Vector:
   |0000⟩ : 0.7071 (P = 0.500000)
   |1100⟩ : 0.7071 (P = 0.500000)
---> Applying Step 5/7: L11: X C[1] T[2]
+--> Applying Step 5/7: L6: X C[1] T[2]
 New State Vector:
   |0000⟩ : 0.7071 (P = 0.500000)
   |1110⟩ : 0.7071 (P = 0.500000)
---> Applying Step 6/7: L12: [for] i=3 (iteration 3/3)
+--> Applying Step 6/7: L10: [for] i=3 (iteration 3/3)
   [for] i=3 (iteration 3/3)
 New State Vector:
   |0000⟩ : 0.7071 (P = 0.500000)
   |1110⟩ : 0.7071 (P = 0.500000)
---> Applying Step 7/7: L12: X C[2] T[3]
+--> Applying Step 7/7: L6: X C[2] T[3]
 New State Vector:
   |0000⟩ : 0.7071 (P = 0.500000)
   |1111⟩ : 0.7071 (P = 0.500000)
@@ -3063,21 +3130,25 @@ Qubits: 4
 Results:
   bitstring  count  probability
   ---------  ----------  ------------
-  0000         485      0.485000
-  1111         466      0.466000
-  0111          14      0.014000
-  1110           9      0.009000
-  0001           7      0.007000
-  1000           7      0.007000
-  1100           6      0.006000
-  0011           5      0.005000
+  0000         471      0.471000
+  1111         436      0.436000
+  1000          19      0.019000
+  0111          15      0.015000
+  1011          10      0.010000
+  1100          10      0.010000
+  0100          10      0.010000
+  1110           8      0.008000
+  0011           6      0.006000
+  0001           6      0.006000
+  1101           5      0.005000
+  0010           3      0.003000
   0110           1      0.001000
 
 cliq> exit
 Exiting.
 ```
 
-About 5% of the runs now give "broken" answers like `0111` or `1110`. This is the same problem
+About 9% of the runs now give "broken" answers like `0111` or `1110`. This is the same problem
 real quantum computers face, and why scientists work so hard on error correction. Try
 `NOISE DEP = 0.1` and watch the broken answers grow.
 
@@ -3280,15 +3351,15 @@ $ CLIQ_SEED=1 cliq 29-bell.qasm
 
 cliq> run
 Running from step 1 to end...
---> Applying Step 1/3: L3: H C[] T[0]
+--> Applying Step 1/3: L6: H C[] T[0]
 New State Vector:
   |00⟩ : 0.7071 (P = 0.500000)
   |10⟩ : 0.7071 (P = 0.500000)
---> Applying Step 2/3: L4: X C[0] T[1]
+--> Applying Step 2/3: L7: X C[0] T[1]
 New State Vector:
   |00⟩ : 0.7071 (P = 0.500000)
   |11⟩ : 0.7071 (P = 0.500000)
---> Applying Step 3/3: L5: MEASURE T[0,1]
+--> Applying Step 3/3: L8: MEASURE T[0,1]
   Measured qubit [0] = 0
   Measured qubit [1] = 0
 New State Vector:
@@ -3300,8 +3371,9 @@ cliq> exit
 Exiting.
 ```
 
-CLIQ first turns the file into CLIQ text, and the step names (`L3`, `L4`) count lines of that
-text. To see it, use `--to-cliq`:
+The labels `L6`, `L7` and `L8` are lines of the `.qasm` file itself: `h q[0];` is on line 6.
+
+To run the file, CLIQ first turns it into CLIQ text. To see that text, use `--to-cliq`:
 
 ```text
 $ cliq 29-bell.qasm --to-cliq
@@ -3318,6 +3390,48 @@ A file with another ending can be read as OpenQASM with `--qasm`: `cliq --qasm c
 **Qubit numbers.** Registers are numbered one after the other, in the order they are declared:
 with `qreg a[2]; qreg b[3];`, `a[0]` and `a[1]` are CLIQ qubits 0 and 1, and `b[0]` to `b[2]`
 are qubits 2 to 4. The comment at the top of the converted text says so.
+
+**Counting bits.** An OpenQASM program says where each result goes: `measure q[0] -> a[1];` writes
+what qubit 0 showed into bit 1 of the register `a`. These bits are ordinary bits, like boxes for
+the answers. When a program uses them, `run <shots>` counts the bits, not the qubits:
+
+```text
+// Measuring into two registers, and not in qubit order
+OPENQASM 2.0;
+include "qelib1.inc";
+qreg q[3];
+creg a[2];
+creg b[1];
+x q[0];
+h q[1];
+measure q[0] -> a[1];
+measure q[1] -> b[0];
+```
+
+```text
+$ cliq 31-bits.qasm
+
+cliq> run 1000
+Shots: 1000
+Qubits: 3
+Bits: a[0..1] b[0]
+Results:
+  bitstring  count  probability
+  ---------  ----------  ------------
+  01 1         518      0.518000
+  01 0         482      0.482000
+
+cliq> exit
+Exiting.
+```
+
+The line `Bits: a[0..1] b[0]` says how to read a row: the register `a`, bit 0 first, then a space,
+then `b`. Qubit 0 is always 1 and went into `a[1]`. Qubit 1 is the coin, and went into `b[0]`.
+Nothing was written into `a[0]`, so it stays 0. Qubit 2 was never measured, so it is not there.
+
+When a program measures nothing, CLIQ counts its qubits, as it does for every `.cliq` file. The text
+that `--to-cliq` prints is a CLIQ circuit too, and `MEASURE` has no bits to write into, so its
+qubits are counted.
 
 **What CLIQ understands** in an OpenQASM file:
 
@@ -3344,10 +3458,10 @@ Error: OpenQASM line 3: 'reset' is not supported by CLIQ's OpenQASM import
 (exit code 1)
 ```
 
-One more rule comes from how CLIQ remembers measurements: it keeps the **last** outcome of each
-qubit, not a list of bits. An `if` that reads a bit is refused when that bit's qubit has been
-measured again (into another bit) since, because CLIQ could no longer tell the two outcomes
-apart.
+One more rule is about `if` and `while`. They look at the **last** outcome of each qubit, not at
+the bits. So an `if` that reads a bit is refused when that bit's qubit has been measured again
+(into another bit) since, because CLIQ could no longer tell the two outcomes apart. (The table of
+`run <shots>` does keep both.)
 
 ### 17.2 Turn a CLIQ circuit into OpenQASM
 
@@ -3438,6 +3552,13 @@ $ cliq 02-bell.cliq --json --shots 1000 --seed 42 --qiskit-order
   qubit 1, and so on (what `show 0`, `show 1`, ... print).
 * `counts` (with `--shots`) has how often each bitstring came out of the `N` runs, and
   `marginal_counts` how often each qubit on its own came out `0` and `1`.
+* `registers` is only there for an OpenQASM program that measures into bits. Then `counts` and
+  `memory` are about those bits (17.1), and `registers` names them: for `31-bits.qasm` it is
+  `[{"name": "a", "size": 2}, {"name": "b", "size": 1}]`, with counts such as
+  `{"01 0": 507, "01 1": 493}`. With `--qiskit-order` they look exactly like the counts that
+  Qiskit prints. `marginal_counts`, `marginals` and `--qubits` stay about qubits. `--density` only
+  knows the end of the circuit, so with `--shots` it stops with an error when a measured qubit is
+  used again.
 * `seed` is the seed the run used. Every random choice (measurements in the circuit, noise
   and the shots) comes from it. Without `--seed`, CLIQ uses `CLIQ_SEED` if it is set and a
   fresh seed otherwise, and still reports it, so any run can be repeated exactly by passing
@@ -3645,6 +3766,7 @@ Exercise 5.1: A Bell pair
 ✗ Not yet.
   The circuit has no gates yet. Write your answer below the comments in the file.
 Hint 1 of 2: Put qubit 0 in a superposition, then copy its value onto qubit 1 with a controlled X.
+  (cliq check 5.1-bell.cliq --hint 2 for the next one)
 $ cliq check 5.1-bell.cliq        # after you add H [0] and X [0] [1]
 Exercise 5.1: A Bell pair
 ✓ Passed
@@ -3668,6 +3790,8 @@ r.counts, r.expectation("Z0 Z1")
 Install it with `pip install cliq-lang`. A circuit can also be the path of a `.cliq` or `.qasm` file,
 which `cliq.load` reads, or OpenQASM text through `cliq.from_qasm` (and back with `cliq.to_qasm`).
 `cliq.from_qiskit`, `cliq.to_qiskit` and `cliq.from_cirq` convert circuits of those libraries.
+When such a circuit measures into bits, `r.counts` counts its bits, as in 17.1, and `r.registers`
+names them. With `bit_order="qiskit"` the counts have the same keys as Qiskit's own.
 When one number or array is enough, `cliq.statevector`, `cliq.probabilities` and
 `cliq.expectation` return just that.
 
@@ -3878,7 +4002,8 @@ shots, and the output says so.
 
 * **Same luck every time: `CLIQ_SEED`.** Measurements use a random number generator. Set the
   environment variable `CLIQ_SEED` to any whole number to make the luck repeatable:
-  `CLIQ_SEED=42 cliq file.cliq`. Without it, each run gets fresh luck.
+  `CLIQ_SEED=42 cliq file.cliq`. Without it, each run gets fresh luck. A few tables of
+  `run <shots>` stay the same even then (chapter 6).
 * **Drawing width.** `draw` wraps long circuits to the width of your terminal (100 characters
   when it cannot tell). `draw 60`, `CLIQ_DRAW_WIDTH=60` or `COLUMNS=60` choose another width.
 * **Plain or coloured drawings.** `draw` uses colour only in a terminal. `NO_COLOR=1` or
@@ -3888,7 +4013,8 @@ shots, and the output says so.
   digits) and prints 4 of them. `--json` (chapter 17) prints every digit.
 * **Big circuits.** Up to 24 qubits work in the prompt and with the default simulator. Each extra
   qubit doubles the memory and time. From 20 qubits up, `backward` cannot undo steps, because
-  saving every step would use too much memory. Special circuits can be far bigger: Clifford
+  saving the states would use too much memory. Below that it goes back as many steps as fit in
+  1 GB: 128 at 19 qubits, 1,024 at 16. Special circuits can be far bigger: Clifford
   circuits with `--backend stabilizer`, barely entangled ones with `--backend mps` (17.5).
 * **Speed.** `CLIQ_THREADS`, `CLIQ_FUSION` and `CLIQ_NO_SIMD` tune the simulator (17.6).
 * **Windows line endings and odd characters.** Files saved on Windows work fine. Letters that

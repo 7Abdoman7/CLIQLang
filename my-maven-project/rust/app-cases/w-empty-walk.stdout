@@ -34,9 +34,13 @@ cliq> [36mCurrent step: [0m[94m1/2[0m
 [36mState Vector:[0m
   [37m|0⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
 
-cliq> [33mAlready at the start of the circuit.[0m
+cliq> [33m<-- Reverting Step 1: [0m[36mL1: WHILE [0] == 0 (0 lines)[0m
+[36mRestored State Vector:[0m
+  [37m|0⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
 
-cliq> [33mAlready at the start of the circuit.[0m
+cliq> [33m<-- Reverting Step 1: [0m[36mL1: WHILE [0] == 0 (0 lines)[0m
+[36mRestored State Vector:[0m
+  [37m|0⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
 
 cliq> [36mCurrent step: [0m[94m1/2[0m
 [36mNext operation: [0m[36mL1: WHILE [0] == 0 (0 lines)[0m

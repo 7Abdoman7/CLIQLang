@@ -1,7 +1,8 @@
 #!/bin/bash
 # Re-record cases from the Rust build into rust/app-cases without wiping it.
 # usage: rerecord.sh failing.txt new_cases.jsonl   (either may be /dev/null)
-# Records into a scratch repo, then copies the cases and their digests over.
+# Records into a scratch repo, then copies the cases and their digests over. A case keeps its
+# environment (`env.add.*` in its .toml), such as the CLIQ_SEED of one with random measurements.
 set -e
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 FAIL="$1"; NEW="$2"; SCR=/tmp/recrepo
@@ -12,13 +13,15 @@ root,fail,new,scr=sys.argv[1:5]
 rows=[]
 for n in [l.strip() for l in open(fail) if l.strip()]:
     d=f'{root}/rust/app-cases/{n}'
-    args=json.loads(re.search(r'^args = (\[.*\])$',open(d+'.toml').read(),re.M).group(1))
+    toml=open(d+'.toml').read()
+    args=json.loads(re.search(r'^args = (\[.*\])$',toml,re.M).group(1))
+    env=dict(re.findall(r'^env\.add\.(\w+) = "(.*)"$',toml,re.M))
     files={}
     for r,_,fs in os.walk(d+'.in'):
         for f in fs:
             p=os.path.join(r,f); files[os.path.relpath(p,d+'.in')]=open(p).read()
     stdin=open(d+'.stdin').read() if os.path.exists(d+'.stdin') else ''
-    rows.append({"name":n,"args":args,"stdin":stdin,"files":files})
+    rows.append({"name":n,"args":args,"stdin":stdin,"env":env,"files":files})
 rows+=[json.loads(l) for l in open(new) if l.strip()]
 open(scr+'/rr.jsonl','w').write('\n'.join(json.dumps(r) for r in rows)+'\n')
 PY

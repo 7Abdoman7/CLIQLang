@@ -42,7 +42,7 @@ Decision: write the Rust app by hand (`rust/app/src/native.rs`), validated by th
 Consequences: per-unit `gate` does not apply to native code; the proof is the app cases. Unit tests cover number formatting.
 
 ## ADR-010: Java quirks found while porting (behavior kept or deferred)
-- `frun` fuses runs of single-target gates and then indexes the fused list with the circuit step counter: after `frun`, `state`/`backward` see the fused step count. Reproduced.
+- `frun` fuses runs of single-target gates and then indexes the fused list with the circuit step counter: after `frun`, `state`/`backward` see the fused step count. Reproduced. Dropped by ADR-065: `frun` counts gates.
 - FIXED IN JAVA (2026-12-05): `T` and all parametric gates (`Rx/Ry/Rz/Ph/RPh`) crashed with "illegal expression on r.h.s.". Causes: (1) `Mathlib` had no `T` preset; (2) circuit gate names like `Rx(\u03c0/4)` were registered as variables but `ExpressionParser.parseExpression` tried to tokenize them. Fix: `parseExpression` resolves an exactly-registered name first; `T` preset added. Cases for rotations/T re-recorded.
 - The JLine "dumb terminal" warning on stderr is reproduced as a compatibility shim in `legacy_jline_warning()`; drop it when the recorded cases are updated.
 
@@ -57,15 +57,15 @@ Decision: exact replay for the first kind; statistical checks (`rust/stat/stat_c
 Status: accepted (2026-12-05)
 - `for` expands at parse time into `[for] ...` info ops plus gate ops, exactly as the original; its line numbers follow the original's quirk (`header line + iteration*body size + body index`). Info ops print `  <message>` when stepped and nothing under `frun`.
 - `if` is kept as one op. Stepping prints `Condition met/not met for L<n>: IF <cond> (<k> operations)`, then `[if]` lines; `frun`/`run` execute silently. Outcomes live in a map that `reset`/`rrun` clear and `backward` does not restore (as in the original).
-- Shots: the original's `hasMeasurements` looks at top-level ops only, and its optimized executor (no top-level MEASURE, >10 shots, enough cores) ignores `if` blocks entirely. Reproduced; verified by the replay.
+- Shots: the original's `hasMeasurements` looks at top-level ops only, and its optimized executor (no top-level MEASURE, >10 shots, enough cores) ignores `if` blocks entirely. Reproduced; verified by the replay. Dropped by ADR-065: every shot runs every block.
 - Left to the original: `while`, `break`/`continue`, `if` inside `for`, nested `if`, parametric gates inside `if` (the original gives them runtime-generated names), macros/`WITH`/`NOISE`/`ORACLE` inside blocks.
-- `while` (ADR-012 addendum): same op type as `if`. Stepping runs one iteration per step and stays on the step (one counter per step, cleared by `reset`, not by `backward`), with the original's exit messages; max 10000 iterations. `frun`/`run N` loop silently; the optimized shot path ignores it like `if`. Nested `while` hangs the original (3 recorded cases timed out), `break`/`continue` stay in Java.
+- `while` (ADR-012 addendum): same op type as `if`. Stepping runs one iteration per step and stays on the step (one counter per step, cleared by `reset`, not by `backward`), with the original's exit messages; max 10000 iterations. `frun`/`run N` loop silently; the optimized shot path ignores it like `if`. (Dropped by ADR-065.) Nested `while` hangs the original (3 recorded cases timed out), `break`/`continue` stay in Java.
 
 ## ADR-013: NOISE models
 Status: accepted (2026-12-05)
 Finding: stepping and `frun` noise is NOT random in the original. The executor draws from its own `Random(42)` (depolarizing, fidelity, phase/bit flip) and damping draws from `Mathlib`'s shared `Random(42)`, so runs are reproducible and replayed exactly. Only `MEASURE` collapse and noisy shots are unseeded.
 Reproduced: draw order per gate target (fidelity, depolarizing, phase, bit, damping), SWAP's grouped order, `Random.nextInt(3)`, settings printed as the widened-float `double` (`0.30000001192092896`), gate fusion only when depolarizing=0, fidelity>=0.999999 and damping=0 (one noise pass per fused group), and amplitude damping's null-vs-zero amplitudes (a `present` flag per amplitude mirrors which entries the original holds as objects).
-Quirks kept: `MEAS_ERROR` never fires (measurement is handled before the gate path); phase/bit-flip noise does not disable fusion.
+Quirks kept: `MEAS_ERROR` never fires (measurement is handled before the gate path); phase/bit-flip noise does not disable fusion. (The second one is dropped by ADR-065.)
 Left to the original: `run <shots>` on any noisy circuit (its optimized executor throws, its legacy path is unseeded), lowercase `noise`, non-literal values, `NOISE` inside blocks.
 Java bug found (kept, not fixed): `run <shots>` on a noisy circuit without a top-level MEASURE, with >10 shots on >2 cores, prints "Failed to initialize interactive terminal: Optimized shot execution failed" and ends the session.
 
@@ -500,3 +500,25 @@ check on a first real run (use IonQ's free simulator, or Braket's `sv1`).
 - *Tests.* Rust: capture, refusal and the command allow-list. Python: a mock IonQ server on
   127.0.0.1 (no network, no real job): refusal without `confirm`, submit/poll/result, failure,
   timeout, cancel, login masking.
+
+## ADR-065: wrong results first: shots, `frun`, `backward` and long runs
+Status: accepted (2026-12-24). Asked for by the user: correct the wrong answers before any new feature. Round 1 of 3.
+
+**Kept from the Java original until now, dropped here.** Each was reproduced on purpose so that the port could be proved against the jar. The jar is retired (ADR-049), and each gives a wrong answer:
+- *`run <shots>` skipped `if` and `while`* (ADR-012) with more than 10 shots and no `MEASURE` outside a block, and with 5 qubits or fewer only on a computer with more than 2 CPUs. "Repeat until 1" gave 0 every time. Now a measurement anywhere, also in a block, makes every shot a run of its own, and nothing depends on the CPU count. The same code serves `--json --shots` and the Python API; the stabilizer and MPS backends were right already.
+- *`frun` counted groups of gates* (ADR-010) in a step number that everything else counts in gates. `frun` then `run` applied the last gates twice, `f` then `frun` skipped gates (`H`, `H`: a coin instead of `|0>`), `draw` showed finished gates as open. Now `step` is always an index into the circuit's ops, `frun` starts at it and ends at the last one, and `b` after `frun` undoes one gate.
+- *`frun` drew one error per group* with `BITFLIP` or `PHASEFLIP` on (ADR-013). Now every gate draws its own, so `frun` and `run` end in the same state from the same seed.
+- *`backward` took one off the step number* whatever the step had done. An undo record now holds the step with the state, so it returns over a pass of a `while` and, after `frun` too, over a `break` or `continue`.
+
+**Not from the original, also corrected.**
+- From 20 qubits no states are kept, but `backward` still moved the step number, and the next `f` applied the gate again. It now says `Cannot step back: from 20 qubits up CLIQ keeps no earlier states. Type 'reset' to start again.` and changes nothing.
+- The parser's warnings never reached the Python API: they move into `Circuit::warnings`, and `api::parse` read the emptied list (ADR-062 took them for returned). `simulate`, `run_json` and `cliq_to_qasm` return them now; `vqe` already did.
+- `run` collected its whole text before showing any. It is now written after every step and every 64 KB, so a dense 20-qubit circuit needs 23 MB instead of running out of memory. When nobody reads the output any more (`cliq FILE | head`) the session ends with exit status 0.
+
+**Consequences.**
+- A noiseless `run <shots>` that measures only inside blocks now draws from `CLIQ_SEED`'s generator, as with a `MEASURE` outside them; without the variable its table differs from run to run. Tables of circuits without measurements are unchanged, from 11 to 999 shots with the fixed seed of ADR-011.
+- `frun` from 12 to 19 qubits keeps no copies of the state with noise or blocks either: like the fused run (ADR-058) it is run again when `b` asks. Re-running keeps every step's state, up to 8 MB a step at 19 qubits, as `run` does.
+- 58 of the 3,323 recorded cases changed and were recorded again: 26 only by the step number after `frun` (`m-m5-fr` also by no longer measuring twice), 14 by shots that now run their blocks, 11 by `b` over a pass of a `while`, 6 by noise per gate, 1 by `b` after `frun`. Seven of the 14 have random results and carry `CLIQ_SEED=42` now; `stat/rerecord.sh` keeps a case's environment.
+- Tests: `app/tests/stepping.rs` (14; all fail on the code before this ADR), among them random keys on 120 random circuits against plain stepping.
+
+**Still wrong, for the next rounds:** `backward` does not restore measured bits or the pass count of a `while`; line numbers in loops, `WITH`, blocks with comments and OpenQASM files; noise on control qubits; sampled `DAMP`; counts of imported circuits by their classical bits.

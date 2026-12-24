@@ -4317,8 +4317,11 @@ fn pad_left(s: &str, w: usize) -> String {
 struct Session<'a> {
     circuit: &'a Circuit,
     state: State,
+    /// The next op to run, as an index into the circuit's ops (every command counts ops).
     step: usize,
-    history: Vec<State>,
+    /// What `backward` returns to, the newest last (kept below `HISTORY_MAX_QUBITS` qubits).
+    history: Vec<Undo>,
+    /// Printed text not written out yet; a long command writes it in pieces (`flush`).
     out: String,
     rng: Rng,
     java_rng: JavaRandom,
@@ -4328,23 +4331,31 @@ struct Session<'a> {
     meas: Outcomes,
     /// `while` iterations done so far, by step (the original keeps one counter per step).
     while_iters: std::collections::HashMap<usize, usize>,
-    /// Forward steps that jumped (`break`/`continue`): the history length after the step and
-    /// the step it started from, so `backward` returns there.
-    jumps: Vec<(usize, usize)>,
     /// What the session writes to stderr (loop-control warnings).
     err: String,
+    /// Nobody reads the output any more (`cliq FILE | head`): the session prints nothing more
+    /// and ends.
+    closed: bool,
     /// Seed of the noisy-shot sampler (`NOISY_SHOTS_SEED` at the prompt, `--seed` with `--json`).
     shot_seed: u64,
     /// A run nobody watches (`--json`, `--expect`, `cliq check`, the Python API): stepping
     /// keeps no undo history and writes no text, so a gate costs only its own work instead of
     /// also formatting the whole state vector. The gates, noise and measurements are the same.
     quiet: bool,
-    /// How a fused `frun` below 20 qubits started, to rebuild its history on demand.
+    /// How a `frun` of 12 to 19 qubits started, to rebuild its history on demand.
     replay: Option<Box<Replay>>,
 }
 
-/// Where a fused `frun` started (see `Session::materialize`).
+/// Before a forward step: the op it ran and the state it found. The step number is kept because
+/// a step does not always move it by one (`break`, `continue`, a pass of a `while`).
+struct Undo {
+    step: usize,
+    state: State,
+}
+
+/// Where a `frun` started (see `Session::materialize`).
 struct Replay {
+    step: usize,
     start: State,
     rng: Rng,
     java_rng: JavaRandom,
@@ -4354,6 +4365,10 @@ struct Replay {
 
 /// Smallest circuit `frun` fuses (smaller ones take microseconds either way).
 const FRUN_FUSE_FROM: usize = 12;
+
+/// How much printed text piles up before it is written out: the state of 20 qubits is 90 MB of
+/// text, and `run` prints it after every gate.
+const OUT_CHUNK: usize = 1 << 16;
 
 /// What a `break`/`continue` hands to the code running its loop.
 #[derive(Clone, Copy, PartialEq)]
@@ -4398,36 +4413,18 @@ fn resume_at(ops: &[Op], i: usize, sig: Signal) -> Option<usize> {
     )
 }
 
-/// Whether any op (in any body) is a `break`/`continue` inside a loop.
-fn has_loop_control(ops: &[Op]) -> bool {
-    ops.iter()
-        .any(|o| o.loop_id.is_some() || o.cond.as_ref().is_some_and(|c| has_loop_control(&c.body)))
-}
-
 /// A `while` body's signal: `Some(true)` leaves the loop, `Some(false)` goes on with it,
 /// `None` belongs to another loop.
 fn while_signal(c: &CondOp, sig: Signal) -> Option<bool> {
     (c.loop_id == Some(sig.loop_id)).then_some(sig.flow == Flow::Break)
 }
 
-/// A list of ops on a bare state (a block body, or a whole circuit when `skip_blocks` says
-/// so for `if`/`while` ops); a signal for a loop outside the list comes back.
-fn run_plain(
-    st: &mut State,
-    meas: &mut Outcomes,
-    ops: &[Op],
-    rng: &mut Rng,
-    skip_blocks: bool,
-) -> Option<Signal> {
+/// A list of ops on a bare state (a whole circuit or a block body); a signal for a loop outside
+/// the list comes back.
+fn run_plain(st: &mut State, meas: &mut Outcomes, ops: &[Op], rng: &mut Rng) -> Option<Signal> {
     let mut i = 0;
     while i < ops.len() {
-        let op = &ops[i];
-        let sig = if skip_blocks && op.cond.is_some() {
-            None
-        } else {
-            exec_plain(st, meas, op, rng)
-        };
-        if let Some(sig) = sig {
+        if let Some(sig) = exec_plain(st, meas, &ops[i], rng) {
             match resume_at(ops, i, sig) {
                 Some(j) => {
                     i = j;
@@ -4449,7 +4446,7 @@ fn exec_plain(st: &mut State, meas: &mut Outcomes, op: &Op, rng: &mut Rng) -> Op
     if let Some(c) = &op.cond {
         let mut iter = 0;
         while c.cond.eval(meas) && iter < WHILE_MAX_ITER {
-            if let Some(sig) = run_plain(st, meas, &c.body, rng, false) {
+            if let Some(sig) = run_plain(st, meas, &c.body, rng) {
                 match while_signal(c, sig) {
                     Some(true) => break,
                     Some(false) => {}
@@ -4478,28 +4475,16 @@ fn exec_plain(st: &mut State, meas: &mut Outcomes, op: &Op, rng: &mut Rng) -> Op
 }
 
 impl Session<'_> {
-    /// Run one plain op (gate or measurement), recording outcomes; prints measurements and
-    /// noise events only when `verbose`.
-    fn exec(&mut self, op: &Op, verbose: bool) -> Option<Signal> {
-        self.exec_with(op, verbose, true)
-    }
-
     /// The ops of a body in order, each announced with `arrow` when `verbose`; a `break` or
     /// `continue` skips to where its loop goes on, or comes back when the loop is not here.
-    fn exec_body(
-        &mut self,
-        body: &[Op],
-        verbose: bool,
-        noise: bool,
-        arrow: &str,
-    ) -> Option<Signal> {
+    fn exec_body(&mut self, body: &[Op], verbose: bool, arrow: &str) -> Option<Signal> {
         let mut i = 0;
         while i < body.len() {
             let b = &body[i];
             if verbose {
                 self.println(&format!("{arrow} {}", b.label()));
             }
-            if let Some(sig) = self.exec_with(b, verbose, noise) {
+            if let Some(sig) = self.exec(b, verbose) {
                 match resume_at(body, i, sig) {
                     Some(j) => {
                         i = j;
@@ -4513,7 +4498,9 @@ impl Session<'_> {
         None
     }
 
-    fn exec_with(&mut self, op: &Op, verbose: bool, noise: bool) -> Option<Signal> {
+    /// Runs one op with the noise the circuit sets (a gate, a measurement, or a whole block),
+    /// recording outcomes; prints measurements and noise events only when `verbose`.
+    fn exec(&mut self, op: &Op, verbose: bool) -> Option<Signal> {
         if let Some(msg) = &op.info {
             if verbose {
                 self.println(&format!("  {msg}"));
@@ -4536,7 +4523,7 @@ impl Session<'_> {
                 } else {
                     "    [if] ->"
                 };
-                if let Some(sig) = self.exec_body(&c.body, verbose, noise, arrow) {
+                if let Some(sig) = self.exec_body(&c.body, verbose, arrow) {
                     match while_signal(c, sig) {
                         Some(true) => break,
                         Some(false) => {}
@@ -4586,12 +4573,9 @@ impl Session<'_> {
         }
         if op.gate == "SWAP" {
             self.state.apply(op);
-            if noise {
-                let ts = op.targets.clone();
-                for kind in 0..5 {
-                    for &t in &ts {
-                        self.noise_event(kind, t, verbose);
-                    }
+            for kind in 0..5 {
+                for &t in &op.targets {
+                    self.noise_event(kind, t, verbose);
                 }
             }
             return None;
@@ -4599,19 +4583,14 @@ impl Session<'_> {
         if op.big.is_some() {
             // one matrix across all targets, then each target's noise in turn
             self.state.apply(op);
-            if noise {
-                let ts = op.targets.clone();
-                for t in ts {
-                    self.noise_after(t, verbose);
-                }
+            for &t in &op.targets {
+                self.noise_after(t, verbose);
             }
             return None;
         }
         for &t in &op.targets {
             self.state.apply_target(op, t);
-            if noise {
-                self.noise_after(t, verbose);
-            }
+            self.noise_after(t, verbose);
         }
         None
     }
@@ -4728,35 +4707,46 @@ impl Session<'_> {
     }
 
     fn println(&mut self, s: &str) {
-        if self.quiet {
+        if self.quiet || self.closed {
             return;
         }
         self.out.push_str(s);
         self.out.push('\n');
+        if self.out.len() >= OUT_CHUNK {
+            self.flush();
+        }
+    }
+
+    /// Writes out what is printed so far, so a long command shows its text as it goes and holds
+    /// none of it.
+    fn flush(&mut self) {
+        self.closed |= !flush_output(&mut self.out, &mut self.err);
     }
 
     fn print_state(&mut self) {
         if self.quiet {
             return;
         }
-        let mut sb = String::new();
-        for (i, a) in self.state.amps.iter().enumerate() {
+        let mut empty = true;
+        for i in 0..self.state.amps.len() {
+            let a = self.state.amps[i];
             let p = a.mag2();
             if p > 1e-10 {
+                empty = false;
                 let bits = format!("{:0width$b}", i, width = self.state.n);
-                let _ = writeln!(
-                    sb,
+                self.println(&format!(
                     "  {WHITE}|{bits}\u{27E9}{RESET} : {BRIGHT_BLUE}{}{RESET} ({CYAN}P = {}{RESET})",
                     a.show(),
                     fmt_f(p, 6)
-                );
+                ));
+                if self.closed {
+                    return;
+                }
             }
         }
-        if sb.is_empty() {
+        if empty {
             let line = paint(DIM, "  (Zero vector)");
             self.println(&line);
-        } else {
-            self.out.push_str(&sb);
         }
     }
 
@@ -4767,11 +4757,20 @@ impl Session<'_> {
         self.history.clear();
         self.meas.clear();
         self.while_iters.clear();
-        self.jumps.clear();
     }
 
     fn total(&self) -> usize {
         self.circuit.ops.len()
+    }
+
+    /// Keeps what `backward` needs to undo the step about to run.
+    fn remember(&mut self) {
+        if !self.quiet && self.state.n < HISTORY_MAX_QUBITS {
+            self.history.push(Undo {
+                step: self.step,
+                state: self.state.clone(),
+            });
+        }
     }
 
     fn step_forward(&mut self) {
@@ -4782,9 +4781,7 @@ impl Session<'_> {
         self.materialize();
         let circuit = self.circuit;
         let op = &circuit.ops[self.step];
-        if !self.quiet && self.state.n < HISTORY_MAX_QUBITS {
-            self.history.push(self.state.clone());
-        }
+        self.remember();
         let head = format!(
             "{}{}",
             success(&format!(
@@ -4811,7 +4808,7 @@ impl Session<'_> {
                 self.while_iters.remove(&self.step);
             } else {
                 self.println(&format!("  [while] Iteration {} starting...", iter + 1));
-                let sig = self.exec_body(&c.body, true, true, "    [while] ->");
+                let sig = self.exec_body(&c.body, true, "    [while] ->");
                 match sig.map(|sig| (sig, while_signal(c, sig))) {
                     Some((_, Some(true))) => {
                         self.println("While loop left by break.");
@@ -4834,7 +4831,7 @@ impl Session<'_> {
                     "  [if] Executing {} operation(s) inside conditional...",
                     c.body.len()
                 ));
-                signal = self.exec_body(&c.body, true, true, "    [if] ->");
+                signal = self.exec_body(&c.body, true, "    [if] ->");
             } else {
                 self.println(&format!("Condition not met for {}", op.label()));
             }
@@ -4842,9 +4839,6 @@ impl Session<'_> {
             signal = self.exec(op, true);
         }
         if let Some(to) = signal.and_then(|sig| resume_at(&circuit.ops, self.step, sig)) {
-            if self.state.n < HISTORY_MAX_QUBITS {
-                self.jumps.push((self.history.len(), self.step));
-            }
             self.step = to;
         } else if advance {
             self.step += 1;
@@ -4855,36 +4849,26 @@ impl Session<'_> {
 
     fn step_backward(&mut self) {
         self.materialize();
-        if self.step == 0 {
-            self.println(&warning("Already at the start of the circuit."));
+        let Some(undo) = self.history.pop() else {
+            // a pass of a `while` is a step that leaves the step number where it was
+            let moved = self.step > 0 || !self.while_iters.is_empty();
+            let msg = if moved && self.state.n >= HISTORY_MAX_QUBITS {
+                "Cannot step back: from 20 qubits up CLIQ keeps no earlier states. Type 'reset' to start again."
+            } else {
+                "Already at the start of the circuit."
+            };
+            self.println(&warning(msg));
             return;
-        }
-        self.step -= 1;
-        if self
-            .jumps
-            .last()
-            .is_some_and(|&(len, _)| len == self.history.len())
-        {
-            // the step jumped (`break`/`continue`): go back to the op that jumped
-            if let Some((_, from)) = self.jumps.pop() {
-                self.step = from;
-            }
-        }
+        };
+        self.step = undo.step;
+        self.state = undo.state;
         let circuit = self.circuit;
-        let op = &circuit.ops[self.step];
         let head = format!(
             "{}{}",
             paint(YELLOW, &format!("<-- Reverting Step {}: ", self.step + 1)),
-            info(&op.label())
+            info(&circuit.ops[self.step].label())
         );
         self.println(&head);
-        match self.history.pop() {
-            Some(s) => self.state = s,
-            None => {
-                eprintln!("Error: History is empty, cannot revert state.");
-                return;
-            }
-        }
         self.println(&info("Restored State Vector:"));
         self.print_state();
     }
@@ -4919,131 +4903,76 @@ impl Session<'_> {
             highlight(&format!("{} to end...", self.step + 1))
         );
         self.println(&l);
-        while self.step < self.total() {
+        while self.step < self.total() && !self.closed {
             self.step_forward();
+            self.flush();
         }
         self.println(&success("Final State Vector:"));
         self.print_state();
     }
 
-    /// `frun`: the original fuses runs of single-target gates on one qubit with equal controls,
-    /// then indexes the fused list with the circuit's own step counter (so `step` ends at the
-    /// fused count, even when it started above zero). Reproduced as is.
-    fn frun_all(&mut self, elapsed_ms: f64) {
-        self.materialize();
-        let circuit = self.circuit;
-        let groups = self.frun_groups();
-        if self.step == 0 && circuit.qubits >= FRUN_FUSE_FROM {
-            // below 20 qubits `backward` needs each step's state: rather than copy the whole
-            // state after every step, keep how the run started and replay it if asked
-            let snap = (circuit.qubits < HISTORY_MAX_QUBITS).then(|| Replay {
-                start: self.state.clone(),
-                rng: self.rng.clone(),
-                java_rng: self.java_rng.clone(),
-                noise_rng: self.noise_rng.clone(),
-                meas: self.meas.clone(),
-            });
-            if self.fused_run(0) {
-                self.step = groups.len();
-                self.replay = snap.map(Box::new);
+    /// `frun`: from the current step to the end without printing the steps, then the time it
+    /// took. The result is that of `run`: the same gates, measurements and noise.
+    fn frun_all(&mut self) {
+        let t = std::time::Instant::now();
+        if self.step < self.total() {
+            self.materialize();
+            // `backward` needs each step's state: rather than copy a big state before every
+            // step, keep how the run started and replay it if asked
+            let replay = (FRUN_FUSE_FROM..HISTORY_MAX_QUBITS).contains(&self.state.n);
+            if replay {
+                self.replay = Some(Box::new(Replay {
+                    step: self.step,
+                    start: self.state.clone(),
+                    rng: self.rng.clone(),
+                    java_rng: self.java_rng.clone(),
+                    noise_rng: self.noise_rng.clone(),
+                    meas: self.meas.clone(),
+                }));
+            }
+            if !self.fused_run(FRUN_FUSE_FROM) {
+                self.frun_steps(!replay);
             }
         }
-        self.frun_steps(&groups);
+        let ms = t.elapsed().as_secs_f64() * 1000.0;
         let l = format!(
             "Time elapsed: {} ms ({} s)",
-            fmt_f(elapsed_ms, 3),
-            fmt_f(elapsed_ms / 1000.0, 3)
+            fmt_f(ms, 3),
+            fmt_f(ms / 1000.0, 3)
         );
         self.println(&l);
     }
 
-    /// `frun`'s steps: runs of one-qubit gates on the same qubit with the same controls.
-    fn frun_groups(&self) -> Vec<Vec<usize>> {
-        let circuit = self.circuit;
-        let mut groups: Vec<Vec<usize>> = Vec::new();
-        let nz = circuit.noise;
-        let fusion = nz.dep <= 0.0 && nz.fid >= 0.999_999 && nz.damp <= 0.0;
-        // with `break`/`continue` about, a loop's ops do not fuse with the ops around them
-        let jumps = has_loop_control(&circuit.ops);
-        let mut i = 0;
-        while i < circuit.ops.len() {
-            let base = &circuit.ops[i];
-            if !fusion || base.targets.len() != 1 || base.measure {
-                groups.push(vec![i]);
-                i += 1;
-                continue;
+    /// The ops from the current step to the end, one by one and in silence.
+    fn frun_steps(&mut self, keep_history: bool) {
+        let ops = &self.circuit.ops;
+        while self.step < ops.len() {
+            if keep_history {
+                self.remember();
             }
-            let mut j = i;
-            while j < circuit.ops.len() {
-                let g = &circuit.ops[j];
-                if g.targets.len() != 1
-                    || g.measure
-                    || g.targets[0] != base.targets[0]
-                    || g.controls != base.controls
-                    || (jumps && g.loops != base.loops)
-                {
-                    break;
-                }
-                j += 1;
-            }
-            groups.push((i..j).collect());
-            i = j;
-        }
-        groups
-    }
-
-    /// `frun`'s steps from the current one to the end, keeping the history below 20 qubits.
-    fn frun_steps(&mut self, groups: &[Vec<usize>]) {
-        let circuit = self.circuit;
-        while self.step < groups.len() {
-            if circuit.qubits < HISTORY_MAX_QUBITS {
-                self.history.push(self.state.clone());
-            }
-            let mut jump = None;
-            for &k in &groups[self.step] {
-                let op = &circuit.ops[k];
-                let sig = if op.cond.is_none() && groups[self.step].len() > 1 {
-                    self.exec_with(op, false, false)
-                } else {
-                    self.exec(op, false)
-                };
-                // ops that raise a signal are never fused, and a loop's ops never fuse with
-                // the ops around it, so the op it resumes at starts a group
-                if let Some(to) = sig.and_then(|sig| resume_at(&circuit.ops, k, sig)) {
-                    jump = Some(
-                        groups
-                            .iter()
-                            .position(|g| g[0] == to)
-                            .unwrap_or(groups.len()),
-                    );
-                }
-            }
-            if groups[self.step].len() > 1 {
-                let t = circuit.ops[groups[self.step][0]].targets[0];
-                self.noise_after(t, false);
-            }
-            self.step = jump.unwrap_or(self.step + 1);
+            self.step = self
+                .exec(&ops[self.step], false)
+                .and_then(|sig| resume_at(ops, self.step, sig))
+                .unwrap_or(self.step + 1);
         }
     }
 
-    /// Builds the history a fused `frun` skipped, by running its steps again one by one
-    /// from where it started (same generators, so the same measurements), before anything
-    /// reads or extends the history.
+    /// Builds the history a `frun` skipped, by running its steps again one by one from where it
+    /// started (same generators, so the same measurements and noise), before anything reads or
+    /// extends the history.
     fn materialize(&mut self) {
         let Some(r) = self.replay.take() else {
             return;
         };
-        let groups = self.frun_groups();
         let state = std::mem::replace(&mut self.state, r.start);
         let rng = std::mem::replace(&mut self.rng, r.rng);
         let java_rng = std::mem::replace(&mut self.java_rng, r.java_rng);
         let noise_rng = std::mem::replace(&mut self.noise_rng, r.noise_rng);
         let meas = std::mem::replace(&mut self.meas, r.meas);
-        let (step, out_len) = (self.step, self.out.len());
-        self.step = 0;
-        self.frun_steps(&groups);
-        self.out.truncate(out_len);
-        self.step = step;
+        let warned = self.err.len();
+        self.step = r.step;
+        self.frun_steps(true);
+        self.err.truncate(warned);
         self.state = state;
         self.rng = rng;
         self.java_rng = java_rng;
@@ -5051,25 +4980,25 @@ impl Session<'_> {
         self.meas = meas;
     }
 
-    /// The whole circuit with its gates fused (`fusion.rs`), when nothing can tell the
-    /// difference from the step-by-step run: at least `min_qubits` qubits (`frun` keeps a
-    /// history below 20), no noise, no `if`/`while` and no `break`/`continue`. Returns
-    /// whether it ran.
+    /// The rest of the circuit, from the current step, with its gates fused (`fusion.rs`), when
+    /// nothing can tell the difference from the step-by-step run: at least `min_qubits` qubits,
+    /// no noise, no `if`/`while` and no `break`/`continue`. Returns whether it ran; the step is
+    /// then at the end.
     pub(super) fn fused_run(&mut self, min_qubits: usize) -> bool {
         let circuit = self.circuit;
+        let rest = &circuit.ops[self.step..];
         let max = fusion::max_qubits(circuit.qubits);
         if max < 2
             || circuit.qubits < min_qubits
             || circuit.noise.any()
-            || circuit
-                .ops
+            || rest
                 .iter()
                 .any(|o| o.cond.is_some() || is_loop_control_gate(&o.gate))
         {
             return false;
         }
         let mut f = fusion::Fuser::new(max);
-        for op in &circuit.ops {
+        for op in rest {
             match fusion::gates(op) {
                 Some(gates) => {
                     for g in gates {
@@ -5083,6 +5012,7 @@ impl Session<'_> {
             }
         }
         f.flush(&mut self.state);
+        self.step = circuit.ops.len();
         true
     }
 
@@ -5104,20 +5034,10 @@ impl Session<'_> {
     fn shot_samples(&mut self, shots: usize) -> (Vec<String>, Vec<usize>, Vec<usize>) {
         let circuit = self.circuit;
         let n = circuit.qubits;
-        // The original's `hasMeasurements` looks at top-level ops only; its optimized executor
-        // (no top-level measurement, >10 shots, enough cores) ignores `if` blocks altogether.
-        let top_measure = circuit.ops.iter().any(|o| o.measure);
-        let body_measure = circuit
-            .ops
-            .iter()
-            .any(|o| o.cond.as_ref().is_some_and(|c| has_measure(&c.body)));
-        let parallel = n > 5 || std::thread::available_parallelism().map_or(1, |p| p.get()) > 2;
-        let optimized = shots > 10 && !top_measure && parallel;
-        let has_measure = top_measure || (body_measure && !optimized);
         let run_once = |rng: &mut Rng| -> State {
             let mut st = State::zero(n);
             let mut meas = Outcomes::new();
-            run_plain(&mut st, &mut meas, &circuit.ops, rng, optimized);
+            run_plain(&mut st, &mut meas, &circuit.ops, rng);
             st
         };
         let sample = |st: &State, rng: &mut Rng| -> usize {
@@ -5163,7 +5083,7 @@ impl Session<'_> {
                 self.meas.clear();
                 let mut i = 0;
                 while i < circuit.ops.len() {
-                    let sig = self.exec_with(&circuit.ops[i], false, true);
+                    let sig = self.exec(&circuit.ops[i], false);
                     i = sig
                         .and_then(|sig| resume_at(&circuit.ops, i, sig))
                         .unwrap_or(i + 1);
@@ -5184,15 +5104,17 @@ impl Session<'_> {
             self.java_rng = saved_java;
             self.state = saved_state;
             self.meas = saved_meas;
-        } else if has_measure {
+        } else if has_measure(&circuit.ops) {
+            // a measurement anywhere, also inside a block, can end differently in every shot
             for _ in 0..shots {
                 let st = run_once(&mut self.rng);
                 bump(sample(&st, &mut self.rng));
             }
         } else {
             let st = run_once(&mut self.rng);
-            if optimized && shots < 1000 {
-                // OptimizedShotExecutor.sampleSequential on the shared seeded generator.
+            if (11..1000).contains(&shots) {
+                // the original's sampler for these numbers of shots, on its generator with the
+                // fixed seed 42, so that the prompt gives the same table every time (ADR-011)
                 let probs: Vec<f64> = st.amps.iter().map(|a| a.mag2()).collect();
                 for _ in 0..shots {
                     let r = self.java_rng.next_double();
@@ -5753,19 +5675,22 @@ fn session(src: &str, abs_path: &str, qasm: bool) -> ExitCode {
                 noise_rng: JavaRandom::new(42),
                 meas: Outcomes::new(),
                 while_iters: std::collections::HashMap::new(),
-                jumps: Vec::new(),
-                err: String::new(),
+                err: std::mem::take(&mut err),
+                closed: false,
                 shot_seed: NOISY_SHOTS_SEED,
                 quiet: false,
                 replay: None,
             };
             if !interactive {
-                err.push_str(&legacy_jline_warning());
+                s.err.push_str(&legacy_jline_warning());
             }
             loop {
                 s.out.push_str("\ncliq> ");
-                err.push_str(&std::mem::take(&mut s.err));
-                flush_output(&mut s.out, &mut err);
+                s.flush();
+                if s.closed {
+                    // `cliq FILE | head`: nobody reads what a command would print
+                    return ExitCode::SUCCESS;
+                }
                 let Some(line) = input.next() else {
                     // end of input: the original's session ends as on `exit`
                     s.out.push_str(&info("\nExiting."));
@@ -5780,7 +5705,7 @@ fn session(src: &str, abs_path: &str, qasm: bool) -> ExitCode {
                     // `login`, `devices`, `device`, `run 1000 hardware`, `job status last`, ...
                     // (what they print goes straight out, so the session's text comes first)
                     let current = || read_circuit_text(abs_path, qasm).is_ok_and(|t| t == loaded);
-                    flush_output(&mut s.out, &mut err);
+                    s.flush();
                     if hw::prompt::command(&mut hardware, line.trim(), abs_path, &current) {
                         continue;
                     }
@@ -5818,20 +5743,7 @@ fn session(src: &str, abs_path: &str, qasm: bool) -> ExitCode {
                         s.print_state();
                     }
                     "run" => s.run_all(),
-                    "frun" => {
-                        let t = std::time::Instant::now();
-                        s.frun_all(0.0);
-                        // Replace the placeholder timing line with the measured one.
-                        let measured = t.elapsed().as_secs_f64() * 1000.0;
-                        let line = format!(
-                            "Time elapsed: {} ms ({} s)\n",
-                            fmt_f(measured, 3),
-                            fmt_f(measured / 1000.0, 3)
-                        );
-                        let cut = s.out.rfind("Time elapsed:").unwrap_or(s.out.len());
-                        s.out.truncate(cut);
-                        s.out.push_str(&line);
-                    }
+                    "frun" => s.frun_all(),
                     "rrun" => {
                         s.reset();
                         s.run_all();
@@ -5839,7 +5751,7 @@ fn session(src: &str, abs_path: &str, qasm: bool) -> ExitCode {
                     "recompile" => {
                         if !std::path::Path::new(&abs_path).exists() {
                             let _ = writeln!(
-                                err,
+                                s.err,
                                 "\u{274c} Cannot recompile: original file no longer exists at {abs_path}"
                             );
                             continue;
@@ -5865,8 +5777,7 @@ fn session(src: &str, abs_path: &str, qasm: bool) -> ExitCode {
                         };
                         let Some(fresh) = fresh else {
                             // As the original: the session ends with the new file's error.
-                            err.push_str(&std::mem::take(&mut s.err));
-                            flush_output(&mut s.out, &mut err);
+                            s.flush();
                             return report_reload_failure();
                         };
                         if let Ok(t) = read_circuit_text(abs_path, qasm) {
@@ -5898,7 +5809,7 @@ fn session(src: &str, abs_path: &str, qasm: bool) -> ExitCode {
                 }
             }
             out = s.out;
-            err.push_str(&s.err);
+            err = s.err;
         }
         match restart {
             Some(fresh) => circuit = fresh,
@@ -5916,14 +5827,17 @@ fn read_circuit_text(path: &str, qasm: bool) -> Result<String, String> {
     if qasm { qasm::to_cliq(&text) } else { Ok(text) }
 }
 
-/// Writes what the session has to say so far (stderr first) and empties both buffers.
-fn flush_output(out: &mut String, err: &mut String) {
+/// Writes what the session has to say so far (stderr first) and empties both buffers. False
+/// when standard output takes no more text: its reader has gone.
+fn flush_output(out: &mut String, err: &mut String) -> bool {
     let _ = std::io::stderr().lock().write_all(err.as_bytes());
     err.clear();
     let mut stdout = std::io::stdout().lock();
-    let _ = stdout.write_all(out.as_bytes());
-    let _ = stdout.flush();
+    let written = stdout
+        .write_all(out.as_bytes())
+        .and_then(|()| stdout.flush());
     out.clear();
+    written.is_ok()
 }
 
 /// The message for a load failure with none of its own: the top-level line it stopped at.
@@ -6330,7 +6244,7 @@ mod tests {
         let mut st = State::zero(c.qubits);
         let mut meas = Outcomes::new();
         let mut rng = Rng(7);
-        run_plain(&mut st, &mut meas, &c.ops, &mut rng, false);
+        run_plain(&mut st, &mut meas, &c.ops, &mut rng);
         st.amps.iter().map(|a| a.mag2()).collect()
     }
 
@@ -6339,7 +6253,7 @@ mod tests {
         let mut st = State::zero(c.qubits);
         let mut meas = Outcomes::new();
         let mut rng = Rng(7);
-        run_plain(&mut st, &mut meas, &c.ops, &mut rng, false);
+        run_plain(&mut st, &mut meas, &c.ops, &mut rng);
         st.amps
     }
 

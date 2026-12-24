@@ -550,21 +550,16 @@ pub(super) fn final_run(circuit: &Circuit, seed: u64) -> Session<'_> {
         noise_rng: JavaRandom::new(seed),
         meas: Outcomes::new(),
         while_iters: std::collections::HashMap::new(),
-        jumps: Vec::new(),
         err: String::new(),
+        closed: false,
         shot_seed: splitmix(seed) | 1,
         quiet: true,
         replay: None,
     };
     // from 14 qubits (where Qiskit Aer starts fusing too) the gates run fused
-    if s.fused_run(FUSE_FROM) {
-        s.step = s.total();
-        s.out.clear();
-    }
+    s.fused_run(FUSE_FROM);
     while s.step < s.total() {
         s.step_forward();
-        s.history.clear();
-        s.out.clear();
     }
     s
 }

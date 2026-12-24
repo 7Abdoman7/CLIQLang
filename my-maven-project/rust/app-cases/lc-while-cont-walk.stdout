@@ -34,12 +34,12 @@ cliq> [36mCurrent step: [0m[94m3/3[0m
 [36mState Vector:[0m
   [37m|1⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
 
-cliq> [33m<-- Reverting Step 2: [0m[36mL2: MEASURE T[0][0m
+cliq> [33m<-- Reverting Step 3: [0m[36mL3: WHILE [0] == 1 (2 lines)[0m
 [36mRestored State Vector:[0m
   [37m|1⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
 
-cliq> [36mCurrent step: [0m[94m2/3[0m
-[36mNext operation: [0m[36mL2: MEASURE T[0][0m
+cliq> [36mCurrent step: [0m[94m3/3[0m
+[36mNext operation: [0m[36mL3: WHILE [0] == 1 (2 lines)[0m
 [36mState Vector:[0m
   [37m|1⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
 

@@ -74,10 +74,11 @@ pub(super) fn parse(src: &str) -> Result<(super::Circuit, Vec<String>), String> 
                 .into(),
         );
     }
-    let circuit = parse_circuit(src);
-    let warnings = PARSE_WARNINGS.with(|w| std::mem::take(&mut *w.borrow_mut()));
-    match circuit {
-        Some(c) => Ok((c, lines(&warnings))),
+    match parse_circuit(src) {
+        Some(c) => {
+            let warnings = lines(&c.warnings);
+            Ok((c, warnings))
+        }
         None => {
             let msg = PARSE_ERROR
                 .with(|e| e.borrow_mut().take())
@@ -168,10 +169,12 @@ pub fn qasm_to_cliq(text: &str) -> Result<String, String> {
     qasm::to_cliq(text)
 }
 
-/// The circuit `src` as OpenQASM 3.0 (`v3`) or 2.0, with the export's warnings.
+/// The circuit `src` as OpenQASM 3.0 (`v3`) or 2.0, with the parser's and the export's warnings.
 pub fn cliq_to_qasm(src: &str, v3: bool) -> Result<(String, Vec<String>), String> {
-    let (circuit, _) = parse(src)?;
-    qasm::export(&circuit, v3)
+    let (circuit, mut warnings) = parse(src)?;
+    let (text, dropped) = qasm::export(&circuit, v3)?;
+    warnings.extend(dropped);
+    Ok((text, warnings))
 }
 
 /// What the parser says about `src`: the error that stops it (if any) and its warnings,
@@ -345,7 +348,6 @@ pub fn vqe(
     VQE_MODE.with(|m| m.set(true));
     let parsed = parse_circuit(src);
     VQE_MODE.with(|m| m.set(false));
-    let warnings = PARSE_WARNINGS.with(|w| std::mem::take(&mut *w.borrow_mut()));
     let Some(circuit) = parsed else {
         return Err(parse_failure());
     };
@@ -359,8 +361,7 @@ pub fn vqe(
         },
         seed,
     )?;
-    let mut warnings = lines(&warnings);
-    warnings.extend(lines(&circuit.warnings));
+    let warnings = lines(&circuit.warnings);
     Ok(VqeResult {
         qubits: s.qubits,
         params: s.params,

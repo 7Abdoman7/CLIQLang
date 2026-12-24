@@ -769,16 +769,14 @@ fn simulate(circuit: &Circuit, init: State, seed: u64) -> State {
         noise_rng: JavaRandom::new(42),
         meas: Outcomes::new(),
         while_iters: std::collections::HashMap::new(),
-        jumps: Vec::new(),
         err: String::new(),
+        closed: false,
         shot_seed: super::NOISY_SHOTS_SEED,
         quiet: true,
         replay: None,
     };
     while s.step < s.total() {
         s.step_forward();
-        s.history.clear();
-        s.out.clear();
     }
     s.state
 }

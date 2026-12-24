@@ -206,7 +206,7 @@ pub(crate) fn load(file: &str, qasm: bool) -> Result<(super::super::Circuit, Vec
     let src = super::super::Source::new(text, qasm)?;
     // hardware circuits may be wider than the 24 qubits the simulator holds
     super::super::WIDE.with(|w| w.set(true));
-    let parsed = super::super::api::parse_from(&src.text, &src.origin);
+    let parsed = super::super::api::parse_source(&src);
     super::super::WIDE.with(|w| w.set(false));
     parsed
 }

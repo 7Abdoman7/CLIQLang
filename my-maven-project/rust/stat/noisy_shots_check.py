@@ -29,6 +29,8 @@ def check(name, got, want, tol=0.015):
 c, _ = run("NOISE BITFLIP = 0.3\nX [] [0]\n");        check("bit flip 0.3 on |1>", p_of(c, "0"), 0.3)
 c, _ = run("NOISE DEP = 0.3\nX [] [0]\n");            check("depolarizing 0.3 on |1> (X or Y flips)", p_of(c, "0"), 0.3 * 2 / 3)
 c, _ = run("NOISE DAMP = 0.5\nX [] [0]\n");           check("damping 0.5 on |1>", p_of(c, "0"), 0.5)
+c, _ = run("NOISE DAMP = 0.5\nH [] [0]\n");           check("damping 0.5 on (|0> + |1>)/sqrt(2)", p_of(c, "1"), 0.25)
+c, _ = run("NOISE BITFLIP = 0.3\nX [0] [1]\n");      check("no bit flip on the target nor on the control", p_of(c, "00"), 0.49)
 c, _ = run("NOISE PHASEFLIP = 0.2\nH [] [0]\nH [] [0]\n"); check("phase flip 0.2 between two H", p_of(c, "1"), 0.2)
 prog = "MATRIX: BIG = [0 1 0 0 1 0 0 0 0 0 1 0 0 0 0 1]\nX [] [0]\nBIG [] [0,1]\n"
 base, _ = run(prog)

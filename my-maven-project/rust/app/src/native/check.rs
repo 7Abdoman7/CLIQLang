@@ -767,7 +767,7 @@ fn simulate(circuit: &Circuit, init: State, seed: u64) -> State {
         rng: Rng(seed.wrapping_mul(0x9e37_79b9_7f4a_7c15) | 1),
         java_rng: JavaRandom::new(42),
         noise_rng: JavaRandom::new(42),
-        meas: Outcomes::new(),
+        meas: Outcomes::default(),
         passes: 0,
         err: String::new(),
         closed: false,
@@ -1115,7 +1115,6 @@ fn grade_unitary(ex: &Exercise, circuit: &Circuit, want: &[C]) -> Verdict {
     for col in 0..d {
         let mut init = State::zero(n);
         init.amps = basis(n, col);
-        init.present = vec![true; d];
         let out = simulate(circuit, init, 1).amps;
         for (r, a) in out.into_iter().enumerate() {
             got[r * d + col] = a;

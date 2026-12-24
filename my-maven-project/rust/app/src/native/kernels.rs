@@ -5,9 +5,6 @@
 //!
 //! The arithmetic per amplitude is the one `State` always used (`C::mul` then `C::add`, no
 //! fused multiply-add), so results are bit-for-bit those of the plain loops.
-//!
-//! `present` is the original's "an amplitude object exists" flag, read only by amplitude
-//! damping; an empty slice means the state does not track it.
 
 use super::{C, Mat2};
 
@@ -81,7 +78,7 @@ fn dense_pair(m: &Mat2, a0: C, a1: C) -> (C, C) {
 }
 
 /// A 2x2 matrix on the qubit with bit `tb`, on the indices where every `cmask` bit is 1.
-pub(super) fn single(amps: &mut [C], present: &mut [bool], m: &Mat2, tb: usize, cmask: usize) {
+pub(super) fn single(amps: &mut [C], m: &Mat2, tb: usize, cmask: usize) {
     let tiny = |c: C| c.re.abs() <= 1e-15 && c.im.abs() <= 1e-15;
     if tiny(m[0][1]) && tiny(m[1][0]) {
         // Diagonal: only the amplitudes are scaled (the original never creates one here).
@@ -94,14 +91,12 @@ pub(super) fn single(amps: &mut [C], present: &mut [bool], m: &Mat2, tb: usize, 
     }
     let total = amps.len();
     let p = Ptr(amps.as_mut_ptr());
-    let pr = Ptr(present.as_mut_ptr());
-    let track = !present.is_empty();
     let fixed = tb | cmask;
     let anti = m[0][0] == C::ZERO && m[1][1] == C::ZERO;
     let swap = anti && m[0][1] == C::ONE && m[1][0] == C::ONE;
     let m = *m;
     for_each_run(total, fixed, &move |start, len| {
-        let (p, pr) = (p, pr);
+        let p = p;
         let base = start | cmask;
         // SAFETY: `base + j` and `base + j + tb` are in bounds (their fixed bits are a
         // subset of the index range), and no other run touches them.
@@ -120,10 +115,6 @@ pub(super) fn single(amps: &mut [C], present: &mut [bool], m: &Mat2, tb: usize, 
                 for (x, y) in lo.iter_mut().zip(hi.iter_mut()) {
                     (*x, *y) = dense_pair(&m, *x, *y);
                 }
-            }
-            if track {
-                std::slice::from_raw_parts_mut(pr.0.add(base), len).fill(true);
-                std::slice::from_raw_parts_mut(pr.0.add(base | tb), len).fill(true);
             }
         }
     });
@@ -145,43 +136,28 @@ pub(super) fn phase(amps: &mut [C], d: C, want: usize, fixed: usize) {
 }
 
 /// Swaps qubits with bits `a` and `b` where every `cmask` bit is 1.
-pub(super) fn swap(amps: &mut [C], present: &mut [bool], a: usize, b: usize, cmask: usize) {
+pub(super) fn swap(amps: &mut [C], a: usize, b: usize, cmask: usize) {
     let total = amps.len();
     let p = Ptr(amps.as_mut_ptr());
-    let pr = Ptr(present.as_mut_ptr());
-    let track = !present.is_empty();
     for_each_run(total, a | b | cmask, &move |start, len| {
-        let (p, pr) = (p, pr);
+        let p = p;
         let (i, j) = (start | cmask | a, start | cmask | b);
         // SAFETY: as in `single`.
         unsafe {
             std::slice::from_raw_parts_mut(p.0.add(i), len)
                 .swap_with_slice(std::slice::from_raw_parts_mut(p.0.add(j), len));
-            if track {
-                std::slice::from_raw_parts_mut(pr.0.add(i), len)
-                    .swap_with_slice(std::slice::from_raw_parts_mut(pr.0.add(j), len));
-            }
         }
     });
 }
 
 /// A row-major `dim x dim` matrix `m` on the amplitudes at `base | idx[r]`, for every
 /// `base` with the `all` bits clear and the `cmask` bits set.
-pub(super) fn dense(
-    amps: &mut [C],
-    present: &mut [bool],
-    m: &[C],
-    idx: &[usize],
-    all: usize,
-    cmask: usize,
-) {
+pub(super) fn dense(amps: &mut [C], m: &[C], idx: &[usize], all: usize, cmask: usize) {
     let total = amps.len();
     let dim = idx.len();
     let p = Ptr(amps.as_mut_ptr());
-    let pr = Ptr(present.as_mut_ptr());
-    let track = !present.is_empty();
     for_each_run(total, all | cmask, &move |start, len| {
-        let (p, pr) = (p, pr);
+        let p = p;
         let mut stack = [C::ZERO; 16];
         let mut heap = Vec::new();
         let v: &mut [C] = if dim <= 16 {
@@ -204,9 +180,6 @@ pub(super) fn dense(
                         acc = acc.add(c.mul(*x));
                     }
                     *p.0.add(base | d) = acc;
-                    if track {
-                        *pr.0.add(base | d) = true;
-                    }
                 }
             }
         }
@@ -236,7 +209,7 @@ pub(super) fn diagonal(amps: &mut [C], d: &[C], idx: &[usize], all: usize) {
     });
 }
 
-/// `dense` for a fused block (no controls, no `present`), with the matrix size fixed at
+/// `dense` for a fused block (no controls), with the matrix size fixed at
 /// compile time so the loops unroll: `D` = 2^k for k = 1..=5. On x86_64 CPUs with AVX2 and
 /// FMA (checked at run time) a build of the same loops for those instructions is used
 /// (PERF_PLAN.md step 3).
@@ -247,7 +220,7 @@ pub(super) fn dense_fused(amps: &mut [C], m: &[C], idx: &[usize], all: usize) {
         8 => dense_k::<8>(amps, m, idx, all),
         16 => dense_k::<16>(amps, m, idx, all),
         32 => dense_k::<32>(amps, m, idx, all),
-        _ => dense(amps, &mut [], m, idx, all, 0),
+        _ => dense(amps, m, idx, all, 0),
     }
 }
 

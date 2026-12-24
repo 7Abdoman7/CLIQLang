@@ -107,7 +107,7 @@ def _json(text: str) -> Any:
 
 
 class _File:
-    """A circuit as a file path: the one given, or a temporary file holding CLIQ source."""
+    """A circuit as a file path: the one given, or a temporary file holding its text."""
 
     def __init__(self, circuit, name: str = "circuit.cliq"):
         self.path: str
@@ -117,9 +117,11 @@ class _File:
         elif isinstance(circuit, str) and "\n" not in circuit and os.path.isfile(circuit):
             self.path = circuit
         else:
-            from . import _source
+            from . import _program
 
-            src = _source(circuit)
+            src, qasm = _program(circuit)
+            if qasm:
+                name = os.path.splitext(name)[0] + ".qasm"
             self._dir = tempfile.TemporaryDirectory(prefix="cliq-")
             self.path = os.path.join(self._dir.name, name)
             with open(self.path, "w", encoding="utf-8") as f:

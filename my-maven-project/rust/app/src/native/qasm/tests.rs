@@ -5,7 +5,7 @@ use super::{export, to_cliq};
 fn amps(cliq: &str) -> Vec<(f64, f64)> {
     let c = parse_circuit(cliq).unwrap_or_else(|| panic!("CLIQ did not parse:\n{cliq}"));
     let mut st = State::zero(c.qubits);
-    let mut meas = Outcomes::new();
+    let mut meas = Outcomes::default();
     run_plain(&mut st, &mut meas, &c.ops, &mut Rng(1));
     st.amps.iter().map(|a| (a.re, a.im)).collect()
 }

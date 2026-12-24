@@ -12,8 +12,8 @@ use std::process::ExitCode;
 
 use super::backend;
 use super::{
-    Circuit, JavaRandom, Outcomes, RED, Rng, Session, State, YELLOW, density, observe, paint, qasm,
-    report_parse_failure, session, unflagged_parameters,
+    Circuit, JavaRandom, Outcomes, RED, Register, Rng, Session, Shots, State, YELLOW, density,
+    observe, paint, qasm, registers_text, report_parse_failure, session, unflagged_parameters,
 };
 
 const FLAGS: [&str; 20] = [
@@ -544,7 +544,7 @@ pub(super) fn final_run(circuit: &Circuit, seed: u64) -> Session<'_> {
         rng: Rng(seed | 1),
         java_rng: JavaRandom::new(seed),
         noise_rng: JavaRandom::new(seed),
-        meas: Outcomes::new(),
+        meas: Outcomes::default(),
         passes: 0,
         err: String::new(),
         closed: false,
@@ -574,6 +574,64 @@ pub(super) fn jnum(x: f64) -> String {
     let x = if x == 0.0 { 0.0 } else { x };
     let s = format!("{x:?}");
     s
+}
+
+/// How often each of `n` qubits was 0 and 1 in the sampled basis states.
+fn per_qubit(samples: &[usize], n: usize) -> Vec<[usize; 2]> {
+    let mut per_qubit = vec![[0usize; 2]; n];
+    for idx in samples {
+        for (q, slot) in per_qubit.iter_mut().enumerate() {
+            slot[(idx >> (n - 1 - q)) & 1] += 1;
+        }
+    }
+    per_qubit
+}
+
+/// What `--json` says of the shots: how many, the counts and (with `--memory`) every shot, from
+/// each shot's bits as text in CLIQ's order, and the per-qubit counts. For an OpenQASM program
+/// with results the bits are its own, and `registers` says so (ADR-067).
+pub(super) fn push_shots(
+    j: &mut String,
+    o: &JsonOpts,
+    registers: &[Register],
+    mut shown: Vec<String>,
+    per_qubit: &[[usize; 2]],
+) {
+    if o.qiskit {
+        for s in &mut shown {
+            *s = s.chars().rev().collect();
+        }
+    }
+    let mut counts = std::collections::BTreeMap::new();
+    for s in &shown {
+        *counts.entry(s.as_str()).or_insert(0usize) += 1;
+    }
+    let _ = write!(j, ",\n  \"shots\": {}", shown.len());
+    if !registers.is_empty() {
+        let r: Vec<String> = registers
+            .iter()
+            .map(|r| format!("{{\"name\": {}, \"size\": {}}}", jstr(&r.name), r.size))
+            .collect();
+        let _ = write!(j, ",\n  \"registers\": [{}]", r.join(", "));
+    }
+    let c: Vec<String> = counts
+        .iter()
+        .map(|(b, c)| format!("\"{b}\": {c}"))
+        .collect();
+    let pq: Vec<String> = per_qubit
+        .iter()
+        .map(|[a, b]| format!("[{a}, {b}]"))
+        .collect();
+    let _ = write!(
+        j,
+        ",\n  \"counts\": {{{}}},\n  \"marginal_counts\": [{}]",
+        c.join(", "),
+        pq.join(", ")
+    );
+    if o.memory {
+        let mem: Vec<String> = shown.iter().map(|s| format!("\"{s}\"")).collect();
+        let _ = write!(j, ",\n  \"memory\": [{}]", mem.join(", "));
+    }
 }
 
 /// The index of the same basis state with its bits reversed (Qiskit's order).
@@ -611,15 +669,14 @@ pub(super) fn json_with(circuit: &Circuit, o: &JsonOpts) -> Result<String, Strin
     let qiskit = o.qiskit;
     let mut s = final_run(circuit, o.seed);
     // the shots run on their own and give the final state back untouched
-    let samples = o.shots.map(|k| s.shot_samples(k).2);
+    let shots = o.shots.map(|k| s.shot_samples(k));
     let amps = &s.state.amps;
     let expectations = o
         .expect
         .iter()
         .map(|obs| observe::expectation(obs, amps, n, qiskit).map(|e| (obs, e)))
         .collect::<Result<Vec<_>, _>>()?;
-    let mut measured: Vec<(usize, u8)> = s.meas.iter().map(|(&q, &v)| (q, v)).collect();
-    measured.sort_unstable();
+    let measured = s.meas.measured();
 
     let order = |i: usize| if qiskit { reverse_bits(i, n) } else { i };
     // A bitstring of `width` bits for `idx`, turned around in Qiskit's order.
@@ -712,7 +769,7 @@ pub(super) fn json_with(circuit: &Circuit, o: &JsonOpts) -> Result<String, Strin
             ql.join(", "),
             ps.join(", ")
         );
-        if let Some(samples) = &samples {
+        if let Some(Shots { samples, .. }) = &shots {
             let mut c = std::collections::BTreeMap::new();
             for &idx in samples {
                 *c.entry(bits(observe::sub_index(idx, n, qs), k))
@@ -723,33 +780,14 @@ pub(super) fn json_with(circuit: &Circuit, o: &JsonOpts) -> Result<String, Strin
         }
         j.push_str("\n  }");
     }
-    if let (Some(k), Some(samples)) = (o.shots, &samples) {
-        let mut c = std::collections::BTreeMap::new();
-        let mut per_qubit = vec![[0usize; 2]; n];
-        for &idx in samples {
-            *c.entry(bits(idx, n)).or_insert(0usize) += 1;
-            for (q, slot) in per_qubit.iter_mut().enumerate() {
-                slot[(idx >> (n - 1 - q)) & 1] += 1;
-            }
-        }
-        let c: Vec<String> = c.iter().map(|(b, c)| format!("\"{b}\": {c}")).collect();
-        let pq: Vec<String> = per_qubit
-            .iter()
-            .map(|[a, b]| format!("[{a}, {b}]"))
-            .collect();
-        let _ = write!(
-            j,
-            ",\n  \"shots\": {k},\n  \"counts\": {{{}}},\n  \"marginal_counts\": [{}]",
-            c.join(", "),
-            pq.join(", ")
-        );
-        if o.memory {
-            let mem: Vec<String> = samples
-                .iter()
-                .map(|&i| format!("\"{}\"", bits(i, n)))
-                .collect();
-            let _ = write!(j, ",\n  \"memory\": [{}]", mem.join(", "));
-        }
+    if let Some(shots) = shots {
+        let shown = if shots.records.is_empty() {
+            shots.samples.iter().map(|i| format!("{i:0n$b}")).collect()
+        } else {
+            shots.records
+        };
+        let per_qubit = per_qubit(&shots.samples, n);
+        push_shots(&mut j, o, &circuit.registers, shown, &per_qubit);
     }
     j.push_str("\n}\n");
     Ok(j)
@@ -907,33 +945,20 @@ pub(super) fn density_json(
         }
         j.push_str("\n  }");
     }
-    if let (Some(k), Some(samples)) = (o.shots, &samples) {
-        let mut c = std::collections::BTreeMap::new();
-        let mut per_qubit = vec![[0usize; 2]; n];
-        for &idx in samples {
-            *c.entry(bits(idx, n)).or_insert(0usize) += 1;
-            for (q, slot) in per_qubit.iter_mut().enumerate() {
-                slot[(idx >> (n - 1 - q)) & 1] += 1;
-            }
-        }
-        let c: Vec<String> = c.iter().map(|(b, c)| format!("\"{b}\": {c}")).collect();
-        let pq: Vec<String> = per_qubit
-            .iter()
-            .map(|[a, b]| format!("[{a}, {b}]"))
-            .collect();
-        let _ = write!(
-            j,
-            ",\n  \"shots\": {k},\n  \"counts\": {{{}}},\n  \"marginal_counts\": [{}]",
-            c.join(", "),
-            pq.join(", ")
-        );
-        if o.memory {
-            let mem: Vec<String> = samples
-                .iter()
-                .map(|&i| format!("\"{}\"", bits(i, n)))
-                .collect();
-            let _ = write!(j, ",\n  \"memory\": [{}]", mem.join(", "));
-        }
+    if let Some(samples) = &samples {
+        let shown = if circuit.registers.is_empty() {
+            samples.iter().map(|i| format!("{i:0n$b}")).collect()
+        } else {
+            let from = density::end_bits(circuit)?;
+            let text = |i: &usize| {
+                let bit = |q: &Option<usize>| q.map_or(0, |q| (i >> (n - 1 - q) & 1) as u8);
+                let bits: Vec<u8> = from.iter().map(bit).collect();
+                registers_text(&circuit.registers, &bits)
+            };
+            samples.iter().map(text).collect()
+        };
+        let per_qubit = per_qubit(samples, n);
+        push_shots(&mut j, o, &circuit.registers, shown, &per_qubit);
     }
     j.push_str("\n}\n");
     Ok(j)

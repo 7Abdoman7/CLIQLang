@@ -11,12 +11,14 @@
 //! (`a`) and 2 (`b`). A measurement `measure q[i] -> c[j]` becomes `MEASURE [i]`; a condition on
 //! `c[j]` reads qubit `i`'s last outcome, so a condition on a bit whose qubit has since been
 //! measured into another bit is refused rather than silently read wrong.
+//! The text has no place for `c[j]`: `Source::into` says which bits each `MEASURE` writes, and
+//! the shots of the program are counted over them (ADR-067).
 
 use std::collections::HashMap;
 use std::fmt::Write as _;
 
 use super::gates;
-use super::{C, Circuit, Cond, Line, Mat2, Op, Source};
+use super::{C, Circuit, Cond, Mat2, Op, Register, Source};
 
 use std::f64::consts::PI;
 
@@ -1082,7 +1084,11 @@ impl Importer {
                 };
             }
         }
-        push(out, line, format!("MEASURE [{}]", list(&qs)));
+        out.push(Line {
+            no: line,
+            text: format!("MEASURE [{}]", list(&qs)),
+            into: Some(cs),
+        });
         Ok(())
     }
 
@@ -1583,9 +1589,22 @@ impl Cnd {
 /// The line number of the calls inside the definitions of `PRELUDE`.
 const BUILT_IN: usize = 0;
 
+/// A line of the CLIQ text being written.
+struct Line {
+    /// The line of the program it stands for.
+    no: usize,
+    text: String,
+    /// For a MEASURE: the program's bit for each qubit (empty when the results are not kept).
+    into: Option<Vec<usize>>,
+}
+
 /// Adds a CLIQ line that stands for line `no` of the program.
 fn push(out: &mut Vec<Line>, no: usize, text: String) {
-    out.push(Line { no, text });
+    out.push(Line {
+        no,
+        text,
+        into: None,
+    });
 }
 
 fn push_block(out: &mut Vec<Line>, no: usize, head: String, body: Vec<Line>, end: &str) {
@@ -1594,8 +1613,8 @@ fn push_block(out: &mut Vec<Line>, no: usize, head: String, body: Vec<Line>, end
     }
     push(out, no, head);
     out.extend(body.into_iter().map(|l| Line {
-        no: l.no,
         text: format!("    {}", l.text),
+        ..l
     }));
     push(out, no, end.to_string());
 }
@@ -1650,7 +1669,8 @@ pub(super) fn to_cliq(src: &str) -> Result<String, String> {
     import(src).map(|s| s.text)
 }
 
-/// OpenQASM 2.0 or 3.0 source as CLIQ source that knows the program's own line numbers.
+/// OpenQASM 2.0 or 3.0 source as CLIQ source that knows the program's own line numbers and the
+/// bits it measures into.
 pub(super) fn import(src: &str) -> Result<Source, String> {
     let wrap = |e: String| format!("OpenQASM {e}");
     let mut imp = Importer::new(lex(PRELUDE).map_err(wrap)?);
@@ -1693,17 +1713,31 @@ pub(super) fn import(src: &str) -> Result<Source, String> {
             Line {
                 no: imp.last_qubit,
                 text: format!("I [] [{last}]"),
+                into: None,
             },
         );
     }
     // the comment lines above stand for no line of the program; no message names them
     let mut origin = vec![1; text.lines().count()];
+    let mut into = Vec::new();
     for l in body {
         origin.push(l.no);
         text.push_str(&l.text);
         text.push('\n');
+        into.extend(l.into);
     }
-    Ok(Source { text, origin })
+    let registers = if into.iter().all(Vec::is_empty) {
+        Vec::new()
+    } else {
+        let register = |(name, _, size)| Register { name, size };
+        imp.cregs.into_iter().map(register).collect()
+    };
+    Ok(Source {
+        text,
+        origin,
+        registers,
+        into,
+    })
 }
 
 /// Whether a CLIQ line names qubit `q` in one of its lists.

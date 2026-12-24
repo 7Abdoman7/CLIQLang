@@ -274,6 +274,12 @@ impl C {
             im: self.im + o.im,
         }
     }
+    fn scale(self, k: f64) -> C {
+        C {
+            re: self.re * k,
+            im: self.im * k,
+        }
+    }
     fn mag2(self) -> f64 {
         self.re * self.re + self.im * self.im
     }
@@ -359,6 +365,9 @@ struct Op {
     targets_raw: String,
     controls: Vec<usize>,
     targets: Vec<usize>,
+    /// For a measurement of an OpenQASM program: the bit each target is measured into (see
+    /// `Circuit::registers`); empty when the program keeps no result.
+    into: Vec<usize>,
     line: usize,
     /// Informational no-op the loop expansion inserts (`[for] ...`); never changes the state.
     info: Option<String>,
@@ -374,8 +383,58 @@ struct Op {
     params: Vec<f64>,
 }
 
-/// Measurement outcomes seen so far, by qubit.
-type Outcomes = std::collections::HashMap<usize, u8>;
+/// Measurement outcomes seen so far.
+#[derive(Clone, Default)]
+struct Outcomes {
+    /// The last outcome of each measured qubit (what `if` and `while` read).
+    qubits: std::collections::HashMap<usize, u8>,
+    /// The bits of an OpenQASM program, as far as they were written; the rest are 0.
+    bits: Vec<u8>,
+}
+
+impl Outcomes {
+    /// Notes that target `k` of the measurement `op` came out `v`.
+    fn note(&mut self, op: &Op, k: usize, v: u8) {
+        self.qubits.insert(op.targets[k], v);
+        if let Some(&b) = op.into.get(k) {
+            if self.bits.len() <= b {
+                self.bits.resize(b + 1, 0);
+            }
+            self.bits[b] = v;
+        }
+    }
+
+    /// The measured qubits, in order, with their last outcomes.
+    fn measured(&self) -> Vec<(usize, u8)> {
+        let mut m: Vec<(usize, u8)> = self.qubits.iter().map(|(&q, &v)| (q, v)).collect();
+        m.sort_unstable();
+        m
+    }
+}
+
+/// A classical register of an OpenQASM program.
+#[derive(Clone)]
+struct Register {
+    name: String,
+    size: usize,
+}
+
+/// The values of a program's bits as text: bit 0 of the first register first, with a space
+/// between registers. Backwards, it is the text Qiskit's `get_counts` writes.
+fn registers_text(registers: &[Register], bits: &[u8]) -> String {
+    let mut text = String::new();
+    let mut at = 0;
+    for (i, r) in registers.iter().enumerate() {
+        if i > 0 {
+            text.push(' ');
+        }
+        for b in at..at + r.size {
+            text.push(if bits.get(b) == Some(&1) { '1' } else { '0' });
+        }
+        at += r.size;
+    }
+    text
+}
 
 enum Cond {
     /// A header the original accepts but can never satisfy (`[0] = 1`, one `=`).
@@ -389,7 +448,7 @@ impl Cond {
     fn eval(&self, m: &Outcomes) -> bool {
         match self {
             Cond::Never => false,
-            Cond::Term(q, eq, v) => (u32::from(m.get(q).copied().unwrap_or(0)) == *v) == *eq,
+            Cond::Term(q, eq, v) => (u32::from(m.qubits.get(q).copied().unwrap_or(0)) == *v) == *eq,
             Cond::And(a, b) => a.eval(m) && b.eval(m),
             Cond::Or(a, b) => a.eval(m) || b.eval(m),
         }
@@ -615,6 +674,9 @@ struct Circuit {
     noise: Noise,
     ops: Vec<Op>,
     qubits: usize,
+    /// The classical registers of an OpenQASM program that measures into them; empty for every
+    /// other circuit. Its shots are counted over these bits, not over the qubits.
+    registers: Vec<Register>,
     /// What the original's parser prints while reading the file (`Defined: ...`).
     prelude: String,
     /// What it prints on stderr while reading (`Warning: Unrecognized syntax ...`).
@@ -1079,6 +1141,7 @@ fn parse_gate_line(line: &str, line_no: usize) -> Option<Op> {
             targets_raw: (*list).to_string(),
             controls: vec![],
             targets,
+            into: Vec::new(),
             line: line_no,
             info: None,
             big: None,
@@ -1220,6 +1283,7 @@ fn parse_gate_line(line: &str, line_no: usize) -> Option<Op> {
         targets_raw: (*tgt).to_string(),
         controls,
         targets,
+        into: Vec::new(),
         line: line_no,
         info: None,
         big,
@@ -1834,6 +1898,7 @@ fn oracle_x(controls: &[usize], target: usize, line: usize) -> Option<Op> {
         targets_raw: list(&[target]),
         controls: controls.to_vec(),
         targets: vec![target],
+        into: Vec::new(),
         line,
         info: None,
         big: None,
@@ -2611,6 +2676,7 @@ fn expand_iterations(
             targets_raw: "[]".into(),
             controls: vec![],
             targets: vec![],
+            into: Vec::new(),
             line: header.no,
             info: Some(message),
             big: None,
@@ -2808,6 +2874,15 @@ fn expand_macro(
     let done = expand_body(scope, &body, locals, ops);
     ALLOW_BLOCKS.with(|a| a.set(outer));
     MACRO_DEPTH.with(|d| d.set(depth));
+    if done.is_none() {
+        // the line in the definition may be right and what the call gave it wrong
+        PARSE_ERROR.with(|e| {
+            if let Some(f) = e.borrow_mut().as_mut() {
+                let call = format!("  {} was called on line {line}", m.name);
+                let _ = writeln!(f.stderr, "{}", paint(CYAN, &call));
+            }
+        });
+    }
     done
 }
 
@@ -2986,6 +3061,7 @@ fn loop_control_op(name: &str, line: usize) -> Op {
         targets_raw: "[]".into(),
         controls: vec![],
         targets: vec![],
+        into: Vec::new(),
         line,
         info: None,
         big: None,
@@ -3435,6 +3511,7 @@ fn cond_op(
         targets_raw: "[]".into(),
         controls: vec![],
         targets: vec![],
+        into: Vec::new(),
         line,
         info: None,
         big: None,
@@ -3617,10 +3694,15 @@ fn unix_lines(src: &str) -> String {
 }
 
 /// A circuit's text in CLIQ. One converted from OpenQASM also says which line of the user's
-/// file each of its lines came from; for a CLIQ file `origin` is empty.
+/// file each of its lines came from, and which bits it measures into; for a CLIQ file all of
+/// that is empty.
+#[derive(Default)]
 struct Source {
     text: String,
     origin: Vec<usize>,
+    registers: Vec<Register>,
+    /// The bits written by each MEASURE of the text, in order.
+    into: Vec<Vec<usize>>,
 }
 
 impl Source {
@@ -3631,12 +3713,28 @@ impl Source {
         }
         Ok(Source {
             text,
-            origin: Vec::new(),
+            ..Source::default()
         })
     }
 
     fn parse(&self) -> Option<Circuit> {
-        parse_from(&self.text, &self.origin)
+        let mut circuit = parse_from(&self.text, &self.origin)?;
+        // the converted text has no loops or macros: its measurements are the circuit's
+        fill_into(&mut circuit.ops, &mut self.into.iter());
+        circuit.registers.clone_from(&self.registers);
+        Some(circuit)
+    }
+}
+
+fn fill_into(ops: &mut [Op], into: &mut std::slice::Iter<Vec<usize>>) {
+    for op in ops {
+        if let Some(c) = &mut op.cond {
+            fill_into(&mut c.body, into);
+        } else if op.measure
+            && let Some(bits) = into.next()
+        {
+            op.into.clone_from(bits);
+        }
     }
 }
 
@@ -4025,23 +4123,12 @@ fn parse_inner(src: &str, origin: &[usize], prelude: &mut String) -> Option<Circ
         ));
         return None;
     }
-    // The original's amplitude damping after a multi-target matrix draws differently from every
-    // other gate; rather than guess, the combination is refused.
-    if noise.damp > 0.0 && ops.iter().any(|o| o.big.is_some()) {
-        set_fail(format!(
-            "{}\n",
-            paint(
-                RED,
-                "Error: NOISE DAMP cannot be combined with a MATRIX gate on several qubits"
-            )
-        ));
-        return None;
-    }
     let warnings = PARSE_WARNINGS.with(|w| std::mem::take(&mut *w.borrow_mut()));
     Some(Circuit {
         noise,
         ops,
         qubits,
+        registers: Vec::new(),
         prelude: std::mem::take(prelude),
         warnings,
     })
@@ -4053,19 +4140,15 @@ fn parse_inner(src: &str, origin: &[usize], prelude: &mut String) -> Option<Circ
 struct State {
     n: usize,
     amps: Vec<C>,
-    /// Whether the original holds an object (possibly zero-valued) for the amplitude, or null.
-    /// Only amplitude damping can tell the two apart.
-    present: Vec<bool>,
 }
 
 impl State {
-    /// Memory of one amplitude: its value and its `present` mark.
-    const BYTES: usize = std::mem::size_of::<C>() + 1;
+    /// Memory of one amplitude.
+    const BYTES: usize = std::mem::size_of::<C>();
 
     /// Takes over `other`'s amplitudes (of as many qubits) in the memory it has.
     fn copy_from(&mut self, other: &State) {
         self.amps.copy_from_slice(&other.amps);
-        self.present.copy_from_slice(&other.present);
     }
 
     /// `QuantumMeasurement.partialMeasurement`: sample, collapse, renormalize; returns the
@@ -4083,7 +4166,6 @@ impl State {
         for (i, a) in self.amps.iter_mut().enumerate() {
             if (i & bit != 0) == to_zero {
                 *a = C::ZERO;
-                self.present[i] = true;
             }
         }
         self.normalize();
@@ -4117,9 +4199,7 @@ impl State {
     fn zero(n: usize) -> Self {
         let mut amps = vec![C::ZERO; 1 << n];
         amps[0] = C::ONE;
-        let mut present = vec![false; 1 << n];
-        present[0] = true;
-        State { n, amps, present }
+        State { n, amps }
     }
 
     fn bit(&self, q: usize) -> usize {
@@ -4133,7 +4213,7 @@ impl State {
         if op.gate == "SWAP" {
             let cmask: usize = op.controls.iter().map(|&q| self.bit(q)).sum();
             let (a, b) = (self.bit(op.targets[0]), self.bit(op.targets[1]));
-            kernels::swap(&mut self.amps, &mut self.present, a, b, cmask);
+            kernels::swap(&mut self.amps, a, b, cmask);
             return;
         }
         if let Some(big) = &op.big {
@@ -4164,7 +4244,7 @@ impl State {
                 .map(|(_, b)| b)
                 .sum();
         }
-        kernels::dense(&mut self.amps, &mut self.present, m, &idx, all, cmask);
+        kernels::dense(&mut self.amps, m, &idx, all, cmask);
     }
 
     /// The op's single-qubit matrix on one target (with its controls).
@@ -4178,52 +4258,58 @@ impl State {
 
     fn matrix(&mut self, m: &Mat2, t: usize, cmask: usize) {
         let tb = self.bit(t);
-        kernels::single(&mut self.amps, &mut self.present, m, tb, cmask);
+        kernels::single(&mut self.amps, m, tb, cmask);
     }
 
-    /// `QuantumDecoherence.decohere`: with `r > p_remain`, amplitude of |1> on `t` moves to |0>.
-    fn decohere(&mut self, r: f64, p_remain: f64, t: usize) -> bool {
-        if r <= p_remain {
-            return false;
+    /// Amplitude damping of strength `gamma` on `t`, for a draw `r` in [0, 1): with chance
+    /// `gamma P(1)` the qubit decays (|1> becomes |0>); otherwise the state is what "no decay
+    /// seen" leaves, |1> scaled by `sqrt(1 - gamma)`. Renormalized either way, so the average
+    /// over the draws is the amplitude damping channel of `density.rs`.
+    fn damp(&mut self, r: f64, gamma: f64, t: usize) -> Damped {
+        // in every block, the first half has the qubit at |0> and the second at |1>
+        let half = self.bit(t);
+        let (mut w0, mut w1) = (0.0f64, 0.0f64);
+        for block in self.amps.chunks_exact(2 * half) {
+            let (zero, one) = block.split_at(half);
+            w0 += zero.iter().map(|a| a.mag2()).sum::<f64>();
+            w1 += one.iter().map(|a| a.mag2()).sum::<f64>();
         }
-        let tb = self.bit(t);
-        let mut moved_any = false;
-        for base in 0..self.amps.len() {
-            if base & tb != 0 {
-                continue;
-            }
-            if !self.present[base | tb] {
-                continue;
-            }
-            let moved = self.amps[base | tb];
-            let prev = self.amps[base];
-            self.amps[base] = if !self.present[base] {
-                moved
-            } else {
-                let sum = prev.add(moved);
-                if sum.mag2().sqrt() < 1e-12 {
-                    let (pm, mm) = (prev.mag2().sqrt(), moved.mag2().sqrt());
-                    let comb = (pm * pm + mm * mm).sqrt();
-                    let src = if pm >= mm { prev } else { moved };
-                    let phase = src.im.atan2(src.re);
-                    C {
-                        re: (comb * phase.cos()),
-                        im: (comb * phase.sin()),
-                    }
+        if w1 == 0.0 {
+            return Damped::Nothing;
+        }
+        let p1 = w1 / (w0 + w1);
+        let decays = 1.0 - r <= gamma * p1;
+        let left = if decays { w1 } else { w0 + (1.0 - gamma) * w1 };
+        let to0 = 1.0 / left.sqrt();
+        let to1 = to0 * (1.0 - gamma).sqrt();
+        for block in self.amps.chunks_exact_mut(2 * half) {
+            let (zero, one) = block.split_at_mut(half);
+            for (a0, a1) in zero.iter_mut().zip(one) {
+                (*a0, *a1) = if decays {
+                    (a1.scale(to0), C::ZERO)
                 } else {
-                    sum
-                }
-            };
-            self.amps[base | tb] = C::ZERO;
-            self.present[base | tb] = false;
-            self.present[base] = true;
-            moved_any = true;
+                    (a0.scale(to0), a1.scale(to1))
+                };
+            }
         }
-        if moved_any {
-            self.normalize();
+        if decays {
+            Damped::Decayed
+        } else if p1 > 1e-12 && 1.0 - p1 > 1e-12 {
+            Damped::Leaned
+        } else {
+            Damped::Nothing
         }
-        moved_any
     }
+}
+
+/// What amplitude damping did to a qubit.
+enum Damped {
+    /// |1> became |0>.
+    Decayed,
+    /// No decay, which makes |0> more likely than before.
+    Leaned,
+    /// The qubit was |0>, or |1> and did not decay: the state is the same.
+    Nothing,
 }
 
 // ---- draw --------------------------------------------------------------------------------------
@@ -4359,8 +4445,10 @@ struct Session<'a> {
     /// Printed text not written out yet; a long command writes it in pieces (`flush`).
     out: String,
     rng: Rng,
+    /// Draws the shots of `run <shots>` without noise, for some numbers of shots.
     java_rng: JavaRandom,
-    /// The executor's own `Random(42)` that drives noise events.
+    /// The executor's own `Random(42)` that drives noise events, damping included: with a
+    /// second generator of the same seed, damping would follow the other noise.
     noise_rng: JavaRandom,
     /// Measurement outcomes so far (what `if` conditions read); cleared by `reset`.
     meas: Outcomes,
@@ -4395,8 +4483,16 @@ struct Undo {
 struct Replay {
     start: Undo,
     rng: Rng,
-    java_rng: JavaRandom,
     noise_rng: JavaRandom,
+}
+
+/// What sampled runs of a circuit gave, shot by shot.
+struct Shots {
+    /// The basis state of the qubits at the end.
+    samples: Vec<usize>,
+    /// The bits of an OpenQASM program that measures into some (see `registers_text`); empty
+    /// for every other circuit.
+    records: Vec<String>,
 }
 
 /// Smallest circuit `frun` fuses (smaller ones take microseconds either way).
@@ -4500,9 +4596,9 @@ fn exec_plain(st: &mut State, meas: &mut Outcomes, op: &Op, rng: &mut Rng) -> Op
         return op_signal(op);
     }
     if op.measure {
-        for &t in &op.targets {
+        for (k, &t) in op.targets.iter().enumerate() {
             let v = st.measure(t, rng);
-            meas.insert(t, v);
+            meas.note(op, k, v);
         }
     } else {
         st.apply(op);
@@ -4597,36 +4693,31 @@ impl Session<'_> {
             return None;
         }
         if op.measure {
-            for &t in &op.targets {
+            for (k, &t) in op.targets.iter().enumerate() {
                 let v = self.state.measure(t, &mut self.rng);
                 let v = self.misread(t, v, verbose);
                 if verbose {
                     self.println(&format!("  Measured qubit [{t}] = {v}"));
                 }
-                self.meas.insert(t, v);
+                self.meas.note(op, k, v);
             }
             return None;
         }
-        if op.gate == "SWAP" {
+        // A gate's noise hits each of its qubits once: the targets as written, then the
+        // controls (`density.rs` keeps the same order).
+        let across = op.gate == "SWAP" || op.big.is_some();
+        if across {
             self.state.apply(op);
-            for kind in 0..5 {
-                for &t in &op.targets {
-                    self.noise_event(kind, t, verbose);
-                }
-            }
-            return None;
-        }
-        if op.big.is_some() {
-            // one matrix across all targets, then each target's noise in turn
-            self.state.apply(op);
-            for &t in &op.targets {
-                self.noise_after(t, verbose);
-            }
-            return None;
         }
         for &t in &op.targets {
-            self.state.apply_target(op, t);
+            if !across {
+                // the gate on the next target commutes with this one's noise
+                self.state.apply_target(op, t);
+            }
             self.noise_after(t, verbose);
+        }
+        for &c in &op.controls {
+            self.noise_after(c, verbose);
         }
         None
     }
@@ -4715,17 +4806,18 @@ impl Session<'_> {
                 if nz.damp <= 0.0 {
                     return;
                 }
-                let r = self.java_rng.next_double();
-                if self.state.decohere(r, 1.0 - nz.damp, t) {
-                    self.println_if(
-                        verbose,
-                        &format!(
-                            "  [decoherence] Applied amplitude damping on qubit [{t}] (p={})",
-                            java_double(nz.damp)
-                        ),
-                    );
-                }
-                return;
+                let r = self.noise_rng.next_double();
+                let what = match self.state.damp(r, nz.damp.min(1.0), t) {
+                    // happens after almost every gate: no text for the shots
+                    _ if !verbose => return,
+                    Damped::Decayed => format!("Applied amplitude damping on qubit [{t}]"),
+                    Damped::Leaned => format!("No decay on qubit [{t}], so |1> is less likely"),
+                    Damped::Nothing => return,
+                };
+                (
+                    format!("  [decoherence] {what} (p={})", java_double(nz.damp)),
+                    None,
+                )
             }
         };
         if let Some(c) = name
@@ -4791,7 +4883,7 @@ impl Session<'_> {
         self.state = State::zero(self.circuit.qubits);
         self.step = 0;
         self.history.clear();
-        self.meas.clear();
+        self.meas = Outcomes::default();
         self.passes = 0;
     }
 
@@ -4984,7 +5076,6 @@ impl Session<'_> {
                 self.replay = Some(Box::new(Replay {
                     start: self.here(),
                     rng: self.rng.clone(),
-                    java_rng: self.java_rng.clone(),
                     noise_rng: self.noise_rng.clone(),
                 }));
             }
@@ -5030,7 +5121,6 @@ impl Session<'_> {
             passes: self.passes,
         };
         let rng = std::mem::replace(&mut self.rng, r.rng);
-        let java_rng = std::mem::replace(&mut self.java_rng, r.java_rng);
         let noise_rng = std::mem::replace(&mut self.noise_rng, r.noise_rng);
         let warned = self.err.len();
         self.return_to(r.start);
@@ -5038,7 +5128,6 @@ impl Session<'_> {
         self.err.truncate(warned);
         self.return_to(end);
         self.rng = rng;
-        self.java_rng = java_rng;
         self.noise_rng = noise_rng;
     }
 
@@ -5088,19 +5177,39 @@ impl Session<'_> {
     /// `run <shots>` without the table: each bitstring seen and how often, in the order the
     /// original's table starts from.
     fn shot_counts(&mut self, shots: usize) -> (Vec<String>, Vec<usize>) {
-        let (keys, counts, _) = self.shot_samples(shots);
+        let n = self.circuit.qubits;
+        let s = self.shot_samples(shots);
+        let shown = if s.records.is_empty() {
+            s.samples.iter().map(|i| format!("{i:0n$b}")).collect()
+        } else {
+            s.records
+        };
+        let mut keys: Vec<String> = Vec::new();
+        let mut counts: Vec<usize> = Vec::new();
+        let mut at = std::collections::HashMap::new();
+        for key in shown {
+            let next = keys.len();
+            let slot = *at.entry(key).or_insert_with_key(|key| {
+                keys.push(key.clone());
+                counts.push(0);
+                next
+            });
+            counts[slot] += 1;
+        }
         (keys, counts)
     }
 
-    /// `shot_counts`, plus the basis index each shot gave, in order.
-    fn shot_samples(&mut self, shots: usize) -> (Vec<String>, Vec<usize>, Vec<usize>) {
+    /// Runs the whole circuit `shots` times and measures every qubit at the end.
+    fn shot_samples(&mut self, shots: usize) -> Shots {
         let circuit = self.circuit;
         let n = circuit.qubits;
-        let run_once = |rng: &mut Rng| -> State {
+        let mut samples: Vec<usize> = Vec::with_capacity(shots);
+        let mut records: Vec<String> = Vec::new();
+        let run_once = |rng: &mut Rng| -> (State, Outcomes) {
             let mut st = State::zero(n);
-            let mut meas = Outcomes::new();
+            let mut meas = Outcomes::default();
             run_plain(&mut st, &mut meas, &circuit.ops, rng);
-            st
+            (st, meas)
         };
         let sample = |st: &State, rng: &mut Rng| -> usize {
             let total: f64 = st.amps.iter().map(|a| a.mag2()).sum();
@@ -5114,20 +5223,6 @@ impl Session<'_> {
             }
             st.amps.len() - 1
         };
-        let mut keys: Vec<String> = Vec::new();
-        let mut counts: Vec<usize> = Vec::new();
-        let mut samples: Vec<usize> = Vec::with_capacity(shots);
-        let mut bump = |idx: usize| {
-            samples.push(idx);
-            let key = format!("{idx:0n$b}");
-            match keys.iter().position(|k| *k == key) {
-                Some(p) => counts[p] += 1,
-                None => {
-                    keys.push(key);
-                    counts.push(1);
-                }
-            }
-        };
         if circuit.noise.any() {
             // Noisy shots: every shot runs the whole circuit with its noise events. The
             // original's optimized path fails here and its legacy path draws from an unseeded
@@ -5137,12 +5232,11 @@ impl Session<'_> {
             let mut sampler = Rng(seed);
             let saved_rng = std::mem::replace(&mut self.rng, Rng(seed ^ 0x9e37_79b9));
             let saved_noise = std::mem::replace(&mut self.noise_rng, JavaRandom::new(java_seed));
-            let saved_java = std::mem::replace(&mut self.java_rng, JavaRandom::new(java_seed));
             let saved_state = std::mem::replace(&mut self.state, State::zero(n));
             let saved_meas = std::mem::take(&mut self.meas);
             for _ in 0..shots {
                 self.state = State::zero(n);
-                self.meas.clear();
+                self.meas = Outcomes::default();
                 let mut i = 0;
                 while i < circuit.ops.len() {
                     let sig = self.exec(&circuit.ops[i], false);
@@ -5159,21 +5253,23 @@ impl Session<'_> {
                         }
                     }
                 }
-                bump(idx);
+                samples.push(idx);
             }
             self.rng = saved_rng;
             self.noise_rng = saved_noise;
-            self.java_rng = saved_java;
             self.state = saved_state;
             self.meas = saved_meas;
         } else if has_measure(&circuit.ops) {
             // a measurement anywhere, also inside a block, can end differently in every shot
             for _ in 0..shots {
-                let st = run_once(&mut self.rng);
-                bump(sample(&st, &mut self.rng));
+                let (st, meas) = run_once(&mut self.rng);
+                samples.push(sample(&st, &mut self.rng));
+                if !circuit.registers.is_empty() {
+                    records.push(registers_text(&circuit.registers, &meas.bits));
+                }
             }
         } else {
-            let st = run_once(&mut self.rng);
+            let (st, _) = run_once(&mut self.rng);
             if (11..1000).contains(&shots) {
                 // the original's sampler for these numbers of shots, on its generator with the
                 // fixed seed 42, so that the prompt gives the same table every time (ADR-011)
@@ -5189,15 +5285,15 @@ impl Session<'_> {
                             break;
                         }
                     }
-                    bump(out);
+                    samples.push(out);
                 }
             } else {
                 for _ in 0..shots {
-                    bump(sample(&st, &mut self.rng));
+                    samples.push(sample(&st, &mut self.rng));
                 }
             }
         }
-        (keys, counts, samples)
+        Shots { samples, records }
     }
 
     fn print_counts(&mut self, shots: usize, keys: &[String], counts: &[usize]) {
@@ -5206,8 +5302,18 @@ impl Session<'_> {
         self.println(&l);
         let l = format!("{}{}", info("Qubits: "), highlight(&n.to_string()));
         self.println(&l);
+        if !self.circuit.registers.is_empty() {
+            // the columns of the bitstrings, in their order
+            let names = |r: &Register| match r.size {
+                1 => format!("{}[0]", r.name),
+                k => format!("{}[0..{}]", r.name, k - 1),
+            };
+            let bits: Vec<String> = self.circuit.registers.iter().map(names).collect();
+            let l = format!("{}{}", info("Bits: "), highlight(&bits.join(" ")));
+            self.println(&l);
+        }
         self.println(&info("Results:"));
-        let w = n.max(9);
+        let w = keys.first().map_or(n, String::len).max(9);
         let bold = |t: &str| format!("{BOLD}{t}{RESET}");
         let l = format!(
             "  {}  {}  {}",
@@ -5685,7 +5791,7 @@ pub fn run(args: &[OsString]) -> ExitCode {
     }
     let src = Source {
         text: src,
-        origin: Vec::new(),
+        ..Source::default()
     };
     session(src, &abs_path, false)
 }
@@ -5739,7 +5845,7 @@ fn session(src: Source, abs_path: &str, qasm: bool) -> ExitCode {
                 rng: Rng::new(),
                 java_rng: JavaRandom::new(42),
                 noise_rng: JavaRandom::new(42),
-                meas: Outcomes::new(),
+                meas: Outcomes::default(),
                 passes: 0,
                 err: std::mem::take(&mut err),
                 closed: false,
@@ -6191,6 +6297,7 @@ mod tests {
             targets_raw: "[0]".into(),
             controls: vec![],
             targets: vec![0],
+            into: Vec::new(),
             line: 1,
             info: None,
             big: None,
@@ -6229,12 +6336,12 @@ mod tests {
 
     #[test]
     fn conditions_parse_and_evaluate() {
-        let mut m = Outcomes::new();
+        let mut m = Outcomes::default();
         let c = parse_cond("([0] == 1 || [1] == 1) && [2] != 1").unwrap();
         assert!(!c.eval(&m));
-        m.insert(1, 1);
+        m.qubits.insert(1, 1);
         assert!(c.eval(&m));
-        m.insert(2, 1);
+        m.qubits.insert(2, 1);
         assert!(!c.eval(&m));
         assert!(parse_cond("[0] = 1").is_none());
         assert!(parse_cond("[0] == 1 and").is_none());
@@ -6296,7 +6403,7 @@ mod tests {
     fn final_probs(src: &str) -> Vec<f64> {
         let c = parse_circuit(src).unwrap();
         let mut st = State::zero(c.qubits);
-        let mut meas = Outcomes::new();
+        let mut meas = Outcomes::default();
         let mut rng = Rng(7);
         run_plain(&mut st, &mut meas, &c.ops, &mut rng);
         st.amps.iter().map(|a| a.mag2()).collect()
@@ -6305,7 +6412,7 @@ mod tests {
     fn final_amps(src: &str) -> Vec<C> {
         let c = parse_circuit(src).unwrap();
         let mut st = State::zero(c.qubits);
-        let mut meas = Outcomes::new();
+        let mut meas = Outcomes::default();
         let mut rng = Rng(7);
         run_plain(&mut st, &mut meas, &c.ops, &mut rng);
         st.amps

@@ -319,20 +319,20 @@ fn back_counts_the_passes_of_a_while_down() {
 #[cfg(target_os = "linux")]
 #[test]
 fn back_keeps_a_bounded_number_of_states() {
-    // 120 states of 19 qubits fit
+    // 128 states of 19 qubits fit
     let src = format!("I [18]\n{}", "X [0]\n".repeat(150));
     let mut cmd = Command::new(env!("CARGO_BIN_EXE_cliq"));
     cmd.arg(circuit_file(&src));
     let mut child = spawn(cmd);
     let mut stdin = child.stdin.take().unwrap();
-    let keys = format!("frun\n{}state\n", "b\n".repeat(121));
+    let keys = format!("frun\n{}state\n", "b\n".repeat(129));
     stdin.write_all(keys.as_bytes()).unwrap();
     let mut stdout = child.stdout.take().unwrap();
     let (mut buf, mut text) = (vec![0u8; 1 << 16], Vec::new());
     while no_colour(&String::from_utf8_lossy(&text))
         .matches("\ncliq> ")
         .count()
-        < 124
+        < 132
     {
         let k = stdout.read(&mut buf).unwrap();
         assert_ne!(k, 0);
@@ -344,20 +344,20 @@ fn back_keeps_a_bounded_number_of_states() {
     let text = no_colour(&String::from_utf8_lossy(&text));
     let parts: Vec<&str> = text.split("\ncliq> ").skip(1).collect();
     assert!(
-        parts[120].contains("<-- Reverting Step 32: "),
+        parts[128].contains("<-- Reverting Step 24: "),
         "{}",
-        parts[120]
+        parts[128]
     );
     assert!(
-        parts[121]
-            .contains("Cannot step back further: at 19 qubits CLIQ keeps the last 120 states."),
+        parts[129]
+            .contains("Cannot step back further: at 19 qubits CLIQ keeps the last 128 states."),
         "{}",
-        parts[121]
+        parts[129]
     );
     assert!(
-        parts[122].contains("Current step: 32/151"),
+        parts[130].contains("Current step: 24/151"),
         "{}",
-        parts[122]
+        parts[130]
     );
     assert!(peak < 1200 << 10, "{peak} kB");
 }

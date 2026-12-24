@@ -94,7 +94,7 @@ fn stab_run(src: &str, seed: u64) -> Stabilizer {
     let c = parse_circuit(src).expect("parses");
     let mut b = Stabilizer::new(c.qubits);
     let mut rng = Rng(seed | 1);
-    let mut m = Outcomes::new();
+    let mut m = Outcomes::default();
     run_ops(&mut b, &mut m, &c.ops, &mut rng).expect("runs");
     b
 }
@@ -105,7 +105,7 @@ fn mps_run(src: &str, seed: u64, max_bond: usize, cutoff: f64) -> MpsBackend {
         m: Mps::new(c.qubits, Limits { max_bond, cutoff }),
     };
     let mut rng = Rng(seed | 1);
-    let mut m = Outcomes::new();
+    let mut m = Outcomes::default();
     run_ops(&mut b, &mut m, &c.ops, &mut rng).expect("runs");
     b
 }
@@ -198,9 +198,9 @@ fn stabilizer_measurements_collapse_like_the_state_vector() {
         let bit = {
             let c = parse_circuit(&src).unwrap();
             let mut b = Stabilizer::new(c.qubits);
-            let mut m = Outcomes::new();
+            let mut m = Outcomes::default();
             run_ops(&mut b, &mut m, &c.ops, &mut Rng(trial as u64 * 2 + 7)).unwrap();
-            m[&q]
+            m.qubits[&q]
         };
         let _ = bit;
         // the measured qubit is now definite
@@ -225,7 +225,7 @@ fn stabilizer_rejects_non_clifford_with_the_line() {
     ] {
         let c = parse_circuit(&format!("H [0]\n{bad}\nI [2]\n")).expect("parses");
         let mut b = Stabilizer::new(c.qubits);
-        let r = run_ops(&mut b, &mut Outcomes::new(), &c.ops, &mut Rng(1));
+        let r = run_ops(&mut b, &mut Outcomes::default(), &c.ops, &mut Rng(1));
         let e = r.err().unwrap_or_else(|| panic!("{bad} was accepted"));
         assert!(e.contains("Clifford") && e.contains("line"), "{e}");
     }
@@ -354,10 +354,10 @@ fn mps_measurements_follow_the_same_seed_as_the_state_vector() {
                 },
             ),
         };
-        let mut m = Outcomes::new();
+        let mut m = Outcomes::default();
         run_ops(&mut b, &mut m, &c.ops, &mut Rng(seed | 1)).unwrap();
-        for (q, v) in &s.meas {
-            assert_eq!(m[q], *v, "trial {trial}");
+        for (q, v) in &s.meas.qubits {
+            assert_eq!(m.qubits[q], *v, "trial {trial}");
         }
         let ov = overlap(&s.state.amps, &b.m.statevector());
         assert!((ov - 1.0).abs() < 1e-9, "trial {trial}: {ov}");
@@ -467,7 +467,7 @@ fn ghz_on_many_qubits() {
     WIDE.with(|w| w.set(false));
     assert_eq!(c.qubits, n);
     let mut b = Stabilizer::new(n);
-    run_ops(&mut b, &mut Outcomes::new(), &c.ops, &mut Rng(1)).unwrap();
+    run_ops(&mut b, &mut Outcomes::default(), &c.ops, &mut Rng(1)).unwrap();
     assert_eq!(b.t.expectation(&[('Z', 0), ('Z', n - 1)]), 1.0);
     assert_eq!(b.t.expectation(&[('Z', 3)]), 0.0);
     let all_x: Vec<(char, usize)> = (0..n).map(|q| ('X', q)).collect();
@@ -485,7 +485,7 @@ fn ghz_on_many_qubits() {
             },
         ),
     };
-    run_ops(&mut m, &mut Outcomes::new(), &c.ops, &mut Rng(1)).unwrap();
+    run_ops(&mut m, &mut Outcomes::default(), &c.ops, &mut Rng(1)).unwrap();
     assert_eq!(m.m.peak_bond, 2);
     assert!(m.m.truncation_error < 1e-20);
     m.m.ready();
@@ -528,7 +528,7 @@ fn feedback_blocks_run_on_both_backends() {
     let c = parse_circuit(src).expect("parses");
     for seed in 1..20u64 {
         let mut s = Stabilizer::new(3);
-        run_ops(&mut s, &mut Outcomes::new(), &c.ops, &mut Rng(seed)).unwrap();
+        run_ops(&mut s, &mut Outcomes::default(), &c.ops, &mut Rng(seed)).unwrap();
         assert_eq!(s.t.expectation(&[('Z', 2)]), -1.0, "stabilizer seed {seed}");
         let mut m = MpsBackend {
             m: Mps::new(
@@ -539,7 +539,7 @@ fn feedback_blocks_run_on_both_backends() {
                 },
             ),
         };
-        run_ops(&mut m, &mut Outcomes::new(), &c.ops, &mut Rng(seed)).unwrap();
+        run_ops(&mut m, &mut Outcomes::default(), &c.ops, &mut Rng(seed)).unwrap();
         m.m.ready();
         assert!(
             (m.m.expectation(&[('Z', 2)]) + 1.0).abs() < 1e-10,

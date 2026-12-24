@@ -141,8 +141,8 @@ fn a_mistake_is_reported_on_its_own_line() {
         "while [0] == 1:\n\n  {}\nend\n",
         "for [3]:\n  if [0] == 0:\n\n    X [0]\n    # c\n    {}\n  end\nend\n",
         "if [0] == 0:\n  # c\n  while [0] == 1:\n\n    {}\n  end\nend\n",
-        "MACRO M[q]:\n  # c\n\n  H [q]\n  {}\nend\nH [0]\nM [0]\n",
-        "MACRO M[q]:\n\n  for [2]:\n    # c\n    {}\n  end\nend\nfor [2]:\n  M [0]\nend\n",
+        "MACRO M[q]:\n  # c\n\n  H [q]\n  {}\nend\nH [0]\nM [0] # the call\n",
+        "MACRO M[q]:\n\n  for [2]:\n    # c\n    {}\n  end\nend\nfor [2]:\n  M [0] # the call\nend\n",
     ];
     for place in places {
         for mistake in mistakes {
@@ -158,13 +158,25 @@ fn a_mistake_is_reported_on_its_own_line() {
                 .map(|t| t.split(|c: char| !c.is_ascii_digit()).next().unwrap())
                 .filter(|n| !n.is_empty())
                 .collect();
-            assert_eq!(named, [line.to_string()], "{error}\n{src}");
+            let mut want = vec![line.to_string()];
+            if let Some(call) = src.find("# the call") {
+                // in a macro the call may be what is wrong: its line comes second
+                want.push((1 + src[..call].matches('\n').count()).to_string());
+            }
+            assert_eq!(named, want, "{error}\n{src}");
         }
     }
     // a wrong call is a mistake in the call, not in the macro
     let src = "MACRO M[a, b]:\n  X [a] [b]\nend\nfor [2]:\n\n  M [0]\nend\n";
     let (error, _) = cliq::api::diagnose(src);
     assert!(error.as_ref().unwrap().contains("at line 6"), "{error:?}");
+    // a wrong value is found where the macro uses it; the calls that led there are named after
+    let src = "MACRO IN[a]:\n  H [a]\nend\nMACRO OUT[b]:\n  IN [b]\nend\nX [0]\nOUT [x]\n";
+    let (error, _) = cliq::api::diagnose(src);
+    let error = error.unwrap();
+    let at = |s: &str| error.find(s).unwrap_or_else(|| panic!("{s}: {error}"));
+    assert!(at("line 2") < at("IN was called on line 5"));
+    assert!(at("IN was called on line 5") < at("OUT was called on line 8"));
 }
 
 /// A skipped line is named by its own number too.

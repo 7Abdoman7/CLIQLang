@@ -2,31 +2,56 @@ Noise depolarization set to: 0.5
 Damping probability set to: 0.30000001192092896
 
 cliq> [32m--> Applying Step 1/4: [0m[36mL3: H C[] T[0,1,2][0m
-  [decoherence] Applied amplitude damping on qubit [0] (p=0.30000001192092896)
+  [decoherence] No decay on qubit [0], so |1> is less likely (p=0.30000001192092896)
+  [noise] Applied depolarizing Z on qubit [1]
+  [decoherence] No decay on qubit [1], so |1> is less likely (p=0.30000001192092896)
   [noise] Applied depolarizing Z on qubit [2]
+  [decoherence] No decay on qubit [2], so |1> is less likely (p=0.30000001192092896)
 [36mNew State Vector:[0m
-  [37m|000⟩[0m : [94m0.5000[0m ([36mP = 0.250000[0m)
-  [37m|001⟩[0m : [94m-0.5000[0m ([36mP = 0.250000[0m)
-  [37m|010⟩[0m : [94m0.5000[0m ([36mP = 0.250000[0m)
-  [37m|011⟩[0m : [94m-0.5000[0m ([36mP = 0.250000[0m)
+  [37m|000⟩[0m : [94m0.4512[0m ([36mP = 0.203542[0m)
+  [37m|001⟩[0m : [94m-0.3775[0m ([36mP = 0.142479[0m)
+  [37m|010⟩[0m : [94m-0.3775[0m ([36mP = 0.142479[0m)
+  [37m|011⟩[0m : [94m0.3158[0m ([36mP = 0.099735[0m)
+  [37m|100⟩[0m : [94m0.3775[0m ([36mP = 0.142479[0m)
+  [37m|101⟩[0m : [94m-0.3158[0m ([36mP = 0.099735[0m)
+  [37m|110⟩[0m : [94m-0.3158[0m ([36mP = 0.099735[0m)
+  [37m|111⟩[0m : [94m0.2642[0m ([36mP = 0.069815[0m)
 
 cliq> [32m--> Applying Step 2/4: [0m[36mL4: X C[0] T[1,2][0m
-  [noise] Applied depolarizing Z on qubit [2]
+  [noise] Applied depolarizing X on qubit [1]
+  [decoherence] No decay on qubit [1], so |1> is less likely (p=0.30000001192092896)
+  [decoherence] No decay on qubit [2], so |1> is less likely (p=0.30000001192092896)
+  [noise] Applied depolarizing X on qubit [0]
+  [decoherence] No decay on qubit [0], so |1> is less likely (p=0.30000001192092896)
 [36mNew State Vector:[0m
-  [37m|000⟩[0m : [94m0.5000[0m ([36mP = 0.250000[0m)
-  [37m|001⟩[0m : [94m0.5000[0m ([36mP = 0.250000[0m)
-  [37m|010⟩[0m : [94m0.5000[0m ([36mP = 0.250000[0m)
-  [37m|011⟩[0m : [94m0.5000[0m ([36mP = 0.250000[0m)
+  [37m|000⟩[0m : [94m-0.4096[0m ([36mP = 0.167785[0m)
+  [37m|001⟩[0m : [94m0.4096[0m ([36mP = 0.167785[0m)
+  [37m|010⟩[0m : [94m0.2867[0m ([36mP = 0.082215[0m)
+  [37m|011⟩[0m : [94m-0.2867[0m ([36mP = 0.082215[0m)
+  [37m|100⟩[0m : [94m-0.4096[0m ([36mP = 0.167785[0m)
+  [37m|101⟩[0m : [94m0.2867[0m ([36mP = 0.082215[0m)
+  [37m|110⟩[0m : [94m0.4096[0m ([36mP = 0.167785[0m)
+  [37m|111⟩[0m : [94m-0.2867[0m ([36mP = 0.082215[0m)
 
 cliq> [32m--> Applying Step 3/4: [0m[36mL5: H C[] T[1,2][0m
-  [noise] Applied depolarizing Z on qubit [1]
-  [decoherence] Applied amplitude damping on qubit [1] (p=0.30000001192092896)
+  [noise] Applied depolarizing Y on qubit [1]
+  [decoherence] No decay on qubit [1], so |1> is less likely (p=0.30000001192092896)
+  [noise] Applied depolarizing Z on qubit [2]
+  [decoherence] No decay on qubit [2], so |1> is less likely (p=0.30000001192092896)
 [36mNew State Vector:[0m
-  [37m|000⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+  [37m|001⟩[0m : [94m-0.6957i[0m ([36mP = 0.483960[0m)
+  [37m|011⟩[0m : [94m0.1027i[0m ([36mP = 0.010550[0m)
+  [37m|100⟩[0m : [94m0.1467i[0m ([36mP = 0.021531[0m)
+  [37m|101⟩[0m : [94m-0.6957i[0m ([36mP = 0.483960[0m)
 
 cliq> [32m--> Applying Step 4/4: [0m[36mL6: Z C[] T[0,2][0m
+  [decoherence] No decay on qubit [0], so |1> is less likely (p=0.30000001192092896)
+  [decoherence] No decay on qubit [2], so |1> is less likely (p=0.30000001192092896)
 [36mNew State Vector:[0m
-  [37m|000⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+  [37m|001⟩[0m : [94m0.7524i[0m ([36mP = 0.566159[0m)
+  [37m|011⟩[0m : [94m-0.1111i[0m ([36mP = 0.012342[0m)
+  [37m|100⟩[0m : [94m-0.1587i[0m ([36mP = 0.025188[0m)
+  [37m|101⟩[0m : [94m-0.6295i[0m ([36mP = 0.396311[0m)
 
 cliq> [33mEnd of circuit reached.[0m
 
@@ -39,57 +64,86 @@ cliq> [33mEnd of circuit reached.[0m
 cliq> [36mCurrent step: [0m[94m5/4[0m
 [33mAt end of circuit.[0m
 [36mState Vector:[0m
-  [37m|000⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+  [37m|001⟩[0m : [94m0.7524i[0m ([36mP = 0.566159[0m)
+  [37m|011⟩[0m : [94m-0.1111i[0m ([36mP = 0.012342[0m)
+  [37m|100⟩[0m : [94m-0.1587i[0m ([36mP = 0.025188[0m)
+  [37m|101⟩[0m : [94m-0.6295i[0m ([36mP = 0.396311[0m)
 
 cliq> [33m<-- Reverting Step 4: [0m[36mL6: Z C[] T[0,2][0m
 [36mRestored State Vector:[0m
-  [37m|000⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
+  [37m|001⟩[0m : [94m-0.6957i[0m ([36mP = 0.483960[0m)
+  [37m|011⟩[0m : [94m0.1027i[0m ([36mP = 0.010550[0m)
+  [37m|100⟩[0m : [94m0.1467i[0m ([36mP = 0.021531[0m)
+  [37m|101⟩[0m : [94m-0.6957i[0m ([36mP = 0.483960[0m)
 
 cliq> [33m<-- Reverting Step 3: [0m[36mL5: H C[] T[1,2][0m
 [36mRestored State Vector:[0m
-  [37m|000⟩[0m : [94m0.5000[0m ([36mP = 0.250000[0m)
-  [37m|001⟩[0m : [94m0.5000[0m ([36mP = 0.250000[0m)
-  [37m|010⟩[0m : [94m0.5000[0m ([36mP = 0.250000[0m)
-  [37m|011⟩[0m : [94m0.5000[0m ([36mP = 0.250000[0m)
+  [37m|000⟩[0m : [94m-0.4096[0m ([36mP = 0.167785[0m)
+  [37m|001⟩[0m : [94m0.4096[0m ([36mP = 0.167785[0m)
+  [37m|010⟩[0m : [94m0.2867[0m ([36mP = 0.082215[0m)
+  [37m|011⟩[0m : [94m-0.2867[0m ([36mP = 0.082215[0m)
+  [37m|100⟩[0m : [94m-0.4096[0m ([36mP = 0.167785[0m)
+  [37m|101⟩[0m : [94m0.2867[0m ([36mP = 0.082215[0m)
+  [37m|110⟩[0m : [94m0.4096[0m ([36mP = 0.167785[0m)
+  [37m|111⟩[0m : [94m-0.2867[0m ([36mP = 0.082215[0m)
 
 cliq> [36mCurrent step: [0m[94m3/4[0m
 [36mNext operation: [0m[36mL5: H C[] T[1,2][0m
 [36mState Vector:[0m
-  [37m|000⟩[0m : [94m0.5000[0m ([36mP = 0.250000[0m)
-  [37m|001⟩[0m : [94m0.5000[0m ([36mP = 0.250000[0m)
-  [37m|010⟩[0m : [94m0.5000[0m ([36mP = 0.250000[0m)
-  [37m|011⟩[0m : [94m0.5000[0m ([36mP = 0.250000[0m)
+  [37m|000⟩[0m : [94m-0.4096[0m ([36mP = 0.167785[0m)
+  [37m|001⟩[0m : [94m0.4096[0m ([36mP = 0.167785[0m)
+  [37m|010⟩[0m : [94m0.2867[0m ([36mP = 0.082215[0m)
+  [37m|011⟩[0m : [94m-0.2867[0m ([36mP = 0.082215[0m)
+  [37m|100⟩[0m : [94m-0.4096[0m ([36mP = 0.167785[0m)
+  [37m|101⟩[0m : [94m0.2867[0m ([36mP = 0.082215[0m)
+  [37m|110⟩[0m : [94m0.4096[0m ([36mP = 0.167785[0m)
+  [37m|111⟩[0m : [94m-0.2867[0m ([36mP = 0.082215[0m)
 
 cliq> [32mCircuit reset to initial state.[0m
   [37m|000⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
 
 cliq> [32m--> Applying Step 1/4: [0m[36mL3: H C[] T[0,1,2][0m
-  [noise] Applied depolarizing X on qubit [0]
-  [decoherence] Applied amplitude damping on qubit [0] (p=0.30000001192092896)
-  [decoherence] Applied amplitude damping on qubit [1] (p=0.30000001192092896)
-  [noise] Applied depolarizing Y on qubit [2]
+  [decoherence] No decay on qubit [0], so |1> is less likely (p=0.30000001192092896)
+  [noise] Applied depolarizing Z on qubit [1]
+  [decoherence] No decay on qubit [1], so |1> is less likely (p=0.30000001192092896)
+  [decoherence] No decay on qubit [2], so |1> is less likely (p=0.30000001192092896)
 [36mNew State Vector:[0m
-  [37m|000⟩[0m : [94m-0.7071i[0m ([36mP = 0.500000[0m)
-  [37m|001⟩[0m : [94m0.7071i[0m ([36mP = 0.500000[0m)
+  [37m|000⟩[0m : [94m0.4512[0m ([36mP = 0.203542[0m)
+  [37m|001⟩[0m : [94m0.3775[0m ([36mP = 0.142479[0m)
+  [37m|010⟩[0m : [94m-0.3775[0m ([36mP = 0.142479[0m)
+  [37m|011⟩[0m : [94m-0.3158[0m ([36mP = 0.099735[0m)
+  [37m|100⟩[0m : [94m0.3775[0m ([36mP = 0.142479[0m)
+  [37m|101⟩[0m : [94m0.3158[0m ([36mP = 0.099735[0m)
+  [37m|110⟩[0m : [94m-0.3158[0m ([36mP = 0.099735[0m)
+  [37m|111⟩[0m : [94m-0.2642[0m ([36mP = 0.069815[0m)
 
 cliq> [32m--> Applying Step 2/4: [0m[36mL4: X C[0] T[1,2][0m
-  [noise] Applied depolarizing X on qubit [1]
   [decoherence] Applied amplitude damping on qubit [1] (p=0.30000001192092896)
   [noise] Applied depolarizing Z on qubit [2]
+  [decoherence] No decay on qubit [2], so |1> is less likely (p=0.30000001192092896)
+  [decoherence] No decay on qubit [0], so |1> is less likely (p=0.30000001192092896)
 [36mNew State Vector:[0m
-  [37m|000⟩[0m : [94m-0.7071i[0m ([36mP = 0.500000[0m)
-  [37m|001⟩[0m : [94m-0.7071i[0m ([36mP = 0.500000[0m)
+  [37m|000⟩[0m : [94m-0.6363[0m ([36mP = 0.404858[0m)
+  [37m|001⟩[0m : [94m0.4454[0m ([36mP = 0.198381[0m)
+  [37m|100⟩[0m : [94m0.4454[0m ([36mP = 0.198381[0m)
+  [37m|101⟩[0m : [94m-0.4454[0m ([36mP = 0.198381[0m)
 
 cliq> [32m--> Applying Step 3/4: [0m[36mL5: H C[] T[1,2][0m
   [noise] Applied depolarizing Y on qubit [1]
+  [decoherence] No decay on qubit [1], so |1> is less likely (p=0.30000001192092896)
+  [decoherence] Applied amplitude damping on qubit [2] (p=0.30000001192092896)
 [36mNew State Vector:[0m
-  [37m|000⟩[0m : [94m-0.7071[0m ([36mP = 0.500000[0m)
-  [37m|010⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+  [37m|000⟩[0m : [94m0.5920i[0m ([36mP = 0.350515[0m)
+  [37m|010⟩[0m : [94m-0.4953i[0m ([36mP = 0.245361[0m)
+  [37m|100⟩[0m : [94m-0.4876i[0m ([36mP = 0.237720[0m)
+  [37m|110⟩[0m : [94m0.4079i[0m ([36mP = 0.166404[0m)
 
 cliq> [36mCurrent step: [0m[94m4/4[0m
 [36mNext operation: [0m[36mL6: Z C[] T[0,2][0m
 [36mState Vector:[0m
-  [37m|000⟩[0m : [94m-0.7071[0m ([36mP = 0.500000[0m)
-  [37m|010⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
+  [37m|000⟩[0m : [94m0.5920i[0m ([36mP = 0.350515[0m)
+  [37m|010⟩[0m : [94m-0.4953i[0m ([36mP = 0.245361[0m)
+  [37m|100⟩[0m : [94m-0.4876i[0m ([36mP = 0.237720[0m)
+  [37m|110⟩[0m : [94m0.4079i[0m ([36mP = 0.166404[0m)
 
 cliq> [36mExiting.[0m

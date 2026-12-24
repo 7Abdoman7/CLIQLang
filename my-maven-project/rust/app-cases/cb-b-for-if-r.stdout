@@ -12,10 +12,10 @@ Condition met for L3: IF [0] == 1 (5 operations)
   [if] Executing 4 operation(s) inside conditional...
     [if] -> L4: [for] iteration 1/2
   [for] iteration 1/2
-    [if] -> L4: IF [0] == 1 (1 operations)
+    [if] -> L5: IF [0] == 1 (1 operations)
   [if] Executing 1 operation(s) inside conditional...
-    [if] -> L5: X C[] T[1]
-    [if] -> L5: [for] iteration 2/2
+    [if] -> L6: X C[] T[1]
+    [if] -> L4: [for] iteration 2/2
   [for] iteration 2/2
     [if] -> L5: IF [0] == 1 (1 operations)
   [if] Executing 1 operation(s) inside conditional...

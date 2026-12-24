@@ -1,7 +1,7 @@
 Defined Macro: N
 Defined Macro: O
 
-cliq> [32m--> Applying Step 1/6: [0m[36mL9: H C[] T[0][0m
+cliq> [32m--> Applying Step 1/6: [0m[36mL2: H C[] T[0][0m
 [36mNew State Vector:[0m
   [37m|0000⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
   [37m|1000⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)

@@ -268,6 +268,100 @@ fn back_from_20_qubits_changes_nothing() {
     assert!(last(src, &["f", "b"]).contains("Cannot step back"));
 }
 
+/// A step back also takes back the bits it measured, so going on again takes the same branch.
+#[test]
+fn back_over_a_measurement_forgets_its_bit() {
+    let src = "X [0]\nif [0] == 1:\nX [1]\nend\nMEASURE [0]\n";
+    let got = answers(
+        src,
+        &[
+            "f", "f", "f", "b", "b", "b", "f", "f", "state", "run", "state",
+        ],
+    );
+    assert!(got[1].contains("Condition not met"), "{}", got[1]);
+    assert_eq!(got[7], got[1]);
+    assert_eq!(kets(&got[8]), ["10"], "{}", got[8]);
+    assert_eq!(kets(&got[10]), ["10"], "{}", got[10]);
+    // the bits from before the measurement are there again
+    let src = "X [0]\nMEASURE [0]\nX [0]\nMEASURE [0]\nif [0] == 1:\nX [1]\nend\nI [11]\n";
+    let keys = ["run", "b", "b", "b", "state"];
+    assert_eq!(
+        last(src, &["frun", "b", "b", "b", "state"]),
+        last(src, &keys)
+    );
+    // frun goes on from the bits it finds
+    let src = "MEASURE [0]\nif [0] == 0:\nX [1]\nend\nX [0]\nMEASURE [0]\n";
+    for run in ["run", "frun"] {
+        let state = last(src, &[run, "b", "b", "b", run, "state"]);
+        assert_eq!(kets(&state), ["11"], "{run}: {state}");
+    }
+}
+
+#[test]
+fn back_counts_the_passes_of_a_while_down() {
+    let src = "while [0] == 0:\nX [0] [1]\nX [1]\nMEASURE [0]\nend\n";
+    let src = src.replace("X [0] [1]\nX [1]", "X [1] [0]\nX [1]");
+    let got = answers(
+        &src,
+        &["f", "f", "b", "f", "b", "b", "f", "f", "f", "state"],
+    );
+    for (i, pass) in [(0, 1), (1, 2), (3, 2), (6, 1), (7, 2)] {
+        let want = format!("[while] Iteration {pass} starting...");
+        assert!(got[i].contains(&want), "{i}: {}", got[i]);
+    }
+    assert!(got[8].contains("While condition false"), "{}", got[8]);
+    // a whole run in between leaves no count behind
+    let again = answers(&src, &["f", "frun", "b", "f"]);
+    assert!(again[3].contains("Iteration 2 starting"), "{}", again[3]);
+}
+
+/// The states `b` returns to fit in a fixed amount of memory; past it, `b` says so.
+#[cfg(target_os = "linux")]
+#[test]
+fn back_keeps_a_bounded_number_of_states() {
+    // 120 states of 19 qubits fit
+    let src = format!("I [18]\n{}", "X [0]\n".repeat(150));
+    let mut cmd = Command::new(env!("CARGO_BIN_EXE_cliq"));
+    cmd.arg(circuit_file(&src));
+    let mut child = spawn(cmd);
+    let mut stdin = child.stdin.take().unwrap();
+    let keys = format!("frun\n{}state\n", "b\n".repeat(121));
+    stdin.write_all(keys.as_bytes()).unwrap();
+    let mut stdout = child.stdout.take().unwrap();
+    let (mut buf, mut text) = (vec![0u8; 1 << 16], Vec::new());
+    while no_colour(&String::from_utf8_lossy(&text))
+        .matches("\ncliq> ")
+        .count()
+        < 124
+    {
+        let k = stdout.read(&mut buf).unwrap();
+        assert_ne!(k, 0);
+        text.extend_from_slice(&buf[..k]);
+    }
+    let peak = peak_kb(&child);
+    stdin.write_all(b"exit\n").unwrap();
+    assert!(child.wait().unwrap().success());
+    let text = no_colour(&String::from_utf8_lossy(&text));
+    let parts: Vec<&str> = text.split("\ncliq> ").skip(1).collect();
+    assert!(
+        parts[120].contains("<-- Reverting Step 32: "),
+        "{}",
+        parts[120]
+    );
+    assert!(
+        parts[121]
+            .contains("Cannot step back further: at 19 qubits CLIQ keeps the last 120 states."),
+        "{}",
+        parts[121]
+    );
+    assert!(
+        parts[122].contains("Current step: 32/151"),
+        "{}",
+        parts[122]
+    );
+    assert!(peak < 1200 << 10, "{peak} kB");
+}
+
 struct Lcg(u64);
 
 impl Lcg {
@@ -315,12 +409,59 @@ fn random_circuit(r: &mut Lcg, n: usize) -> String {
     src
 }
 
+/// A random circuit that measures: qubits 0 and 1 are always 0 or 1, so every outcome is
+/// certain, and `if` and `while` read them; the others hold any state.
+fn random_measured_circuit(r: &mut Lcg, n: usize) -> String {
+    let gate = |r: &mut Lcg| {
+        let q = 2 + r.below(n - 2);
+        match r.below(8) {
+            0 => "X [0]\n".into(),
+            1 => "X [1]\n".into(),
+            2 => "X [0] [1]\n".into(),
+            3 | 4 => format!("MEASURE [{}]\n", ["0", "1", "0,1"][r.below(3)]),
+            5 => format!("H [{q}]\n"),
+            6 => format!("Ry(0.{}) [{q}]\n", 1 + r.below(9)),
+            _ => format!("X [{}] [{q}]\n", r.below(2)),
+        }
+    };
+    let cond = |r: &mut Lcg| format!("[{}] == {}", r.below(2), r.below(2));
+    let mut src = format!("I [{}]\n", n - 1);
+    for _ in 0..3 + r.below(4) {
+        match r.below(6) {
+            0 => {
+                let leave = ["", "break\n", "continue\n"][r.below(3)];
+                let (count, c) = (1 + r.below(3), cond(r));
+                src += &format!(
+                    "for [{count}]:\n{}if {c}:\n{}{leave}end\n",
+                    gate(r),
+                    gate(r)
+                );
+                src += &gate(r);
+                src += "end\n";
+            }
+            1 => src += &format!("if {}:\n{}{}end\n", cond(r), gate(r), gate(r)),
+            2 | 3 => {
+                // counts qubits 1 and 0 up to 11: up to three passes, and one more to leave
+                let leave = ["", "break\n", "continue\n"][r.below(3)];
+                let q = 2 + r.below(n - 2);
+                src += "while [0] == 0 or [1] == 0:\nX [0] [1]\nX [0]\nMEASURE [0,1]\n";
+                src += &format!("H [{q}]\nif {}:\n{leave}end\nT [{q}]\nend\n", cond(r));
+            }
+            _ => {
+                src += &gate(r);
+                src += &gate(r);
+            }
+        }
+    }
+    src
+}
+
 /// Random keys on random circuits against a model: stepping with `f` alone gives the list of
 /// places (`state` at each), and every other key moves along that list.
 #[test]
 fn every_mix_of_keys_agrees_with_plain_stepping() {
     let mut r = Lcg(2026);
-    for round in 0..120 {
+    for round in 0..240 {
         // mostly small, some at the sizes that run fused
         let n = if round % 10 == 9 { 12 } else { 2 + r.below(3) };
         // no blocks at 12 qubits every other time: blocks switch the fusion off
@@ -329,25 +470,31 @@ fn every_mix_of_keys_agrees_with_plain_stepping() {
                 "H [0]\nX [0] [11]\nH [0]\nH [3]\nT [3]\nH [3]\nRy(0.{}) [5]\n",
                 1 + r.below(9)
             )
+        } else if round % 2 == 0 {
+            random_measured_circuit(&mut r, n + 1)
         } else {
             random_circuit(&mut r, n)
         };
         let steps: Vec<&str> = std::iter::once("state")
             .chain([["f", "state"]; 40].into_iter().flatten())
             .collect();
-        let mut places: Vec<String> = answers(&src, &steps).into_iter().step_by(2).collect();
-        places.dedup();
-        assert!(
-            places.last().unwrap().contains("At end of circuit."),
-            "{src}"
-        );
-        let end = places.len() - 1;
+        // what `f` prints from each place, and the places
+        let walk = answers(&src, &steps);
+        let end = walk
+            .iter()
+            .step_by(2)
+            .position(|a| a.contains("At end of circuit."))
+            .unwrap_or_else(|| panic!("{src}"));
+        let place = |p: usize| &walk[2 * p];
+        let forward = |p: usize| &walk[2 * p + 1];
+        let step = |p: usize| place(p).lines().next();
 
         let mut keys = Vec::new();
         let mut want = Vec::new();
         let (mut at, mut undo) = (0, Vec::new());
         for _ in 0..30 {
             let key = ["f", "f", "f", "b", "b", "b", "run", "frun", "rrun", "r"][r.below(10)];
+            let from = at;
             match key {
                 "b" => at = undo.pop().unwrap_or(at),
                 "f" if at < end => {
@@ -360,18 +507,26 @@ fn every_mix_of_keys_agrees_with_plain_stepping() {
                         (at, undo) = (0, Vec::new());
                     }
                     while key != "r" && at < end {
-                        undo.push(at);
+                        // to `frun` all passes of a `while` are one step
+                        let pass = key == "frun" && at > from && step(at) == step(at - 1);
+                        if !pass {
+                            undo.push(at);
+                        }
                         at += 1;
                     }
                 }
             }
             keys.extend([key, "state"]);
-            want.push(at);
+            want.push((from, at));
         }
         let got = answers(&src, &keys);
-        for (i, &p) in want.iter().enumerate() {
+        for (i, &(from, at)) in want.iter().enumerate() {
             let done = &keys[..=2 * i];
-            assert_eq!(got[2 * i + 1], places[p], "after {done:?} on\n{src}");
+            assert_eq!(got[2 * i + 1], *place(at), "after {done:?} on\n{src}");
+            if keys[2 * i] == "f" {
+                // the same branch, the same pass of a `while`
+                assert_eq!(got[2 * i], *forward(from), "{done:?} on\n{src}");
+            }
         }
     }
 }
@@ -385,6 +540,15 @@ fn long_run() -> String {
         src += &format!("Ry(0.1) [{}]\n", i % 12);
     }
     src
+}
+
+/// The most memory `child` has used, in kB.
+#[cfg(target_os = "linux")]
+fn peak_kb(child: &Child) -> usize {
+    let status = std::fs::read_to_string(format!("/proc/{}/status", child.id())).unwrap();
+    let line = status.lines().find_map(|l| l.strip_prefix("VmHWM:"));
+    let kb = line.unwrap().trim().strip_suffix(" kB").unwrap();
+    kb.parse().unwrap()
 }
 
 /// `run` does not hold its text back: with 45 MB printed the program stays small.
@@ -406,17 +570,7 @@ fn run_does_not_collect_its_output() {
         tail.extend_from_slice(&buf[..k]);
         tail.drain(..tail.len().saturating_sub(16));
     }
-    let status = std::fs::read_to_string(format!("/proc/{}/status", child.id())).unwrap();
-    let peak: usize = status
-        .lines()
-        .find_map(|l| {
-            l.strip_prefix("VmHWM:")?
-                .trim()
-                .strip_suffix(" kB")?
-                .parse()
-                .ok()
-        })
-        .unwrap();
+    let peak = peak_kb(&child);
     stdin.write_all(b"exit\n").unwrap();
     drop(stdin);
     std::io::copy(&mut stdout, &mut std::io::sink()).unwrap();

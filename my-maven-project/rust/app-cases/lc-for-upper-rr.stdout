@@ -4,7 +4,7 @@ cliq> [36mRunning from step [0m[94m1 to end...[0m
   [for] i=0 (iteration 1/2)
 [36mNew State Vector:[0m
   [37m|00⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
-[32m--> Applying Step 2/6: [0m[36mL1: BREAK C[] T[][0m
+[32m--> Applying Step 2/6: [0m[36mL2: BREAK C[] T[][0m
   [break] Breaking out of loop
 [36mNew State Vector:[0m
   [37m|00⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
@@ -16,7 +16,7 @@ cliq> [36mRunning from step [0m[94m1 to end...[0m
   [for] i=0 (iteration 1/2)
 [36mNew State Vector:[0m
   [37m|00⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
-[32m--> Applying Step 2/6: [0m[36mL1: BREAK C[] T[][0m
+[32m--> Applying Step 2/6: [0m[36mL2: BREAK C[] T[][0m
   [break] Breaking out of loop
 [36mNew State Vector:[0m
   [37m|00⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)

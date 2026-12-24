@@ -9,11 +9,11 @@ cliq> [36mRunning from step [0m[94m1 to end...[0m
 [36mNew State Vector:[0m
   [37m|00⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
   [37m|10⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
-[32m--> Applying Step 3/11: [0m[36mL2: X C[] T[1][0m
+[32m--> Applying Step 3/11: [0m[36mL3: X C[] T[1][0m
 [36mNew State Vector:[0m
   [37m|01⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
   [37m|11⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
-[32m--> Applying Step 4/11: [0m[36mL3: BREAK C[] T[][0m
+[32m--> Applying Step 4/11: [0m[36mL4: BREAK C[] T[][0m
   [break] Breaking out of loop
 [36mNew State Vector:[0m
   [37m|01⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
@@ -41,11 +41,11 @@ cliq> [36mRunning from step [0m[94m1 to end...[0m
 [36mNew State Vector:[0m
   [37m|00⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
   [37m|10⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
-[32m--> Applying Step 3/11: [0m[36mL2: X C[] T[1][0m
+[32m--> Applying Step 3/11: [0m[36mL3: X C[] T[1][0m
 [36mNew State Vector:[0m
   [37m|01⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
   [37m|11⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
-[32m--> Applying Step 4/11: [0m[36mL3: BREAK C[] T[][0m
+[32m--> Applying Step 4/11: [0m[36mL4: BREAK C[] T[][0m
   [break] Breaking out of loop
 [36mNew State Vector:[0m
   [37m|01⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)

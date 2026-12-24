@@ -11,54 +11,54 @@ cliq> [36mRunning from step [0m[94m1 to end...[0m
   [for] iteration 1/3
 [36mNew State Vector:[0m
   [37m|100⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
-[32m--> Applying Step 4/15: [0m[36mL3: H C[] T[1][0m
+[32m--> Applying Step 4/15: [0m[36mL4: H C[] T[1][0m
 [36mNew State Vector:[0m
   [37m|100⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
   [37m|110⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
-[32m--> Applying Step 5/15: [0m[36mL4: IF [0] == 1 (1 operations)[0m
-Condition met for L4: IF [0] == 1 (1 operations)
+[32m--> Applying Step 5/15: [0m[36mL5: IF [0] == 1 (1 operations)[0m
+Condition met for L5: IF [0] == 1 (1 operations)
   [if] Executing 1 operation(s) inside conditional...
-    [if] -> L5: X C[] T[1]
+    [if] -> L6: X C[] T[1]
 [36mNew State Vector:[0m
   [37m|100⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
   [37m|110⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
-[32m--> Applying Step 6/15: [0m[36mL7: Z C[] T[1][0m
+[32m--> Applying Step 6/15: [0m[36mL8: Z C[] T[1][0m
 [36mNew State Vector:[0m
   [37m|100⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
   [37m|110⟩[0m : [94m-0.7071[0m ([36mP = 0.500000[0m)
-[32m--> Applying Step 7/15: [0m[36mL4: [for] iteration 2/3[0m
+[32m--> Applying Step 7/15: [0m[36mL3: [for] iteration 2/3[0m
   [for] iteration 2/3
 [36mNew State Vector:[0m
   [37m|100⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
   [37m|110⟩[0m : [94m-0.7071[0m ([36mP = 0.500000[0m)
-[32m--> Applying Step 8/15: [0m[36mL8: H C[] T[1][0m
+[32m--> Applying Step 8/15: [0m[36mL4: H C[] T[1][0m
 [36mNew State Vector:[0m
   [37m|110⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
-[32m--> Applying Step 9/15: [0m[36mL9: IF [0] == 1 (1 operations)[0m
-Condition met for L9: IF [0] == 1 (1 operations)
+[32m--> Applying Step 9/15: [0m[36mL5: IF [0] == 1 (1 operations)[0m
+Condition met for L5: IF [0] == 1 (1 operations)
   [if] Executing 1 operation(s) inside conditional...
-    [if] -> L10: X C[] T[1]
+    [if] -> L6: X C[] T[1]
 [36mNew State Vector:[0m
   [37m|100⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
-[32m--> Applying Step 10/15: [0m[36mL12: Z C[] T[1][0m
+[32m--> Applying Step 10/15: [0m[36mL8: Z C[] T[1][0m
 [36mNew State Vector:[0m
   [37m|100⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
-[32m--> Applying Step 11/15: [0m[36mL5: [for] iteration 3/3[0m
+[32m--> Applying Step 11/15: [0m[36mL3: [for] iteration 3/3[0m
   [for] iteration 3/3
 [36mNew State Vector:[0m
   [37m|100⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
-[32m--> Applying Step 12/15: [0m[36mL13: H C[] T[1][0m
+[32m--> Applying Step 12/15: [0m[36mL4: H C[] T[1][0m
 [36mNew State Vector:[0m
   [37m|100⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
   [37m|110⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
-[32m--> Applying Step 13/15: [0m[36mL14: IF [0] == 1 (1 operations)[0m
-Condition met for L14: IF [0] == 1 (1 operations)
+[32m--> Applying Step 13/15: [0m[36mL5: IF [0] == 1 (1 operations)[0m
+Condition met for L5: IF [0] == 1 (1 operations)
   [if] Executing 1 operation(s) inside conditional...
-    [if] -> L15: X C[] T[1]
+    [if] -> L6: X C[] T[1]
 [36mNew State Vector:[0m
   [37m|100⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
   [37m|110⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
-[32m--> Applying Step 14/15: [0m[36mL17: Z C[] T[1][0m
+[32m--> Applying Step 14/15: [0m[36mL8: Z C[] T[1][0m
 [36mNew State Vector:[0m
   [37m|100⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
   [37m|110⟩[0m : [94m-0.7071[0m ([36mP = 0.500000[0m)

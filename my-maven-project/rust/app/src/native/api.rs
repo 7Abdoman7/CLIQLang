@@ -66,6 +66,14 @@ fn lines(text: &str) -> Vec<String> {
 
 /// Parses `src`; the error is the message `cliq` would print.
 pub(super) fn parse(src: &str) -> Result<(super::Circuit, Vec<String>), String> {
+    parse_from(src, &[])
+}
+
+/// `parse` for a text whose lines came from the lines `origin` of the user's file.
+pub(super) fn parse_from(
+    src: &str,
+    origin: &[usize],
+) -> Result<(super::Circuit, Vec<String>), String> {
     PARSE_WARNINGS.with(|w| w.borrow_mut().clear());
     let _ = PARSE_ERROR.with(|e| e.borrow_mut().take());
     if unflagged_parameters(src) {
@@ -74,7 +82,7 @@ pub(super) fn parse(src: &str) -> Result<(super::Circuit, Vec<String>), String> 
                 .into(),
         );
     }
-    match parse_circuit(src) {
+    match super::parse_from(src, origin) {
         Some(c) => {
             let warnings = lines(&c.warnings);
             Ok((c, warnings))

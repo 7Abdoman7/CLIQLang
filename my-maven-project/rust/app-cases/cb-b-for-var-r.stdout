@@ -12,8 +12,8 @@ Condition met for L3: IF [0] == 1 (3 operations)
   [if] Executing 4 operation(s) inside conditional...
     [if] -> L4: [for] i=0 (iteration 1/2)
   [for] i=0 (iteration 1/2)
-    [if] -> L4: X C[] T[0]
-    [if] -> L5: [for] i=1 (iteration 2/2)
+    [if] -> L5: X C[] T[0]
+    [if] -> L4: [for] i=1 (iteration 2/2)
   [for] i=1 (iteration 2/2)
     [if] -> L5: X C[] T[1]
 [36mNew State Vector:[0m

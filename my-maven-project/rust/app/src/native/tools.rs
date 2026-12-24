@@ -12,8 +12,8 @@ use std::process::ExitCode;
 
 use super::backend;
 use super::{
-    Circuit, JavaRandom, Outcomes, RED, Rng, Session, State, YELLOW, density, observe, paint,
-    parse_circuit, qasm, report_parse_failure, session, unflagged_parameters,
+    Circuit, JavaRandom, Outcomes, RED, Rng, Session, State, YELLOW, density, observe, paint, qasm,
+    report_parse_failure, session, unflagged_parameters,
 };
 
 const FLAGS: [&str; 20] = [
@@ -366,13 +366,9 @@ pub(super) fn run(args: &[OsString]) -> ExitCode {
         Ok(b) => String::from_utf8_lossy(&b).into_owned(),
         Err(e) => return error(&format!("Error reading circuit file: {e}")),
     };
-    let src = if is_qasm {
-        match qasm::to_cliq(&text) {
-            Ok(s) => s,
-            Err(e) => return error(&e),
-        }
-    } else {
-        text
+    let src = match super::Source::new(text, is_qasm) {
+        Ok(s) => s,
+        Err(e) => return error(&e),
     };
     if out == Some("--to-cliq") {
         if !is_qasm {
@@ -380,18 +376,18 @@ pub(super) fn run(args: &[OsString]) -> ExitCode {
                 "--to-cliq converts OpenQASM; this file is already CLIQ (use --qasm if it is OpenQASM)",
             );
         }
-        print!("{src}");
+        print!("{}", src.text);
         return ExitCode::SUCCESS;
     }
     if out.is_none() && !expect {
-        return session(&src, &abs_path, is_qasm);
+        return session(src, &abs_path, is_qasm);
     }
-    if unflagged_parameters(&src) {
+    if unflagged_parameters(&src.text) {
         return error(
             "The circuit has '@' parameters: they are VQE knobs with no value yet. Run it with --vqe, then write the angles in.",
         );
     }
-    let Some(circuit) = parse_circuit(&src) else {
+    let Some(circuit) = src.parse() else {
         return report_parse_failure();
     };
     // lines CLIQ skipped ("Unrecognized syntax"): the prompt says so, and so must a one-shot run
@@ -543,13 +539,13 @@ pub(super) fn final_run(circuit: &Circuit, seed: u64) -> Session<'_> {
         circuit,
         state: State::zero(n),
         step: 0,
-        history: Vec::new(),
+        history: std::collections::VecDeque::new(),
         out: String::new(),
         rng: Rng(seed | 1),
         java_rng: JavaRandom::new(seed),
         noise_rng: JavaRandom::new(seed),
         meas: Outcomes::new(),
-        while_iters: std::collections::HashMap::new(),
+        passes: 0,
         err: String::new(),
         closed: false,
         shot_seed: splitmix(seed) | 1,

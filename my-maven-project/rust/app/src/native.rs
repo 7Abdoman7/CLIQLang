@@ -1367,7 +1367,7 @@ fn cx_mul(a: Cx, b: Cx) -> Cx {
 
 fn cx_div(a: Cx, b: Cx) -> Option<Cx> {
     let d = b.0 * b.0 + b.1 * b.1;
-    (d != 0.0).then(|| ((a.0 * b.0 + a.1 * b.1) / d, (a.1 * b.0 - a.0 * b.1) / d))
+    (d != 0.0).then_some(((a.0 * b.0 + a.1 * b.1) / d, (a.1 * b.0 - a.0 * b.1) / d))
 }
 
 fn cx_exp(a: Cx) -> Cx {

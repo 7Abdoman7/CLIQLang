@@ -418,9 +418,7 @@ pub(super) fn openfermion_to_hamiltonian(text: &str) -> Result<String, String> {
             let mut ch = factor.chars();
             let p = ch.next().unwrap_or(' ');
             let idx = ch.as_str();
-            if !matches!(p, 'X' | 'Y' | 'Z')
-                || idx.is_empty()
-                || !idx.bytes().all(|b| b.is_ascii_digit())
+            if !matches!(p, 'X'..='Z') || idx.is_empty() || !idx.bytes().all(|b| b.is_ascii_digit())
             {
                 return Err(format!("Invalid Pauli factor '{factor}'"));
             }

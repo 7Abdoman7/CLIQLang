@@ -1,8 +1,27 @@
 import { load, lineOf } from './cliq.js';
+import { encodeShare, decodeShare } from './share.js';
 
 const $ = (id) => document.getElementById(id);
 const src = $('src'), hl = $('hl');
 let cliq, errLine = null;
+let ranWith = null; // what the results on screen were computed from; null before the first run
+
+const DRAFT = 'cliq-playground', MINE = '(my circuit)';
+const input = () => ({ code: src.value, seed: Number($('seed').value) || 0, shots: Math.min(Number($('shots').value) || 0, 100000) });
+const fill = ({ code, seed, shots }) => { src.value = code; $('seed').value = seed; $('shots').value = shots; };
+// Storage can be blocked or full: the playground then works without remembering.
+function saveDraft() { try { localStorage.setItem(DRAFT, encodeShare(input())); } catch { /* not remembered */ } }
+function readDraft() { try { return decodeShare(localStorage.getItem(DRAFT) ?? ''); } catch { return null; } }
+
+function showStale() {
+  const old = ranWith !== null && JSON.stringify(input()) !== ranWith;
+  const el = $('stale');
+  el.hidden = ranWith !== null && !old;
+  // Written only when it changes, so a screen reader does not repeat it at every key
+  const text = old ? 'You changed the circuit. These are the old results: press Run (Ctrl+Enter).' : 'Press Run (Ctrl+Enter) to see the results.';
+  if (!el.hidden && el.textContent !== text) el.textContent = text;
+  document.querySelector('.out').classList.toggle('old', old);
+}
 
 const GATES = new Set('H X Y Z S T SWAP Sdg Tdg SX SXdg ISWAP Rx Ry Rz Ph RPh P U1 U2 U3 U RXX RYY RZZ CX CNOT CY CZ CH CS CT CCX TOFFOLI CCZ CSWAP FREDKIN CRx CRy CRz CRX CRY CRZ CP CPHASE'.split(' '));
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
@@ -59,7 +78,7 @@ function bars(rows) {
 const fmt = (x) => (Math.abs(x) < 5e-10 ? '0' : x.toFixed(4).replace(/\.?0+$/, ''));
 
 function run() {
-  const seed = Number($('seed').value) || 0, shots = Math.min(Number($('shots').value) || 0, 100000);
+  const { seed, shots } = input();
   const ok = showDiagnostics();
   const states = $('states'), shotsTab = $('shotsTab');
   if (ok) {
@@ -82,7 +101,10 @@ function run() {
     $('qasm').textContent = q.qasm ?? `// ${q.error}`;
   } else {
     states.innerHTML = '<p class="note">Fix the error above to run the circuit.</p>';
+    shotsTab.innerHTML = states.innerHTML; $('qasm').textContent = '';
   }
+  ranWith = JSON.stringify(input());
+  showStale();
 }
 
 for (const b of document.querySelectorAll('.tabs button')) {
@@ -100,13 +122,46 @@ for (const b of document.querySelectorAll('.tabs button')) {
   const examples = await (await fetch(new URL('./examples.json', import.meta.url))).json();
   const sel = $('example');
   for (const [name] of examples) sel.append(new Option(name, name));
-  const pick = (name) => { src.value = examples.find(([n]) => n === name)?.[1] ?? ''; run(); };
-  sel.onchange = () => { location.hash = sel.value; pick(sel.value); };
-  const start = decodeURIComponent(location.hash.slice(1));
-  const first = examples.find(([n]) => n === start) ? start : (examples.find(([n]) => /bell/.test(n)) ?? examples[0])[0];
-  sel.value = first; pick(first);
+  const mine = () => { if (sel.options[0]?.value !== MINE) sel.prepend(new Option(MINE, MINE)); sel.value = MINE; };
+  // Someone's own circuit waits for Run: if it is one that hangs the tab, a reload must not run it again
+  const open = (circuit) => { fill(circuit); mine(); ranWith = null; for (const id of ['states', 'shotsTab', 'qasm']) $(id).textContent = ''; showDiagnostics(); showStale(); };
+  const pick = (name) => { sel.value = name; src.value = examples.find(([n]) => n === name)?.[1] ?? ''; run(); };
+  const fromHash = () => {
+    const shared = decodeShare(location.hash);
+    if (shared) { open(shared); return true; }
+    const name = location.hash.slice(1);
+    if (examples.some(([n]) => n === name)) { pick(name); return true; }
+    return false;
+  };
+  const clearHash = () => { if (location.hash) history.replaceState(null, '', location.pathname + location.search); };
+
+  const draft = readDraft();
+  if (draft) sel.prepend(new Option(MINE, MINE));
+  if (!fromHash()) {
+    if (draft) open(draft);
+    else pick((examples.find(([n]) => /bell/.test(n)) ?? examples[0])[0]);
+  }
+  addEventListener('hashchange', fromHash);
+  sel.onchange = () => {
+    if (sel.value === MINE) { clearHash(); open(readDraft() ?? input()); return; }
+    history.replaceState(null, '', `#${sel.value}`);
+    pick(sel.value);
+  };
+
   let timer;
-  src.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(showDiagnostics, 200); paint(); });
+  // From the first change it is the user's circuit: keep it, and drop the link to what it started from
+  const edited = () => { saveDraft(); mine(); clearHash(); showStale(); };
+  src.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(showDiagnostics, 200); paint(); edited(); });
+  for (const id of ['seed', 'shots']) $(id).addEventListener('input', edited);
   src.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); run(); } });
   $('run').onclick = run;
+
+  $('share').onclick = async () => {
+    const hash = `#${encodeShare(input())}`;
+    history.replaceState(null, '', hash);
+    let label = 'Link copied';
+    try { await navigator.clipboard.writeText(location.href); } catch { label = 'Copy it from the address bar'; }
+    $('share').textContent = label;
+    setTimeout(() => { $('share').textContent = 'Copy link'; }, 2500);
+  };
 })();

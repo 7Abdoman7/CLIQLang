@@ -38,6 +38,11 @@ The VS Code extension has its own [changelog](editors/vscode/CHANGELOG.md).
 - **A way to say thanks**: a "Support me" section on the website, the README, the walkthrough and the guide
   book, and GitHub's Sponsor button, all linking to the author's PayPal. The command line, Python package
   and extension do not change.
+- **Playground: it keeps your circuit, shares it and says when results are old.** A reload brings back what you wrote, "Copy
+  link" puts the circuit in the address, and editing marks the results on screen as old until the next Run. It has the
+  website's colours and links back to it. Browser only; the command line, Python package and extension need no change.
+- **Install steps fixed** on the website and in the README: they create `~/.local/bin` first, Windows gets a download
+  button, and the last block of the page no longer suggests that `pip install cliq-lang` installs the `cliq` command.
 
 ## 2.4.0 (2026-12-22)
 

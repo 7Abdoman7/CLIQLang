@@ -102,6 +102,7 @@ Each has a `.sha256` next to it. On Linux or macOS:
 
 ```bash
 tar xzf cliq-*-linux.tar.gz                    # or cliq-*-macos.tar.gz
+mkdir -p ~/.local/bin
 install -m 755 cliq-*/cliq ~/.local/bin/cliq   # make sure ~/.local/bin is on your PATH
 cliq                                           # prints the usage line
 ```

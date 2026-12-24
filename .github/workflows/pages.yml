@@ -73,7 +73,7 @@ jobs:
           mkdir -p _site/playground
           cp -r web/dist/. _site/
           cp editors/playground/web/index.html editors/playground/web/app.js \
-             editors/playground/web/cliq.js editors/playground/web/style.css \
+             editors/playground/web/cliq.js editors/playground/web/share.js editors/playground/web/style.css \
              editors/playground/web/cliq.wasm editors/playground/web/examples.json \
              _site/playground/
           touch _site/.nojekyll

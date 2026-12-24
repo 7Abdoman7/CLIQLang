@@ -18,7 +18,7 @@ export function FinalCta() {
         <a href={LINKS.repo} data-magnetic className="inline-flex items-center gap-2 rounded-lg border border-white/60 px-5 py-3 font-medium transition-colors hover:border-white"><Star size={16} aria-hidden /> Star on GitHub</a>
       </div>
       <div className="mx-auto mt-10 max-w-md text-left text-ink">
-        <Terminal title="one last time"><P>pip install cliq-lang</P>{'\n'}<P>cliq bell.cliq</P>{'\n'}<Q>|00⟩ 0.7071   |11⟩ 0.7071</Q>{'\n'}<span className="text-ink caret">cliq&gt; </span></Terminal>
+        <Terminal title="one last time"><P>cliq bell.cliq</P>{'\n'}<span className="text-ink">cliq&gt; run</span>{'\n'}<Q>|00⟩ 0.7071   |11⟩ 0.7071</Q>{'\n'}<span className="text-ink caret">cliq&gt; </span></Terminal>
       </div>
       </div>
     </section>

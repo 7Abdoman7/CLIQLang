@@ -105,6 +105,32 @@ the answers that have a chance bigger than zero.
 
 ## 3. Getting CLIQ onto your computer
 
+**The quick way: download it.** You do not need Rust. Every
+[release](https://github.com/7Abdoman7/CLIQLang/releases/latest) has a ready-made program for Linux,
+macOS and Windows (64-bit). Download the archive for your computer:
+
+| Your computer | File |
+|---|---|
+| Linux (x86_64) | `cliq-v<version>-x86_64-linux.tar.gz` |
+| Mac with Apple Silicon (M1 or newer) | `cliq-v<version>-aarch64-macos.tar.gz` |
+| Mac with Intel | `cliq-v<version>-x86_64-macos.tar.gz` |
+| Windows (x86_64) | `cliq-v<version>-x86_64-windows.zip` |
+
+On Linux or a Mac, open a terminal in the folder you downloaded it to:
+
+```bash
+tar xzf cliq-v*.tar.gz
+mkdir -p ~/.local/bin
+install -m 755 cliq-*/cliq ~/.local/bin/cliq
+```
+
+If a Mac refuses to open it, run `xattr -d com.apple.quarantine ~/.local/bin/cliq` once. If the
+terminal says `cliq: command not found`, `~/.local/bin` is not on your PATH yet: section 3.4 shows the
+line to add. On Windows, unzip the file and put `cliq.exe` in a folder on your PATH.
+
+Now go to chapter 4, or keep reading to build CLIQ yourself. To try it with nothing installed, use the
+[playground](https://cliqlang.org/playground/).
+
 ### 3.1 What you need
 
 CLIQ's source code is in `my-maven-project/rust/app`. To turn it into a program you need
@@ -2527,6 +2553,14 @@ Error: Unknown gate 'FOO' on line 2
 (exit code 1)
 ```
 
+**Two lists on a gate that takes one** (`CX [0] [1]`): names such as `CX`, `CCX` and `CSWAP` take all
+their qubits in one list, controls first. The message shows both ways to write your line:
+
+```text
+Error: Unknown gate 'CX' on line 1
+  CX takes one list, controls first: CX [0,1]. With two lists it is X [0] [1]
+```
+
 **Lower-case gate names** (`h [0]`):
 
 ```text
@@ -3597,7 +3631,7 @@ with the line and column.
 
 [`editors/playground`](../editors/playground/README.md) compiles CLIQ to WebAssembly: an editor
 with live diagnostics, the state vector, shot counts and OpenQASM export, all in a web page with
-no server. Open it at <https://cliqlang.org/playground/>. To run your own copy, run
+no server. It also runs OpenQASM 2 and 3 you paste into it, and shows the circuit in CLIQ. Open it at <https://cliqlang.org/playground/>. To run your own copy, run
 `editors/playground/build.sh`, then serve the `web/` folder with any static file server.
 
 ### 18.4 The guide book and `cliq check`

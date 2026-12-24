@@ -1171,9 +1171,9 @@ fn parse_gate_line(line: &str, line_no: usize) -> Option<Op> {
                 RED,
                 &format!("Error: Unknown gate '{gate}' on line {line_no}")
             ),
-            info(
+            info(one_list_hint(gate, "", ctl, tgt).as_deref().unwrap_or(
                 "  Gates: H X Y Z S T SWAP, Rx/Ry/Rz/Ph/Rph(angle), P U U2 U3 SX SDG TDG ISWAP RXX RYY RZZ, CX CZ CH CCX CCZ CSWAP CRx/CRy/CRz(angle), or a MATRIX: definition"
-            )
+            ))
         ));
         return None;
     } else {
@@ -3015,32 +3015,49 @@ fn is_unknown_gate_name(name: &str) -> bool {
         && (!RESERVED.contains(&name) || NOT_GATES.contains(&name))
 }
 
+/// Standard controlled gates written with one flat list: (name, base gate, number of controls, number of targets)
+const ALIASES: [(&str, &str, usize, usize); 17] = [
+    ("CX", "X", 1, 1),
+    ("CNOT", "X", 1, 1),
+    ("CY", "Y", 1, 1),
+    ("CZ", "Z", 1, 1),
+    ("CH", "H", 1, 1),
+    ("CS", "S", 1, 1),
+    ("CT", "T", 1, 1),
+    ("CCX", "X", 2, 1),
+    ("TOFFOLI", "X", 2, 1),
+    ("CCZ", "Z", 2, 1),
+    ("CSWAP", "SWAP", 1, 2),
+    ("FREDKIN", "SWAP", 1, 2),
+    ("CRX", "Rx", 1, 1),
+    ("CRY", "Ry", 1, 1),
+    ("CRZ", "Rz", 1, 1),
+    ("CP", "P", 1, 1),
+    ("CPHASE", "P", 1, 1),
+];
+
+/// How to write `CX [0] [1]`: a standard controlled gate that was given two lists. `angle` is `(..)` or empty.
+fn one_list_hint(gate: &str, angle: &str, controls: &str, targets: &str) -> Option<String> {
+    let &(_, base, c, t) = ALIASES
+        .iter()
+        .find(|(n, ..)| n.eq_ignore_ascii_case(gate))?;
+    let (cs, ts) = (parse_list(controls)?, parse_list(targets)?);
+    if (cs.len(), ts.len()) != (c, t) {
+        return None;
+    }
+    let flat = |l: &[usize]| l.iter().map(usize::to_string).collect::<Vec<_>>().join(",");
+    let (cs, ts) = (flat(&cs), flat(&ts));
+    Some(format!(
+        "  {gate} takes one list, controls first: {gate}{angle} [{cs},{ts}]. With two lists it is {base}{angle} [{cs}] [{ts}]"
+    ))
+}
+
 /// Standard controlled gates by their usual names (`CCZ`, `CH`, `CSWAP`, `CRz(angle)`, ...), written
 /// with one flat qubit list, controls first, as in Qiskit and OpenQASM: `CCZ [0,1,2]` is
 /// `Z [0,1] [2]`. Only the one-list form is an alias, so `X [0] [1]` style lines and every name a
 /// `MATRIX:` defines are left alone. Returns the line unchanged when it is not an alias.
 fn expand_alias(line: &str, line_no: usize) -> Option<std::borrow::Cow<'_, str>> {
     use std::borrow::Cow;
-    // (name, base gate, number of controls, number of targets)
-    const ALIASES: [(&str, &str, usize, usize); 17] = [
-        ("CX", "X", 1, 1),
-        ("CNOT", "X", 1, 1),
-        ("CY", "Y", 1, 1),
-        ("CZ", "Z", 1, 1),
-        ("CH", "H", 1, 1),
-        ("CS", "S", 1, 1),
-        ("CT", "T", 1, 1),
-        ("CCX", "X", 2, 1),
-        ("TOFFOLI", "X", 2, 1),
-        ("CCZ", "Z", 2, 1),
-        ("CSWAP", "SWAP", 1, 2),
-        ("FREDKIN", "SWAP", 1, 2),
-        ("CRX", "Rx", 1, 1),
-        ("CRY", "Ry", 1, 1),
-        ("CRZ", "Rz", 1, 1),
-        ("CP", "P", 1, 1),
-        ("CPHASE", "P", 1, 1),
-    ];
     let trimmed = line.trim();
     let end = trimmed
         .find(|c: char| c == '(' || c == '[' || c.is_whitespace())
@@ -3202,8 +3219,11 @@ fn explain_bad_gate_line(text: &str, line_no: usize) {
                             name.to_ascii_uppercase().as_str(),
                             "PH" | "RPH" | "RX" | "RY" | "RZ"
                         ) {
+                            let hint = one_list_hint(name, &text[open..=close], rest[0], rest[1])
+                                .map(|h| format!("\n{h}"))
+                                .unwrap_or_default();
                             jar_error(&format!(
-                                "Unsupported parametric gate: {name} on line {line_no}"
+                                "Unsupported parametric gate: {name} on line {line_no}{hint}"
                             ));
                         } else {
                             explain_bad_lists(&rest, line_no);

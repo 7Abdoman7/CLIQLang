@@ -227,6 +227,24 @@ pub extern "C" fn to_qasm(ptr: *const u8, len: usize) -> *mut u8 {
     ret(o)
 }
 
+/// OpenQASM 2 or 3 as a CLIQ circuit: `{cliq}` or `{error}`.
+#[unsafe(no_mangle)]
+pub extern "C" fn from_qasm(ptr: *const u8, len: usize) -> *mut u8 {
+    let mut o = String::from("{");
+    match cliq::api::qasm_to_cliq(input(ptr, len)) {
+        Ok(c) => {
+            o.push_str("\"cliq\":");
+            esc(&c, &mut o);
+        }
+        Err(e) => {
+            o.push_str("\"error\":");
+            esc(&e, &mut o);
+        }
+    }
+    o.push('}');
+    ret(o)
+}
+
 /// Grades a guide-book exercise like `cliq check`: `{id, title, passed, message, hints}` or `{error}`.
 #[unsafe(no_mangle)]
 pub extern "C" fn check(ptr: *const u8, len: usize) -> *mut u8 {

@@ -1,4 +1,4 @@
-import { load, lineOf } from './cliq.js';
+import { load, lineOf, languageOf } from './cliq.js';
 import { encodeShare, decodeShare } from './share.js';
 
 const $ = (id) => document.getElementById(id);
@@ -26,8 +26,8 @@ function showStale() {
 const GATES = new Set('H X Y Z S T SWAP Sdg Tdg SX SXdg ISWAP Rx Ry Rz Ph RPh P U1 U2 U3 U RXX RYY RZZ CX CNOT CY CZ CH CS CT CCX TOFFOLI CCZ CSWAP FREDKIN CRx CRy CRz CRX CRY CRZ CP CPHASE'.split(' '));
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
-function highlightLine(line) {
-  const hash = line.indexOf('#');
+function highlightLine(line, lang) {
+  const hash = line.indexOf(lang === 'qasm' ? '//' : '#');
   const code = hash < 0 ? line : line.slice(0, hash);
   const comment = hash < 0 ? '' : line.slice(hash);
   let out = esc(code).replace(/^(\s*)([A-Za-z_]\w*)/, (m, ws, w) => {
@@ -41,15 +41,29 @@ function highlightLine(line) {
 }
 
 function paint() {
+  const lang = languageOf(src.value);
   hl.innerHTML = src.value.split('\n')
-    .map((l, i) => (i + 1 === errLine ? `<span class="e">${highlightLine(l) || ' '}</span>` : highlightLine(l)))
+    .map((l, i) => (i + 1 === errLine ? `<span class="e">${highlightLine(l, lang) || ' '}</span>` : highlightLine(l, lang)))
     .join('\n') + '\n';
   hl.scrollTop = src.scrollTop; hl.scrollLeft = src.scrollLeft;
 }
 src.addEventListener('scroll', () => { hl.scrollTop = src.scrollTop; hl.scrollLeft = src.scrollLeft; });
 
+const PYTHON = 'This is Python, and the playground runs circuits. In Qiskit, print the circuit with qasm3.dumps(circuit) (from qiskit import qasm3) and paste what it prints.';
+
+// The circuit in CLIQ: what was typed, or what CLIQ reads from OpenQASM
+function read(text) {
+  const lang = languageOf(text);
+  if (lang === 'cliq') return { lang, code: text, ...cliq.diagnose(text) };
+  if (lang === 'python') return { lang, error: PYTHON, warnings: [] };
+  const { cliq: code, error } = cliq.fromQasm(text);
+  // CLIQ's own messages about the translation would name lines that are not in the editor
+  return error ? { lang, error, warnings: [] } : { lang, code, error: cliq.diagnose(code).error?.replace(/ on line \d+/, '') ?? null, warnings: [] };
+}
+
 function showDiagnostics() {
-  const { error, warnings } = cliq.diagnose(src.value);
+  const circuit = read(src.value);
+  const { error, warnings, lang } = circuit;
   errLine = error ? lineOf(error) : null;
   const ul = $('diags');
   ul.innerHTML = '';
@@ -65,9 +79,9 @@ function showDiagnostics() {
   };
   if (error) add('error', error);
   for (const w of warnings) add('warning', w);
-  if (!error && !warnings.length) add('ok', 'No problems found.');
+  if (!error && !warnings.length) add('ok', lang === 'qasm' ? 'OpenQASM, no problems found.' : 'No problems found.');
   paint();
-  return !error;
+  return circuit;
 }
 
 function bars(rows) {
@@ -79,11 +93,13 @@ const fmt = (x) => (Math.abs(x) < 5e-10 ? '0' : x.toFixed(4).replace(/\.?0+$/, '
 
 function run() {
   const { seed, shots } = input();
-  const ok = showDiagnostics();
+  const { error, code, lang } = showDiagnostics();
+  // OpenQASM came in, so the other language to show is CLIQ
+  $('other').textContent = lang === 'qasm' ? 'CLIQ' : 'OpenQASM';
   const states = $('states'), shotsTab = $('shotsTab');
-  if (ok) {
+  if (!error) {
     const t0 = performance.now();
-    const r = cliq.run(src.value, { seed, shots });
+    const r = cliq.run(code, { seed, shots });
     const ms = performance.now() - t0;
     if (!r.ok) {
       states.innerHTML = `<p class="msg err">${esc(r.error)}</p>`; shotsTab.innerHTML = '';
@@ -97,8 +113,11 @@ function run() {
         ? `<p class="note">${shots} shots, seed ${seed}</p>` + bars(entries.slice(0, 64).map(([bits, c]) => ({ label: bits, p: c / shots, extra: `${c}×` })))
         : '<p class="note">Set Shots above 0 to sample the circuit.</p>';
     }
-    const q = cliq.toQasm(src.value);
-    $('qasm').textContent = q.qasm ?? `// ${q.error}`;
+    if (lang === 'qasm') $('qasm').textContent = code;
+    else {
+      const q = cliq.toQasm(code);
+      $('qasm').textContent = q.qasm ?? `// ${q.error}`;
+    }
   } else {
     states.innerHTML = '<p class="note">Fix the error above to run the circuit.</p>';
     shotsTab.innerHTML = states.innerHTML; $('qasm').textContent = '';

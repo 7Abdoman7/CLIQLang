@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { load, lineOf } from '../web/cliq.js';
+import { load, lineOf, languageOf } from '../web/cliq.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const wasmPath = path.join(here, '../web/cliq.wasm');
@@ -77,6 +77,25 @@ if (!fs.existsSync(wasmPath)) {
     assert.ok(cliq.toQasm('FOO [0]').error);
   });
 
+  test('OpenQASM 2 and 3 become the same circuit', () => {
+    const v3 = 'OPENQASM 3.0;\ninclude "stdgates.inc";\nbit[2] c;\nqubit[2] q;\nh q[0];\ncx q[0], q[1];\nc[0] = measure q[0];\nc[1] = measure q[1];\n';
+    const v2 = 'OPENQASM 2.0;\ninclude "qelib1.inc";\nqreg q[2];\ncreg c[2];\nh q[0];\ncx q[0],q[1];\nmeasure q -> c;\n';
+    for (const src of [v3, v2]) {
+      assert.equal(languageOf(src), 'qasm');
+      const { cliq: code } = cliq.fromQasm(src);
+      const r = cliq.run(code, { seed: 3, shots: 1000 });
+      assert.equal(r.ok, true, r.error);
+      assert.deepEqual(Object.keys(r.counts).sort(), ['00', '11']);
+    }
+    assert.equal(lineOf(cliq.fromQasm('OPENQASM 3.0;\nqubit[1] q;\nnope q[0];\n').error), 3);
+  });
+
+  test('two lists on a one-list gate: the error shows how to write it', () => {
+    assert.match(cliq.diagnose('CX [0] [1]\n').error, /CX \[0,1\].*X \[0\] \[1\]/);
+    assert.match(cliq.diagnose('CRz(pi/2) [0] [1]\n').error, /CRz\(pi\/2\) \[0,1\]/);
+    assert.doesNotMatch(cliq.diagnose('CX [] [1]\n').error, /one list/);
+  });
+
   test('unicode and odd input never crash the module', () => {
     for (const s of ['', 'é\u{1f600}', '# é\nH [0]', 'H [', '\0', 'x'.repeat(100000)]) {
       const r = cliq.run(s);
@@ -139,3 +158,21 @@ if (!fs.existsSync(wasmPath)) {
     assert.ok(n >= 20, `compared ${n}`);
   });
 }
+
+test('the language of a pasted text', () => {
+  const dir = path.join(repo, 'docs/examples');
+  for (const f of fs.readdirSync(dir).filter((f) => f.endsWith('.cliq'))) {
+    assert.equal(languageOf(fs.readFileSync(path.join(dir, f), 'utf8')), 'cliq', f);
+  }
+  assert.equal(languageOf('// from Qiskit\nOPENQASM 3.0;\n'), 'qasm');
+  assert.equal(languageOf('/* a\n b */ qreg q[2];'), 'qasm');
+  assert.equal(languageOf('from qiskit import QuantumCircuit\nqc = QuantumCircuit(2)\n'), 'python');
+  assert.equal(languageOf(''), 'cliq');
+});
+
+const examples = path.join(here, '../web/examples.json');
+test('every example in the list runs in the browser', { skip: !fs.existsSync(examples) && 'run ./build.sh first' }, () => {
+  const list = JSON.parse(fs.readFileSync(examples, 'utf8'));
+  assert.ok(list.length >= 25);
+  for (const [name, src] of list) assert.ok(!src.includes('@'), name);
+});

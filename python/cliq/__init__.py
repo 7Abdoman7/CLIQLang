@@ -78,7 +78,7 @@ def _qiskit_order(bit_order: str) -> bool:
 
 
 # the first statement of an OpenQASM program, after its comments
-_OPENQASM = re.compile(r"(?:\s|//[^\n]*\n|/\*(?:(?!\*/).)*\*/)*OPENQASM\b", re.DOTALL)
+_OPENQASM = re.compile(r"(?:\s|//[^\n]*\n|/\*[^*]*\*+(?:[^/*][^*]*\*+)*/)*OPENQASM\b")
 
 
 def _reverse_bits(i: int, n: int) -> int:

@@ -156,7 +156,7 @@ well-defined objective), `MEASURE`, and `if`/`while` blocks. It has no error mit
   expected output and exit code, are replayed on every push. They were first recorded from the
   Java implementation; cases whose output changed on purpose were re-recorded with the reason in
   an ADR (for example, ADR-055 lists the 19 cases whose printed digits changed with f64).
-* **Unit and integration tests.** 335 Rust tests, including amplitude precision (Section 3), adjoint gradient against
+* **Unit and integration tests.** 346 Rust tests, including amplitude precision (Section 3), adjoint gradient against
   central differences (1e-7) and the parameter-shift rule (1e-12), variationality and
   normalisation over 200 random angle sets, thread-count independence, and the statistics of the
   shot estimate (unbiased, correct variance, 95% interval coverage over 2,000 seeds).

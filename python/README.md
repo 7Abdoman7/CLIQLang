@@ -38,8 +38,8 @@ r.expectation("Z0 Z1")   # 1.0
 r.seed                   # 7 (without seed=, the one it picked, to repeat the run)
 ```
 
-Every function takes a `cliq.Circuit`, CLIQ source text, a path to a `.cliq` or `.qasm`
-file, or a Qiskit / Cirq circuit:
+Every function takes a `cliq.Circuit`, CLIQ source text, OpenQASM text that starts with
+`OPENQASM`, a path to a `.cliq` or `.qasm` file, or a Qiskit / Cirq circuit:
 
 ```python
 cliq.run("bell.cliq", shots=100)             # -> cliq.Result
@@ -108,7 +108,8 @@ c = cliq.from_cirq(circuit)
 
 Both go through OpenQASM. A Qiskit gate CLIQ does not read (a `UnitaryGate`, `QFTGate`, ...)
 is first transpiled to `u` and `cx`. Cirq qubits are taken in sorted order, so
-`LineQubit(i)` is CLIQ qubit `i`. `reset` and classical control from other frameworks are not
+`LineQubit(i)` is CLIQ qubit `i`. `cliq.to_qasm` and `cliq.to_qiskit` keep the classical registers
+of the program a circuit came from. `reset` and classical control from other frameworks are not
 supported yet.
 
 ## Other simulators

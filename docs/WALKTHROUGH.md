@@ -269,7 +269,7 @@ CLIQ has built-in tests. From the `my-maven-project/rust/app` folder:
 ```text
 $ cargo test --release
 ...
-test result: ok. 204 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.88s
+test result: ok. 205 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.30s
 ...
 ```
 
@@ -613,8 +613,9 @@ Exiting.
 
 (`Current step: 3/2` just means "past the end". The time will be different on your computer.)
 
-You can start with a few `f` and finish with `frun`. After `frun`, `b` undoes one gate, the last
-one, and not the whole run.
+You can start with a few `f` and finish with `frun`. After `frun`, `b` undoes the last step, and
+not the whole run. A step is one gate, or one `while` loop (chapter 8): after `frun`, `b` takes the
+whole loop back in one go, and after `run` it takes back one round at a time.
 
 ### `rrun`: reset and run again
 
@@ -1496,7 +1497,7 @@ Exiting.
 
 This session was run with `CLIQ_SEED=16`. The first measurement gave 0, so the loop started. In
 round 1 the coin gave 0 again, so the loop went around once more. In round 2 it gave 1, so the
-next `f` left the loop. `b` goes back one round at a time too. To protect you from a loop that
+next `f` left the loop. `b` goes back one round at a time too, unless you used `frun`. To protect you from a loop that
 never ends, CLIQ stops any `while` loop after **10,000 rounds**.
 
 ---
@@ -2162,7 +2163,14 @@ lines at the top of your file:
 | `NOISE DAMP = p` | "Amplitude damping": a 1 can leak down to 0, like a battery running out. |
 | `NOISE MEAS_ERROR = p` | A **reading mistake**: a measurement reports the wrong answer with chance p. |
 
-`p` is a chance between 0 and 1: `0.1` means 10%. The errors come right after a gate, and they
+`p` is a chance from 0 to 1: `0.1` means 10%, and `1e-3` or `1/1000` work too. Anything else
+(`2`, `-0.5`, `50%`, a word) is an error:
+
+```text
+Error: NOISE BITFLIP on line 1 is '2', but it must be a number from 0 to 1
+```
+
+The errors come right after a gate, and they
 can hit **every qubit of the gate**: first its targets, then its controls, each with its own
 chance. So a controlled NOT, which has two qubits, goes wrong more often than an `H`. When CLIQ
 starts, it prints each noise setting. The long
@@ -3379,6 +3387,7 @@ To run the file, CLIQ first turns it into CLIQ text. To see that text, use `--to
 $ cliq 29-bell.qasm --to-cliq
 # Imported from OpenQASM 2.0 by cliq: 2 qubit(s)
 # qubits: q = 0..1
+# counts are over the qubits here: CLIQ's MEASURE has no classical bits
 H [] [0]
 X [0] [1]
 MEASURE [0,1]
@@ -3448,6 +3457,10 @@ qubits are counted.
 * `barrier` (ignored), and angles with `pi`, `tau`, `euler`, `+ - * / ^` and `sin`, `cos`,
   `tan`, `exp`, `ln`, `sqrt`, `asin`, `acos`, `atan`
 
+A program can have up to 100,000 qubits and 100,000 classical bits in all; more is an error that
+names the line. (More than 24 qubits need one of the backends of 17.5. At the prompt, the bits
+count towards the 1 GB of states that `b` can go back to, see chapter 6.)
+
 Anything else stops with an error that names the line and the part CLIQ does not support:
 `reset`, `for` loops, classical variables (`int`, `float`, ...), subroutines (`def`), timing
 (`delay`, `box`), `opaque` gates and other include files.
@@ -3488,6 +3501,10 @@ Gates that the include file does not have (`iswap`, and `rzz` in 3.0) come with 
 definition, so any OpenQASM reader can run the file. CLIQ recognises these definitions when it
 reads the file back, and turns them into its own gates again.
 
+A `.qasm` program keeps its own registers in the export, so the new file counts the same bits. A
+register whose name means something else there (`q`, a gate, a word of OpenQASM 3) gets another
+name, and a warning says which.
+
 A few things cannot be written as OpenQASM, and `--to-qasm` says which line holds them:
 
 * a `MATRIX:` gate on several qubits (OpenQASM has no way to write a matrix). A `MATRIX:` gate
@@ -3498,17 +3515,19 @@ A few things cannot be written as OpenQASM, and `--to-qasm` says which line hold
 
 OpenQASM 2.0 can say less than 3.0. It has no `while`, its `if` takes one gate and compares a
 whole register, and it can only control a few gates with two or more controls (`ccx`, `c3x`,
-`c4x`, `c3sqrtx`). So `--to-qasm2` gives each measured qubit its own one-bit register when the
-circuit has an `if`, and stops with an error for what 2.0 cannot hold:
+`c4x`, `c3sqrtx`). So when the circuit has an `if`, `--to-qasm2` gives each qubit of a `.cliq`
+circuit its own one-bit register. A `.qasm` program keeps its registers, unless one of them has
+several bits: then each bit gets a register (`c0`, `c1`, ...), and CLIQ says so. What 2.0 cannot
+hold stops with an error, and so does a measurement whose result is not kept (`measure q[0];`).
 
 ```text
 $ cliq 30-teleport.qasm --to-qasm2
+Warning: OpenQASM 2 compares whole registers, so every bit of the program has a register of its own here: c0, c1, ...
 OPENQASM 2.0;
 include "qelib1.inc";
 qreg q[3];
 creg c0[1];
 creg c1[1];
-creg c2[1];
 ry(1.1) q[0];
 h q[1];
 cx q[1], q[2];
@@ -3557,8 +3576,8 @@ $ cliq 02-bell.cliq --json --shots 1000 --seed 42 --qiskit-order
   `[{"name": "a", "size": 2}, {"name": "b", "size": 1}]`, with counts such as
   `{"01 0": 507, "01 1": 493}`. With `--qiskit-order` they look exactly like the counts that
   Qiskit prints. `marginal_counts`, `marginals` and `--qubits` stay about qubits. `--density` only
-  knows the end of the circuit, so with `--shots` it stops with an error when a measured qubit is
-  used again.
+  knows the end of the circuit, so with `--shots` it stops with an error when a gate changes a
+  qubit after its measurement. Being a control, or getting a gate like `Z` or `T`, is fine.
 * `seed` is the seed the run used. Every random choice (measurements in the circuit, noise
   and the shots) comes from it. Without `--seed`, CLIQ uses `CLIQ_SEED` if it is set and a
   fresh seed otherwise, and still reports it, so any run can be repeated exactly by passing
@@ -3788,10 +3807,12 @@ r.counts, r.expectation("Z0 Z1")
 ```
 
 Install it with `pip install cliq-lang`. A circuit can also be the path of a `.cliq` or `.qasm` file,
-which `cliq.load` reads, or OpenQASM text through `cliq.from_qasm` (and back with `cliq.to_qasm`).
+which `cliq.load` reads. Text that starts with `OPENQASM` is read as OpenQASM, and `cliq.from_qasm`
+reads any OpenQASM text. `cliq.to_qasm` writes it back.
 `cliq.from_qiskit`, `cliq.to_qiskit` and `cliq.from_cirq` convert circuits of those libraries.
 When such a circuit measures into bits, `r.counts` counts its bits, as in 17.1, and `r.registers`
-names them. With `bit_order="qiskit"` the counts have the same keys as Qiskit's own.
+names them. With `bit_order="qiskit"` the counts have the same keys as Qiskit's own, and
+`cliq.to_qasm` and `cliq.to_qiskit` keep the registers.
 When one number or array is enough, `cliq.statevector`, `cliq.probabilities` and
 `cliq.expectation` return just that.
 

@@ -17,8 +17,9 @@ The VS Code extension has its own [changelog](editors/vscode/CHANGELOG.md).
   where the rest of the prompt counts gates. So `f` and then `frun` could skip gates (two `H` in a row ended as a coin
   instead of `|0⟩`), `run` after `frun` could apply the last gates again, and `state` and `draw` could show finished
   gates as still to do. Now `frun` starts at the step you are on and ends after the last gate, and `b` after it undoes
-  one gate. A plain `frun` from the start gave the right state before and gives the same one now. Prompt only, so also
-  the terminal the VS Code extension opens; `--json`, `--expect` and Python have no steps to count.
+  the last step (one gate, or a whole `while`). A plain `frun` from the start gave the right state before and gives the
+  same one now. Prompt only, so also the terminal the VS Code extension opens; `--json`, `--expect` and Python have no
+  steps to count.
 - **Wrong results corrected: `frun` with `NOISE BITFLIP` or `PHASEFLIP`** (ADR-065) gave a whole group of gates one
   chance of an error. Now every gate has its own, so `frun` ends in the same state as `run`. **The state after a noisy
   `frun` changes.** Prompt only; `--density`, `--json` and Python did not have the mistake.
@@ -62,9 +63,23 @@ The VS Code extension has its own [changelog](editors/vscode/CHANGELOG.md).
   `{"01 0": 507, "01 1": 493}`. A key has the registers in the order they are declared, bit 0 first, with a space
   between them, and a new field `registers` names them. With `--qiskit-order` (`bit_order="qiskit"` in Python) the keys
   are the ones of Qiskit's `get_counts()`. `.cliq` files and programs that measure nothing are counted as before, and
-  `marginal_counts` stays per qubit. `--density --shots` refuses a program that uses a qubit again after measuring it.
+  `marginal_counts` stays per qubit. `--density --shots` refuses a program that changes a qubit after measuring it.
   Prompt, `--json` on every backend and Python package; the playground turns OpenQASM into CLIQ first, so it still
-  counts qubits, and hardware results are as before.
+  counts qubits (a comment in the converted text says so), and hardware results are as before.
+- **OpenQASM programs keep their registers in the export** (ADR-067): `--to-qasm`, `--to-qasm2` and Python's `to_qasm`
+  and `to_qiskit` measured qubit 0 into bit 0, whatever the program said. OpenQASM 2 has no `if` on one bit of a
+  register, so there each bit gets a register of its own when the program has one, with a warning. A program can have
+  up to 100,000 classical bits, and an `if` on a register of more than 64 bits, which never held, works. Command line
+  and Python package.
+- **A `NOISE` rate has to be a number from 0 to 1** (ADR-067). `NOISE BITFLIP = 1e-3` was read as 9.718, so an error came
+  after every gate; it is 0.001 now. `2` and `-0.5` were accepted and a word counted as 0; they are errors that name the
+  line. Command line, Python package, language server and playground.
+- **Python: OpenQASM text is recognised** (ADR-067). `cliq.run`, `cliq.simulate` and `cliq.Circuit` read text that starts
+  with `OPENQASM` as OpenQASM, where they ran it as an empty circuit. Two circuits that measure into different bits are
+  no longer equal, and a hardware job name with a dot, such as `exp.1`, stays whole. The command line goes by the file's
+  name, or `--qasm`.
+- **Many shots need less memory** (ADR-067): 20 million shots of a Bell pair with `--json` take 160 MB instead of 1.2 GB.
+  Command line and Python package.
 - **An agent team for working on CLIQ** (`.claude/agents/`, led by the project skill `cliq-team`): fifteen
   specialists who plan, build, check, secure, release and promote it, and an engineer who interviews the
   maintainer before a feature is built. For maintainers; the command line, Python package and extension

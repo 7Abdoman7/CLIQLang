@@ -518,7 +518,7 @@ pub(super) fn parse_hamiltonian(text: &str) -> Result<Hamiltonian, String> {
     let has_index = text
         .as_bytes()
         .windows(2)
-        .any(|w| matches!(w[0], b'X' | b'Y' | b'Z') && w[1].is_ascii_digit());
+        .any(|w| matches!(w[0], b'X'..=b'Z') && w[1].is_ascii_digit());
     if !has_index {
         return Err(format!("No qubit indices found in Hamiltonian: {text}"));
     }

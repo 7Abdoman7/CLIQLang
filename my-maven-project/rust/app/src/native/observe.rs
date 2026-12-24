@@ -227,7 +227,7 @@ pub(super) fn expectation_with(
     let identity_only = !expanded
         .as_bytes()
         .windows(2)
-        .any(|w| matches!(w[0], b'X' | b'Y' | b'Z') && w[1].is_ascii_digit())
+        .any(|w| matches!(w[0], b'X'..=b'Z') && w[1].is_ascii_digit())
         && expanded.contains("I0");
     let parsed = if identity_only {
         parse_hamiltonian(&format!("{expanded} + Z0")).map(|mut h| {

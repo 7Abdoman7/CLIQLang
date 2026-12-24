@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Share2 } from 'lucide-react'
+import { Download, Share2 } from 'lucide-react'
 import { Section } from '@/components/Section'
 import { CopyButton } from '@/components/CopyButton'
 import { prefersReducedMotion } from '@/hooks/useReducedMotion'
@@ -7,15 +7,16 @@ import facts from '@/data/facts.json'
 import { LINKS } from '@/lib/links'
 
 const v = facts.version
-const tabs = {
-  Linux: { cmd: `curl -LO ${LINKS.releases}/download/v${v}/cliq-v${v}-x86_64-linux.tar.gz\ntar xzf cliq-v${v}-x86_64-linux.tar.gz\ninstall -m 755 cliq-*/cliq ~/.local/bin/cliq\ncliq`, note: 'Make sure ~/.local/bin is on your PATH.' },
-  macOS: { cmd: `curl -LO ${LINKS.releases}/download/v${v}/cliq-v${v}-aarch64-macos.tar.gz\ntar xzf cliq-v${v}-aarch64-macos.tar.gz\ninstall -m 755 cliq-*/cliq ~/.local/bin/cliq\nxattr -d com.apple.quarantine ~/.local/bin/cliq`, note: 'Apple Silicon shown. On Intel use the x86_64-macos archive.' },
-  Windows: { cmd: `# download cliq-v${v}-x86_64-windows.zip from\n# ${LINKS.releases}\n# unzip, then put cliq.exe in a folder on your PATH`, note: 'Archives for every platform are on the releases page.' },
+type Tab = 'Linux' | 'macOS' | 'Windows' | 'cargo' | 'Python' | 'VS Code'
+// `download`: the steps are for a person, so the tab offers the file instead of a Copy button
+const tabs: Record<Tab, { cmd: string; note: string; download?: string }> = {
+  Linux: { cmd: `curl -LO ${LINKS.releases}/download/v${v}/cliq-v${v}-x86_64-linux.tar.gz\ntar xzf cliq-v${v}-x86_64-linux.tar.gz\nmkdir -p ~/.local/bin\ninstall -m 755 cliq-*/cliq ~/.local/bin/cliq\ncliq`, note: 'Make sure ~/.local/bin is on your PATH.' },
+  macOS: { cmd: `curl -LO ${LINKS.releases}/download/v${v}/cliq-v${v}-aarch64-macos.tar.gz\ntar xzf cliq-v${v}-aarch64-macos.tar.gz\nmkdir -p ~/.local/bin\ninstall -m 755 cliq-*/cliq ~/.local/bin/cliq\nxattr -d com.apple.quarantine ~/.local/bin/cliq`, note: 'Apple Silicon shown. On Intel use the x86_64-macos archive. Make sure ~/.local/bin is on your PATH.' },
+  Windows: { cmd: `1. Download cliq-v${v}-x86_64-windows.zip\n2. Unzip it\n3. Put cliq.exe in a folder on your PATH\n4. Open a terminal and type: cliq`, note: 'Archives for every platform are on the releases page.', download: `${LINKS.releases}/download/v${v}/cliq-v${v}-x86_64-windows.zip` },
   cargo: { cmd: `cargo install --git ${LINKS.repo} cliq`, note: 'Needs Rust 1.88 or newer.' },
   Python: { cmd: 'pip install cliq-lang', note: 'Runs circuits from Python and Jupyter. It does not include the cliq command.' },
   'VS Code': { cmd: 'code --install-extension 7Abdoman7.cliq-lang', note: 'Syntax highlighting, diagnostics and the language server.' },
-} as const
-type Tab = keyof typeof tabs
+}
 
 const detect = (): Tab => {
   const ua = navigator.userAgent
@@ -28,6 +29,7 @@ const send = (text: string) => { navigator.share({ title: 'Install CLIQ', text, 
 
 export function Install() {
   const [tab, setTab] = useState<Tab>(detect)
+  const { download } = tabs[tab]
   const names = Object.keys(tabs) as Tab[]
   const onKey = (e: React.KeyboardEvent) => {
     const i = names.indexOf(tab)
@@ -43,10 +45,12 @@ export function Install() {
           ))}
         </div>
         <div role="tabpanel" className="p-5">
-          <div className="mb-3 flex items-center justify-between gap-3"><p className="text-sm text-ink-subtle">{tabs[tab].note}</p><CopyButton text={tabs[tab].cmd} /></div>
+          <div className="mb-3 flex items-center justify-between gap-3"><p className="text-sm text-ink-subtle">{tabs[tab].note}</p>{download
+            ? <a href={download} className="btn-shine inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-md bg-brand px-3 py-1.5 text-sm font-medium text-white"><Download size={14} aria-hidden /> Download .zip</a>
+            : <CopyButton text={tabs[tab].cmd} />}</div>
           <pre className="m-0 overflow-x-auto rounded-lg bg-canvas p-4 font-mono text-sm text-ink">{tabs[tab].cmd}</pre>
           {canSend && (
-            <button type="button" onClick={() => send(tabs[tab].cmd)} className="btn-shine mt-4 inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-brand font-medium text-white">
+            <button type="button" onClick={() => send(download ? `${tabs[tab].cmd}\n${download}` : tabs[tab].cmd)} className="btn-shine mt-4 inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-brand font-medium text-white">
               <Share2 size={16} aria-hidden /> Send it to your computer
             </button>
           )}

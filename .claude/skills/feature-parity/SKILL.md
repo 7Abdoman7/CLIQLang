@@ -16,6 +16,7 @@ list.
 | Command line | `my-maven-project/rust/app/src/native/` (`cmd.rs`, `hw/`, ...) | The reference implementation. |
 | `cliq>` prompt | `native.rs`, `hw/prompt.rs` | Commands typed at the prompt run the same code as the CLI. |
 | Python package | `my-maven-project/rust/app/src/native/api.rs` (plain-data API), `python/src/lib.rs` (pyo3 wrappers), `python/cliq/` | Wrap the Rust API; never re-implement logic in Python. Same numbers as `cliq --json`. |
+| Playground | `editors/playground/` (WebAssembly build of the same Rust, and its page) | One circuit at a time in a browser: no files, terminal, network or threads. |
 | VS Code extension | `editors/vscode/` (grammar, snippets, language server in `lsp.rs`, commands, walkthrough) | Language changes (new gate, keyword, diagnostic, hover) belong here too. |
 
 Rules:

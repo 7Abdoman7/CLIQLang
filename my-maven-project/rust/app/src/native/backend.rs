@@ -9,10 +9,10 @@ use std::fmt::Write as _;
 
 use super::mps::{Limits, Mps, MpsBackend};
 use super::stabilizer::Stabilizer;
-use super::tools::{JsonOpts, jnum, jstr, push_shots, splitmix};
+use super::tools::{JsonOpts, jnum, jstr, push_records, push_shots, splitmix};
 use super::{
-    Circuit, Op, Outcomes, Rng, Signal, WHILE_MAX_ITER, has_measure, is_loop_control_gate, observe,
-    op_signal, registers_text, resume_at, while_signal,
+    Circuit, Op, Outcomes, Records, Rng, Signal, WHILE_MAX_ITER, has_measure, is_loop_control_gate,
+    observe, op_signal, registers_text, resume_at, while_signal,
 };
 
 pub(super) trait Backend {
@@ -100,8 +100,8 @@ struct Done<B> {
     b: B,
     measured: Vec<(usize, u8)>,
     samples: Option<Vec<Vec<u8>>>,
-    /// The bits of an OpenQASM program after each shot (see `Shots::records`).
-    records: Vec<String>,
+    /// The bits of an OpenQASM program after each shot.
+    records: Records,
 }
 
 fn drive<B: Backend>(
@@ -114,7 +114,7 @@ fn drive<B: Backend>(
     let mut meas = Outcomes::default();
     run_ops(&mut b, &mut meas, &circuit.ops, &mut rng)?;
     let measured = meas.measured();
-    let mut records = Vec::new();
+    let mut records = Records::default();
     let mut shot_rng = Rng(splitmix(o.seed) | 1);
     let samples = match o.shots {
         None => None,
@@ -365,12 +365,19 @@ pub(super) fn run(
                 slot[usize::from(v)] += 1;
             }
         }
-        let shown = if records.is_empty() {
-            samples.iter().map(|s| bitstring(s)).collect()
+        let registers = &circuit.registers;
+        if registers.is_empty() {
+            push_shots(
+                &mut j,
+                o,
+                registers,
+                samples.iter(),
+                |s| bitstring(s),
+                &per_qubit,
+            );
         } else {
-            records
-        };
-        push_shots(&mut j, o, &circuit.registers, shown, &per_qubit);
+            push_records(&mut j, o, registers, &records, &per_qubit);
+        }
     }
     j.push_str("\n}\n");
     Ok(j)

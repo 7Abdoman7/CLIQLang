@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from dataclasses import dataclass
 from typing import Dict, Iterable, List, Mapping, Optional, Sequence, Tuple, Union
 
@@ -76,6 +77,10 @@ def _qiskit_order(bit_order: str) -> bool:
     )
 
 
+# the first statement of an OpenQASM program, after its comments
+_OPENQASM = re.compile(r"(?:\s|//[^\n]*\n|/\*(?:(?!\*/).)*\*/)*OPENQASM\b", re.DOTALL)
+
+
 def _reverse_bits(i: int, n: int) -> int:
     return int(format(i, f"0{n}b")[::-1], 2) if n else 0
 
@@ -85,7 +90,8 @@ class Circuit:
 
     Make one from CLIQ source (``Circuit("H [0]")``), a file (:func:`load`), OpenQASM
     (:meth:`from_qasm`), a Qiskit ``QuantumCircuit`` (:func:`from_qiskit`) or a Cirq
-    ``Circuit`` (:func:`from_cirq`). The source is checked when the circuit is made.
+    ``Circuit`` (:func:`from_cirq`). Text that starts with ``OPENQASM`` is read as OpenQASM,
+    here and in :func:`run` and :func:`simulate`. The source is checked when the circuit is made.
     """
 
     def __init__(self, source: str, _qasm: Optional[Tuple[str, str]] = None):
@@ -93,6 +99,9 @@ class Circuit:
             source, _qasm = source.source, source._qasm
         if not isinstance(source, str):
             raise TypeError(f"Circuit takes CLIQ source text, not {type(source).__name__}")
+        if _qasm is None and _OPENQASM.match(source):
+            _qasm = (source, _call(_native.qasm_to_cliq, source))
+            source = _qasm[1]
         self.source = source
         # an OpenQASM program and its translation, when `source` is one
         self._qasm = _qasm
@@ -103,7 +112,7 @@ class Circuit:
         its counts are over and the line numbers for messages, unless ``source`` was changed."""
         if self._qasm is not None and self._qasm[1] == self.source:
             return self._qasm[0], True
-        return self.source, False
+        return self.source, _OPENQASM.match(self.source) is not None
 
     @classmethod
     def from_qasm(cls, text: str) -> "Circuit":
@@ -120,10 +129,12 @@ class Circuit:
         return load(path, format=format)
 
     def to_qasm(self, version: int = 3) -> str:
-        """The circuit as OpenQASM 3.0 (``version=3``) or 2.0."""
+        """The circuit as OpenQASM 3.0 (``version=3``) or 2.0. One that came from an OpenQASM
+        program keeps the program's classical registers."""
         if version not in (2, 3):
             raise ValueError("version is 2 or 3")
-        text, _warnings = _call(_native.cliq_to_qasm, self.source, version == 3)
+        program, qasm = self._program()
+        text, _warnings = _call(_native.cliq_to_qasm, program, version == 3, qasm)
         return text
 
     def run(
@@ -154,10 +165,11 @@ class Circuit:
         return f"<cliq.Circuit qubits={self.qubits}: {head}>"
 
     def __eq__(self, other) -> bool:
-        return isinstance(other, Circuit) and other.source == self.source
+        # two programs with the same gates can count different bits
+        return isinstance(other, Circuit) and other._program() == self._program()
 
     def __hash__(self) -> int:
-        return hash(self.source)
+        return hash(self._program())
 
 
 class Term:
@@ -432,7 +444,7 @@ def _program(c) -> Tuple[str, bool]:
     if isinstance(c, str) and not (
         "\n" not in c and c.lower().endswith((".cliq", ".qasm")) and os.path.isfile(c)
     ):
-        return c, False
+        return c, _OPENQASM.match(c) is not None
     return _circuit(c)._program()
 
 
@@ -672,5 +684,5 @@ def hamiltonian(text: str) -> str:
     return _call(_native.hamiltonian, text)
 
 
-# imported last: it uses _source above
+# imported last: it uses _program above
 from . import hardware  # noqa: E402

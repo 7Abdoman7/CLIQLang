@@ -20,7 +20,10 @@
 //! the outcome). `if`/`while` blocks depend on outcomes, so a circuit with them is refused.
 //! The readout error (`NOISE MEAS_ERROR`) acts on the final probabilities.
 
-use super::{C, Circuit, Op, Register, State, fusion, is_loop_control_gate, op_signal, resume_at};
+use super::{
+    C, Circuit, Mat2, Op, Register, State, fusion, gate_matrix, is_loop_control_gate, op_signal,
+    resume_at,
+};
 
 /// Largest density matrix: 4^13 amplitudes, 1 GiB.
 pub(super) const MAX_QUBITS: usize = 13;
@@ -185,21 +188,23 @@ pub(super) fn run(circuit: &Circuit) -> Result<State, String> {
 }
 
 /// The qubit whose final value each bit of an OpenQASM program holds (`None`: never written).
-/// The density matrix has only the end of the circuit, so a qubit that is used after its
-/// measurement no longer tells what was read.
+/// The density matrix has only the end of the circuit, so a qubit that changes after its
+/// measurement no longer tells what was read. A gate it controls, or one with a diagonal matrix
+/// on it, leaves it as it was read, unless noise follows the gate.
 pub(super) fn end_bits(circuit: &Circuit) -> Result<Vec<Option<usize>>, String> {
-    let size: usize = circuit.registers.iter().map(|r| r.size).sum();
-    let mut from = vec![None; size];
+    let mut from = vec![None; circuit.bits()];
     for op in &circuit.ops {
         for (k, &b) in op.into.iter().enumerate() {
             from[b] = Some(op.targets[k]);
         }
-        if op.measure {
+        let diagonal = |m: &Mat2| m[0][1].mag2() == 0.0 && m[1][0].mag2() == 0.0;
+        let keeps = !circuit.noise.any();
+        let mat = op.mat.or_else(|| gate_matrix(&op.gate));
+        if op.measure || keeps && mat.as_ref().is_some_and(diagonal) {
             continue;
         }
-        if let Some(b) = from.iter().position(
-            |q: &Option<usize>| matches!(q, Some(q) if op.targets.contains(q) || op.controls.contains(q)),
-        ) {
+        let changed = |q| op.targets.contains(q) || !keeps && op.controls.contains(q);
+        if let Some(b) = from.iter().position(|q| q.as_ref().is_some_and(changed)) {
             return Err(format!(
                 "--density counts the end of the circuit, and qubit {} is used again after the measurement into {} (line {}); run it without --density",
                 from[b].unwrap_or(0),

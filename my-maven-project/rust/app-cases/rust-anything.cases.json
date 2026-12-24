@@ -3369,19 +3369,19 @@
       "wild": []
     },
     "z-badval-fr": {
-      "digest": "20eb1c797ef34658d2724cee189f76c170c08553f740a9305def9edaca3b4c63",
+      "digest": "35a724ea23d14ed6f960ad9788782264c7c314308c1ddf61f702f714a2de54d4",
       "wild": []
     },
     "z-badval-rr": {
-      "digest": "57dee50a9fb28c398d31a3c6b844b0fdcf94d12e38ddd0b1e09a7192f9eb9fb2",
+      "digest": "bdb3de6ba8c896e9a35ce0ae65d83914bf2bfcf5bb1abbf1b43961f190cfe3f0",
       "wild": []
     },
     "z-badval-run": {
-      "digest": "6cfe1334bd575412873a2fbfbc48f2fb1d35c6fef5691bee52b0f227dac9c592",
+      "digest": "74c81e04989f69eab031c3e0531b8537b9b273f252d6fb50acc02f4cf3e24ad8",
       "wild": []
     },
     "z-badval-walk": {
-      "digest": "dc93dcaec9ec98a768be4687971219e4984e824ffe78a5d16c60caec321208dc",
+      "digest": "6e3033d39b6083bc591370c970e1af7f59a90d3925944a7ff856e470a55b6f89",
       "wild": []
     },
     "z-bit-fr": {
@@ -5350,6 +5350,94 @@
     },
     "z-measerr-walk": {
       "digest": "9eba36eb4b824921e30c3d5230a90ef9cb2157a7cd4ede9dcff2e8d341d19fb2",
+      "wild": []
+    },
+    "ch-nc-12": {
+      "digest": "85e1413651c0c2b390412b6866ad06f6627349a6d067318e98da3a4b65255b1a",
+      "wild": []
+    },
+    "ch-nz-0": {
+      "digest": "ddc0380e1be06f3e3e5fc3f7cf863579b1ba4bced7e99bdfd7cabdf54f94838f",
+      "wild": []
+    },
+    "ch-nz-1": {
+      "digest": "c1be6b26e6d36c4a7cd244be5d253f6bcc357225a070c6439c95126d8d0a0f37",
+      "wild": []
+    },
+    "ch-nz-10": {
+      "digest": "2866785252828474afbaa03d306a956de20d8791a3d5d12b5010f21d63440fc0",
+      "wild": []
+    },
+    "ch-nz-11": {
+      "digest": "ceb788065ebdbd11ad1d68834770e66fcddf14756e9e111b773bc55f837ac942",
+      "wild": []
+    },
+    "ch-nz-12": {
+      "digest": "0ef9726d5fbf20189fb18b3af599b856141e24107bc2433b4282181ee9bcb90c",
+      "wild": []
+    },
+    "ch-nz-13": {
+      "digest": "8664aa31a5607dc2141eb563b39cdd614622bd558e6c0c4906b568b262002bee",
+      "wild": []
+    },
+    "ch-nz-14": {
+      "digest": "a4af0c53ced121fe0866ebecb8cb0c2d072682ec4a0ac5e6d19f7a1fd8e88721",
+      "wild": []
+    },
+    "ch-nz-16": {
+      "digest": "97cd86ee4b317302e76f92ecf6af5ca1520219ada7897835b727f55c47a684b5",
+      "wild": []
+    },
+    "ch-nz-17": {
+      "digest": "079f33cd79151d1c094de67427d07bfa1d217ae6742691349e688b4b121d0e4c",
+      "wild": []
+    },
+    "ch-nz-18": {
+      "digest": "411ef1f0d14fe31198ec1ed690f2ff2d8fd0afc4ac98f917ef275b642ef63ce8",
+      "wild": []
+    },
+    "ch-nz-19": {
+      "digest": "ddeb790de28cc50c0fd09770ab0a85509e859d59c026aa25ff548e14a2702467",
+      "wild": []
+    },
+    "ch-nz-2": {
+      "digest": "41b0ff40145398f292cc25d7d0f98a8b6e4fbaa0cee0b62d05383fe191f4b0ed",
+      "wild": []
+    },
+    "ch-nz-20": {
+      "digest": "0c930dce74ad1b23e2fd924a4f0d902758f0eb7f16e48091bef368b0ce2e9c42",
+      "wild": []
+    },
+    "ch-nz-21": {
+      "digest": "af3b510999c4e72683548b366a81a73815785aa88f6d7be4e4005adcb780fee6",
+      "wild": []
+    },
+    "ch-nz-22": {
+      "digest": "040ee13baf58362e3becc830029d20e871c1c63f53f226ec6377e8d3901120e1",
+      "wild": []
+    },
+    "ch-nz-23": {
+      "digest": "a6336bf3bf2e3617d134d33c8556454b30d6869d95a841e24028c813701b1776",
+      "wild": []
+    },
+    "ch-nz-24": {
+      "digest": "ba23cafb6d37e35b6a1850137409e54239ff52dc191ffc0ce68ddd2ad6260d9b",
+      "wild": []
+    },
+    "ch-nz-4": {
+      "digest": "f9972dff2d86d305618dff490736c87c8bde78a9106ab8ecf5c99d39cdadb3f4",
+      "wild": []
+    },
+    "ch-nz-7": {
+      "digest": "87acf0c251db36286615b43eb84ca58c346d58ca926bb41343bb799d9cd3bd2e",
+      "wild": []
+    },
+    "ch-nz-8": {
+      "digest": "3efef737363534157b2c2541de39f2773ecc6000fc7728b1f3782663521439f2",
+      "wild": []
+    },
+    "ch-nz-9": {
+      "digest": "0efcce45d40b2f808302a203b50e922d647e3245531d17b0ad63a14875ba3437",
       "wild": []
     }
   }

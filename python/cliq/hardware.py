@@ -120,8 +120,8 @@ class _File:
             from . import _program
 
             src, qasm = _program(circuit)
-            if qasm:
-                name = os.path.splitext(name)[0] + ".qasm"
+            if qasm and not name.endswith(".qasm"):
+                name = name.removesuffix(".cliq") + ".qasm"
             self._dir = tempfile.TemporaryDirectory(prefix="cliq-")
             self.path = os.path.join(self._dir.name, name)
             with open(self.path, "w", encoding="utf-8") as f:

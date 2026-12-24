@@ -93,9 +93,9 @@ fn qasm_to_cliq(text: &str) -> PyResult<String> {
 }
 
 #[pyfunction]
-#[pyo3(signature = (src, v3=true))]
-fn cliq_to_qasm(src: &str, v3: bool) -> PyResult<(String, Vec<String>)> {
-    cliq::api::cliq_to_qasm(src, v3).map_err(err)
+#[pyo3(signature = (src, v3=true, qasm=false))]
+fn cliq_to_qasm(src: &str, v3: bool, qasm: bool) -> PyResult<(String, Vec<String>)> {
+    cliq::api::cliq_to_qasm(program(src, qasm), v3).map_err(err)
 }
 
 fn backend_from(name: &str) -> PyResult<cliq::api::Backend> {

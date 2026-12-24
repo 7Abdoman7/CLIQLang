@@ -168,10 +168,15 @@ pub fn simulate<'a>(
         .map(|obs| observe::expectation(obs, &s.state.amps, n, q0_right).map(convert))
         .collect::<Result<Vec<_>, _>>()?;
     let measured = s.meas.measured();
-    let (samples, records) = shots
-        .filter(|&k| k > 0)
-        .map(|k| s.shot_samples(k))
-        .map_or((None, Vec::new()), |s| (Some(s.samples), s.records));
+    let (samples, records) =
+        shots
+            .filter(|&k| k > 0)
+            .map(|k| s.shot_samples(k))
+            .map_or((None, Vec::new()), |s| {
+                let texts = s.records.texts();
+                let records = s.records.shots.iter().map(|&i| texts[i].to_string());
+                (Some(s.samples), records.collect())
+            });
     Ok(Run {
         qubits: n,
         seed,
@@ -212,7 +217,10 @@ pub fn qasm_to_cliq(text: &str) -> Result<String, String> {
 }
 
 /// The circuit `src` as OpenQASM 3.0 (`v3`) or 2.0, with the parser's and the export's warnings.
-pub fn cliq_to_qasm(src: &str, v3: bool) -> Result<(String, Vec<String>), String> {
+pub fn cliq_to_qasm<'a>(
+    src: impl Into<Program<'a>>,
+    v3: bool,
+) -> Result<(String, Vec<String>), String> {
     let (circuit, mut warnings) = parse(src)?;
     let (text, dropped) = qasm::export(&circuit, v3)?;
     warnings.extend(dropped);

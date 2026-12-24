@@ -241,3 +241,222 @@ fn a_program_can_have_more_bits_than_a_word() {
     );
     assert_eq!(table(&src), [bits]);
 }
+
+#[test]
+fn a_condition_reads_every_bit_of_a_wide_register() {
+    // a register of 65 bits: its value has no bit 64, so that bit must be 0
+    for (value, bits) in [(1, "11"), (0, "10")] {
+        for size in [64, 65, 130] {
+            let src = format!(
+                "{HEAD}qreg q[2]; creg c[{size}]; x q[0]; measure q[0] -> c[0];\nif(c=={value}) x q[1];\nmeasure q[1] -> c[1];"
+            );
+            let want = format!("{{\"{bits}{}\": 50}}", "0".repeat(size - 2));
+            assert_eq!(field(&json(&src, &[]), "counts"), want, "{src}");
+        }
+    }
+    let src = format!(
+        "{HEAD}qreg q[2]; creg c[65]; x q[0]; measure q[0] -> c[64];\nif(c==1) x q[1];\nmeasure q[1] -> c[1];"
+    );
+    let want = format!("{{\"{}1\": 50}}", "0".repeat(64));
+    assert_eq!(field(&json(&src, &[]), "counts"), want, "{src}");
+}
+
+#[test]
+fn a_program_has_a_limit_of_bits_and_qubits() {
+    let error = |declare: &str| {
+        let src = format!("{HEAD}{declare}\nx q[0]; measure q[0] -> c[0];");
+        let out = run("p.qasm", &src, &["--json", "--no-state"], "");
+        assert!(!out.status.success(), "{declare}");
+        String::from_utf8_lossy(&out.stderr).into_owned() + &String::from_utf8_lossy(&out.stdout)
+    };
+    let bits = "line 4: the program declares more than 100000 classical bits";
+    for many in ["100001", "999999999"] {
+        let e = error(&format!("qreg q[1];\ncreg c[{many}];"));
+        assert!(e.contains(bits), "{e}");
+    }
+    // the limit is for all registers together
+    let e = error("qreg q[1]; creg c[60000];\ncreg d[60000];");
+    assert!(e.contains(bits), "{e}");
+    let e = error("creg c[1];\nqreg q[999999999];");
+    assert!(
+        e.contains("line 4: the program declares more than 100000 qubits"),
+        "{e}"
+    );
+    // as many bits as a circuit can have qubits are fine
+    let src = format!("{HEAD}qreg q[1]; creg c[100000]; x q[0]; measure q[0] -> c[99999];");
+    let want = format!("{{\"{}1\": 50}}", "0".repeat(99_999));
+    assert_eq!(field(&json(&src, &[]), "counts"), want);
+}
+
+#[test]
+fn the_density_matrix_lets_a_measured_qubit_control_later_gates() {
+    let density = |body: &str| {
+        let src = format!("{HEAD}qreg q[3]; creg c[3]; {body}");
+        let args = ["--json", "--no-state", "--shots", "50", "--density"];
+        let out = run("p.qasm", &src, &args, "");
+        String::from_utf8_lossy(&out.stdout).into_owned() + &String::from_utf8_lossy(&out.stderr)
+    };
+    for (body, bits) in [
+        // only a control
+        (
+            "x q[0]; measure q[0] -> c[2]; cx q[0],q[1]; measure q[1] -> c[0];",
+            "101",
+        ),
+        // a gate that is symmetric or diagonal does not change what was read either
+        (
+            "x q[0]; measure q[0] -> c[2]; cz q[1],q[0]; t q[0]; id q[0]; rz(0.3) q[0];",
+            "001",
+        ),
+    ] {
+        let j = density(body);
+        assert_eq!(field(&j, "counts"), format!("{{\"{bits}\": 50}}"), "{body}");
+    }
+    for body in [
+        "measure q[0] -> c[0]; h q[0];",
+        "measure q[0] -> c[0]; cx q[1],q[0];",
+        "measure q[0] -> c[0]; swap q[1],q[0];",
+        "measure q[0] -> c[0]; rxx(0.3) q[1],q[0];",
+    ] {
+        let e = density(body);
+        assert!(
+            e.contains("qubit 0 is used again after the measurement into c[0]"),
+            "{body}: {e}"
+        );
+    }
+}
+
+#[test]
+fn a_register_without_bits_is_still_a_register() {
+    // Qiskit's `get_counts()` writes `1 ` for it
+    let src =
+        format!("{HEAD}qreg z[0]; qreg q[2]; creg e[0]; creg c[1]; x q[0];\nmeasure q[0] -> c[0];");
+    let j = json(&src, &["--bit-order", "qiskit"]);
+    assert_eq!(field(&j, "counts"), "{\"1 \": 50}");
+    assert_eq!(
+        field(&j, "registers"),
+        r#"[{"name": "e", "size": 0}, {"name": "c", "size": 1}]"#
+    );
+    let out = run("p.qasm", &src, &[], "run 50\nexit\n");
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert!(text.contains("e[] c[0]"), "{text}");
+    let out = run("p.qasm", &src, &["--to-cliq"], "");
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert!(text.contains("# qubits: z = none, q = 0..1\n"), "{text}");
+}
+
+/// The program after `cliq --to-qasm` (or `--to-qasm2`), with what it wrote to stderr.
+fn exported(src: &str, how: &str) -> (String, String) {
+    let out = run("p.qasm", src, &[how], "");
+    let err = String::from_utf8_lossy(&out.stderr).into_owned();
+    assert!(out.status.success(), "{src}\n{err}");
+    (String::from_utf8_lossy(&out.stdout).into_owned(), err)
+}
+
+#[test]
+fn an_exported_program_counts_like_the_original() {
+    for (src, bits, registers) in certain() {
+        for how in ["--to-qasm", "--to-qasm2"] {
+            if how == "--to-qasm2" && src.contains("if (") {
+                continue; // an if block that measures needs OpenQASM 3
+            }
+            let (text, warnings) = exported(&src, how);
+            assert_eq!(warnings, "", "{src}");
+            let j = json(&text, &[]);
+            assert_eq!(field(&j, "counts"), format!("{{\"{bits}\": 50}}"), "{text}");
+            assert_eq!(field(&j, "registers"), registers, "{text}");
+        }
+    }
+}
+
+#[test]
+fn an_exported_condition_reads_the_programs_bit() {
+    let head = "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nqubit[3] q; ";
+    let src = format!(
+        "{head}bit[2] c; bit m; x q[0]; c[1] = measure q[0];\nif (c[1]) x q[1]; m = measure q[1]; if (!m) x q[2]; c[0] = measure q[2];"
+    );
+    let (text, warnings) = exported(&src, "--to-qasm");
+    assert_eq!(warnings, "");
+    assert!(text.contains("if (c[1] == 1) {"), "{text}");
+    assert_eq!(field(&json(&text, &[]), "counts"), "{\"01 1\": 50}");
+    // OpenQASM 2 compares whole registers: every bit gets one of its own, in the same order
+    let (text, warnings) = exported(&src, "--to-qasm2");
+    assert!(warnings.contains("a register of its own"), "{warnings}");
+    assert!(text.contains("if(c1==1) x q[1];"), "{text}");
+    assert_eq!(field(&json(&text, &[]), "counts"), "{\"0 1 1\": 50}");
+    // registers of one bit can stay as they are
+    let src =
+        format!("{head}bit m; bit k; x q[0]; m = measure q[0];\nif (m) x q[1]; k = measure q[1];");
+    let (text, warnings) = exported(&src, "--to-qasm2");
+    assert_eq!(warnings, "");
+    assert!(
+        text.contains("creg m[1];") && text.contains("if(m==1) x q[1];"),
+        "{text}"
+    );
+    assert_eq!(field(&json(&text, &[]), "counts"), "{\"1 1\": 50}");
+}
+
+#[test]
+fn an_exported_register_never_takes_a_name_that_means_something_else() {
+    // `q` is what the export calls the qubits, `end` is a word of OpenQASM 3, `Out` no name in 2
+    let src = "OPENQASM 2.0;\ninclude \"qelib1.inc\";\nqreg a[2]; creg q[1]; creg end[1]; x a[0]; measure a[0] -> q[0]; measure a[1] -> end[0];";
+    let (text, warnings) = exported(src, "--to-qasm");
+    assert!(
+        warnings.contains("'q'") && warnings.contains("'end'"),
+        "{warnings}"
+    );
+    assert_eq!(
+        field(&json(&text, &[]), "counts"),
+        "{\"1 0\": 50}",
+        "{text}"
+    );
+    let src = "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nqubit a; bit Out; x a; Out = measure a;";
+    let (text, warnings) = exported(src, "--to-qasm2");
+    assert!(warnings.contains("'Out'"), "{warnings}");
+    assert_eq!(field(&json(&text, &[]), "counts"), "{\"1\": 50}", "{text}");
+}
+
+#[test]
+fn a_result_nobody_keeps_stays_out_of_an_exported_program() {
+    let src = "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nqubit[2] q; bit c; x q; measure q[0]; c = measure q[1];";
+    let (text, _) = exported(src, "--to-qasm");
+    assert!(text.contains("\nmeasure q[0];\n"), "{text}");
+    assert_eq!(field(&json(&text, &[]), "counts"), "{\"1\": 50}");
+    // OpenQASM 2 has no such measurement
+    let out = run("p.qasm", src, &["--to-qasm2"], "");
+    let err =
+        String::from_utf8_lossy(&out.stderr).into_owned() + &String::from_utf8_lossy(&out.stdout);
+    assert!(
+        !out.status.success() && err.contains("line 3") && err.contains("needs OpenQASM 3"),
+        "{err}"
+    );
+}
+
+#[test]
+fn a_converted_program_says_that_it_counts_qubits() {
+    let note = "# counts are over the qubits here: CLIQ's MEASURE has no classical bits\n";
+    let to_cliq = |src: &str| {
+        let out = run("p.qasm", src, &["--to-cliq"], "");
+        String::from_utf8_lossy(&out.stdout).into_owned()
+    };
+    let src = format!("{HEAD}qreg q[2]; creg c[2]; x q[0];\nmeasure q[0] -> c[1];\nfoo q[0];\n");
+    let good = src.replace("foo", "x");
+    let text = to_cliq(&good);
+    assert!(text.contains(note), "{text}");
+    let out = run("p.cliq", &text, &["--json", "--shots", "50"], "");
+    let j = String::from_utf8_lossy(&out.stdout);
+    assert_eq!(field(&j, "counts"), "{\"00\": 50}", "{j}");
+    // the lines are still the program's own
+    let out = run("p.qasm", &good, &[], "run\nexit\n");
+    let steps = String::from_utf8_lossy(&out.stdout);
+    assert!(
+        steps.contains("L4: MEASURE") && steps.contains("L5: X"),
+        "{steps}"
+    );
+    let out = run("p.qasm", &src, &["--json"], "");
+    let err =
+        String::from_utf8_lossy(&out.stderr).into_owned() + &String::from_utf8_lossy(&out.stdout);
+    assert!(err.contains("line 5"), "{err}");
+    // nothing to say when no result is kept
+    let text = to_cliq(&format!("{HEAD}qreg q[2]; creg c[2]; x q[0];"));
+    assert!(!text.contains("counts"), "{text}");
+}

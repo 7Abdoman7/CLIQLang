@@ -12,8 +12,9 @@ use std::process::ExitCode;
 
 use super::backend;
 use super::{
-    Circuit, JavaRandom, Outcomes, RED, Register, Rng, Session, Shots, State, YELLOW, density,
-    observe, paint, qasm, registers_text, report_parse_failure, session, unflagged_parameters,
+    Circuit, JavaRandom, Outcomes, RED, Records, Register, Rng, Session, Shots, State, YELLOW,
+    density, observe, paint, qasm, registers_text, report_parse_failure, session, tally,
+    unflagged_parameters,
 };
 
 const FLAGS: [&str; 20] = [
@@ -587,32 +588,37 @@ fn per_qubit(samples: &[usize], n: usize) -> Vec<[usize; 2]> {
     per_qubit
 }
 
-/// What `--json` says of the shots: how many, the counts and (with `--memory`) every shot, from
-/// each shot's bits as text in CLIQ's order, and the per-qubit counts. For an OpenQASM program
+/// What `--json` says of the shots: how many, the counts and (with `--memory`) every shot, and
+/// the per-qubit counts. `text` writes a shot's bits in CLIQ's order. For an OpenQASM program
 /// with results the bits are its own, and `registers` says so (ADR-067).
-pub(super) fn push_shots(
+pub(super) fn push_shots<T: Copy + Eq + std::hash::Hash>(
     j: &mut String,
     o: &JsonOpts,
     registers: &[Register],
-    mut shown: Vec<String>,
+    shots: impl ExactSizeIterator<Item = T> + Clone,
+    text: impl Fn(T) -> String,
     per_qubit: &[[usize; 2]],
 ) {
-    if o.qiskit {
-        for s in &mut shown {
-            *s = s.chars().rev().collect();
+    let shown = |shot: T| {
+        let s = text(shot);
+        if o.qiskit {
+            s.chars().rev().collect()
+        } else {
+            s
         }
-    }
-    let mut counts = std::collections::BTreeMap::new();
-    for s in &shown {
-        *counts.entry(s.as_str()).or_insert(0usize) += 1;
-    }
-    let _ = write!(j, ",\n  \"shots\": {}", shown.len());
+    };
+    let _ = write!(j, ",\n  \"shots\": {}", shots.len());
     if !registers.is_empty() {
         let r: Vec<String> = registers
             .iter()
             .map(|r| format!("{{\"name\": {}, \"size\": {}}}", jstr(&r.name), r.size))
             .collect();
         let _ = write!(j, ",\n  \"registers\": [{}]", r.join(", "));
+    }
+    // millions of shots give few different texts: count first, then write them
+    let mut counts = std::collections::BTreeMap::new();
+    for (shot, c) in tally(shots.clone()) {
+        *counts.entry(shown(shot)).or_insert(0) += c;
     }
     let c: Vec<String> = counts
         .iter()
@@ -629,9 +635,32 @@ pub(super) fn push_shots(
         pq.join(", ")
     );
     if o.memory {
-        let mem: Vec<String> = shown.iter().map(|s| format!("\"{s}\"")).collect();
-        let _ = write!(j, ",\n  \"memory\": [{}]", mem.join(", "));
+        j.push_str(",\n  \"memory\": [");
+        for (i, shot) in shots.enumerate() {
+            let _ = write!(j, "{}\"{}\"", if i > 0 { ", " } else { "" }, shown(shot));
+        }
+        j.push(']');
     }
+}
+
+/// `push_shots` for the bits of an OpenQASM program.
+pub(super) fn push_records(
+    j: &mut String,
+    o: &JsonOpts,
+    registers: &[Register],
+    records: &Records,
+    per_qubit: &[[usize; 2]],
+) {
+    let texts = records.texts();
+    let text = |i: usize| texts[i].to_string();
+    push_shots(
+        j,
+        o,
+        registers,
+        records.shots.iter().copied(),
+        text,
+        per_qubit,
+    );
 }
 
 /// The index of the same basis state with its bits reversed (Qiskit's order).
@@ -781,13 +810,21 @@ pub(super) fn json_with(circuit: &Circuit, o: &JsonOpts) -> Result<String, Strin
         j.push_str("\n  }");
     }
     if let Some(shots) = shots {
-        let shown = if shots.records.is_empty() {
-            shots.samples.iter().map(|i| format!("{i:0n$b}")).collect()
-        } else {
-            shots.records
-        };
         let per_qubit = per_qubit(&shots.samples, n);
-        push_shots(&mut j, o, &circuit.registers, shown, &per_qubit);
+        let registers = &circuit.registers;
+        if registers.is_empty() {
+            let text = |i| format!("{i:0n$b}");
+            push_shots(
+                &mut j,
+                o,
+                registers,
+                shots.samples.iter().copied(),
+                text,
+                &per_qubit,
+            );
+        } else {
+            push_records(&mut j, o, registers, &shots.records, &per_qubit);
+        }
     }
     j.push_str("\n}\n");
     Ok(j)
@@ -946,19 +983,25 @@ pub(super) fn density_json(
         j.push_str("\n  }");
     }
     if let Some(samples) = &samples {
-        let shown = if circuit.registers.is_empty() {
-            samples.iter().map(|i| format!("{i:0n$b}")).collect()
-        } else {
-            let from = density::end_bits(circuit)?;
-            let text = |i: &usize| {
-                let bit = |q: &Option<usize>| q.map_or(0, |q| (i >> (n - 1 - q) & 1) as u8);
-                let bits: Vec<u8> = from.iter().map(bit).collect();
-                registers_text(&circuit.registers, &bits)
-            };
-            samples.iter().map(text).collect()
+        let registers = &circuit.registers;
+        let from = density::end_bits(circuit)?;
+        let text = |i: usize| {
+            if registers.is_empty() {
+                return format!("{i:0n$b}");
+            }
+            let bit = |q: &Option<usize>| q.map_or(0, |q| (i >> (n - 1 - q) & 1) as u8);
+            let bits: Vec<u8> = from.iter().map(bit).collect();
+            registers_text(registers, &bits)
         };
         let per_qubit = per_qubit(samples, n);
-        push_shots(&mut j, o, &circuit.registers, shown, &per_qubit);
+        push_shots(
+            &mut j,
+            o,
+            registers,
+            samples.iter().copied(),
+            text,
+            &per_qubit,
+        );
     }
     j.push_str("\n}\n");
     Ok(j)

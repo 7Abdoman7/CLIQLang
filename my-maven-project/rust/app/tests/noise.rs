@@ -7,7 +7,8 @@ use std::process::{Command, Stdio};
 
 const SHOTS: usize = 100_000;
 
-/// Runs `cliq FILE args` with `stdin`; the output without its colours.
+/// Runs `cliq FILE args` with `stdin`; the output (and what it says when it fails) without its
+/// colours.
 fn cliq(src: &str, args: &[&str], stdin: &str) -> String {
     static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
     let id = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
@@ -22,15 +23,14 @@ fn cliq(src: &str, args: &[&str], stdin: &str) -> String {
         .stderr(Stdio::piped())
         .spawn()
         .unwrap();
-    child
-        .stdin
-        .take()
-        .unwrap()
-        .write_all(stdin.as_bytes())
-        .unwrap();
+    // a file with an error ends the program before it reads anything
+    let _ = child.stdin.take().unwrap().write_all(stdin.as_bytes());
     let out = child.wait_with_output().unwrap();
     std::fs::remove_file(&file).unwrap();
-    let text = String::from_utf8_lossy(&out.stdout);
+    let mut text = String::from_utf8_lossy(&out.stdout).into_owned();
+    if !out.status.success() {
+        text += &String::from_utf8_lossy(&out.stderr);
+    }
     let mut plain = String::new();
     let mut chars = text.chars();
     while let Some(c) = chars.next() {
@@ -261,4 +261,65 @@ fn a_seed_repeats_the_noise() {
     assert_ne!(sampled(src, "4"), sampled(src, "5"));
     let prompt = |keys: &str| cliq(src, &[], keys);
     assert_eq!(prompt("run 500\nexit\n"), prompt("run 500\nexit\n"));
+}
+
+#[test]
+fn a_noise_rate_is_a_probability() {
+    let kinds = [
+        ("DEP", "Noise depolarization"),
+        ("FID", "Gate fidelity"),
+        ("DAMP", "Damping probability"),
+        ("PHASEFLIP", "Phase flip probability"),
+        ("BITFLIP", "Bit flip probability"),
+        ("MEAS_ERROR", "Measurement error"),
+    ];
+    for (kind, label) in kinds {
+        let run = |value: &str| {
+            let src = format!("DEFINE P = 5e-2\nNOISE {kind} = {value}\nI [0]\n");
+            cliq(&src, &[], "exit\n")
+        };
+        for (value, shown) in [
+            ("0", "0.0"),
+            ("1", "1.0"),
+            ("0.25", "0.25"),
+            (".5", "0.5"),
+            ("1/4", "0.25"),
+            ("25e-2", "0.25"),
+            ("2.5E-1", "0.25"),
+            ("1e-3", "0.0010000000474974513"),
+            ("P", "0.05000000074505806"),
+            ("e/10", "0.27182817459106445"),
+        ] {
+            let out = run(value);
+            assert!(
+                out.contains(&format!("{label} set to: {shown}\n")),
+                "{kind} {value}: {out}"
+            );
+        }
+        for value in ["2", "-0.5", "1.0001", "-1e-3", "1e3", "1e99", "0.5+0.6"] {
+            let out = run(value);
+            let error = format!(
+                "Error: NOISE {kind} on line 2 is '{value}', but it must be a number from 0 to 1"
+            );
+            assert!(out.contains(&error), "{kind} {value}: {out}");
+        }
+        for value in [
+            "50%",
+            "abc",
+            "nan",
+            "NaN",
+            "Infinity",
+            "-Infinity",
+            "true",
+            "1e-3/2",
+            "",
+        ] {
+            let out = run(value);
+            let error = format!("Error: NOISE value '{value}' on line 2 is not a number");
+            assert!(out.contains(&error), "{kind} {value}: {out}");
+        }
+    }
+    // the rate in use: about 1 of 1,000 shots flips
+    let flips = sampled("NOISE BITFLIP = 1e-3\nI [0]\n", "1")[1];
+    assert!((50..150).contains(&flips), "{flips}");
 }

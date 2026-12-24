@@ -94,9 +94,10 @@ const HISTORY_MAX_QUBITS: usize = 20;
 /// The most memory the states kept for `backward` take: past it the oldest are forgotten.
 const HISTORY_BYTES: usize = 1 << 30;
 
-/// How many states of `n` qubits `backward` can return to.
-fn history_room(n: usize) -> usize {
-    (HISTORY_BYTES / (State::BYTES << n)).max(1)
+/// How many states of `n` qubits `backward` can return to, each with the `bits` classical bits
+/// of an OpenQASM program.
+fn history_room(n: usize, bits: usize) -> usize {
+    (HISTORY_BYTES / ((State::BYTES << n) + bits)).max(1)
 }
 
 // ---- Java number formatting -----------------------------------------------------------------
@@ -683,6 +684,13 @@ struct Circuit {
     warnings: String,
 }
 
+impl Circuit {
+    /// How many classical bits the `registers` have.
+    fn bits(&self) -> usize {
+        self.registers.iter().map(|r| r.size).sum()
+    }
+}
+
 /// `[]`, `[0,1]` or `[range(a,b)]` / `[range(n)]`: the typed text and the indices.
 fn parse_list(tok: &str) -> Option<Vec<usize>> {
     let inner = tok.strip_prefix('[')?.strip_suffix(']')?.trim();
@@ -721,23 +729,18 @@ fn parse_list(tok: &str) -> Option<Vec<usize>> {
 )]
 const JAVA_PI: f64 = 3.141_592_65;
 
-/// A noise value such as `abc`, `true` or `1e-3`: letters, digits and `+-*/.` only. The
-/// original's evaluator replaces `pi` and `e` by their (float) values before reading it.
+/// A noise value that is an expression, such as `1/4` or `e/10`: digits, `e` and `+-*/.` only.
+/// The original's evaluator replaces `e` by its (float) value before reading it, so `1e-3/2`
+/// came out as 12.7182817-3/2; a digit before the `e` is refused.
 fn noise_word(s: &str) -> Option<String> {
-    let ok = !s.is_empty()
-        && s.bytes()
-            .all(|b| b.is_ascii_alphanumeric() || b"+-*/.".contains(&b));
-    if !ok || s.contains(['i', 'I']) {
-        return None;
-    }
-    Some(s.replace("pi", "3.1415927").replace('e', "2.7182817"))
-}
-
-fn is_decimal(s: &str) -> bool {
-    let (int, frac) = s.split_once('.').map_or((s, None), |(i, f)| (i, Some(f)));
-    !int.is_empty()
-        && int.bytes().all(|b| b.is_ascii_digit())
-        && frac.is_none_or(|f| !f.is_empty() && f.bytes().all(|b| b.is_ascii_digit()))
+    let ok = s
+        .bytes()
+        .all(|b| b.is_ascii_digit() || b"e+-*/.".contains(&b));
+    let glued = s
+        .as_bytes()
+        .windows(2)
+        .any(|w| w[0].is_ascii_digit() && w[1] == b'e');
+    (ok && !glued).then(|| s.replace('e', "2.7182817"))
 }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -3851,45 +3854,29 @@ fn parse_inner(src: &str, origin: &[usize], prelude: &mut String) -> Option<Circ
             }
             .apply(value.trim())?;
             let value = value.trim();
-            #[allow(clippy::question_mark)]
-            let v = if is_decimal(value) {
-                f64::from(value.parse::<f32>().ok()?)
-            } else if value == "Infinity" || value == "-Infinity" {
-                if value.starts_with('-') {
-                    f64::NEG_INFINITY
-                } else {
-                    f64::INFINITY
-                }
-            } else if let Some(text) = noise_word(value) {
-                // The original evaluates the value as an expression (with `e` and `pi` read as
-                // numbers): a value, or a failure on stderr and 0.
-                let numeric = text
-                    .bytes()
-                    .all(|b| b.is_ascii_digit() || b".+-*/".contains(&b));
-                match eval_entry(&text).filter(|c| numeric && c.im == 0.0) {
-                    Some(c) => f64::from(c.re as f32), // noise values stay f32-parsed (ADR-055)
-                    None => {
-                        PARSE_WARNINGS.with(|w| {
-                            let _ = writeln!(
-                                w.borrow_mut(),
-                                "Failed to evaluate expression: {text} - {text} is not a valid complex number: For input string: \"{text}\""
-                            );
-                        });
-                        0.0
-                    }
-                }
-            } else {
-                // `NaN`, `i`, `sin`, ...: the original prints a value it never uses or
-                // evaluates a constant; here they are refused
-                set_fail(format!(
-                    "{}\n",
-                    paint(
-                        RED,
-                        &format!("Error: NOISE value '{value}' on line {line_no} is not a number")
-                    )
-                ));
+            // a number (noise values stay f32-parsed, ADR-055) or an expression
+            let number = value.parse::<f32>().ok();
+            let v = number
+                .filter(|_| value.bytes().any(|b| b.is_ascii_digit()))
+                .map(f64::from)
+                .or_else(|| {
+                    let text = noise_word(value)?;
+                    let v = eval_entry(&text).filter(|v| v.im == 0.0)?;
+                    Some(f64::from(v.re as f32))
+                });
+            let refuse = |what: String| {
+                set_fail(format!("{}\n", paint(RED, &format!("Error: NOISE {what}"))));
+            };
+            let Some(v) = v else {
+                refuse(format!("value '{value}' on line {line_no} is not a number"));
                 return None;
             };
+            if !(0.0..=1.0).contains(&v) {
+                refuse(format!(
+                    "{kind} on line {line_no} is '{value}', but it must be a number from 0 to 1"
+                ));
+                return None;
+            }
             let (slot, label) = match kind.as_str() {
                 "DEP" => (&mut noise.dep, "Noise depolarization"),
                 "FID" => (&mut noise.fid, "Gate fidelity"),
@@ -4490,9 +4477,48 @@ struct Replay {
 struct Shots {
     /// The basis state of the qubits at the end.
     samples: Vec<usize>,
-    /// The bits of an OpenQASM program that measures into some (see `registers_text`); empty
-    /// for every other circuit.
-    records: Vec<String>,
+    /// The bits of an OpenQASM program that measures into some; empty for every other circuit.
+    records: Records,
+}
+
+/// The bits of a program after every shot, as text (see `registers_text`). There can be millions
+/// of shots and only a few different texts, so each is kept once.
+#[derive(Default)]
+struct Records {
+    /// Every text seen, with its number.
+    texts: std::collections::HashMap<String, usize>,
+    /// The number of each shot's text.
+    shots: Vec<usize>,
+}
+
+impl Records {
+    fn push(&mut self, text: String) {
+        let next = self.texts.len();
+        self.shots.push(*self.texts.entry(text).or_insert(next));
+    }
+
+    /// The texts by number.
+    fn texts(&self) -> Vec<&str> {
+        let mut texts = vec![""; self.texts.len()];
+        for (text, &i) in &self.texts {
+            texts[i] = text;
+        }
+        texts
+    }
+}
+
+/// How often each value comes up, in the order they first do.
+fn tally<T: Copy + Eq + std::hash::Hash>(values: impl Iterator<Item = T>) -> Vec<(T, usize)> {
+    let mut seen: Vec<(T, usize)> = Vec::new();
+    let mut at = std::collections::HashMap::new();
+    for v in values {
+        let slot = *at.entry(v).or_insert_with(|| {
+            seen.push((v, 0));
+            seen.len() - 1
+        });
+        seen[slot].1 += 1;
+    }
+    seen
 }
 
 /// Smallest circuit `frun` fuses (smaller ones take microseconds either way).
@@ -4896,7 +4922,7 @@ impl Session<'_> {
         if self.quiet || self.state.n >= HISTORY_MAX_QUBITS {
             return;
         }
-        let full = self.history.len() >= history_room(self.state.n);
+        let full = self.history.len() >= history_room(self.state.n, self.circuit.bits());
         let oldest = if full { self.history.pop_front() } else { None };
         let now = match oldest {
             Some(mut undo) => {
@@ -5007,7 +5033,7 @@ impl Session<'_> {
             } else {
                 format!(
                     "Cannot step back further: at {n} qubits CLIQ keeps the last {} states. Type 'reset' to start again.",
-                    history_room(n)
+                    history_room(n, self.circuit.bits())
                 )
             };
             self.println(&warning(&msg));
@@ -5179,24 +5205,14 @@ impl Session<'_> {
     fn shot_counts(&mut self, shots: usize) -> (Vec<String>, Vec<usize>) {
         let n = self.circuit.qubits;
         let s = self.shot_samples(shots);
-        let shown = if s.records.is_empty() {
-            s.samples.iter().map(|i| format!("{i:0n$b}")).collect()
+        if self.circuit.registers.is_empty() {
+            let seen = tally(s.samples.into_iter());
+            seen.iter().map(|(i, c)| (format!("{i:0n$b}"), c)).unzip()
         } else {
-            s.records
-        };
-        let mut keys: Vec<String> = Vec::new();
-        let mut counts: Vec<usize> = Vec::new();
-        let mut at = std::collections::HashMap::new();
-        for key in shown {
-            let next = keys.len();
-            let slot = *at.entry(key).or_insert_with_key(|key| {
-                keys.push(key.clone());
-                counts.push(0);
-                next
-            });
-            counts[slot] += 1;
+            let texts = s.records.texts();
+            let seen = tally(s.records.shots.iter().copied());
+            seen.iter().map(|&(i, c)| (texts[i].to_string(), c)).unzip()
         }
-        (keys, counts)
     }
 
     /// Runs the whole circuit `shots` times and measures every qubit at the end.
@@ -5204,7 +5220,7 @@ impl Session<'_> {
         let circuit = self.circuit;
         let n = circuit.qubits;
         let mut samples: Vec<usize> = Vec::with_capacity(shots);
-        let mut records: Vec<String> = Vec::new();
+        let mut records = Records::default();
         let run_once = |rng: &mut Rng| -> (State, Outcomes) {
             let mut st = State::zero(n);
             let mut meas = Outcomes::default();
@@ -5305,6 +5321,7 @@ impl Session<'_> {
         if !self.circuit.registers.is_empty() {
             // the columns of the bitstrings, in their order
             let names = |r: &Register| match r.size {
+                0 => format!("{}[]", r.name),
                 1 => format!("{}[0]", r.name),
                 k => format!("{}[0..{}]", r.name, k - 1),
             };
@@ -6034,6 +6051,17 @@ mod tests {
     use super::*;
 
     #[test]
+    fn the_kept_states_stay_below_their_memory() {
+        // without classical bits, and with a program's bits beside every state
+        assert_eq!(history_room(19, 0), 128);
+        for (n, bits) in [(1, 100_000), (10, 3), (16, 100_000), (19, 1)] {
+            let room = history_room(n, bits);
+            assert!(room * ((State::BYTES << n) + bits) <= HISTORY_BYTES);
+            assert!((room + 1) * ((State::BYTES << n) + bits) > HISTORY_BYTES);
+        }
+    }
+
+    #[test]
     fn java_g_format() {
         assert_eq!(fmt_g(1.0, 4), "1.000");
         assert_eq!(fmt_g(f64::from(0.707_106_77_f32), 4), "0.7071");
@@ -6612,7 +6640,7 @@ mod tests {
         let c = parse_circuit("NOISE DEP = 0.5\nNOISE FID = 0.9\nH [] [0]\n").unwrap();
         assert!(c.noise.any());
         assert!(c.prelude.starts_with("Noise depolarization set to: 0.5\n"));
-        assert!(parse_circuit("NOISE DEP = abc\nH [] [0]\n").is_some());
+        assert!(parse_circuit("NOISE DEP = abc\nH [] [0]\n").is_none());
         assert!(parse_circuit("noise dep = 0.5\nH [] [0]\n").is_some());
     }
 

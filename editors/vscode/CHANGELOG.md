@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- Run, Run with Backend, Run VQE and Check Exercise hand every file name to `cliq` unchanged, whatever is in it: curly
+  quotes and commas in PowerShell, `%` in cmd, backslashes in fish. A name with a control character, which cannot be
+  typed in a terminal, is refused with a message.
 - The homepage link, and the commands that open the guide book and the walkthrough, now go to the CLIQ website,
   <https://cliqlang.org/>, where the circuits run in the page.
 - Mistakes inside a loop, a macro, a `WITH` or a block with comments are underlined on the line where they stand,

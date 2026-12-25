@@ -2,23 +2,34 @@
 // Pure helpers that build the shell command lines the extension types into a terminal.
 // Kept free of the vscode module so they can be tested without VS Code.
 
-/** Quote one argument for the shell that will run it. */
+/** Characters a terminal acts on instead of typing: control codes and line separators. */
+const CONTROL = /[\u0000-\u001F\u007F-\u009F\u2028\u2029]/;
+
+/**
+ * Quote one argument for the shell that will run it, so that the program gets it unchanged.
+ * Throws when the argument has a character that no quoting can carry through a terminal.
+ */
 function quote(arg, shell = 'posix') {
   const s = String(arg);
+  if (CONTROL.test(s)) throw new Error('it has a control character, which cannot be typed in a terminal');
   if (shell === 'cmd') {
-    return /^[\w@%+=:,./\\-]+$/.test(s) ? s : `"${s.replace(/"/g, '""')}"`;
+    // cmd replaces %NAME% inside quotes too, so each % stands outside them, after a caret.
+    return /^[\w@+=:,./\\-]+$/.test(s) ? s : `"${s.replace(/"/g, '""').replace(/%/g, '"^%"')}"`;
   }
   if (shell === 'powershell') {
-    return /^[\w@%+=:,./\\-]+$/.test(s) ? s : `'${s.replace(/'/g, "''")}'`;
+    // PowerShell reads the curly single quotes as quotes as well, and splits -a.b and a,b in two.
+    return /^(?!-.*[.:])[\w+=:./\\-]+$/.test(s) ? s : `'${s.replace(/['\u2018-\u201B]/g, '$&$&')}'`;
   }
-  return /^[\w@%+=:,./-]+$/.test(s) ? s : `'${s.replace(/'/g, `'\\''`)}'`;
+  if (/^[\w@%+=:,./-]+$/.test(s)) return s;
+  // fish keeps the backslash special inside single quotes; the other shells do not.
+  return shell === 'fish' ? `'${s.replace(/[\\']/g, '\\$&')}'` : `'${s.replace(/'/g, `'\\''`)}'`;
 }
 
-/** Which family of shell a shell executable belongs to: posix, powershell or cmd. */
+/** Which family of shell a shell executable belongs to: posix, fish, powershell or cmd. */
 function shellKind(shellPath = '', platform = process.platform) {
   const name = String(shellPath).replace(/\\/g, '/').split('/').pop().toLowerCase().replace(/\.exe$/, '');
   if (name === 'pwsh' || name === 'powershell') return 'powershell';
-  if (name === 'cmd') return 'cmd';
+  if (name === 'cmd' || name === 'fish') return name;
   return platform === 'win32' && !name ? 'powershell' : 'posix';
 }
 

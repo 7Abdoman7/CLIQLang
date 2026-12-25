@@ -1,6 +1,7 @@
 'use strict';
 // Runs inside VS Code's extension host (no mocha: a tiny runner is enough).
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 const path = require('node:path');
 const vscode = require('vscode');
 
@@ -48,6 +49,44 @@ test('the run commands open a CLIQ terminal and type the command line', async ()
   await vscode.commands.executeCommand('cliq.runFile');
   const t = await until(() => vscode.window.terminals.find((x) => x.name === 'CLIQ'), 'the CLIQ terminal');
   assert.ok(t);
+});
+
+test('Run File and Check Exercise hand over the file name unchanged', async () => {
+  if (process.platform === 'win32') return 'skipped (needs a POSIX script)';
+  const setting = vscode.workspace.getConfiguration('cliq.server');
+  const before = setting.inspect('path').globalValue;
+  const log = path.join(dir, 'args.log');
+  const program = path.join(dir, 'record args');
+  fs.writeFileSync(program, `#!/bin/sh\nfor a in "$@"; do printf '%s\\n' "$a"; done >> "${log}"\n`, { mode: 0o755 });
+  await setting.update('enabled', false, vscode.ConfigurationTarget.Global); // the script is no language server
+  await setting.update('path', program, vscode.ConfigurationTarget.Global);
+  // The test before left the CLIQ prompt open in the terminal; this one needs a shell.
+  const closeTerminals = () => {
+    for (const t of vscode.window.terminals) t.dispose();
+    return until(() => vscode.window.terminals.length === 0, 'the terminals to close');
+  };
+  await closeTerminals();
+  const got = () => (fs.existsSync(log) ? fs.readFileSync(log, 'utf8').split('\n') : []);
+  try {
+    const odd = "it\u2019s 'my' $HOME & 100%; state.cliq";
+    fs.writeFileSync(path.join(dir, odd), 'H [0]\n');
+    await open(odd);
+    await vscode.commands.executeCommand('cliq.runFile');
+    await until(() => got().includes(path.join(dir, odd)), 'the file name in cliq\'s arguments');
+    await vscode.commands.executeCommand('cliq.check');
+    await until(() => got()[got().lastIndexOf('check') + 1] === path.join(dir, odd) && got().includes('check'), 'cliq check with the file name');
+
+    await closeTerminals();
+    const control = 'a\u0015b.cliq';
+    fs.writeFileSync(path.join(dir, control), 'H [0]\n');
+    await open(control);
+    await vscode.commands.executeCommand('cliq.runFile');
+    await sleep(1000);
+    assert.equal(vscode.window.terminals.length, 0, 'nothing is typed for a name with a control character');
+  } finally {
+    await setting.update('path', before, vscode.ConfigurationTarget.Global);
+    await setting.update('enabled', undefined, vscode.ConfigurationTarget.Global);
+  }
 });
 
 test('a missing cliq program does not break the extension', async () => {

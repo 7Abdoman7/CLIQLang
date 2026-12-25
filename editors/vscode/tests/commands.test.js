@@ -30,6 +30,7 @@ test('shell kind from the shell path', () => {
   assert.equal(shellKind('C:\\Program Files\\PowerShell\\7\\pwsh.exe'), 'powershell');
   assert.equal(shellKind('C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe'), 'powershell');
   assert.equal(shellKind('C:\\Windows\\System32\\cmd.exe'), 'cmd');
+  assert.equal(shellKind('/usr/bin/fish'), 'fish');
   assert.equal(shellKind('', 'win32'), 'powershell');
   assert.equal(shellKind('', 'linux'), 'posix');
 });

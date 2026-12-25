@@ -9,13 +9,14 @@ const { commandLine, quote, shellKind } = require('../src/commands');
 const ECHO = path.join(__dirname, 'echo-args.js');
 const powershell = (line) => ['-NoLogo', '-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(line, 'utf16le').toString('base64')];
 const SHELLS = [
-  { program: 'bash', args: (line) => ['-c', line] },
-  { program: 'dash', args: (line) => ['-c', line] },
-  { program: 'zsh', args: (line) => ['-c', line] },
+  // These read the line from their input: on Windows an argument for bash loses backslashes on its way there.
+  { program: 'bash', args: () => [] },
+  { program: 'dash', args: () => [] },
+  { program: 'zsh', args: () => [] },
+  { program: 'fish', args: (line) => ['--no-config', '-c', line] },
   { program: 'tcsh', args: (line) => ['-f', '-c', line] },
   { program: 'elvish', args: (line) => ['-norc', '-c', line] },
   { program: 'xonsh', args: (line) => ['--no-rc', '-c', line] },
-  { program: 'fish', args: (line) => ['--no-config', '-c', line] },
   { program: 'pwsh', args: powershell },
   { program: 'powershell.exe', args: powershell },
   { program: 'cmd.exe', args: (line) => ['/d', '/s', '/c', `"${line}"`], options: { windowsVerbatimArguments: true } },
@@ -48,7 +49,7 @@ for (const shell of SHELLS) {
     for (let i = 0; i < names.length; i += 40) {
       const some = names.slice(i, i + 40);
       const line = commandLine({ cliq: process.execPath, args: [ECHO, ...some], shell: kind });
-      const { stdout, stderr } = spawnSync(shell.program, shell.args(line), { encoding: 'utf8', ...shell.options });
+      const { stdout, stderr } = spawnSync(shell.program, shell.args(line), { encoding: 'utf8', input: `${line}\n`, ...shell.options });
       assert.deepEqual(stdout.trim().split('\n').map((l) => l.trim()), [JSON.stringify(some).replace(/[^ -~]/g, hex)], stderr);
     }
   });

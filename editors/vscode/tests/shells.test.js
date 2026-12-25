@@ -11,7 +11,7 @@ const powershell = (line) => ['-NoLogo', '-NoProfile', '-NonInteractive', '-Enco
 const SHELLS = [
   // These read the line from their input: on Windows an argument for bash loses backslashes on its way there.
   { program: 'bash', args: () => [] },
-  { program: 'dash', args: () => [] },
+  { program: 'dash', args: () => [], node: process.execPath.replace(/\\/g, '/') }, // it finds no program by a path with backslashes
   { program: 'zsh', args: () => [] },
   { program: 'fish', args: (line) => ['--no-config', '-c', line] },
   { program: 'tcsh', args: (line) => ['-f', '-c', line] },
@@ -48,7 +48,7 @@ for (const shell of SHELLS) {
     // Many names on one line, because starting a shell for each would take minutes.
     for (let i = 0; i < names.length; i += 40) {
       const some = names.slice(i, i + 40);
-      const line = commandLine({ cliq: process.execPath, args: [ECHO, ...some], shell: kind });
+      const line = commandLine({ cliq: shell.node || process.execPath, args: [ECHO, ...some], shell: kind });
       const { stdout, stderr } = spawnSync(shell.program, shell.args(line), { encoding: 'utf8', input: `${line}\n`, ...shell.options });
       assert.deepEqual(stdout.trim().split('\n').map((l) => l.trim()), [JSON.stringify(some).replace(/[^ -~]/g, hex)], stderr);
     }

@@ -71,8 +71,10 @@ want to release.
    GitHub Pages`. Report each as success, failure or still running. A failed required job: read the
    reason (the job's annotations are public), fix forward, and say so plainly.
    **A Mac job that is queued or cancelled is not a code failure.** GitHub's Mac machines can keep a job
-   waiting and then cancel it (2.4.0: both `Release` and `Publish to PyPI`). The build
-   itself takes a minute or two. Give the user the run's link and ask for **Re-run failed jobs**, which
+   waiting and then cancel it after 15 minutes (2.4.0 and 2.5.0). Since then only the Intel program in
+   `Release` is built on a Mac; the other macOS files come from Linux (`scripts/build_mac.sh`). So before
+   the user merges, the Mac checks of the release PR must have run and passed: `Release` does not repeat
+   them for Apple Silicon. For a cancelled job, give the user the run's link and ask for **Re-run failed jobs**, which
    keeps the builds that passed; if it is cancelled again, try later. A re-run uses the workflow file
    saved in the tag, so a workflow fix merged afterwards does not change it. PyPI gets nothing until every
    build has succeeded. If the

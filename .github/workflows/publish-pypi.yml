@@ -41,10 +41,11 @@ jobs:
           - os: ubuntu-latest
             target: aarch64
             manylinux: auto
-          - os: macos-latest
-            target: aarch64
-          - os: macos-latest
-            target: x86_64
+          # Built on Linux, see scripts/build_mac.sh: a Mac machine can take too long to come.
+          - os: ubuntu-latest
+            target: aarch64-apple-darwin
+          - os: ubuntu-latest
+            target: x86_64-apple-darwin
           - os: windows-latest
             target: x64
     runs-on: ${{ matrix.os }}
@@ -57,11 +58,23 @@ jobs:
 
       # One abi3 wheel per platform covers Python 3.9 and newer.
       - uses: PyO3/maturin-action@v1
+        if: ${{ !contains(matrix.target, 'apple-darwin') }}
         with:
           working-directory: python
           target: ${{ matrix.target }}
           manylinux: ${{ matrix.manylinux }}
           args: --release --locked --out dist
+
+      - uses: dtolnay/rust-toolchain@stable
+        if: contains(matrix.target, 'apple-darwin')
+
+      - name: Build the macOS wheel
+        if: contains(matrix.target, 'apple-darwin')
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          python -m pip install --require-hashes -r .github/mac-build/requirements.txt
+          scripts/build_mac.sh wheel "${TARGET%-apple-darwin}" python/dist
 
       - uses: actions/upload-artifact@v7
         with:

@@ -4,7 +4,7 @@ const { execFile } = require('node:child_process');
 const vscode = require('vscode');
 const { LanguageClient, TransportKind } = require('vscode-languageclient/node');
 const { serverCommand } = require('./server');
-const { commandLine, shellKind, BACKENDS, backendArgs, DEVICES, reportArgs } = require('./commands');
+const { commandLine, shellKind, plain, BACKENDS, backendArgs, DEVICES, reportArgs } = require('./commands');
 
 let client;
 let terminal;
@@ -33,7 +33,7 @@ async function start() {
   } catch (err) {
     client = undefined;
     vscode.window.showWarningMessage(
-      `CLIQ: could not start "${command} lsp" (${err.message}). Highlighting still works; install CLIQ or set "cliq.server.path" for diagnostics, hover and completion.`);
+      plain(`CLIQ: could not start "${command} lsp" (${err.message}). Highlighting still works; install CLIQ or set "cliq.server.path" for diagnostics, hover and completion.`));
   }
 }
 
@@ -63,7 +63,7 @@ function typeInTerminal(file, args) {
   try {
     line = commandLine({ cliq: cliqPath(), args, shell });
   } catch (err) {
-    vscode.window.showErrorMessage(`CLIQ: could not run ${JSON.stringify(path.basename(file))}: ${err.message}. Rename the file or its folder, or check the CLIQ settings.`);
+    vscode.window.showErrorMessage(plain(`CLIQ: cannot run this file from the terminal: ${err.message}. Rename the file or its folder, or check the CLIQ settings.`));
     return;
   }
   if (!open) {
@@ -112,7 +112,7 @@ function exportQasm() {
     if (!file) return;
     execFile(cliqPath(), [file, '--to-qasm'], { maxBuffer: 1 << 26 }, async (err, stdout, stderr) => {
       if (err) {
-        vscode.window.showErrorMessage(`CLIQ: could not export OpenQASM: ${(stderr || err.message).trim().split('\n')[0]}`);
+        vscode.window.showErrorMessage(plain(`CLIQ: could not export OpenQASM: ${(stderr || err.message).trim().split('\n')[0]}`));
         return;
       }
       const doc = await vscode.workspace.openTextDocument({ content: stdout, language: 'plaintext' });
@@ -128,7 +128,7 @@ function showReport(args, cwd) {
     execFile(cliqPath(), args, { cwd, env, maxBuffer: 1 << 26 }, async (err, stdout, stderr) => {
       const text = `${stdout}${stderr ? `\n${stderr}` : ''}`.trim();
       if (!text) {
-        vscode.window.showErrorMessage(`CLIQ: could not run "cliq ${args[0]}" (${err ? err.message : 'no output'}).`);
+        vscode.window.showErrorMessage(plain(`CLIQ: could not run "cliq ${args[0]}" (${err ? err.message : 'no output'}).`));
         return resolve();
       }
       const doc = await vscode.workspace.openTextDocument({ content: text, language: 'plaintext' });

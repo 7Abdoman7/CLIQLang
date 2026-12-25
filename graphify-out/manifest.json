@@ -108,15 +108,15 @@
     "semantic_hash": ""
   },
   "editors/vscode/src/commands.js": {
-    "mtime": 1798169651.1757483,
-    "seen": 1798169804.2099748,
-    "ast_hash": "a10c1cf988133a24bbc6fb3db2951f46",
+    "mtime": 1798170291.7476149,
+    "seen": 1798170347.449006,
+    "ast_hash": "a1ce53a3d5609b69826636d56511dfe8",
     "semantic_hash": ""
   },
   "editors/vscode/src/extension.js": {
-    "mtime": 1798169651.1808066,
-    "seen": 1798169804.2099757,
-    "ast_hash": "a1fa4fd4089496a4d5bac73611b9aa8b",
+    "mtime": 1798170265.6592636,
+    "seen": 1798170347.4490073,
+    "ast_hash": "0f0eb4f79e3ddcade92e220ff0f00280",
     "semantic_hash": ""
   },
   "editors/vscode/src/server.js": {
@@ -132,9 +132,9 @@
     "semantic_hash": ""
   },
   "editors/vscode/tests/commands.test.js": {
-    "mtime": 1798169526.103752,
-    "seen": 1798169804.209979,
-    "ast_hash": "457cd0cc10c1d6b00ff9b1aa0d5edcd8",
+    "mtime": 1798170291.747986,
+    "seen": 1798170347.4490101,
+    "ast_hash": "ae988dd3863514f3a7c6eb0267aab1d7",
     "semantic_hash": ""
   },
   "editors/vscode/tests/grammar.test.js": {
@@ -696,9 +696,9 @@
     "semantic_hash": ""
   },
   "CHANGELOG.md": {
-    "mtime": 1798169722.7341094,
-    "seen": 1798169804.2101884,
-    "ast_hash": "b0d8eb14088c7203e3e08d2676c24a62",
+    "mtime": 1798170339.6482527,
+    "seen": 1798170347.4492214,
+    "ast_hash": "3812f35e6354a58a5662db6e177ca7ab",
     "semantic_hash": ""
   },
   "README.md": {
@@ -870,9 +870,9 @@
     "semantic_hash": ""
   },
   "editors/vscode/CHANGELOG.md": {
-    "mtime": 1798169722.7335262,
-    "seen": 1798169804.2102208,
-    "ast_hash": "da5432a7a19b65bccff54540125415ac",
+    "mtime": 1798170339.6479115,
+    "seen": 1798170347.4492548,
+    "ast_hash": "86949b0aa0385312de4b4260a76866a3",
     "semantic_hash": ""
   },
   "editors/vscode/README.md": {
@@ -1812,9 +1812,9 @@
     "semantic_hash": ""
   },
   "editors/vscode/tests/shells.test.js": {
-    "mtime": 1798169526.103629,
-    "seen": 1798169804.2099876,
-    "ast_hash": "3658ec84a7549239107e19909c83fedc",
+    "mtime": 1798170265.6586103,
+    "seen": 1798170347.4490187,
+    "ast_hash": "56441f140951b2807992562eb6ec17e4",
     "semantic_hash": ""
   },
   "editors/vscode/package-lock.json": {

@@ -10,7 +10,11 @@ const ECHO = path.join(__dirname, 'echo-args.js');
 const powershell = (line) => ['-NoLogo', '-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(line, 'utf16le').toString('base64')];
 const SHELLS = [
   { program: 'bash', args: (line) => ['-c', line] },
+  { program: 'dash', args: (line) => ['-c', line] },
   { program: 'zsh', args: (line) => ['-c', line] },
+  { program: 'tcsh', args: (line) => ['-f', '-c', line] },
+  { program: 'elvish', args: (line) => ['-norc', '-c', line] },
+  { program: 'xonsh', args: (line) => ['--no-rc', '-c', line] },
   { program: 'fish', args: (line) => ['--no-config', '-c', line] },
   { program: 'pwsh', args: powershell },
   { program: 'powershell.exe', args: powershell },
@@ -31,21 +35,33 @@ const SPECIAL = ["'", '\u2019', '\u201B', '`', '$', '&', ';', '%', ' ', ...(proc
 
 for (const shell of SHELLS) {
   const found = !spawnSync(shell.program, shell.args('echo 1'), shell.options).error;
-  test(`${shell.program} passes every file name on unchanged`, { skip: !found && 'not on this computer' }, () => {
-    const names = [...NAMES, ...(process.platform === 'win32' ? [] : POSIX_NAMES)];
+  const kind = shellKind(shell.program);
+  test(`${shell.program} passes every file name on unchanged${kind === 'other' ? ', or it is refused' : ''}`, { skip: !found && 'not on this computer' }, () => {
+    let names = [...NAMES, ...(process.platform === 'win32' ? [] : POSIX_NAMES)];
     for (const a of SPECIAL) for (const b of SPECIAL) for (const c of SPECIAL) names.push(`x${a}${b}${c}y`);
+    if (kind === 'other') {
+      names = names.filter((n) => { try { return quote(n, kind); } catch { return false; } });
+      for (const n of ['my circuit.cliq', '\u062F\u0627\u064A\u0631\u0629.cliq']) assert.ok(names.includes(n), n);
+      if (shell.program === 'xonsh') names = names.filter((n) => !n.includes('\\')); // its strings are Python's
+    }
     // Many names on one line, because starting a shell for each would take minutes.
     for (let i = 0; i < names.length; i += 40) {
       const some = names.slice(i, i + 40);
-      const line = commandLine({ cliq: process.execPath, args: [ECHO, ...some], shell: shellKind(shell.program) });
+      const line = commandLine({ cliq: process.execPath, args: [ECHO, ...some], shell: kind });
       const { stdout, stderr } = spawnSync(shell.program, shell.args(line), { encoding: 'utf8', ...shell.options });
       assert.deepEqual(stdout.trim().split('\n').map((l) => l.trim()), [JSON.stringify(some).replace(/[^ -~]/g, hex)], stderr);
     }
   });
 }
 
+test('a shell this file does not know gets no name that could end the quotes', () => {
+  for (const c of `'"\u2018\u2019\u201A\u201B\u201C\u201D\`$!&|;<>^%#(){}`) {
+    assert.throws(() => quote(`a${c}b.cliq`, 'other'), /plain character/, c);
+  }
+});
+
 test('a name with a control character is refused in every shell', () => {
-  for (const shell of ['posix', 'fish', 'powershell', 'cmd']) {
+  for (const shell of ['posix', 'powershell', 'cmd', 'other']) {
     for (const c of ['\0', '\x03', '\t', '\n', '\r', '\x15', '\x1B', '\x7F', '\x85', '\x9B', '\u2028', '\u2029']) {
       assert.throws(() => quote(`a${c}b.cliq`, shell), /control character/);
     }

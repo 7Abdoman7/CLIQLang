@@ -2,13 +2,10 @@
 
 ## Unreleased
 - Run, Run with Backend, Run VQE and Check Exercise hand every file name to `cliq` unchanged, whatever is in it: curly
-  quotes and commas in PowerShell, `%` in cmd, backslashes in fish. A name with a control character, which cannot be
-  typed in a terminal, is refused with a message.
-- The homepage link, and the commands that open the guide book and the walkthrough, now go to the CLIQ website,
-  <https://cliqlang.org/>, where the circuits run in the page.
-- Mistakes inside a loop, a macro, a `WITH` or a block with comments are underlined on the line where they stand,
-  and a mistake in a macro says where the macro was called. `endfor` is accepted for a `for` inside an `if` or a `while`.
-  This comes with the next `cliq` program, which the extension runs; the extension itself does not change.
+  quotes and commas in PowerShell, `%` in cmd, backslashes in fish. A name that cannot be handed over safely (one with a
+  control character, or with quotes and other special characters in a shell CLIQ does not know, such as Nushell) is
+  refused with a message.
+- Messages show the text of errors and file names as it is.
 
 ## 0.4.1
 - Highlighting for the controlled gates' usual names: `CX`, `CNOT`, `CY`, `CZ`, `CH`, `CS`, `CT`, `CCX`, `TOFFOLI`, `CCZ`, `CSWAP`, `FREDKIN`, `CRx`, `CRy`, `CRz`, `CP`, `CPHASE`.

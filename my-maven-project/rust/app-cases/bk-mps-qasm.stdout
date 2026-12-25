@@ -1,5 +1,5 @@
 {
-  "cliq_version": "2.4.0",
+  "cliq_version": "2.5.0",
   "mode": "mps",
   "qubits": 35,
   "bit_order": "q0_leftmost",

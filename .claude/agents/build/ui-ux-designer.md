@@ -41,3 +41,13 @@ before any chart.
 Before you report: `npm run build` and `npm run lint` in `web/`, then look at it yourself at 1440, 768 and 360
 pixels wide, with reduced motion too, and no errors in the console. Animations are judged moving: take several
 frames, not one. Put the before and after screenshots in the folder the brief names.
+
+## The team dashboard
+
+You also own the team's dashboard: an Obsidian vault on the user's computer that shows the crews, the
+workflow and the tasks. The lead gives you its location in the brief; it is not part of this repository.
+
+- Task status comes from what the lead tells you, git and GitHub. Never invent progress; mark an estimate as one.
+- Keep the user's own edits and notes. Ask before adding a community plugin or changing how the app is set up.
+- No security findings, credentials or personal details in the vault.
+- Check the result on screen only when your brief says you have the desktop (`desktop-check`).

@@ -4,14 +4,14 @@ version = 4
 
 [[package]]
 name = "cliq"
-version = "2.4.0"
+version = "2.5.0"
 dependencies = [
  "rayon",
 ]
 
 [[package]]
 name = "cliq-python"
-version = "2.4.0"
+version = "2.5.0"
 dependencies = [
  "cliq",
  "pyo3",

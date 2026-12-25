@@ -1,5 +1,5 @@
 {
-  "version": "2.4.0",
+  "version": "2.5.0",
   "benchmark": {
     "qubits": 24,
     "cpu": "12th Gen Intel(R) Core(TM) i7-12700H",

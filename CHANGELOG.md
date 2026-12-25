@@ -4,7 +4,7 @@ Notable changes to CLIQ, newest first. Design decisions and their reasons are in
 [`my-maven-project/rust/DECISIONS.md`](my-maven-project/rust/DECISIONS.md) (the ADR numbers below).
 The VS Code extension has its own [changelog](editors/vscode/CHANGELOG.md).
 
-## Unreleased
+## 2.5.0 (2026-12-25)
 
 - **Wrong results corrected: `run <shots>` runs the `if` and `while` blocks** (ADR-065). With more than 10 shots, a
   circuit without `NOISE` and with no `MEASURE` outside a block was, on most computers, counted as if its blocks were

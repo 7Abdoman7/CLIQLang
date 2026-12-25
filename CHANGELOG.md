@@ -6,6 +6,7 @@ The VS Code extension has its own [changelog](editors/vscode/CHANGELOG.md).
 
 ## Unreleased
 
+- Website: cliqlang.org and the playground count visits with Cloudflare Web Analytics, which uses no cookies.
 - Maintenance: a release no longer waits for an Apple Silicon machine at GitHub, which often did not come. The macOS
   packages for Python and the program for Apple Silicon are now built on Linux (`scripts/build_mac.sh`), and the checks
   run those builds on a real Mac.

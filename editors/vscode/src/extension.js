@@ -4,10 +4,11 @@ const { execFile } = require('node:child_process');
 const vscode = require('vscode');
 const { LanguageClient, TransportKind } = require('vscode-languageclient/node');
 const { serverCommand } = require('./server');
-const { commandLine, shellKind, BACKENDS, backendArgs, DEVICES, reportArgs } = require('./commands');
+const { commandLine, shellKind, plain, BACKENDS, backendArgs, DEVICES, reportArgs } = require('./commands');
 
 let client;
 let terminal;
+let terminalShell;
 
 const walkthroughUrl = 'https://cliqlang.org/#/walkthrough';
 const bookUrl = 'https://cliqlang.org/#/learn';
@@ -32,7 +33,7 @@ async function start() {
   } catch (err) {
     client = undefined;
     vscode.window.showWarningMessage(
-      `CLIQ: could not start "${command} lsp" (${err.message}). Highlighting still works; install CLIQ or set "cliq.server.path" for diagnostics, hover and completion.`);
+      plain(`CLIQ: could not start "${command} lsp" (${err.message}). Highlighting still works; install CLIQ or set "cliq.server.path" for diagnostics, hover and completion.`));
   }
 }
 
@@ -53,19 +54,29 @@ async function activeFile() {
   return doc.fileName;
 }
 
-/** Type `cliq <file> <args>` in the CLIQ terminal (created on demand, reused after). */
-function runInTerminal(file, args) {
-  if (!terminal || terminal.exitStatus !== undefined) {
-    terminal = vscode.window.createTerminal({ name: 'CLIQ', cwd: path.dirname(file) });
+/** Type `cliq <args>` in the CLIQ terminal (created on demand in the file's folder, reused after). */
+function typeInTerminal(file, args) {
+  const open = terminal && terminal.exitStatus === undefined;
+  // An open terminal keeps its shell when the default one changes.
+  const shell = open ? terminalShell : shellKind(vscode.env.shell);
+  let line;
+  try {
+    line = commandLine({ cliq: cliqPath(), args, shell });
+  } catch (err) {
+    vscode.window.showErrorMessage(plain(`CLIQ: cannot run this file from the terminal: ${err.message}. Rename the file or its folder, or check the CLIQ settings.`));
+    return;
   }
-  const extra = vscode.workspace.getConfiguration('cliq.run').get('extraArgs', []);
-  const line = commandLine({
-    cliq: cliqPath(),
-    args: [file, ...args, ...extra],
-    shell: shellKind(vscode.env.shell),
-  });
+  if (!open) {
+    terminal = vscode.window.createTerminal({ name: 'CLIQ', cwd: path.dirname(file) });
+    terminalShell = shell;
+  }
   terminal.show(true);
   terminal.sendText(line);
+}
+
+/** Type `cliq <file> <args>`, with the arguments from the settings after them. */
+function runInTerminal(file, args) {
+  typeInTerminal(file, [file, ...args, ...vscode.workspace.getConfiguration('cliq.run').get('extraArgs', [])]);
 }
 
 async function runWithBackend() {
@@ -101,7 +112,7 @@ function exportQasm() {
     if (!file) return;
     execFile(cliqPath(), [file, '--to-qasm'], { maxBuffer: 1 << 26 }, async (err, stdout, stderr) => {
       if (err) {
-        vscode.window.showErrorMessage(`CLIQ: could not export OpenQASM: ${(stderr || err.message).trim().split('\n')[0]}`);
+        vscode.window.showErrorMessage(plain(`CLIQ: could not export OpenQASM: ${(stderr || err.message).trim().split('\n')[0]}`));
         return;
       }
       const doc = await vscode.workspace.openTextDocument({ content: stdout, language: 'plaintext' });
@@ -117,7 +128,7 @@ function showReport(args, cwd) {
     execFile(cliqPath(), args, { cwd, env, maxBuffer: 1 << 26 }, async (err, stdout, stderr) => {
       const text = `${stdout}${stderr ? `\n${stderr}` : ''}`.trim();
       if (!text) {
-        vscode.window.showErrorMessage(`CLIQ: could not run "cliq ${args[0]}" (${err ? err.message : 'no output'}).`);
+        vscode.window.showErrorMessage(plain(`CLIQ: could not run "cliq ${args[0]}" (${err ? err.message : 'no output'}).`));
         return resolve();
       }
       const doc = await vscode.workspace.openTextDocument({ content: text, language: 'plaintext' });
@@ -177,13 +188,8 @@ function activate(context) {
   });
   register(context, 'cliq.check', async () => {
     const file = await activeFile();
-    if (!file) return;
     // `cliq check` takes the file as its first argument, no flags before it.
-    if (!terminal || terminal.exitStatus !== undefined) {
-      terminal = vscode.window.createTerminal({ name: 'CLIQ', cwd: path.dirname(file) });
-    }
-    terminal.show(true);
-    terminal.sendText(commandLine({ cliq: cliqPath(), args: ['check', file], shell: shellKind(vscode.env.shell) }));
+    if (file) typeInTerminal(file, ['check', file]);
   });
   register(context, 'cliq.exportQasm', exportQasm);
   register(context, 'cliq.estimate', () => report('estimate'));

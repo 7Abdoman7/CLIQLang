@@ -1,8 +1,8 @@
 {
   ".github/workflows/ci.yml": {
-    "mtime": 1798135009.04999,
-    "seen": 1798154085.81075,
-    "ast_hash": "5b1bafc1b607fcefeb48fdd4b6d0f771",
+    "mtime": 1798169580.0648654,
+    "seen": 1798169804.2099438,
+    "ast_hash": "965c4200324d922108ec024677e33039",
     "semantic_hash": ""
   },
   ".github/workflows/paper.yml": {
@@ -108,15 +108,15 @@
     "semantic_hash": ""
   },
   "editors/vscode/src/commands.js": {
-    "mtime": 1798135009.0652273,
-    "seen": 1798154085.8107853,
-    "ast_hash": "c6f4ca2fbbc53bf19e9e787257faaf0c",
+    "mtime": 1798170291.7476149,
+    "seen": 1798170347.449006,
+    "ast_hash": "a1ce53a3d5609b69826636d56511dfe8",
     "semantic_hash": ""
   },
   "editors/vscode/src/extension.js": {
-    "mtime": 1798135009.0662699,
-    "seen": 1798154085.8107865,
-    "ast_hash": "039c1a4325b92d60d521cac86f9ada0f",
+    "mtime": 1798170265.6592636,
+    "seen": 1798170347.4490073,
+    "ast_hash": "0f0eb4f79e3ddcade92e220ff0f00280",
     "semantic_hash": ""
   },
   "editors/vscode/src/server.js": {
@@ -132,9 +132,9 @@
     "semantic_hash": ""
   },
   "editors/vscode/tests/commands.test.js": {
-    "mtime": 1798135009.0662699,
-    "seen": 1798154085.8107898,
-    "ast_hash": "24457402e44837cdadc72b7a871f2911",
+    "mtime": 1798170291.747986,
+    "seen": 1798170347.4490101,
+    "ast_hash": "ae988dd3863514f3a7c6eb0267aab1d7",
     "semantic_hash": ""
   },
   "editors/vscode/tests/grammar.test.js": {
@@ -156,9 +156,9 @@
     "semantic_hash": ""
   },
   "editors/vscode/tests/integration/suite/index.js": {
-    "mtime": 1798135009.066565,
-    "seen": 1798154085.8107946,
-    "ast_hash": "db92879b8506952fbda000988da36a53",
+    "mtime": 1798169722.7276666,
+    "seen": 1798169804.209985,
+    "ast_hash": "ec728b8195d3e919a8c1b8d940ad7c59",
     "semantic_hash": ""
   },
   "editors/vscode/tests/manifest.test.js": {
@@ -696,9 +696,9 @@
     "semantic_hash": ""
   },
   "CHANGELOG.md": {
-    "mtime": 1798154069.741496,
-    "seen": 1798154085.8110445,
-    "ast_hash": "d9b3cd7539aaf64c67f873e71c3ee7ab",
+    "mtime": 1798170339.6482527,
+    "seen": 1798170347.4492214,
+    "ast_hash": "3812f35e6354a58a5662db6e177ca7ab",
     "semantic_hash": ""
   },
   "README.md": {
@@ -870,9 +870,9 @@
     "semantic_hash": ""
   },
   "editors/vscode/CHANGELOG.md": {
-    "mtime": 1798151282.9330559,
-    "seen": 1798154085.8110876,
-    "ast_hash": "d316ebabeeb90ff84a6dec66165c1d2a",
+    "mtime": 1798170339.6479115,
+    "seen": 1798170347.4492548,
+    "ast_hash": "86949b0aa0385312de4b4260a76866a3",
     "semantic_hash": ""
   },
   "editors/vscode/README.md": {
@@ -1803,6 +1803,18 @@
     "mtime": 1798145408.1636305,
     "seen": 1798154085.811042,
     "ast_hash": "3c5813d4e11c94a42b0255bef077c66d",
+    "semantic_hash": ""
+  },
+  "editors/vscode/tests/echo-args.js": {
+    "mtime": 1798169499.963743,
+    "seen": 1798169804.2099807,
+    "ast_hash": "7ccdf1023809321c131b81597b7fa1ea",
+    "semantic_hash": ""
+  },
+  "editors/vscode/tests/shells.test.js": {
+    "mtime": 1798170265.6586103,
+    "seen": 1798170347.4490187,
+    "ast_hash": "56441f140951b2807992562eb6ec17e4",
     "semantic_hash": ""
   },
   "editors/vscode/package-lock.json": {

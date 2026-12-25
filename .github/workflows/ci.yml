@@ -73,6 +73,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: The extension hands file names over unchanged in this system's shells
+        working-directory: editors/vscode
+        run: node --test tests/shells.test.js
+
       - uses: dtolnay/rust-toolchain@stable
 
       - uses: Swatinem/rust-cache@v2

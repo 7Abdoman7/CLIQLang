@@ -1,7 +1,9 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { quote, shellKind, commandLine, BACKENDS, backendArgs, DEVICES, reportArgs } = require('../src/commands');
+const fs = require('node:fs');
+const path = require('node:path');
+const { quote, shellKind, plain, commandLine, BACKENDS, backendArgs, DEVICES, reportArgs } = require('../src/commands');
 
 test('plain words and paths stay unquoted', () => {
   assert.equal(quote('bell.cliq'), 'bell.cliq');
@@ -30,8 +32,23 @@ test('shell kind from the shell path', () => {
   assert.equal(shellKind('C:\\Program Files\\PowerShell\\7\\pwsh.exe'), 'powershell');
   assert.equal(shellKind('C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe'), 'powershell');
   assert.equal(shellKind('C:\\Windows\\System32\\cmd.exe'), 'cmd');
+  for (const p of ['/usr/bin/fish', '/bin/ksh93', '/bin/zsh-5.9', 'C:\\Program Files\\Git\\bin\\bash.exe', 'C:\\Windows\\System32\\wsl.exe']) assert.equal(shellKind(p), 'posix', p);
+  for (const p of ['/usr/bin/pwsh-preview', '/usr/bin/pwsh-lts', 'powershell_ise.exe']) assert.equal(shellKind(p), 'powershell', p);
+  for (const p of ['/usr/bin/nu', '/usr/bin/elvish', '/bin/tcsh', '/usr/local/bin/my-shell']) assert.equal(shellKind(p), 'other', p);
   assert.equal(shellKind('', 'win32'), 'powershell');
   assert.equal(shellKind('', 'linux'), 'posix');
+});
+
+test('a message shows text as it is, without links', () => {
+  assert.equal(plain('no such file: a.cliq (line 2) [3]'), 'no such file: a.cliq (line 2) [3]');
+  for (const t of ['[a](https://example.com)', '[a](command:b)', '[[a](b)](c)', '](](']) assert.doesNotMatch(plain(t), /\]\(/);
+});
+
+test('every message with text from outside goes through plain()', () => {
+  const source = fs.readFileSync(path.join(__dirname, '../src/extension.js'), 'utf8');
+  const messages = [...source.matchAll(/show(?:Error|Warning|Information)Message\(\s*(.*)/g)].map((m) => m[1]);
+  assert.ok(messages.length > 4);
+  for (const m of messages) if (m.includes('${')) assert.match(m, /^plain\(/, m);
 });
 
 test('command lines', () => {

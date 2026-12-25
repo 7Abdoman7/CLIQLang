@@ -78,6 +78,9 @@ The VS Code extension has its own [changelog](editors/vscode/CHANGELOG.md).
   with `OPENQASM` as OpenQASM, where they ran it as an empty circuit. Two circuits that measure into different bits are
   no longer equal, and a hardware job name with a dot, such as `exp.1`, stays whole. The command line goes by the file's
   name, or `--qasm`.
+- **VS Code extension: file names reach `cliq` unchanged** from PowerShell, cmd and fish, whatever is in them, and a name
+  that cannot be handed over safely is refused with a message. Extension only: the command line and Python get the name
+  from the shell or the caller.
 - **Many shots need less memory** (ADR-067): 20 million shots of a Bell pair with `--json` take 160 MB instead of 1.2 GB.
   Command line and Python package.
 - **An agent team for working on CLIQ** (`.claude/agents/`, led by the project skill `cliq-team`): fifteen

@@ -2,24 +2,46 @@
 // Pure helpers that build the shell command lines the extension types into a terminal.
 // Kept free of the vscode module so they can be tested without VS Code.
 
-/** Quote one argument for the shell that will run it. */
+/** Characters a terminal acts on instead of typing: control codes and line separators. */
+const CONTROL = /[\u0000-\u001F\u007F-\u009F\u2028\u2029]/;
+
+/**
+ * Quote one argument for the shell that will run it, so that the program gets it unchanged.
+ * Throws when that cannot be done.
+ */
 function quote(arg, shell = 'posix') {
   const s = String(arg);
+  if (CONTROL.test(s)) throw new Error('a control character cannot be typed in a terminal');
   if (shell === 'cmd') {
-    return /^[\w@%+=:,./\\-]+$/.test(s) ? s : `"${s.replace(/"/g, '""')}"`;
+    // cmd replaces %NAME% inside quotes too, so each % stands outside them, after a caret.
+    return /^[\w@+=:,./\\-]+$/.test(s) ? s : `"${s.replace(/"/g, '""').replace(/%/g, '"^%"')}"`;
   }
   if (shell === 'powershell') {
-    return /^[\w@%+=:,./\\-]+$/.test(s) ? s : `'${s.replace(/'/g, "''")}'`;
+    // PowerShell reads the curly single quotes as quotes as well, and splits -a.b and a,b in two.
+    return /^(?!-.*[.:])[\w+=:./\\-]+$/.test(s) ? s : `'${s.replace(/['\u2018-\u201B]/g, '$&$&')}'`;
   }
-  return /^[\w@%+=:,./-]+$/.test(s) ? s : `'${s.replace(/'/g, `'\\''`)}'`;
+  if (shell === 'posix') {
+    // Quotes and backslashes stand outside the quotes, where fish and the POSIX shells read them alike.
+    return /^[\w@%+=:,./-]+$/.test(s) ? s : `'${s.replace(/['\\]/g, "'\\$&'")}'`;
+  }
+  // Single quotes keep everything but these as it is in the other shells.
+  const special = s.match(/['"\u2018-\u201F`$!&|;<>^%#(){}]/);
+  if (special) throw new Error(`the terminal's shell may not read ${special[0]} as a plain character`);
+  return /^[\w+=:./-]+$/.test(s) ? s : `'${s}'`;
 }
 
-/** Which family of shell a shell executable belongs to: posix, powershell or cmd. */
+/** Which family of shell a shell executable belongs to: posix (with fish), powershell, cmd or other. */
 function shellKind(shellPath = '', platform = process.platform) {
   const name = String(shellPath).replace(/\\/g, '/').split('/').pop().toLowerCase().replace(/\.exe$/, '');
-  if (name === 'pwsh' || name === 'powershell') return 'powershell';
+  if (!name) return platform === 'win32' ? 'powershell' : 'posix';
+  if (/^(pwsh|powershell)/.test(name)) return 'powershell';
   if (name === 'cmd') return 'cmd';
-  return platform === 'win32' && !name ? 'powershell' : 'posix';
+  return /^(sh|bash|rbash|zsh|dash|ash|ksh|mksh|fish|git-bash|busybox|wsl)([-.\d].*)?$/.test(name) ? 'posix' : 'other';
+}
+
+/** Text for a VS Code message, in which `[a](b)` would become a link. */
+function plain(text) {
+  return String(text).replace(/\]\(/g, '] (');
 }
 
 /** `cliq <file> <args...>` as one line for the given shell. */
@@ -78,4 +100,4 @@ function reportArgs(kind, file, { device, shots } = {}) {
   }
 }
 
-module.exports = { quote, shellKind, commandLine, BACKENDS, backendArgs, DEVICES, reportArgs };
+module.exports = { quote, shellKind, plain, commandLine, BACKENDS, backendArgs, DEVICES, reportArgs };

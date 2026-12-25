@@ -17,7 +17,7 @@ talk to the user. Request, if one was given: $ARGUMENTS
 | Plan | `researcher` | facts with sources, rival tools, standards |
 | Build | `fullstack-engineer` | the interview, the spec, `python/`, `editors/vscode/`, `editors/playground/`, `web/src/book/` |
 | | `quantum-engineer` | the Rust core, `my-maven-project/rust/` |
-| | `ui-ux-designer` | `web/`, how everything looks and feels |
+| | `ui-ux-designer` | `web/`, how everything looks and feels, the team dashboard |
 | | `docs-writer` | READMEs, `docs/`, `book/`, changelogs |
 | Check | `tester` | trying to break it, on every surface |
 | | `code-reviewer` | the diff, with fresh eyes |
@@ -41,6 +41,7 @@ two good ones beat six that wait for each other. A job you can finish in a few s
 | A bug fix | the engineer who owns the file, with a failing test first; then `tester` and `code-reviewer` together |
 | Something on the website | `ui-ux-designer`; `docs-writer` if there is much text; then `tester` |
 | "Is it true", "how do others" | `researcher` |
+| The team dashboard | `ui-ux-designer`, briefed with the current task states |
 | A red check | `ci-cd-engineer` |
 | A release | `release-manager` and `supply-chain-auditor`; after the user's merge `ci-cd-engineer` watches, then `publish-checker` |
 | A security check | `security-engineer` and `supply-chain-auditor` together |

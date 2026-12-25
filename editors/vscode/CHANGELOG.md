@@ -3,6 +3,9 @@
 ## Unreleased
 - The homepage link, and the commands that open the guide book and the walkthrough, now go to the CLIQ website,
   <https://cliqlang.org/>, where the circuits run in the page.
+- Mistakes inside a loop, a macro, a `WITH` or a block with comments are underlined on the line where they stand,
+  and a mistake in a macro says where the macro was called. `endfor` is accepted for a `for` inside an `if` or a `while`.
+  This comes with the next `cliq` program, which the extension runs; the extension itself does not change.
 
 ## 0.4.1
 - Highlighting for the controlled gates' usual names: `CX`, `CNOT`, `CY`, `CZ`, `CH`, `CS`, `CT`, `CCX`, `TOFFOLI`, `CCZ`, `CSWAP`, `FREDKIN`, `CRx`, `CRy`, `CRz`, `CP`, `CPHASE`.

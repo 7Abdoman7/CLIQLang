@@ -19,10 +19,10 @@ This page is the overview for readers coming from the paper (`docs/PAPER_DRAFT.m
   matrix product state backend (`--backend stabilizer|mps`) for bigger circuits. Each gate
   updates only the amplitudes it touches (pairs, or groups of 2^k for a k-qubit `MATRIX` gate);
   no full-size matrices are built.
-* **Interactive prompt.** `forward` / `backward` through the circuit, `run`, `run <shots>` for
+* **Interactive prompt.** `forward` / `backward` (up to 19 qubits) through the circuit, `run`, `run <shots>` for
   measurement counts, `state`, marginal probabilities (`show 0,2`), `draw` (a wrapped, coloured
   circuit diagram), `recompile` after editing the file.
-* **Noise.** Per-gate depolarising (`DEP`), gate fidelity (`FID`), amplitude damping (`DAMP`),
+* **Noise.** On every qubit of a gate, after it: depolarising (`DEP`), gate fidelity (`FID`), amplitude damping (`DAMP`),
   phase flip (`PHASEFLIP`), bit flip (`BITFLIP`), and readout error (`MEAS_ERROR`), sampled as
   stochastic trajectories. `CLIQ_SEED` makes runs repeatable.
 * **VQE.** `cliq ansatz.cliq --vqe`, where each `@` in the circuit is a parameter. CLIQ asks for

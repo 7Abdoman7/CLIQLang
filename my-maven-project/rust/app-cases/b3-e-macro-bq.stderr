@@ -1,1 +1,2 @@
-[31mError: Invalid qubit 'abc' on line 4[0m
+[31mError: Invalid qubit 'abc' on line 2[0m
+[36m  M was called on line 4[0m

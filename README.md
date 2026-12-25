@@ -196,7 +196,7 @@ cliq <file.cliq | file.qasm> [options]
 | `--to-cliq` | Print an OpenQASM file as CLIQ source |
 | `--json` | Run the circuit and print the state vector, probabilities, per-qubit marginals and measured bits as JSON |
 | `--expect OBS` | Print the exact expectation value of a Pauli sum, such as `"Z0 Z1 + 0.5*X0"` or `"ZZ"` (repeatable; added to the JSON with `--json`) |
-| `--shots N` | With `--json`: also sample `N` shots and report the counts, overall and per qubit |
+| `--shots N` | With `--json`: also sample `N` shots and report the counts, overall and per qubit; for OpenQASM that measures into classical bits, over those bits |
 | `--qubits LIST`, `--memory` | With `--json`: the distribution over some qubits; every shot's bitstring |
 | `--no-state` | With `--json`: leave out the state vector and probabilities (2^n numbers each), when only expectation values, counts or marginals are wanted |
 | `--density` | With `--json` or `--expect`: evolve the density matrix, so `NOISE` is applied as exact channels instead of sampled; up to 13 qubits. The JSON has `density_matrix`, `purity` and `trace` in place of `statevector` |
@@ -231,10 +231,10 @@ Inside the `cliq>` prompt:
 | Command | What it does |
 |---|---|
 | `forward` / `f` | Apply the next gate and show the new state |
-| `backward` / `b` | Undo the last gate |
+| `backward` / `b` | Undo the last gate, with what it measured (up to 19 qubits) |
 | `run` | Run from the current step to the end |
 | `run <shots>` | Run the whole circuit, measure every qubit `shots` times, show counts |
-| `frun` / `rrun` | Jump to the final state / reset and run from the start |
+| `frun` / `rrun` | Run the gates that are left without showing each step / reset and run from the start |
 | `state`, `show 0,2` | Show the state vector / marginal probabilities of some qubits |
 | `expect Z0 Z1 + 0.5*X0` | Expectation value of a Pauli sum in the current state |
 | `draw [width]` | Draw the whole circuit |
@@ -389,6 +389,7 @@ Exercise 5.1: A Bell pair
 ✗ Not yet.
   The circuit has no gates yet. Write your answer below the comments in the file.
 Hint 1 of 2: Put qubit 0 in a superposition, then copy its value onto qubit 1 with a controlled X.
+  (cliq check 5.1-bell.cliq --hint 2 for the next one)
 $ cliq check 5.1-bell.cliq        # after you add H [0] and X [0] [1]
 Exercise 5.1: A Bell pair
 ✓ Passed
@@ -417,7 +418,8 @@ cargo test --release
 
 Behaviour is pinned by 3,323 recorded end-to-end cases in
 [`my-maven-project/rust/app-cases`](my-maven-project/rust/app-cases), originally recorded from
-the Java implementation. Replay them against your build with
+the Java implementation. Where CLIQ's answer was changed on purpose, the case was recorded again and
+the reason is in the design decisions below. Replay them against your build with
 [rust-anything](https://crates.io/crates/rust-anything):
 
 ```bash

@@ -30,7 +30,7 @@ mod tools;
 mod vqe;
 
 thread_local! {
-    /// The top-level line being read, for a load failure that has no message of its own.
+    /// The line being read, for a load failure that has no message of its own.
     static READING: std::cell::RefCell<(usize, String)> =
         const { std::cell::RefCell::new((0, String::new())) };
     /// VQE mode: `@` is accepted as an angle and kept as a parameter slot.
@@ -91,6 +91,14 @@ const MAX_QUBITS: usize = 24;
 /// From this size on no per-step history is kept (as in the original), so `backward` cannot
 /// restore the state.
 const HISTORY_MAX_QUBITS: usize = 20;
+/// The most memory the states kept for `backward` take: past it the oldest are forgotten.
+const HISTORY_BYTES: usize = 1 << 30;
+
+/// How many states of `n` qubits `backward` can return to, each with the `bits` classical bits
+/// of an OpenQASM program.
+fn history_room(n: usize, bits: usize) -> usize {
+    (HISTORY_BYTES / ((State::BYTES << n) + bits)).max(1)
+}
 
 // ---- Java number formatting -----------------------------------------------------------------
 
@@ -267,6 +275,12 @@ impl C {
             im: self.im + o.im,
         }
     }
+    fn scale(self, k: f64) -> C {
+        C {
+            re: self.re * k,
+            im: self.im * k,
+        }
+    }
     fn mag2(self) -> f64 {
         self.re * self.re + self.im * self.im
     }
@@ -352,6 +366,9 @@ struct Op {
     targets_raw: String,
     controls: Vec<usize>,
     targets: Vec<usize>,
+    /// For a measurement of an OpenQASM program: the bit each target is measured into (see
+    /// `Circuit::registers`); empty when the program keeps no result.
+    into: Vec<usize>,
     line: usize,
     /// Informational no-op the loop expansion inserts (`[for] ...`); never changes the state.
     info: Option<String>,
@@ -367,8 +384,58 @@ struct Op {
     params: Vec<f64>,
 }
 
-/// Measurement outcomes seen so far, by qubit.
-type Outcomes = std::collections::HashMap<usize, u8>;
+/// Measurement outcomes seen so far.
+#[derive(Clone, Default)]
+struct Outcomes {
+    /// The last outcome of each measured qubit (what `if` and `while` read).
+    qubits: std::collections::HashMap<usize, u8>,
+    /// The bits of an OpenQASM program, as far as they were written; the rest are 0.
+    bits: Vec<u8>,
+}
+
+impl Outcomes {
+    /// Notes that target `k` of the measurement `op` came out `v`.
+    fn note(&mut self, op: &Op, k: usize, v: u8) {
+        self.qubits.insert(op.targets[k], v);
+        if let Some(&b) = op.into.get(k) {
+            if self.bits.len() <= b {
+                self.bits.resize(b + 1, 0);
+            }
+            self.bits[b] = v;
+        }
+    }
+
+    /// The measured qubits, in order, with their last outcomes.
+    fn measured(&self) -> Vec<(usize, u8)> {
+        let mut m: Vec<(usize, u8)> = self.qubits.iter().map(|(&q, &v)| (q, v)).collect();
+        m.sort_unstable();
+        m
+    }
+}
+
+/// A classical register of an OpenQASM program.
+#[derive(Clone)]
+struct Register {
+    name: String,
+    size: usize,
+}
+
+/// The values of a program's bits as text: bit 0 of the first register first, with a space
+/// between registers. Backwards, it is the text Qiskit's `get_counts` writes.
+fn registers_text(registers: &[Register], bits: &[u8]) -> String {
+    let mut text = String::new();
+    let mut at = 0;
+    for (i, r) in registers.iter().enumerate() {
+        if i > 0 {
+            text.push(' ');
+        }
+        for b in at..at + r.size {
+            text.push(if bits.get(b) == Some(&1) { '1' } else { '0' });
+        }
+        at += r.size;
+    }
+    text
+}
 
 enum Cond {
     /// A header the original accepts but can never satisfy (`[0] = 1`, one `=`).
@@ -382,7 +449,7 @@ impl Cond {
     fn eval(&self, m: &Outcomes) -> bool {
         match self {
             Cond::Never => false,
-            Cond::Term(q, eq, v) => (u32::from(m.get(q).copied().unwrap_or(0)) == *v) == *eq,
+            Cond::Term(q, eq, v) => (u32::from(m.qubits.get(q).copied().unwrap_or(0)) == *v) == *eq,
             Cond::And(a, b) => a.eval(m) && b.eval(m),
             Cond::Or(a, b) => a.eval(m) || b.eval(m),
         }
@@ -608,10 +675,20 @@ struct Circuit {
     noise: Noise,
     ops: Vec<Op>,
     qubits: usize,
+    /// The classical registers of an OpenQASM program that measures into them; empty for every
+    /// other circuit. Its shots are counted over these bits, not over the qubits.
+    registers: Vec<Register>,
     /// What the original's parser prints while reading the file (`Defined: ...`).
     prelude: String,
     /// What it prints on stderr while reading (`Warning: Unrecognized syntax ...`).
     warnings: String,
+}
+
+impl Circuit {
+    /// How many classical bits the `registers` have.
+    fn bits(&self) -> usize {
+        self.registers.iter().map(|r| r.size).sum()
+    }
 }
 
 /// `[]`, `[0,1]` or `[range(a,b)]` / `[range(n)]`: the typed text and the indices.
@@ -652,23 +729,18 @@ fn parse_list(tok: &str) -> Option<Vec<usize>> {
 )]
 const JAVA_PI: f64 = 3.141_592_65;
 
-/// A noise value such as `abc`, `true` or `1e-3`: letters, digits and `+-*/.` only. The
-/// original's evaluator replaces `pi` and `e` by their (float) values before reading it.
+/// A noise value that is an expression, such as `1/4` or `e/10`: digits, `e` and `+-*/.` only.
+/// The original's evaluator replaces `e` by its (float) value before reading it, so `1e-3/2`
+/// came out as 12.7182817-3/2; a digit before the `e` is refused.
 fn noise_word(s: &str) -> Option<String> {
-    let ok = !s.is_empty()
-        && s.bytes()
-            .all(|b| b.is_ascii_alphanumeric() || b"+-*/.".contains(&b));
-    if !ok || s.contains(['i', 'I']) {
-        return None;
-    }
-    Some(s.replace("pi", "3.1415927").replace('e', "2.7182817"))
-}
-
-fn is_decimal(s: &str) -> bool {
-    let (int, frac) = s.split_once('.').map_or((s, None), |(i, f)| (i, Some(f)));
-    !int.is_empty()
-        && int.bytes().all(|b| b.is_ascii_digit())
-        && frac.is_none_or(|f| !f.is_empty() && f.bytes().all(|b| b.is_ascii_digit()))
+    let ok = s
+        .bytes()
+        .all(|b| b.is_ascii_digit() || b"e+-*/.".contains(&b));
+    let glued = s
+        .as_bytes()
+        .windows(2)
+        .any(|w| w[0].is_ascii_digit() && w[1] == b'e');
+    (ok && !glued).then(|| s.replace('e', "2.7182817"))
 }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -1072,6 +1144,7 @@ fn parse_gate_line(line: &str, line_no: usize) -> Option<Op> {
             targets_raw: (*list).to_string(),
             controls: vec![],
             targets,
+            into: Vec::new(),
             line: line_no,
             info: None,
             big: None,
@@ -1213,6 +1286,7 @@ fn parse_gate_line(line: &str, line_no: usize) -> Option<Op> {
         targets_raw: (*tgt).to_string(),
         controls,
         targets,
+        into: Vec::new(),
         line: line_no,
         info: None,
         big,
@@ -1827,6 +1901,7 @@ fn oracle_x(controls: &[usize], target: usize, line: usize) -> Option<Op> {
         targets_raw: list(&[target]),
         controls: controls.to_vec(),
         targets: vec![target],
+        into: Vec::new(),
         line,
         info: None,
         big: None,
@@ -1939,10 +2014,64 @@ fn split_invocation(line: &str) -> Option<(&str, &str)> {
     Some((name, inner_and_rest[..close].trim()))
 }
 
+/// A line of code without its comment, and the line of the user's file it stands on. Loops,
+/// blocks and macros keep their bodies as such lines, so every step and message names the line
+/// it was written on (ADR-066).
+#[derive(Clone)]
+struct Line {
+    no: usize,
+    text: String,
+}
+
+/// The lines of code of a circuit's text, empty lines and comments left out.
+struct Lines<'a> {
+    rest: std::iter::Enumerate<std::str::Split<'a, char>>,
+    /// The line of the user's file each line of the text came from, when the text was converted
+    /// from OpenQASM; empty when the text is the file itself.
+    origin: &'a [usize],
+}
+
+impl<'a> Lines<'a> {
+    fn new(src: &'a str, origin: &'a [usize]) -> Self {
+        Lines {
+            rest: src.split('\n').enumerate(),
+            origin,
+        }
+    }
+}
+
+impl Iterator for Lines<'_> {
+    type Item = Line;
+
+    fn next(&mut self) -> Option<Line> {
+        self.rest.find_map(|(k, raw)| {
+            let text = strip_comment(raw);
+            (!text.is_empty()).then(|| Line {
+                no: own_line(self.origin, k + 1),
+                text: text.to_string(),
+            })
+        })
+    }
+}
+
+/// Notes the line being read, for a load failure that has no message of its own.
+fn reading(line: &Line) {
+    READING.with(|r| {
+        let mut r = r.borrow_mut();
+        r.0 = line.no;
+        r.1.clone_from(&line.text);
+    });
+}
+
+/// The line of the user's file that line `n` of the text came from.
+fn own_line(origin: &[usize], n: usize) -> usize {
+    origin.get(n - 1).copied().unwrap_or(n)
+}
+
 struct Macro {
     name: String,
     params: Vec<String>,
-    body: Vec<String>,
+    body: Vec<Line>,
 }
 
 /// `MACRO NAME[P, Q]:` header: name and parameters.
@@ -2434,30 +2563,32 @@ fn simplify_range_args(text: &str) -> String {
 /// Collect a block body up to its matching `end`/`endfor` (nested `for`s counted).
 fn collect_for_body(
     scope: &Scope,
-    lines: &mut dyn Iterator<Item = String>,
+    lines: &mut dyn Iterator<Item = Line>,
     locals: &[(String, String)],
-) -> Option<Vec<String>> {
+) -> Option<Vec<Line>> {
     let mut body = Vec::new();
     let mut depth = 0;
     loop {
-        let Some(raw) = lines.next() else {
+        let Some(line) = lines.next() else {
             EOF_HIT.with(|e| e.set(true));
             return None;
         };
-        let mut text = raw.clone();
+        reading(&line);
+        let raw = line.text.trim();
+        let mut text = raw.to_string();
         for (k, v) in locals {
             text = replace_word(&text, k, v);
         }
         let processed = scope.apply(&text)?;
         if unsupported_in_loop(&processed)
             && parse_block_header(processed.trim()).is_none()
-            && parse_with_header(raw.trim()).is_none()
+            && parse_with_header(raw).is_none()
         {
             return None;
         }
-        if parse_for_header(raw.trim()).is_some()
+        if parse_for_header(raw).is_some()
             || parse_block_header(processed.trim()).is_some()
-            || parse_with_header(raw.trim()).is_some()
+            || parse_with_header(raw).is_some()
         {
             depth += 1;
         } else if close_kind(processed.trim()).is_some() {
@@ -2470,22 +2601,22 @@ fn collect_for_body(
                 depth -= 1;
             }
         }
-        body.push(raw);
+        body.push(line);
     }
 }
 
 /// Expand one `for` into info lines and gate ops, as the original's `expandLoopBodyWithLocals`.
-#[allow(clippy::too_many_arguments)]
 fn expand_for(
     scope: &Scope,
-    header_line: usize,
+    header: &Line,
     var: Option<&str>,
     spec: &str,
-    body: &[String],
+    body: &[Line],
     locals: &[(String, String)],
-    in_block: bool,
     ops: &mut Vec<Op>,
 ) -> Option<()> {
+    reading(header);
+    let header_line = header.no;
     // `for i [n]:` counts like `for [n]:` (0 to n-1); the original ran it once with i = n
     let counted = var.is_none() || (!spec.is_empty() && spec.bytes().all(|b| b.is_ascii_digit()));
     let values: Vec<String> = match var.filter(|_| !counted) {
@@ -2515,17 +2646,7 @@ fn expand_for(
     };
     let id = next_loop_id();
     LOOP_STACK.with(|s| s.borrow_mut().push(id));
-    let done = expand_iterations(
-        scope,
-        header_line,
-        var,
-        &values,
-        body,
-        locals,
-        in_block,
-        id,
-        ops,
-    );
+    let done = expand_iterations(scope, header, var, &values, body, locals, id, ops);
     LOOP_STACK.with(|s| s.borrow_mut().pop());
     done
 }
@@ -2535,12 +2656,11 @@ fn expand_for(
 #[allow(clippy::too_many_arguments)]
 fn expand_iterations(
     scope: &Scope,
-    header_line: usize,
+    header: &Line,
     var: Option<&str>,
     values: &[String],
-    body: &[String],
+    body: &[Line],
     locals: &[(String, String)],
-    in_block: bool,
     id: u32,
     ops: &mut Vec<Op>,
 ) -> Option<()> {
@@ -2559,7 +2679,8 @@ fn expand_iterations(
             targets_raw: "[]".into(),
             controls: vec![],
             targets: vec![],
-            line: header_line + idx,
+            into: Vec::new(),
+            line: header.no,
             info: Some(message),
             big: None,
             cond: None,
@@ -2575,10 +2696,7 @@ fn expand_iterations(
             }
         }
         let outer = ALLOW_BLOCKS.with(|a| a.replace(true));
-        // Top level: each iteration starts a body's length further on. Inside a block the
-        // original only moves one line per iteration.
-        let stride = if in_block { 1 } else { body.len() };
-        let done = expand_body(scope, body, header_line + idx * stride, &scoped, ops);
+        let done = expand_body(scope, body, &scoped, ops);
         ALLOW_BLOCKS.with(|a| a.set(outer));
         done?;
         let iteration = u32::try_from(idx).ok()?;
@@ -2586,6 +2704,7 @@ fn expand_iterations(
             op.loops.push((id, iteration));
         }
         if ops.len() > 200_000 {
+            reading(header);
             return None;
         }
     }
@@ -2597,8 +2716,6 @@ thread_local! {
     static EOF_HIT: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     /// `if`/`while` blocks may appear in the body being expanded (a `for` or macro body).
     static ALLOW_BLOCKS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
-    /// The loop being expanded sits inside an `if`/`while` body (one line number per iteration).
-    static IN_BLOCK: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
 thread_local! {
@@ -2648,32 +2765,24 @@ fn macro_value(v: &str) -> Option<String> {
 
 /// `parseMacroArguments`: parameter -> value, positional or `NAME=VALUE` (all parameters,
 /// no unknown names). Values are identifiers or integers; anything else is left to the original.
-fn macro_bindings(m: &Macro, args: &str, line: Option<usize>) -> Option<Vec<(String, String)>> {
-    // The original's messages; only a call at top level reports them (inside loops and other
-    // macros its line numbers follow the quirks of those expanders).
-    let fail = |msg: String| {
-        if let Some(line) = line {
-            jar_error(&format!("{msg} at line {line}"));
-        }
-    };
+/// A mistake here is one in the call, so the message names the call's line.
+fn macro_bindings(m: &Macro, args: &str, line: usize) -> Option<Vec<(String, String)>> {
+    let fail = |msg: String| jar_error(&format!("{msg} at line {line}"));
     if args.contains('=') {
         let mut given: Vec<(String, String)> = Vec::new();
         for part in args.split(',').map(str::trim).filter(|p| !p.is_empty()) {
+            let bad = || {
+                jar_error(&format!(
+                    "Invalid assignment '{part}' at line {line}. Expected NAME=VALUE"
+                ));
+            };
             let Some((k, v)) = part.split_once('=') else {
-                if let Some(line) = line {
-                    jar_error(&format!(
-                        "Invalid assignment '{part}' at line {line}. Expected NAME=VALUE"
-                    ));
-                }
+                bad();
                 return None;
             };
             let (k, v) = (k.trim(), v.trim());
             if k.is_empty() || v.is_empty() {
-                if let Some(line) = line {
-                    jar_error(&format!(
-                        "Invalid assignment '{part}' at line {line}. Expected NAME=VALUE"
-                    ));
-                }
+                bad();
                 return None;
             }
             if !is_ident(k) {
@@ -2738,12 +2847,13 @@ fn macro_bindings(m: &Macro, args: &str, line: Option<usize>) -> Option<Vec<(Str
 }
 
 /// One macro call: parameters substituted into the body, which is then expanded like a loop
-/// body starting at the call's line (so nested calls, loops and defines all work inside it).
+/// body (so nested calls, loops and defines all work inside it). Its steps show their lines in
+/// the macro's definition; `line` is the call's.
 fn expand_macro(
     scope: &Scope,
     m: &Macro,
     args: &str,
-    base: usize,
+    line: usize,
     locals: &[(String, String)],
     ops: &mut Vec<Op>,
 ) -> Option<()> {
@@ -2751,41 +2861,53 @@ fn expand_macro(
     if depth >= 16 {
         return None;
     }
-    let bindings = macro_bindings(m, args, Some(base))?;
-    let body: Vec<String> = m
+    let bindings = macro_bindings(m, args, line)?;
+    let body: Vec<Line> = m
         .body
         .iter()
-        .map(|line| {
-            bindings
+        .map(|l| Line {
+            no: l.no,
+            text: bindings
                 .iter()
-                .fold(line.clone(), |text, (p, a)| replace_word(&text, p, a))
+                .fold(l.text.clone(), |text, (p, a)| replace_word(&text, p, a)),
         })
         .collect();
     MACRO_DEPTH.with(|d| d.set(depth + 1));
     let outer = ALLOW_BLOCKS.with(|a| a.replace(true));
-    let done = expand_body(scope, &body, base, locals, ops);
+    let done = expand_body(scope, &body, locals, ops);
     ALLOW_BLOCKS.with(|a| a.set(outer));
     MACRO_DEPTH.with(|d| d.set(depth));
+    if done.is_none() {
+        // the line in the definition may be right and what the call gave it wrong
+        PARSE_ERROR.with(|e| {
+            if let Some(f) = e.borrow_mut().as_mut() {
+                let call = format!("  {} was called on line {line}", m.name);
+                let _ = writeln!(f.stderr, "{}", paint(CYAN, &call));
+            }
+        });
+    }
     done
 }
 
+/// The ops of a loop, macro or `WITH` body, each with its own line's number.
 fn expand_body(
     scope: &Scope,
-    body: &[String],
-    base: usize,
+    body: &[Line],
     locals: &[(String, String)],
     ops: &mut Vec<Op>,
 ) -> Option<()> {
     let mut i = 0;
     while i < body.len() {
-        let line_no = base + i;
-        let mut text = body[i].clone();
+        reading(&body[i]);
+        let line_no = body[i].no;
+        let raw = body[i].text.trim();
+        let mut text = raw.to_string();
         for (k, v) in locals {
             text = replace_word(&text, k, v);
         }
         // A loop header names its own variable, which an outer value of the same name must not
         // replace: read the header before substituting, and substitute only in its range.
-        let header = parse_for_header(body[i].trim()).map(|(var, spec)| {
+        let header = parse_for_header(raw).map(|(var, spec)| {
             let mut spec = spec;
             for (k, v) in locals {
                 spec = replace_word(&spec, k, v);
@@ -2795,23 +2917,15 @@ fn expand_body(
         let processed = scope.apply(&text)?;
         let processed = processed.trim();
         if let Some((var, spec)) = header.or_else(|| parse_for_header(processed)) {
+            let line = &body[i];
             i += 1;
             let mut iter = body[i..].iter().cloned();
             let nested = collect_for_body(scope, &mut iter, locals)?;
             i += nested.len() + 1;
-            expand_for(
-                scope,
-                line_no,
-                var.as_deref(),
-                &spec,
-                &nested,
-                locals,
-                IN_BLOCK.with(std::cell::Cell::get),
-                ops,
-            )?;
+            expand_for(scope, line, var.as_deref(), &spec, &nested, locals, ops)?;
             continue;
         }
-        if let Some(assigns) = parse_with_header(body[i].trim()) {
+        if let Some(assigns) = parse_with_header(raw) {
             let new = parse_with_assigns(assigns, line_no)?;
             let end = block_end(body, i + 1)?;
             let mut inner_locals = locals.to_vec();
@@ -2821,7 +2935,7 @@ fn expand_body(
                     None => inner_locals.push((k, v)),
                 }
             }
-            expand_body(scope, &body[i + 1..end], line_no, &inner_locals, ops)?;
+            expand_body(scope, &body[i + 1..end], &inner_locals, ops)?;
             i = end + 1;
             continue;
         }
@@ -2830,9 +2944,9 @@ fn expand_body(
         {
             let mut depth = 1usize;
             let mut j = i + 1;
-            let mut inner: Vec<String> = Vec::new();
+            let mut inner: Vec<Line> = Vec::new();
             while j < body.len() {
-                let mut t = body[j].clone();
+                let mut t = body[j].text.clone();
                 for (k, v) in locals {
                     t = replace_word(&t, k, v);
                 }
@@ -2845,7 +2959,10 @@ fn expand_body(
                         break;
                     }
                 }
-                inner.push(p);
+                inner.push(Line {
+                    no: body[j].no,
+                    text: p,
+                });
                 j += 1;
             }
             if depth != 0 {
@@ -2898,8 +3015,7 @@ fn expand_body(
         let written = processed;
         let processed = &*with_two_lists(processed, line_no)?;
         let Some(mut op) = parse_gate_line(processed, line_no) else {
-            // an angle or qubit the original rejects: the same message as at top level, on the
-            // loop's own line number
+            // an angle or qubit the original rejects: the same message as at top level
             if PARSE_ERROR.with(|e| e.borrow().is_none()) {
                 explain_bad_gate_line(processed, line_no);
             }
@@ -2948,6 +3064,7 @@ fn loop_control_op(name: &str, line: usize) -> Op {
         targets_raw: "[]".into(),
         controls: vec![],
         targets: vec![],
+        into: Vec::new(),
         line,
         info: None,
         big: None,
@@ -3347,10 +3464,10 @@ fn parse_with_assigns(assigns: &str, line_no: usize) -> Option<Vec<(String, Stri
 
 /// Index of the line that closes the block opened just before `from` (`end`, or the opener's
 /// own closer), nested `for`/`if`/`while`/`WITH` blocks counted. Headers are read as written.
-fn block_end(body: &[String], from: usize) -> Option<usize> {
+fn block_end(body: &[Line], from: usize) -> Option<usize> {
     let mut depth = 1usize;
     for (j, l) in body.iter().enumerate().skip(from) {
-        let l = l.trim();
+        let l = l.text.trim();
         if parse_for_header(l).is_some()
             || parse_block_header(l).is_some()
             || parse_with_header(l).is_some()
@@ -3366,14 +3483,14 @@ fn block_end(body: &[String], from: usize) -> Option<usize> {
     None
 }
 
-/// An `if`/`while` op whose body is `lines` (numbered from `line`); a `while` is a loop that
+/// An `if`/`while` op on `line` whose body is `lines`; a `while` is a loop that
 /// `break`/`continue` in its body refer to.
-fn block_op(is_while: bool, text: &str, cond: Cond, lines: &[String], line: usize) -> Option<Op> {
+fn block_op(is_while: bool, text: &str, cond: Cond, lines: &[Line], line: usize) -> Option<Op> {
     let id = is_while.then(next_loop_id);
     if let Some(id) = id {
         LOOP_STACK.with(|s| s.borrow_mut().push(id));
     }
-    let body = parse_block_ops(lines, line);
+    let body = parse_block_ops(lines);
     if id.is_some() {
         LOOP_STACK.with(|s| s.borrow_mut().pop());
     }
@@ -3397,6 +3514,7 @@ fn cond_op(
         targets_raw: "[]".into(),
         controls: vec![],
         targets: vec![],
+        into: Vec::new(),
         line,
         info: None,
         big: None,
@@ -3421,14 +3539,14 @@ fn unsupported_in_block(line: &str) -> bool {
         && parse_for_header(line).is_none()
 }
 
-/// The ops of a block body. Lines are numbered `block line + index + 1`; a nested block's
-/// own `end` takes an index like any other line.
-fn parse_block_ops(lines: &[String], block_line: usize) -> Option<Vec<Op>> {
+/// The ops of a block body, each with its own line's number.
+fn parse_block_ops(lines: &[Line]) -> Option<Vec<Op>> {
     let mut ops = Vec::new();
     let mut idx = 0;
     while idx < lines.len() {
-        let l = &lines[idx];
-        let line_no = block_line + idx + 1;
+        reading(&lines[idx]);
+        let l = lines[idx].text.as_str();
+        let line_no = lines[idx].no;
         if let Some(name) = loop_control(l)
             && let Some(id) = innermost_loop()
         {
@@ -3448,10 +3566,10 @@ fn parse_block_ops(lines: &[String], block_line: usize) -> Option<Vec<Op>> {
             let mut depth = 1usize;
             let mut j = idx + 1;
             while j < lines.len() {
-                if parse_block_header(&lines[j]).is_some() || parse_for_header(&lines[j]).is_some()
-                {
+                let t = lines[j].text.as_str();
+                if parse_block_header(t).is_some() || parse_for_header(t).is_some() {
                     depth += 1;
-                } else if close_kind(&lines[j]).is_some() {
+                } else if close_kind(t).is_some() {
                     depth -= 1;
                     if depth == 0 {
                         break;
@@ -3469,19 +3587,15 @@ fn parse_block_ops(lines: &[String], block_line: usize) -> Option<Vec<Op>> {
                     defines: &[],
                     macros: &macros,
                 };
-                let outer = IN_BLOCK.with(|b| b.replace(true));
-                let done = expand_for(
+                expand_for(
                     &scope,
-                    line_no,
+                    &lines[idx],
                     var.as_deref(),
                     &spec,
                     inner,
                     &[],
-                    true,
                     &mut ops,
-                );
-                IN_BLOCK.with(|b| b.set(outer));
-                done?;
+                )?;
             } else if let Some((cond_text, is_while)) = block_header {
                 let cond = cond_or_never(cond_text)?;
                 ops.push(block_op(is_while, cond_text, cond, inner, line_no)?);
@@ -3582,10 +3696,60 @@ fn unix_lines(src: &str) -> String {
     src.replace("\r\n", "\n").replace('\r', "\n")
 }
 
+/// A circuit's text in CLIQ. One converted from OpenQASM also says which line of the user's
+/// file each of its lines came from, and which bits it measures into; for a CLIQ file all of
+/// that is empty.
+#[derive(Default)]
+struct Source {
+    text: String,
+    origin: Vec<usize>,
+    registers: Vec<Register>,
+    /// The bits written by each MEASURE of the text, in order.
+    into: Vec<Vec<usize>>,
+}
+
+impl Source {
+    /// The text of a circuit file, converted when it is OpenQASM.
+    fn new(text: String, qasm: bool) -> Result<Source, String> {
+        if qasm {
+            return qasm::import(&text);
+        }
+        Ok(Source {
+            text,
+            ..Source::default()
+        })
+    }
+
+    fn parse(&self) -> Option<Circuit> {
+        let mut circuit = parse_from(&self.text, &self.origin)?;
+        // the converted text has no loops or macros: its measurements are the circuit's
+        fill_into(&mut circuit.ops, &mut self.into.iter());
+        circuit.registers.clone_from(&self.registers);
+        Some(circuit)
+    }
+}
+
+fn fill_into(ops: &mut [Op], into: &mut std::slice::Iter<Vec<usize>>) {
+    for op in ops {
+        if let Some(c) = &mut op.cond {
+            fill_into(&mut c.body, into);
+        } else if op.measure
+            && let Some(bits) = into.next()
+        {
+            op.into.clone_from(bits);
+        }
+    }
+}
+
 fn parse_circuit(src: &str) -> Option<Circuit> {
+    parse_from(src, &[])
+}
+
+/// `parse_circuit` for a text whose lines came from the lines `origin` of the user's file.
+fn parse_from(src: &str, origin: &[usize]) -> Option<Circuit> {
     let mut prelude = String::new();
     LOOP_STACK.with(|s| s.borrow_mut().clear());
-    let circuit = parse_inner(src, &mut prelude);
+    let circuit = parse_inner(src, origin, &mut prelude);
     if circuit.is_none() {
         PARSE_ERROR.with(|e| {
             if let Some(f) = e.borrow_mut().as_mut() {
@@ -3596,16 +3760,15 @@ fn parse_circuit(src: &str) -> Option<Circuit> {
     circuit
 }
 
-fn parse_inner(src: &str, prelude: &mut String) -> Option<Circuit> {
+fn parse_inner(src: &str, origin: &[usize], prelude: &mut String) -> Option<Circuit> {
     let src = unix_lines(src);
-    let lines: Vec<&str> = src.split('\n').collect();
     let mut ops = Vec::new();
     let mut defines: Vec<(String, String)> = Vec::new();
     let mut macros: std::collections::HashMap<String, Macro> = std::collections::HashMap::new();
     PARSE_WARNINGS.with(|w| w.borrow_mut().clear());
     PARSE_ERROR.with(|e| *e.borrow_mut() = None);
     READING.with(|r| *r.borrow_mut() = (0, String::new()));
-    if let Some(line_no) = first_non_ascii_line(&src) {
+    if let Some(line_no) = first_non_ascii_line(&src).map(|n| own_line(origin, n)) {
         set_fail(format!(
             "{}\n",
             paint(
@@ -3621,23 +3784,18 @@ fn parse_inner(src: &str, prelude: &mut String) -> Option<Circuit> {
     // Matrices first: the original resolves gate names only when it runs, so a definition
     // may follow its use. A repeated name keeps the first one there but not in its parser.
     let mut customs = std::collections::HashMap::new();
-    for (k, raw) in lines.iter().enumerate() {
-        let l = strip_comment(raw);
-        if l.starts_with("MATRIX:") {
-            // the first definition of a name is the one the original keeps
-            if let MatrixDef::Matrix(name, m) = parse_matrix_def(l, k + 1)? {
-                customs.entry(name).or_insert(m);
-            }
+    for l in Lines::new(&src, origin).filter(|l| l.text.starts_with("MATRIX:")) {
+        // the first definition of a name is the one the original keeps
+        if let MatrixDef::Matrix(name, m) = parse_matrix_def(&l.text, l.no)? {
+            customs.entry(name).or_insert(m);
         }
     }
     CUSTOM.with(|c| *c.borrow_mut() = customs);
-    let mut i = 0;
-    while i < lines.len() {
-        let line = strip_comment(lines[i]);
-        let line_no = i + 1;
-        i += 1;
-        READING.with(|r| *r.borrow_mut() = (line_no, line.to_string()));
-        if line.is_empty() || line.starts_with("MATRIX:") {
+    let mut lines = Lines::new(&src, origin);
+    while let Some(top) = lines.next() {
+        reading(&top);
+        let (line, line_no) = (top.text.as_str(), top.no);
+        if line.starts_with("MATRIX:") {
             continue;
         }
         if lowercase_oracle(line) {
@@ -3696,45 +3854,29 @@ fn parse_inner(src: &str, prelude: &mut String) -> Option<Circuit> {
             }
             .apply(value.trim())?;
             let value = value.trim();
-            #[allow(clippy::question_mark)]
-            let v = if is_decimal(value) {
-                f64::from(value.parse::<f32>().ok()?)
-            } else if value == "Infinity" || value == "-Infinity" {
-                if value.starts_with('-') {
-                    f64::NEG_INFINITY
-                } else {
-                    f64::INFINITY
-                }
-            } else if let Some(text) = noise_word(value) {
-                // The original evaluates the value as an expression (with `e` and `pi` read as
-                // numbers): a value, or a failure on stderr and 0.
-                let numeric = text
-                    .bytes()
-                    .all(|b| b.is_ascii_digit() || b".+-*/".contains(&b));
-                match eval_entry(&text).filter(|c| numeric && c.im == 0.0) {
-                    Some(c) => f64::from(c.re as f32), // noise values stay f32-parsed (ADR-055)
-                    None => {
-                        PARSE_WARNINGS.with(|w| {
-                            let _ = writeln!(
-                                w.borrow_mut(),
-                                "Failed to evaluate expression: {text} - {text} is not a valid complex number: For input string: \"{text}\""
-                            );
-                        });
-                        0.0
-                    }
-                }
-            } else {
-                // `NaN`, `i`, `sin`, ...: the original prints a value it never uses or
-                // evaluates a constant; here they are refused
-                set_fail(format!(
-                    "{}\n",
-                    paint(
-                        RED,
-                        &format!("Error: NOISE value '{value}' on line {line_no} is not a number")
-                    )
-                ));
+            // a number (noise values stay f32-parsed, ADR-055) or an expression
+            let number = value.parse::<f32>().ok();
+            let v = number
+                .filter(|_| value.bytes().any(|b| b.is_ascii_digit()))
+                .map(f64::from)
+                .or_else(|| {
+                    let text = noise_word(value)?;
+                    let v = eval_entry(&text).filter(|v| v.im == 0.0)?;
+                    Some(f64::from(v.re as f32))
+                });
+            let refuse = |what: String| {
+                set_fail(format!("{}\n", paint(RED, &format!("Error: NOISE {what}"))));
+            };
+            let Some(v) = v else {
+                refuse(format!("value '{value}' on line {line_no} is not a number"));
                 return None;
             };
+            if !(0.0..=1.0).contains(&v) {
+                refuse(format!(
+                    "{kind} on line {line_no} is '{value}', but it must be a number from 0 to 1"
+                ));
+                return None;
+            }
             let (slot, label) = match kind.as_str() {
                 "DEP" => (&mut noise.dep, "Noise depolarization"),
                 "FID" => (&mut noise.fid, "Gate fidelity"),
@@ -3770,17 +3912,13 @@ fn parse_inner(src: &str, prelude: &mut String) -> Option<Circuit> {
             let mut body = Vec::new();
             let mut depth = 0usize;
             loop {
-                let Some(raw) = lines.get(i) else {
+                let Some(inner) = lines.next() else {
                     jar_error(&format!(
                         "Macro definition '{name}' starting at line {line_no} is missing 'end' statement"
                     ));
                     return None;
                 };
-                i += 1;
-                let l = strip_comment(raw);
-                if l.is_empty() {
-                    continue;
-                }
+                let l = inner.text.as_str();
                 // Loops and blocks inside the body keep their own `end` (the original cut the
                 // macro at the first one).
                 if parse_for_header(l).is_some()
@@ -3794,7 +3932,7 @@ fn parse_inner(src: &str, prelude: &mut String) -> Option<Circuit> {
                     }
                     depth -= 1;
                 }
-                body.push(l.to_string());
+                body.push(inner);
             }
             prelude.push_str(&format!("Defined Macro: {name}\n"));
             macros.insert(name.clone(), Macro { name, params, body });
@@ -3821,20 +3959,17 @@ fn parse_inner(src: &str, prelude: &mut String) -> Option<Circuit> {
         let text = scope.apply(line)?;
         if let Some(assigns) = parse_with_header(line) {
             let locals = parse_with_assigns(assigns, line_no)?;
-            let mut body: Vec<String> = Vec::new();
+            let mut body: Vec<Line> = Vec::new();
             let mut depth = 0usize;
             loop {
-                let Some(raw) = lines.get(i) else {
+                let Some(inner) = lines.next() else {
                     jar_error(&format!(
                         "WITH block starting at line {line_no} is missing 'end' statement"
                     ));
                     return None;
                 };
-                i += 1;
-                let l = strip_comment(raw);
-                if l.is_empty() {
-                    continue;
-                }
+                reading(&inner);
+                let l = inner.text.as_str();
                 if parse_for_header(l).is_some() || parse_with_header(l).is_some() {
                     depth += 1;
                 } else if let Some(closes) = close_kind(l) {
@@ -3858,16 +3993,14 @@ fn parse_inner(src: &str, prelude: &mut String) -> Option<Circuit> {
                     // blocks of other kinds inside a WITH stay on the original
                     return None;
                 }
-                body.push(l.to_string());
+                body.push(inner);
             }
-            expand_body(&scope, &body, line_no, &locals, &mut ops)?;
+            expand_body(&scope, &body, &locals, &mut ops)?;
             continue;
         }
         if let Some((var, spec)) = parse_for_header(&text) {
-            let mut rest = (i..lines.len()).map(|k| strip_comment(lines[k]).to_string());
-            let mut non_empty = (&mut rest).filter(|l| !l.is_empty());
             EOF_HIT.with(|e| e.set(false));
-            let Some(body) = collect_for_body(&scope, &mut non_empty, &[]) else {
+            let Some(body) = collect_for_body(&scope, &mut lines, &[]) else {
                 if EOF_HIT.with(std::cell::Cell::get) {
                     jar_error(&format!(
                         "For loop starting at line {line_no} is missing 'end' statement"
@@ -3875,33 +4008,15 @@ fn parse_inner(src: &str, prelude: &mut String) -> Option<Circuit> {
                 }
                 return None;
             };
-            // lines consumed: the body plus its `end`, and any blanks/comments between them
-            let consumed_non_empty = body.len() + 1;
-            let mut seen = 0;
-            while seen < consumed_non_empty {
-                if !strip_comment(lines[i]).is_empty() {
-                    seen += 1;
-                }
-                i += 1;
-            }
-            expand_for(
-                &scope,
-                line_no,
-                var.as_deref(),
-                &spec,
-                &body,
-                &[],
-                false,
-                &mut ops,
-            )?;
+            expand_for(&scope, &top, var.as_deref(), &spec, &body, &[], &mut ops)?;
             continue;
         }
         if let Some((cond_text, is_while)) = parse_block_header(&text) {
             let cond = cond_or_never(cond_text)?;
-            let mut body_lines: Vec<String> = Vec::new();
+            let mut body_lines: Vec<Line> = Vec::new();
             let mut open_blocks = vec![if is_while { Blk::While } else { Blk::If }];
             loop {
-                let Some(raw) = lines.get(i) else {
+                let Some(inner) = lines.next() else {
                     let kind = if is_while {
                         "While loop"
                     } else {
@@ -3912,26 +4027,21 @@ fn parse_inner(src: &str, prelude: &mut String) -> Option<Circuit> {
                     ));
                     return None;
                 };
-                i += 1;
-                let l = strip_comment(raw);
-                if l.is_empty() {
-                    continue;
-                }
-                let processed = scope.apply(l)?;
-                if let Some(closes) = close_kind(&processed) {
+                reading(&inner);
+                let processed = Line {
+                    no: inner.no,
+                    text: scope.apply(&inner.text)?,
+                };
+                if let Some(closes) = close_kind(&processed.text) {
                     let top = *open_blocks.last()?;
-                    if closes == Some(Blk::For) {
-                        // `endfor` does not close anything inside an `if`/`while` body (a loop
-                        // there needs `end`): an ordinary line to the original
-                        body_lines.push(processed);
-                        continue;
-                    }
+                    // an `endfor` with no loop open is an ordinary line
+                    let no_loop = closes == Some(Blk::For) && !open_blocks.contains(&Blk::For);
                     if closes.is_none_or(|w| w == top) {
                         open_blocks.pop();
                         if open_blocks.is_empty() {
                             break;
                         }
-                    } else if open_blocks.len() > 1 {
+                    } else if open_blocks.len() > 1 && !no_loop {
                         // an inner block closed by the wrong word
                         if open_blocks.contains(&Blk::For) {
                             return None;
@@ -3946,12 +4056,12 @@ fn parse_inner(src: &str, prelude: &mut String) -> Option<Circuit> {
                         body_lines.push(processed);
                         continue;
                     }
-                } else if let Some((_, w)) = parse_block_header(&processed) {
+                } else if let Some((_, w)) = parse_block_header(&processed.text) {
                     open_blocks.push(if w { Blk::While } else { Blk::If });
-                } else if parse_for_header(&processed).is_some() {
+                } else if parse_for_header(&processed.text).is_some() {
                     open_blocks.push(Blk::For);
                 }
-                if unsupported_in_block(&processed) {
+                if unsupported_in_block(&processed.text) {
                     return None;
                 }
                 body_lines.push(processed);
@@ -4000,23 +4110,12 @@ fn parse_inner(src: &str, prelude: &mut String) -> Option<Circuit> {
         ));
         return None;
     }
-    // The original's amplitude damping after a multi-target matrix draws differently from every
-    // other gate; rather than guess, the combination is refused.
-    if noise.damp > 0.0 && ops.iter().any(|o| o.big.is_some()) {
-        set_fail(format!(
-            "{}\n",
-            paint(
-                RED,
-                "Error: NOISE DAMP cannot be combined with a MATRIX gate on several qubits"
-            )
-        ));
-        return None;
-    }
     let warnings = PARSE_WARNINGS.with(|w| std::mem::take(&mut *w.borrow_mut()));
     Some(Circuit {
         noise,
         ops,
         qubits,
+        registers: Vec::new(),
         prelude: std::mem::take(prelude),
         warnings,
     })
@@ -4028,12 +4127,17 @@ fn parse_inner(src: &str, prelude: &mut String) -> Option<Circuit> {
 struct State {
     n: usize,
     amps: Vec<C>,
-    /// Whether the original holds an object (possibly zero-valued) for the amplitude, or null.
-    /// Only amplitude damping can tell the two apart.
-    present: Vec<bool>,
 }
 
 impl State {
+    /// Memory of one amplitude.
+    const BYTES: usize = std::mem::size_of::<C>();
+
+    /// Takes over `other`'s amplitudes (of as many qubits) in the memory it has.
+    fn copy_from(&mut self, other: &State) {
+        self.amps.copy_from_slice(&other.amps);
+    }
+
     /// `QuantumMeasurement.partialMeasurement`: sample, collapse, renormalize; returns the
     /// value `determineMeasuredValue` reports.
     fn measure(&mut self, q: usize, rng: &mut Rng) -> u8 {
@@ -4049,7 +4153,6 @@ impl State {
         for (i, a) in self.amps.iter_mut().enumerate() {
             if (i & bit != 0) == to_zero {
                 *a = C::ZERO;
-                self.present[i] = true;
             }
         }
         self.normalize();
@@ -4083,9 +4186,7 @@ impl State {
     fn zero(n: usize) -> Self {
         let mut amps = vec![C::ZERO; 1 << n];
         amps[0] = C::ONE;
-        let mut present = vec![false; 1 << n];
-        present[0] = true;
-        State { n, amps, present }
+        State { n, amps }
     }
 
     fn bit(&self, q: usize) -> usize {
@@ -4099,7 +4200,7 @@ impl State {
         if op.gate == "SWAP" {
             let cmask: usize = op.controls.iter().map(|&q| self.bit(q)).sum();
             let (a, b) = (self.bit(op.targets[0]), self.bit(op.targets[1]));
-            kernels::swap(&mut self.amps, &mut self.present, a, b, cmask);
+            kernels::swap(&mut self.amps, a, b, cmask);
             return;
         }
         if let Some(big) = &op.big {
@@ -4130,7 +4231,7 @@ impl State {
                 .map(|(_, b)| b)
                 .sum();
         }
-        kernels::dense(&mut self.amps, &mut self.present, m, &idx, all, cmask);
+        kernels::dense(&mut self.amps, m, &idx, all, cmask);
     }
 
     /// The op's single-qubit matrix on one target (with its controls).
@@ -4144,52 +4245,58 @@ impl State {
 
     fn matrix(&mut self, m: &Mat2, t: usize, cmask: usize) {
         let tb = self.bit(t);
-        kernels::single(&mut self.amps, &mut self.present, m, tb, cmask);
+        kernels::single(&mut self.amps, m, tb, cmask);
     }
 
-    /// `QuantumDecoherence.decohere`: with `r > p_remain`, amplitude of |1> on `t` moves to |0>.
-    fn decohere(&mut self, r: f64, p_remain: f64, t: usize) -> bool {
-        if r <= p_remain {
-            return false;
+    /// Amplitude damping of strength `gamma` on `t`, for a draw `r` in [0, 1): with chance
+    /// `gamma P(1)` the qubit decays (|1> becomes |0>); otherwise the state is what "no decay
+    /// seen" leaves, |1> scaled by `sqrt(1 - gamma)`. Renormalized either way, so the average
+    /// over the draws is the amplitude damping channel of `density.rs`.
+    fn damp(&mut self, r: f64, gamma: f64, t: usize) -> Damped {
+        // in every block, the first half has the qubit at |0> and the second at |1>
+        let half = self.bit(t);
+        let (mut w0, mut w1) = (0.0f64, 0.0f64);
+        for block in self.amps.chunks_exact(2 * half) {
+            let (zero, one) = block.split_at(half);
+            w0 += zero.iter().map(|a| a.mag2()).sum::<f64>();
+            w1 += one.iter().map(|a| a.mag2()).sum::<f64>();
         }
-        let tb = self.bit(t);
-        let mut moved_any = false;
-        for base in 0..self.amps.len() {
-            if base & tb != 0 {
-                continue;
-            }
-            if !self.present[base | tb] {
-                continue;
-            }
-            let moved = self.amps[base | tb];
-            let prev = self.amps[base];
-            self.amps[base] = if !self.present[base] {
-                moved
-            } else {
-                let sum = prev.add(moved);
-                if sum.mag2().sqrt() < 1e-12 {
-                    let (pm, mm) = (prev.mag2().sqrt(), moved.mag2().sqrt());
-                    let comb = (pm * pm + mm * mm).sqrt();
-                    let src = if pm >= mm { prev } else { moved };
-                    let phase = src.im.atan2(src.re);
-                    C {
-                        re: (comb * phase.cos()),
-                        im: (comb * phase.sin()),
-                    }
+        if w1 == 0.0 {
+            return Damped::Nothing;
+        }
+        let p1 = w1 / (w0 + w1);
+        let decays = 1.0 - r <= gamma * p1;
+        let left = if decays { w1 } else { w0 + (1.0 - gamma) * w1 };
+        let to0 = 1.0 / left.sqrt();
+        let to1 = to0 * (1.0 - gamma).sqrt();
+        for block in self.amps.chunks_exact_mut(2 * half) {
+            let (zero, one) = block.split_at_mut(half);
+            for (a0, a1) in zero.iter_mut().zip(one) {
+                (*a0, *a1) = if decays {
+                    (a1.scale(to0), C::ZERO)
                 } else {
-                    sum
-                }
-            };
-            self.amps[base | tb] = C::ZERO;
-            self.present[base | tb] = false;
-            self.present[base] = true;
-            moved_any = true;
+                    (a0.scale(to0), a1.scale(to1))
+                };
+            }
         }
-        if moved_any {
-            self.normalize();
+        if decays {
+            Damped::Decayed
+        } else if p1 > 1e-12 && 1.0 - p1 > 1e-12 {
+            Damped::Leaned
+        } else {
+            Damped::Nothing
         }
-        moved_any
     }
+}
+
+/// What amplitude damping did to a qubit.
+enum Damped {
+    /// |1> became |0>.
+    Decayed,
+    /// No decay, which makes |0> more likely than before.
+    Leaned,
+    /// The qubit was |0>, or |1> and did not decay: the state is the same.
+    Nothing,
 }
 
 // ---- draw --------------------------------------------------------------------------------------
@@ -4317,43 +4424,109 @@ fn pad_left(s: &str, w: usize) -> String {
 struct Session<'a> {
     circuit: &'a Circuit,
     state: State,
+    /// The next op to run, as an index into the circuit's ops (every command counts ops).
     step: usize,
-    history: Vec<State>,
+    /// What `backward` returns to, the newest last (kept below `HISTORY_MAX_QUBITS` qubits, and
+    /// at most `history_room` of them).
+    history: std::collections::VecDeque<Undo>,
+    /// Printed text not written out yet; a long command writes it in pieces (`flush`).
     out: String,
     rng: Rng,
+    /// Draws the shots of `run <shots>` without noise, for some numbers of shots.
     java_rng: JavaRandom,
-    /// The executor's own `Random(42)` that drives noise events.
+    /// The executor's own `Random(42)` that drives noise events, damping included: with a
+    /// second generator of the same seed, damping would follow the other noise.
     noise_rng: JavaRandom,
     /// Measurement outcomes so far (what `if` conditions read); cleared by `reset`.
     meas: Outcomes,
-    /// `while` iterations done so far, by step (the original keeps one counter per step).
-    while_iters: std::collections::HashMap<usize, usize>,
-    /// Forward steps that jumped (`break`/`continue`): the history length after the step and
-    /// the step it started from, so `backward` returns there.
-    jumps: Vec<(usize, usize)>,
+    /// Passes done so far of the `while` at `step` (zero anywhere else).
+    passes: usize,
     /// What the session writes to stderr (loop-control warnings).
     err: String,
+    /// Nobody reads the output any more (`cliq FILE | head`): the session prints nothing more
+    /// and ends.
+    closed: bool,
     /// Seed of the noisy-shot sampler (`NOISY_SHOTS_SEED` at the prompt, `--seed` with `--json`).
     shot_seed: u64,
     /// A run nobody watches (`--json`, `--expect`, `cliq check`, the Python API): stepping
     /// keeps no undo history and writes no text, so a gate costs only its own work instead of
     /// also formatting the whole state vector. The gates, noise and measurements are the same.
     quiet: bool,
-    /// How a fused `frun` below 20 qubits started, to rebuild its history on demand.
+    /// How a `frun` of 12 to 19 qubits started, to rebuild its history on demand.
     replay: Option<Box<Replay>>,
 }
 
-/// Where a fused `frun` started (see `Session::materialize`).
-struct Replay {
-    start: State,
-    rng: Rng,
-    java_rng: JavaRandom,
-    noise_rng: JavaRandom,
+/// The session before a forward step, for `backward`: everything the next step reads, except the
+/// random generators, so measuring again draws again. The step number is kept because a step does
+/// not always move it by one (`break`, `continue`, a pass of a `while`).
+struct Undo {
+    step: usize,
+    state: State,
     meas: Outcomes,
+    passes: usize,
+}
+
+/// Where a `frun` started (see `Session::materialize`).
+struct Replay {
+    start: Undo,
+    rng: Rng,
+    noise_rng: JavaRandom,
+}
+
+/// What sampled runs of a circuit gave, shot by shot.
+struct Shots {
+    /// The basis state of the qubits at the end.
+    samples: Vec<usize>,
+    /// The bits of an OpenQASM program that measures into some; empty for every other circuit.
+    records: Records,
+}
+
+/// The bits of a program after every shot, as text (see `registers_text`). There can be millions
+/// of shots and only a few different texts, so each is kept once.
+#[derive(Default)]
+struct Records {
+    /// Every text seen, with its number.
+    texts: std::collections::HashMap<String, usize>,
+    /// The number of each shot's text.
+    shots: Vec<usize>,
+}
+
+impl Records {
+    fn push(&mut self, text: String) {
+        let next = self.texts.len();
+        self.shots.push(*self.texts.entry(text).or_insert(next));
+    }
+
+    /// The texts by number.
+    fn texts(&self) -> Vec<&str> {
+        let mut texts = vec![""; self.texts.len()];
+        for (text, &i) in &self.texts {
+            texts[i] = text;
+        }
+        texts
+    }
+}
+
+/// How often each value comes up, in the order they first do.
+fn tally<T: Copy + Eq + std::hash::Hash>(values: impl Iterator<Item = T>) -> Vec<(T, usize)> {
+    let mut seen: Vec<(T, usize)> = Vec::new();
+    let mut at = std::collections::HashMap::new();
+    for v in values {
+        let slot = *at.entry(v).or_insert_with(|| {
+            seen.push((v, 0));
+            seen.len() - 1
+        });
+        seen[slot].1 += 1;
+    }
+    seen
 }
 
 /// Smallest circuit `frun` fuses (smaller ones take microseconds either way).
 const FRUN_FUSE_FROM: usize = 12;
+
+/// How much printed text piles up before it is written out: the state of 20 qubits is 90 MB of
+/// text, and `run` prints it after every gate.
+const OUT_CHUNK: usize = 1 << 16;
 
 /// What a `break`/`continue` hands to the code running its loop.
 #[derive(Clone, Copy, PartialEq)]
@@ -4398,36 +4571,18 @@ fn resume_at(ops: &[Op], i: usize, sig: Signal) -> Option<usize> {
     )
 }
 
-/// Whether any op (in any body) is a `break`/`continue` inside a loop.
-fn has_loop_control(ops: &[Op]) -> bool {
-    ops.iter()
-        .any(|o| o.loop_id.is_some() || o.cond.as_ref().is_some_and(|c| has_loop_control(&c.body)))
-}
-
 /// A `while` body's signal: `Some(true)` leaves the loop, `Some(false)` goes on with it,
 /// `None` belongs to another loop.
 fn while_signal(c: &CondOp, sig: Signal) -> Option<bool> {
     (c.loop_id == Some(sig.loop_id)).then_some(sig.flow == Flow::Break)
 }
 
-/// A list of ops on a bare state (a block body, or a whole circuit when `skip_blocks` says
-/// so for `if`/`while` ops); a signal for a loop outside the list comes back.
-fn run_plain(
-    st: &mut State,
-    meas: &mut Outcomes,
-    ops: &[Op],
-    rng: &mut Rng,
-    skip_blocks: bool,
-) -> Option<Signal> {
+/// A list of ops on a bare state (a whole circuit or a block body); a signal for a loop outside
+/// the list comes back.
+fn run_plain(st: &mut State, meas: &mut Outcomes, ops: &[Op], rng: &mut Rng) -> Option<Signal> {
     let mut i = 0;
     while i < ops.len() {
-        let op = &ops[i];
-        let sig = if skip_blocks && op.cond.is_some() {
-            None
-        } else {
-            exec_plain(st, meas, op, rng)
-        };
-        if let Some(sig) = sig {
+        if let Some(sig) = exec_plain(st, meas, &ops[i], rng) {
             match resume_at(ops, i, sig) {
                 Some(j) => {
                     i = j;
@@ -4449,7 +4604,7 @@ fn exec_plain(st: &mut State, meas: &mut Outcomes, op: &Op, rng: &mut Rng) -> Op
     if let Some(c) = &op.cond {
         let mut iter = 0;
         while c.cond.eval(meas) && iter < WHILE_MAX_ITER {
-            if let Some(sig) = run_plain(st, meas, &c.body, rng, false) {
+            if let Some(sig) = run_plain(st, meas, &c.body, rng) {
                 match while_signal(c, sig) {
                     Some(true) => break,
                     Some(false) => {}
@@ -4467,9 +4622,9 @@ fn exec_plain(st: &mut State, meas: &mut Outcomes, op: &Op, rng: &mut Rng) -> Op
         return op_signal(op);
     }
     if op.measure {
-        for &t in &op.targets {
+        for (k, &t) in op.targets.iter().enumerate() {
             let v = st.measure(t, rng);
-            meas.insert(t, v);
+            meas.note(op, k, v);
         }
     } else {
         st.apply(op);
@@ -4478,28 +4633,16 @@ fn exec_plain(st: &mut State, meas: &mut Outcomes, op: &Op, rng: &mut Rng) -> Op
 }
 
 impl Session<'_> {
-    /// Run one plain op (gate or measurement), recording outcomes; prints measurements and
-    /// noise events only when `verbose`.
-    fn exec(&mut self, op: &Op, verbose: bool) -> Option<Signal> {
-        self.exec_with(op, verbose, true)
-    }
-
     /// The ops of a body in order, each announced with `arrow` when `verbose`; a `break` or
     /// `continue` skips to where its loop goes on, or comes back when the loop is not here.
-    fn exec_body(
-        &mut self,
-        body: &[Op],
-        verbose: bool,
-        noise: bool,
-        arrow: &str,
-    ) -> Option<Signal> {
+    fn exec_body(&mut self, body: &[Op], verbose: bool, arrow: &str) -> Option<Signal> {
         let mut i = 0;
         while i < body.len() {
             let b = &body[i];
             if verbose {
                 self.println(&format!("{arrow} {}", b.label()));
             }
-            if let Some(sig) = self.exec_with(b, verbose, noise) {
+            if let Some(sig) = self.exec(b, verbose) {
                 match resume_at(body, i, sig) {
                     Some(j) => {
                         i = j;
@@ -4513,7 +4656,9 @@ impl Session<'_> {
         None
     }
 
-    fn exec_with(&mut self, op: &Op, verbose: bool, noise: bool) -> Option<Signal> {
+    /// Runs one op with the noise the circuit sets (a gate, a measurement, or a whole block),
+    /// recording outcomes; prints measurements and noise events only when `verbose`.
+    fn exec(&mut self, op: &Op, verbose: bool) -> Option<Signal> {
         if let Some(msg) = &op.info {
             if verbose {
                 self.println(&format!("  {msg}"));
@@ -4536,7 +4681,7 @@ impl Session<'_> {
                 } else {
                     "    [if] ->"
                 };
-                if let Some(sig) = self.exec_body(&c.body, verbose, noise, arrow) {
+                if let Some(sig) = self.exec_body(&c.body, verbose, arrow) {
                     match while_signal(c, sig) {
                         Some(true) => break,
                         Some(false) => {}
@@ -4574,44 +4719,31 @@ impl Session<'_> {
             return None;
         }
         if op.measure {
-            for &t in &op.targets {
+            for (k, &t) in op.targets.iter().enumerate() {
                 let v = self.state.measure(t, &mut self.rng);
                 let v = self.misread(t, v, verbose);
                 if verbose {
                     self.println(&format!("  Measured qubit [{t}] = {v}"));
                 }
-                self.meas.insert(t, v);
+                self.meas.note(op, k, v);
             }
             return None;
         }
-        if op.gate == "SWAP" {
+        // A gate's noise hits each of its qubits once: the targets as written, then the
+        // controls (`density.rs` keeps the same order).
+        let across = op.gate == "SWAP" || op.big.is_some();
+        if across {
             self.state.apply(op);
-            if noise {
-                let ts = op.targets.clone();
-                for kind in 0..5 {
-                    for &t in &ts {
-                        self.noise_event(kind, t, verbose);
-                    }
-                }
-            }
-            return None;
-        }
-        if op.big.is_some() {
-            // one matrix across all targets, then each target's noise in turn
-            self.state.apply(op);
-            if noise {
-                let ts = op.targets.clone();
-                for t in ts {
-                    self.noise_after(t, verbose);
-                }
-            }
-            return None;
         }
         for &t in &op.targets {
-            self.state.apply_target(op, t);
-            if noise {
-                self.noise_after(t, verbose);
+            if !across {
+                // the gate on the next target commutes with this one's noise
+                self.state.apply_target(op, t);
             }
+            self.noise_after(t, verbose);
+        }
+        for &c in &op.controls {
+            self.noise_after(c, verbose);
         }
         None
     }
@@ -4700,17 +4832,18 @@ impl Session<'_> {
                 if nz.damp <= 0.0 {
                     return;
                 }
-                let r = self.java_rng.next_double();
-                if self.state.decohere(r, 1.0 - nz.damp, t) {
-                    self.println_if(
-                        verbose,
-                        &format!(
-                            "  [decoherence] Applied amplitude damping on qubit [{t}] (p={})",
-                            java_double(nz.damp)
-                        ),
-                    );
-                }
-                return;
+                let r = self.noise_rng.next_double();
+                let what = match self.state.damp(r, nz.damp.min(1.0), t) {
+                    // happens after almost every gate: no text for the shots
+                    _ if !verbose => return,
+                    Damped::Decayed => format!("Applied amplitude damping on qubit [{t}]"),
+                    Damped::Leaned => format!("No decay on qubit [{t}], so |1> is less likely"),
+                    Damped::Nothing => return,
+                };
+                (
+                    format!("  [decoherence] {what} (p={})", java_double(nz.damp)),
+                    None,
+                )
             }
         };
         if let Some(c) = name
@@ -4728,35 +4861,46 @@ impl Session<'_> {
     }
 
     fn println(&mut self, s: &str) {
-        if self.quiet {
+        if self.quiet || self.closed {
             return;
         }
         self.out.push_str(s);
         self.out.push('\n');
+        if self.out.len() >= OUT_CHUNK {
+            self.flush();
+        }
+    }
+
+    /// Writes out what is printed so far, so a long command shows its text as it goes and holds
+    /// none of it.
+    fn flush(&mut self) {
+        self.closed |= !flush_output(&mut self.out, &mut self.err);
     }
 
     fn print_state(&mut self) {
         if self.quiet {
             return;
         }
-        let mut sb = String::new();
-        for (i, a) in self.state.amps.iter().enumerate() {
+        let mut empty = true;
+        for i in 0..self.state.amps.len() {
+            let a = self.state.amps[i];
             let p = a.mag2();
             if p > 1e-10 {
+                empty = false;
                 let bits = format!("{:0width$b}", i, width = self.state.n);
-                let _ = writeln!(
-                    sb,
+                self.println(&format!(
                     "  {WHITE}|{bits}\u{27E9}{RESET} : {BRIGHT_BLUE}{}{RESET} ({CYAN}P = {}{RESET})",
                     a.show(),
                     fmt_f(p, 6)
-                );
+                ));
+                if self.closed {
+                    return;
+                }
             }
         }
-        if sb.is_empty() {
+        if empty {
             let line = paint(DIM, "  (Zero vector)");
             self.println(&line);
-        } else {
-            self.out.push_str(&sb);
         }
     }
 
@@ -4765,13 +4909,49 @@ impl Session<'_> {
         self.state = State::zero(self.circuit.qubits);
         self.step = 0;
         self.history.clear();
-        self.meas.clear();
-        self.while_iters.clear();
-        self.jumps.clear();
+        self.meas = Outcomes::default();
+        self.passes = 0;
     }
 
     fn total(&self) -> usize {
         self.circuit.ops.len()
+    }
+
+    /// Keeps what `backward` needs to undo the step about to run.
+    fn remember(&mut self) {
+        if self.quiet || self.state.n >= HISTORY_MAX_QUBITS {
+            return;
+        }
+        let full = self.history.len() >= history_room(self.state.n, self.circuit.bits());
+        let oldest = if full { self.history.pop_front() } else { None };
+        let now = match oldest {
+            Some(mut undo) => {
+                undo.step = self.step;
+                undo.state.copy_from(&self.state);
+                undo.meas.clone_from(&self.meas);
+                undo.passes = self.passes;
+                undo
+            }
+            None => self.here(),
+        };
+        self.history.push_back(now);
+    }
+
+    /// Where the session stands, as `backward` restores it.
+    fn here(&self) -> Undo {
+        Undo {
+            step: self.step,
+            state: self.state.clone(),
+            meas: self.meas.clone(),
+            passes: self.passes,
+        }
+    }
+
+    fn return_to(&mut self, undo: Undo) {
+        self.step = undo.step;
+        self.state = undo.state;
+        self.meas = undo.meas;
+        self.passes = undo.passes;
     }
 
     fn step_forward(&mut self) {
@@ -4782,9 +4962,7 @@ impl Session<'_> {
         self.materialize();
         let circuit = self.circuit;
         let op = &circuit.ops[self.step];
-        if !self.quiet && self.state.n < HISTORY_MAX_QUBITS {
-            self.history.push(self.state.clone());
-        }
+        self.remember();
         let head = format!(
             "{}{}",
             success(&format!(
@@ -4800,29 +4978,22 @@ impl Session<'_> {
         if let Some(msg) = &op.info {
             self.println(&format!("  {msg}"));
         } else if let Some(c) = op.cond.as_ref().filter(|c| c.is_while) {
-            let iter = self.while_iters.get(&self.step).copied().unwrap_or(0);
+            // the count starts again unless this pass leads to another one
+            let iter = std::mem::take(&mut self.passes);
             if !c.cond.eval(&self.meas) {
                 self.println("While condition false; exiting loop.");
-                self.while_iters.remove(&self.step);
             } else if iter >= WHILE_MAX_ITER {
                 self.println(&format!(
                     "While reached max iterations ({WHILE_MAX_ITER}); exiting loop to avoid infinite run."
                 ));
-                self.while_iters.remove(&self.step);
             } else {
                 self.println(&format!("  [while] Iteration {} starting...", iter + 1));
-                let sig = self.exec_body(&c.body, true, true, "    [while] ->");
+                let sig = self.exec_body(&c.body, true, "    [while] ->");
                 match sig.map(|sig| (sig, while_signal(c, sig))) {
-                    Some((_, Some(true))) => {
-                        self.println("While loop left by break.");
-                        self.while_iters.remove(&self.step);
-                    }
-                    Some((sig, None)) => {
-                        self.while_iters.remove(&self.step);
-                        signal = Some(sig);
-                    }
+                    Some((_, Some(true))) => self.println("While loop left by break."),
+                    Some((sig, None)) => signal = Some(sig),
                     Some((_, Some(false))) | None => {
-                        self.while_iters.insert(self.step, iter + 1);
+                        self.passes = iter + 1;
                         advance = false;
                     }
                 }
@@ -4834,7 +5005,7 @@ impl Session<'_> {
                     "  [if] Executing {} operation(s) inside conditional...",
                     c.body.len()
                 ));
-                signal = self.exec_body(&c.body, true, true, "    [if] ->");
+                signal = self.exec_body(&c.body, true, "    [if] ->");
             } else {
                 self.println(&format!("Condition not met for {}", op.label()));
             }
@@ -4842,9 +5013,6 @@ impl Session<'_> {
             signal = self.exec(op, true);
         }
         if let Some(to) = signal.and_then(|sig| resume_at(&circuit.ops, self.step, sig)) {
-            if self.state.n < HISTORY_MAX_QUBITS {
-                self.jumps.push((self.history.len(), self.step));
-            }
             self.step = to;
         } else if advance {
             self.step += 1;
@@ -4855,36 +5023,30 @@ impl Session<'_> {
 
     fn step_backward(&mut self) {
         self.materialize();
-        if self.step == 0 {
-            self.println(&warning("Already at the start of the circuit."));
+        let Some(undo) = self.history.pop_back() else {
+            let n = self.state.n;
+            // a pass of a `while` is a step that leaves the step number where it was
+            let msg = if self.step == 0 && self.passes == 0 {
+                "Already at the start of the circuit.".to_string()
+            } else if n >= HISTORY_MAX_QUBITS {
+                "Cannot step back: from 20 qubits up CLIQ keeps no earlier states. Type 'reset' to start again.".to_string()
+            } else {
+                format!(
+                    "Cannot step back further: at {n} qubits CLIQ keeps the last {} states. Type 'reset' to start again.",
+                    history_room(n, self.circuit.bits())
+                )
+            };
+            self.println(&warning(&msg));
             return;
-        }
-        self.step -= 1;
-        if self
-            .jumps
-            .last()
-            .is_some_and(|&(len, _)| len == self.history.len())
-        {
-            // the step jumped (`break`/`continue`): go back to the op that jumped
-            if let Some((_, from)) = self.jumps.pop() {
-                self.step = from;
-            }
-        }
+        };
+        self.return_to(undo);
         let circuit = self.circuit;
-        let op = &circuit.ops[self.step];
         let head = format!(
             "{}{}",
             paint(YELLOW, &format!("<-- Reverting Step {}: ", self.step + 1)),
-            info(&op.label())
+            info(&circuit.ops[self.step].label())
         );
         self.println(&head);
-        match self.history.pop() {
-            Some(s) => self.state = s,
-            None => {
-                eprintln!("Error: History is empty, cannot revert state.");
-                return;
-            }
-        }
         self.println(&info("Restored State Vector:"));
         self.print_state();
     }
@@ -4919,157 +5081,101 @@ impl Session<'_> {
             highlight(&format!("{} to end...", self.step + 1))
         );
         self.println(&l);
-        while self.step < self.total() {
+        while self.step < self.total() && !self.closed {
             self.step_forward();
+            self.flush();
         }
         self.println(&success("Final State Vector:"));
         self.print_state();
     }
 
-    /// `frun`: the original fuses runs of single-target gates on one qubit with equal controls,
-    /// then indexes the fused list with the circuit's own step counter (so `step` ends at the
-    /// fused count, even when it started above zero). Reproduced as is.
-    fn frun_all(&mut self, elapsed_ms: f64) {
-        self.materialize();
-        let circuit = self.circuit;
-        let groups = self.frun_groups();
-        if self.step == 0 && circuit.qubits >= FRUN_FUSE_FROM {
-            // below 20 qubits `backward` needs each step's state: rather than copy the whole
-            // state after every step, keep how the run started and replay it if asked
-            let snap = (circuit.qubits < HISTORY_MAX_QUBITS).then(|| Replay {
-                start: self.state.clone(),
-                rng: self.rng.clone(),
-                java_rng: self.java_rng.clone(),
-                noise_rng: self.noise_rng.clone(),
-                meas: self.meas.clone(),
-            });
-            if self.fused_run(0) {
-                self.step = groups.len();
-                self.replay = snap.map(Box::new);
+    /// `frun`: from the current step to the end without printing the steps, then the time it
+    /// took. The result is that of `run`: the same gates, measurements and noise.
+    fn frun_all(&mut self) {
+        let t = std::time::Instant::now();
+        if self.step < self.total() {
+            self.materialize();
+            // `backward` needs each step's state: rather than copy a big state before every
+            // step, keep how the run started and replay it if asked
+            let replay = (FRUN_FUSE_FROM..HISTORY_MAX_QUBITS).contains(&self.state.n);
+            if replay {
+                self.replay = Some(Box::new(Replay {
+                    start: self.here(),
+                    rng: self.rng.clone(),
+                    noise_rng: self.noise_rng.clone(),
+                }));
+            }
+            if !self.fused_run(FRUN_FUSE_FROM) {
+                self.frun_steps(!replay);
             }
         }
-        self.frun_steps(&groups);
+        let ms = t.elapsed().as_secs_f64() * 1000.0;
         let l = format!(
             "Time elapsed: {} ms ({} s)",
-            fmt_f(elapsed_ms, 3),
-            fmt_f(elapsed_ms / 1000.0, 3)
+            fmt_f(ms, 3),
+            fmt_f(ms / 1000.0, 3)
         );
         self.println(&l);
     }
 
-    /// `frun`'s steps: runs of one-qubit gates on the same qubit with the same controls.
-    fn frun_groups(&self) -> Vec<Vec<usize>> {
-        let circuit = self.circuit;
-        let mut groups: Vec<Vec<usize>> = Vec::new();
-        let nz = circuit.noise;
-        let fusion = nz.dep <= 0.0 && nz.fid >= 0.999_999 && nz.damp <= 0.0;
-        // with `break`/`continue` about, a loop's ops do not fuse with the ops around them
-        let jumps = has_loop_control(&circuit.ops);
-        let mut i = 0;
-        while i < circuit.ops.len() {
-            let base = &circuit.ops[i];
-            if !fusion || base.targets.len() != 1 || base.measure {
-                groups.push(vec![i]);
-                i += 1;
-                continue;
+    /// The ops from the current step to the end, one by one and in silence.
+    fn frun_steps(&mut self, keep_history: bool) {
+        let ops = &self.circuit.ops;
+        while self.step < ops.len() {
+            if keep_history {
+                self.remember();
             }
-            let mut j = i;
-            while j < circuit.ops.len() {
-                let g = &circuit.ops[j];
-                if g.targets.len() != 1
-                    || g.measure
-                    || g.targets[0] != base.targets[0]
-                    || g.controls != base.controls
-                    || (jumps && g.loops != base.loops)
-                {
-                    break;
-                }
-                j += 1;
-            }
-            groups.push((i..j).collect());
-            i = j;
-        }
-        groups
-    }
-
-    /// `frun`'s steps from the current one to the end, keeping the history below 20 qubits.
-    fn frun_steps(&mut self, groups: &[Vec<usize>]) {
-        let circuit = self.circuit;
-        while self.step < groups.len() {
-            if circuit.qubits < HISTORY_MAX_QUBITS {
-                self.history.push(self.state.clone());
-            }
-            let mut jump = None;
-            for &k in &groups[self.step] {
-                let op = &circuit.ops[k];
-                let sig = if op.cond.is_none() && groups[self.step].len() > 1 {
-                    self.exec_with(op, false, false)
-                } else {
-                    self.exec(op, false)
-                };
-                // ops that raise a signal are never fused, and a loop's ops never fuse with
-                // the ops around it, so the op it resumes at starts a group
-                if let Some(to) = sig.and_then(|sig| resume_at(&circuit.ops, k, sig)) {
-                    jump = Some(
-                        groups
-                            .iter()
-                            .position(|g| g[0] == to)
-                            .unwrap_or(groups.len()),
-                    );
-                }
-            }
-            if groups[self.step].len() > 1 {
-                let t = circuit.ops[groups[self.step][0]].targets[0];
-                self.noise_after(t, false);
-            }
-            self.step = jump.unwrap_or(self.step + 1);
+            self.step = self
+                .exec(&ops[self.step], false)
+                .and_then(|sig| resume_at(ops, self.step, sig))
+                .unwrap_or(self.step + 1);
+            self.passes = 0;
         }
     }
 
-    /// Builds the history a fused `frun` skipped, by running its steps again one by one
-    /// from where it started (same generators, so the same measurements), before anything
-    /// reads or extends the history.
+    /// Builds the history a `frun` skipped, by running its steps again one by one from where it
+    /// started (same generators, so the same measurements and noise), before anything reads or
+    /// extends the history.
     fn materialize(&mut self) {
         let Some(r) = self.replay.take() else {
             return;
         };
-        let groups = self.frun_groups();
-        let state = std::mem::replace(&mut self.state, r.start);
+        let end = Undo {
+            step: self.step,
+            state: std::mem::replace(&mut self.state, State::zero(0)),
+            meas: std::mem::take(&mut self.meas),
+            passes: self.passes,
+        };
         let rng = std::mem::replace(&mut self.rng, r.rng);
-        let java_rng = std::mem::replace(&mut self.java_rng, r.java_rng);
         let noise_rng = std::mem::replace(&mut self.noise_rng, r.noise_rng);
-        let meas = std::mem::replace(&mut self.meas, r.meas);
-        let (step, out_len) = (self.step, self.out.len());
-        self.step = 0;
-        self.frun_steps(&groups);
-        self.out.truncate(out_len);
-        self.step = step;
-        self.state = state;
+        let warned = self.err.len();
+        self.return_to(r.start);
+        self.frun_steps(true);
+        self.err.truncate(warned);
+        self.return_to(end);
         self.rng = rng;
-        self.java_rng = java_rng;
         self.noise_rng = noise_rng;
-        self.meas = meas;
     }
 
-    /// The whole circuit with its gates fused (`fusion.rs`), when nothing can tell the
-    /// difference from the step-by-step run: at least `min_qubits` qubits (`frun` keeps a
-    /// history below 20), no noise, no `if`/`while` and no `break`/`continue`. Returns
-    /// whether it ran.
+    /// The rest of the circuit, from the current step, with its gates fused (`fusion.rs`), when
+    /// nothing can tell the difference from the step-by-step run: at least `min_qubits` qubits,
+    /// no noise, no `if`/`while` and no `break`/`continue`. Returns whether it ran; the step is
+    /// then at the end.
     pub(super) fn fused_run(&mut self, min_qubits: usize) -> bool {
         let circuit = self.circuit;
+        let rest = &circuit.ops[self.step..];
         let max = fusion::max_qubits(circuit.qubits);
         if max < 2
             || circuit.qubits < min_qubits
             || circuit.noise.any()
-            || circuit
-                .ops
+            || rest
                 .iter()
                 .any(|o| o.cond.is_some() || is_loop_control_gate(&o.gate))
         {
             return false;
         }
         let mut f = fusion::Fuser::new(max);
-        for op in &circuit.ops {
+        for op in rest {
             match fusion::gates(op) {
                 Some(gates) => {
                     for g in gates {
@@ -5083,6 +5189,7 @@ impl Session<'_> {
             }
         }
         f.flush(&mut self.state);
+        self.step = circuit.ops.len();
         true
     }
 
@@ -5096,29 +5203,29 @@ impl Session<'_> {
     /// `run <shots>` without the table: each bitstring seen and how often, in the order the
     /// original's table starts from.
     fn shot_counts(&mut self, shots: usize) -> (Vec<String>, Vec<usize>) {
-        let (keys, counts, _) = self.shot_samples(shots);
-        (keys, counts)
+        let n = self.circuit.qubits;
+        let s = self.shot_samples(shots);
+        if self.circuit.registers.is_empty() {
+            let seen = tally(s.samples.into_iter());
+            seen.iter().map(|(i, c)| (format!("{i:0n$b}"), c)).unzip()
+        } else {
+            let texts = s.records.texts();
+            let seen = tally(s.records.shots.iter().copied());
+            seen.iter().map(|&(i, c)| (texts[i].to_string(), c)).unzip()
+        }
     }
 
-    /// `shot_counts`, plus the basis index each shot gave, in order.
-    fn shot_samples(&mut self, shots: usize) -> (Vec<String>, Vec<usize>, Vec<usize>) {
+    /// Runs the whole circuit `shots` times and measures every qubit at the end.
+    fn shot_samples(&mut self, shots: usize) -> Shots {
         let circuit = self.circuit;
         let n = circuit.qubits;
-        // The original's `hasMeasurements` looks at top-level ops only; its optimized executor
-        // (no top-level measurement, >10 shots, enough cores) ignores `if` blocks altogether.
-        let top_measure = circuit.ops.iter().any(|o| o.measure);
-        let body_measure = circuit
-            .ops
-            .iter()
-            .any(|o| o.cond.as_ref().is_some_and(|c| has_measure(&c.body)));
-        let parallel = n > 5 || std::thread::available_parallelism().map_or(1, |p| p.get()) > 2;
-        let optimized = shots > 10 && !top_measure && parallel;
-        let has_measure = top_measure || (body_measure && !optimized);
-        let run_once = |rng: &mut Rng| -> State {
+        let mut samples: Vec<usize> = Vec::with_capacity(shots);
+        let mut records = Records::default();
+        let run_once = |rng: &mut Rng| -> (State, Outcomes) {
             let mut st = State::zero(n);
-            let mut meas = Outcomes::new();
-            run_plain(&mut st, &mut meas, &circuit.ops, rng, optimized);
-            st
+            let mut meas = Outcomes::default();
+            run_plain(&mut st, &mut meas, &circuit.ops, rng);
+            (st, meas)
         };
         let sample = |st: &State, rng: &mut Rng| -> usize {
             let total: f64 = st.amps.iter().map(|a| a.mag2()).sum();
@@ -5132,20 +5239,6 @@ impl Session<'_> {
             }
             st.amps.len() - 1
         };
-        let mut keys: Vec<String> = Vec::new();
-        let mut counts: Vec<usize> = Vec::new();
-        let mut samples: Vec<usize> = Vec::with_capacity(shots);
-        let mut bump = |idx: usize| {
-            samples.push(idx);
-            let key = format!("{idx:0n$b}");
-            match keys.iter().position(|k| *k == key) {
-                Some(p) => counts[p] += 1,
-                None => {
-                    keys.push(key);
-                    counts.push(1);
-                }
-            }
-        };
         if circuit.noise.any() {
             // Noisy shots: every shot runs the whole circuit with its noise events. The
             // original's optimized path fails here and its legacy path draws from an unseeded
@@ -5155,15 +5248,14 @@ impl Session<'_> {
             let mut sampler = Rng(seed);
             let saved_rng = std::mem::replace(&mut self.rng, Rng(seed ^ 0x9e37_79b9));
             let saved_noise = std::mem::replace(&mut self.noise_rng, JavaRandom::new(java_seed));
-            let saved_java = std::mem::replace(&mut self.java_rng, JavaRandom::new(java_seed));
             let saved_state = std::mem::replace(&mut self.state, State::zero(n));
             let saved_meas = std::mem::take(&mut self.meas);
             for _ in 0..shots {
                 self.state = State::zero(n);
-                self.meas.clear();
+                self.meas = Outcomes::default();
                 let mut i = 0;
                 while i < circuit.ops.len() {
-                    let sig = self.exec_with(&circuit.ops[i], false, true);
+                    let sig = self.exec(&circuit.ops[i], false);
                     i = sig
                         .and_then(|sig| resume_at(&circuit.ops, i, sig))
                         .unwrap_or(i + 1);
@@ -5177,22 +5269,26 @@ impl Session<'_> {
                         }
                     }
                 }
-                bump(idx);
+                samples.push(idx);
             }
             self.rng = saved_rng;
             self.noise_rng = saved_noise;
-            self.java_rng = saved_java;
             self.state = saved_state;
             self.meas = saved_meas;
-        } else if has_measure {
+        } else if has_measure(&circuit.ops) {
+            // a measurement anywhere, also inside a block, can end differently in every shot
             for _ in 0..shots {
-                let st = run_once(&mut self.rng);
-                bump(sample(&st, &mut self.rng));
+                let (st, meas) = run_once(&mut self.rng);
+                samples.push(sample(&st, &mut self.rng));
+                if !circuit.registers.is_empty() {
+                    records.push(registers_text(&circuit.registers, &meas.bits));
+                }
             }
         } else {
-            let st = run_once(&mut self.rng);
-            if optimized && shots < 1000 {
-                // OptimizedShotExecutor.sampleSequential on the shared seeded generator.
+            let (st, _) = run_once(&mut self.rng);
+            if (11..1000).contains(&shots) {
+                // the original's sampler for these numbers of shots, on its generator with the
+                // fixed seed 42, so that the prompt gives the same table every time (ADR-011)
                 let probs: Vec<f64> = st.amps.iter().map(|a| a.mag2()).collect();
                 for _ in 0..shots {
                     let r = self.java_rng.next_double();
@@ -5205,15 +5301,15 @@ impl Session<'_> {
                             break;
                         }
                     }
-                    bump(out);
+                    samples.push(out);
                 }
             } else {
                 for _ in 0..shots {
-                    bump(sample(&st, &mut self.rng));
+                    samples.push(sample(&st, &mut self.rng));
                 }
             }
         }
-        (keys, counts, samples)
+        Shots { samples, records }
     }
 
     fn print_counts(&mut self, shots: usize, keys: &[String], counts: &[usize]) {
@@ -5222,8 +5318,19 @@ impl Session<'_> {
         self.println(&l);
         let l = format!("{}{}", info("Qubits: "), highlight(&n.to_string()));
         self.println(&l);
+        if !self.circuit.registers.is_empty() {
+            // the columns of the bitstrings, in their order
+            let names = |r: &Register| match r.size {
+                0 => format!("{}[]", r.name),
+                1 => format!("{}[0]", r.name),
+                k => format!("{}[0..{}]", r.name, k - 1),
+            };
+            let bits: Vec<String> = self.circuit.registers.iter().map(names).collect();
+            let l = format!("{}{}", info("Bits: "), highlight(&bits.join(" ")));
+            self.println(&l);
+        }
         self.println(&info("Results:"));
-        let w = n.max(9);
+        let w = keys.first().map_or(n, String::len).max(9);
         let bold = |t: &str| format!("{BOLD}{t}{RESET}");
         let l = format!(
             "  {}  {}  {}",
@@ -5699,7 +5806,11 @@ pub fn run(args: &[OsString]) -> ExitCode {
         );
         return ExitCode::from(1);
     }
-    session(&src, &abs_path, false)
+    let src = Source {
+        text: src,
+        ..Source::default()
+    };
+    session(src, &abs_path, false)
 }
 
 /// `File.getAbsolutePath`: the working directory joined to the path as written. A path that
@@ -5715,8 +5826,8 @@ fn absolute_path(shown: &str) -> String {
 
 /// The interactive session on a circuit's source; `qasm` when the file is OpenQASM (and
 /// `recompile` must convert it again).
-fn session(src: &str, abs_path: &str, qasm: bool) -> ExitCode {
-    let Some(circuit) = parse_circuit(src) else {
+fn session(src: Source, abs_path: &str, qasm: bool) -> ExitCode {
+    let Some(circuit) = src.parse() else {
         return report_parse_failure();
     };
     let interactive = std::io::stdin().is_terminal();
@@ -5736,7 +5847,7 @@ fn session(src: &str, abs_path: &str, qasm: bool) -> ExitCode {
     // hardware commands typed at the prompt (`login ionq`, `run 1000 hardware`): the chosen
     // device, and the text of the file as loaded, so a submit always matches what is shown
     let mut hardware = hw::prompt::State::default();
-    let mut loaded = src.to_string();
+    let mut loaded = src.text;
     loop {
         out.push_str(&circuit.prelude);
         err.push_str(&circuit.warnings);
@@ -5746,26 +5857,29 @@ fn session(src: &str, abs_path: &str, qasm: bool) -> ExitCode {
                 circuit: &circuit,
                 state: State::zero(circuit.qubits),
                 step: 0,
-                history: Vec::new(),
+                history: std::collections::VecDeque::new(),
                 out: std::mem::take(&mut out),
                 rng: Rng::new(),
                 java_rng: JavaRandom::new(42),
                 noise_rng: JavaRandom::new(42),
-                meas: Outcomes::new(),
-                while_iters: std::collections::HashMap::new(),
-                jumps: Vec::new(),
-                err: String::new(),
+                meas: Outcomes::default(),
+                passes: 0,
+                err: std::mem::take(&mut err),
+                closed: false,
                 shot_seed: NOISY_SHOTS_SEED,
                 quiet: false,
                 replay: None,
             };
             if !interactive {
-                err.push_str(&legacy_jline_warning());
+                s.err.push_str(&legacy_jline_warning());
             }
             loop {
                 s.out.push_str("\ncliq> ");
-                err.push_str(&std::mem::take(&mut s.err));
-                flush_output(&mut s.out, &mut err);
+                s.flush();
+                if s.closed {
+                    // `cliq FILE | head`: nobody reads what a command would print
+                    return ExitCode::SUCCESS;
+                }
                 let Some(line) = input.next() else {
                     // end of input: the original's session ends as on `exit`
                     s.out.push_str(&info("\nExiting."));
@@ -5779,8 +5893,9 @@ fn session(src: &str, abs_path: &str, qasm: bool) -> ExitCode {
                 {
                     // `login`, `devices`, `device`, `run 1000 hardware`, `job status last`, ...
                     // (what they print goes straight out, so the session's text comes first)
-                    let current = || read_circuit_text(abs_path, qasm).is_ok_and(|t| t == loaded);
-                    flush_output(&mut s.out, &mut err);
+                    let current =
+                        || read_circuit(abs_path, qasm).is_ok_and(|now| now.text == loaded);
+                    s.flush();
                     if hw::prompt::command(&mut hardware, line.trim(), abs_path, &current) {
                         continue;
                     }
@@ -5818,20 +5933,7 @@ fn session(src: &str, abs_path: &str, qasm: bool) -> ExitCode {
                         s.print_state();
                     }
                     "run" => s.run_all(),
-                    "frun" => {
-                        let t = std::time::Instant::now();
-                        s.frun_all(0.0);
-                        // Replace the placeholder timing line with the measured one.
-                        let measured = t.elapsed().as_secs_f64() * 1000.0;
-                        let line = format!(
-                            "Time elapsed: {} ms ({} s)\n",
-                            fmt_f(measured, 3),
-                            fmt_f(measured / 1000.0, 3)
-                        );
-                        let cut = s.out.rfind("Time elapsed:").unwrap_or(s.out.len());
-                        s.out.truncate(cut);
-                        s.out.push_str(&line);
-                    }
+                    "frun" => s.frun_all(),
                     "rrun" => {
                         s.reset();
                         s.run_all();
@@ -5839,39 +5941,24 @@ fn session(src: &str, abs_path: &str, qasm: bool) -> ExitCode {
                     "recompile" => {
                         if !std::path::Path::new(&abs_path).exists() {
                             let _ = writeln!(
-                                err,
+                                s.err,
                                 "\u{274c} Cannot recompile: original file no longer exists at {abs_path}"
                             );
                             continue;
                         }
-                        let reloaded = std::fs::read(abs_path)
-                            .map(|b| String::from_utf8_lossy(&b).into_owned());
-                        let fresh = match reloaded {
-                            Ok(text) if qasm => match qasm::to_cliq(&text) {
-                                Ok(cliq) => parse_circuit(&cliq),
-                                Err(e) => {
-                                    set_fail(format!("{}\n", paint(RED, &format!("Error: {e}"))));
-                                    None
-                                }
-                            },
-                            Ok(text) => parse_circuit(&text),
+                        let fresh = match read_circuit(abs_path, qasm) {
+                            Ok(now) => now.parse().map(|circuit| (circuit, now.text)),
                             Err(e) => {
-                                set_fail(format!(
-                                    "{}\n",
-                                    paint(RED, &format!("Error reading circuit file: {e}"))
-                                ));
+                                set_fail(format!("{}\n", paint(RED, &e)));
                                 None
                             }
                         };
-                        let Some(fresh) = fresh else {
+                        let Some((fresh, text)) = fresh else {
                             // As the original: the session ends with the new file's error.
-                            err.push_str(&std::mem::take(&mut s.err));
-                            flush_output(&mut s.out, &mut err);
+                            s.flush();
                             return report_reload_failure();
                         };
-                        if let Ok(t) = read_circuit_text(abs_path, qasm) {
-                            loaded = t;
-                        }
+                        loaded = text;
                         s.println(&info("\u{1f504} Recompiling and restarting CLIQ..."));
                         s.println(&format!(
                             "{}{}",
@@ -5898,7 +5985,7 @@ fn session(src: &str, abs_path: &str, qasm: bool) -> ExitCode {
                 }
             }
             out = s.out;
-            err.push_str(&s.err);
+            err = s.err;
         }
         match restart {
             Some(fresh) => circuit = fresh,
@@ -5909,24 +5996,27 @@ fn session(src: &str, abs_path: &str, qasm: bool) -> ExitCode {
     ExitCode::SUCCESS
 }
 
-/// The circuit file's CLIQ text, as the prompt loads it (OpenQASM converted).
-fn read_circuit_text(path: &str, qasm: bool) -> Result<String, String> {
-    let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
-    let text = String::from_utf8_lossy(&bytes).into_owned();
-    if qasm { qasm::to_cliq(&text) } else { Ok(text) }
+/// The circuit file as the prompt loads it (OpenQASM converted).
+fn read_circuit(path: &str, qasm: bool) -> Result<Source, String> {
+    let bytes = std::fs::read(path).map_err(|e| format!("Error reading circuit file: {e}"))?;
+    Source::new(String::from_utf8_lossy(&bytes).into_owned(), qasm)
+        .map_err(|e| format!("Error: {e}"))
 }
 
-/// Writes what the session has to say so far (stderr first) and empties both buffers.
-fn flush_output(out: &mut String, err: &mut String) {
+/// Writes what the session has to say so far (stderr first) and empties both buffers. False
+/// when standard output takes no more text: its reader has gone.
+fn flush_output(out: &mut String, err: &mut String) -> bool {
     let _ = std::io::stderr().lock().write_all(err.as_bytes());
     err.clear();
     let mut stdout = std::io::stdout().lock();
-    let _ = stdout.write_all(out.as_bytes());
-    let _ = stdout.flush();
+    let written = stdout
+        .write_all(out.as_bytes())
+        .and_then(|()| stdout.flush());
     out.clear();
+    written.is_ok()
 }
 
-/// The message for a load failure with none of its own: the top-level line it stopped at.
+/// The message for a load failure with none of its own: the line it stopped at.
 fn unreadable_line() -> String {
     READING.with(|r| {
         let (line_no, text) = &*r.borrow();
@@ -5959,6 +6049,17 @@ fn report_reload_failure() -> ExitCode {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_kept_states_stay_below_their_memory() {
+        // without classical bits, and with a program's bits beside every state
+        assert_eq!(history_room(19, 0), 128);
+        for (n, bits) in [(1, 100_000), (10, 3), (16, 100_000), (19, 1)] {
+            let room = history_room(n, bits);
+            assert!(room * ((State::BYTES << n) + bits) <= HISTORY_BYTES);
+            assert!((room + 1) * ((State::BYTES << n) + bits) > HISTORY_BYTES);
+        }
+    }
 
     #[test]
     fn java_g_format() {
@@ -6175,8 +6276,9 @@ mod tests {
         let c = parse_circuit(src).expect("parses");
         assert_eq!(c.qubits, 2);
         assert_eq!(c.ops.len(), 3);
-        assert_eq!(c.ops[0].line, 7);
-        assert_eq!(c.ops[1].line, 8);
+        // a macro's gates show their lines in its definition
+        assert_eq!(c.ops[0].line, 4);
+        assert_eq!(c.ops[1].line, 5);
         assert_eq!(c.ops[2].line, 8);
         assert_eq!(
             c.prelude,
@@ -6223,6 +6325,7 @@ mod tests {
             targets_raw: "[0]".into(),
             controls: vec![],
             targets: vec![0],
+            into: Vec::new(),
             line: 1,
             info: None,
             big: None,
@@ -6245,8 +6348,8 @@ mod tests {
             labels,
             [
                 "L1: [for] q=0 (iteration 1/2)",
-                "L1: H C[] T[0]",
-                "L2: [for] q=1 (iteration 2/2)",
+                "L2: H C[] T[0]",
+                "L1: [for] q=1 (iteration 2/2)",
                 "L2: H C[] T[1]"
             ]
         );
@@ -6261,12 +6364,12 @@ mod tests {
 
     #[test]
     fn conditions_parse_and_evaluate() {
-        let mut m = Outcomes::new();
+        let mut m = Outcomes::default();
         let c = parse_cond("([0] == 1 || [1] == 1) && [2] != 1").unwrap();
         assert!(!c.eval(&m));
-        m.insert(1, 1);
+        m.qubits.insert(1, 1);
         assert!(c.eval(&m));
-        m.insert(2, 1);
+        m.qubits.insert(2, 1);
         assert!(!c.eval(&m));
         assert!(parse_cond("[0] = 1").is_none());
         assert!(parse_cond("[0] == 1 and").is_none());
@@ -6328,18 +6431,18 @@ mod tests {
     fn final_probs(src: &str) -> Vec<f64> {
         let c = parse_circuit(src).unwrap();
         let mut st = State::zero(c.qubits);
-        let mut meas = Outcomes::new();
+        let mut meas = Outcomes::default();
         let mut rng = Rng(7);
-        run_plain(&mut st, &mut meas, &c.ops, &mut rng, false);
+        run_plain(&mut st, &mut meas, &c.ops, &mut rng);
         st.amps.iter().map(|a| a.mag2()).collect()
     }
 
     fn final_amps(src: &str) -> Vec<C> {
         let c = parse_circuit(src).unwrap();
         let mut st = State::zero(c.qubits);
-        let mut meas = Outcomes::new();
+        let mut meas = Outcomes::default();
         let mut rng = Rng(7);
-        run_plain(&mut st, &mut meas, &c.ops, &mut rng, false);
+        run_plain(&mut st, &mut meas, &c.ops, &mut rng);
         st.amps
     }
 
@@ -6498,10 +6601,10 @@ mod tests {
         let c = parse_circuit("MACRO M [a]:\nH [] [a]\nbreak\nend\nM [0]\n").unwrap();
         assert_eq!(
             c.warnings,
-            "Warning: Unrecognized syntax on line 6: break\n"
+            "Warning: Unrecognized syntax on line 3: break\n"
         );
         let c = parse_circuit("WITH q=3:\nH [] [q]\nend\n").unwrap();
-        assert_eq!(c.ops[0].label(), "L1: H C[] T[3]");
+        assert_eq!(c.ops[0].label(), "L2: H C[] T[3]");
         // `endwith` closes a block; a WITH on a defined name overrides it inside the block
         assert!(parse_circuit("WITH q=3:\nH [] [q]\nendwith\n").is_some());
         let c = parse_circuit("DEFINE a = 0\nWITH a=1:\nH [] [a]\nend\nH [] [a]\n").unwrap();
@@ -6537,7 +6640,7 @@ mod tests {
         let c = parse_circuit("NOISE DEP = 0.5\nNOISE FID = 0.9\nH [] [0]\n").unwrap();
         assert!(c.noise.any());
         assert!(c.prelude.starts_with("Noise depolarization set to: 0.5\n"));
-        assert!(parse_circuit("NOISE DEP = abc\nH [] [0]\n").is_some());
+        assert!(parse_circuit("NOISE DEP = abc\nH [] [0]\n").is_none());
         assert!(parse_circuit("noise dep = 0.5\nH [] [0]\n").is_some());
     }
 

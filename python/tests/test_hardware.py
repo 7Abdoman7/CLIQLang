@@ -186,6 +186,16 @@ def test_run_submits_waits_and_returns_counts(ionq):
     assert "ionq.qasm3.v1" in posts[0][2] and '"shots":100' in posts[0][2]
 
 
+@pytest.mark.parametrize(
+    "name, sent",
+    [("exp.1", "exp.1.qasm"), ("exp.2", "exp.2.qasm"), ("bell.cliq", "bell.qasm"), ("bell.qasm", "bell.qasm")],
+)
+def test_a_job_of_an_openqasm_program_keeps_its_name(ionq, name, sent):
+    c = cliq.from_qasm("OPENQASM 3.0;\ninclude \"stdgates.inc\";\nqubit[2] q; h q[0]; cx q[0], q[1];\n")
+    hardware.run(c, "ionq:simulator", shots=8, confirm=True, wait=False, name=name)
+    assert f'"name":"cliq: {sent}"' in ionq.posts()[0][2]
+
+
 def test_run_wait_false_returns_at_once_and_the_job_can_be_followed(ionq):
     j = hardware.run(BELL, "ionq:simulator", shots=8, confirm=True, wait=False)
     assert j.result is None

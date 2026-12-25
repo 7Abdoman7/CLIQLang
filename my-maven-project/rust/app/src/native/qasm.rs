@@ -11,12 +11,14 @@
 //! (`a`) and 2 (`b`). A measurement `measure q[i] -> c[j]` becomes `MEASURE [i]`; a condition on
 //! `c[j]` reads qubit `i`'s last outcome, so a condition on a bit whose qubit has since been
 //! measured into another bit is refused rather than silently read wrong.
+//! The text has no place for `c[j]`: `Source::into` says which bits each `MEASURE` writes, and
+//! the shots of the program are counted over them (ADR-067).
 
 use std::collections::HashMap;
 use std::fmt::Write as _;
 
 use super::gates;
-use super::{C, Circuit, Cond, Mat2, Op};
+use super::{C, Circuit, Cond, Mat2, Op, Register, Source, WIDE_MAX_QUBITS, has_measure};
 
 use std::f64::consts::PI;
 
@@ -453,6 +455,8 @@ fn squash(s: &str) -> String {
 struct Frame {
     params: HashMap<String, f64>,
     qargs: HashMap<String, usize>,
+    /// The line of the call.
+    line: usize,
 }
 
 struct Importer {
@@ -462,6 +466,8 @@ struct Importer {
     qregs: Vec<(String, usize, usize)>,
     cregs: Vec<(String, usize, usize)>,
     nqubits: usize,
+    /// The line that declared the last qubit.
+    last_qubit: usize,
     nbits: usize,
     physical: bool,
     defs: HashMap<String, GateDef>,
@@ -475,6 +481,23 @@ struct Importer {
 
 type R<T> = Result<T, String>;
 
+fn err_on<X>(line: usize, msg: impl std::fmt::Display) -> R<X> {
+    Err(format!("line {line}: {msg}"))
+}
+
+/// Whether `size` more qubits or bits fit beside the `have` there are. Every shot and every step
+/// `backward` can undo has its own copy of the bits, so a program gets as many of them as a
+/// circuit can have qubits.
+fn fits(have: usize, size: usize, what: &str, line: usize) -> R<()> {
+    if size > WIDE_MAX_QUBITS - have {
+        return err_on(
+            line,
+            format!("the program declares more than {WIDE_MAX_QUBITS} {what}"),
+        );
+    }
+    Ok(())
+}
+
 impl Importer {
     fn new(toks: Vec<Tok>) -> Self {
         Importer {
@@ -484,6 +507,7 @@ impl Importer {
             qregs: Vec::new(),
             cregs: Vec::new(),
             nqubits: 0,
+            last_qubit: 1,
             nbits: 0,
             physical: false,
             defs: HashMap::new(),
@@ -510,7 +534,7 @@ impl Importer {
     }
 
     fn err<X>(&self, msg: impl std::fmt::Display) -> R<X> {
-        Err(format!("line {}: {msg}", self.line()))
+        err_on(self.line(), msg)
     }
 
     fn is_sym(&self, s: &str) -> bool {
@@ -717,23 +741,29 @@ impl Importer {
 
     // -- declarations
 
-    fn declare_q(&mut self, name: String, size: usize) -> R<()> {
+    fn declare_q(&mut self, name: String, size: usize, line: usize) -> R<()> {
         if self.physical {
-            return self.err("physical qubits ($0, $1, ...) cannot be mixed with declared qubits");
+            return err_on(
+                line,
+                "physical qubits ($0, $1, ...) cannot be mixed with declared qubits",
+            );
         }
         if self.qregs.iter().any(|r| r.0 == name) || self.cregs.iter().any(|r| r.0 == name) {
-            return self.err(format!("'{name}' is declared twice"));
+            return err_on(line, format!("'{name}' is declared twice"));
         }
+        fits(self.nqubits, size, "qubits", line)?;
         self.qregs.push((name, self.nqubits, size));
         self.nqubits += size;
+        self.last_qubit = line;
         self.serial.resize(self.nqubits, 0);
         Ok(())
     }
 
-    fn declare_c(&mut self, name: String, size: usize) -> R<()> {
+    fn declare_c(&mut self, name: String, size: usize, line: usize) -> R<()> {
         if self.qregs.iter().any(|r| r.0 == name) || self.cregs.iter().any(|r| r.0 == name) {
-            return self.err(format!("'{name}' is declared twice"));
+            return err_on(line, format!("'{name}' is declared twice"));
         }
+        fits(self.nbits, size, "classical bits", line)?;
         self.cregs.push((name, self.nbits, size));
         self.nbits += size;
         self.bits.resize(self.nbits, Bit::Never);
@@ -754,7 +784,9 @@ impl Importer {
                 }
                 self.physical = true;
                 if *n >= self.nqubits {
+                    fits(0, n + 1, "qubits", line)?;
                     self.nqubits = n + 1;
+                    self.last_qubit = line;
                     self.serial.resize(self.nqubits, 0);
                 }
                 Ok(vec![*n])
@@ -808,7 +840,7 @@ impl Importer {
 
     // -- statements
 
-    fn program(&mut self, out: &mut Vec<String>) -> R<()> {
+    fn program(&mut self, out: &mut Vec<Line>) -> R<()> {
         if let Some(T::Id(w)) = self.peek()
             && w == "OPENQASM"
         {
@@ -832,7 +864,7 @@ impl Importer {
         Ok(())
     }
 
-    fn statement(&mut self, out: &mut Vec<String>) -> R<()> {
+    fn statement(&mut self, out: &mut Vec<Line>) -> R<()> {
         let line = self.line();
         let word = match self.peek().cloned() {
             Some(T::Id(w)) => w,
@@ -878,9 +910,9 @@ impl Importer {
                 self.expect("]")?;
                 self.expect(";")?;
                 if word == "qreg" {
-                    self.declare_q(name, n)
+                    self.declare_q(name, n, line)
                 } else {
-                    self.declare_c(name, n)
+                    self.declare_c(name, n, line)
                 }
             }
             "qubit" | "bit" => {
@@ -898,9 +930,9 @@ impl Importer {
                 }
                 self.expect(";")?;
                 if word == "qubit" {
-                    self.declare_q(name, n)
+                    self.declare_q(name, n, line)
                 } else {
-                    self.declare_c(name, n)
+                    self.declare_c(name, n, line)
                 }
             }
             "gate" => self.gate_def(),
@@ -962,6 +994,7 @@ impl Importer {
 
     fn gate_def(&mut self) -> R<()> {
         let start = self.pos;
+        let line = self.line();
         self.pos += 1;
         let name = self.ident()?;
         let mut params = Vec::new();
@@ -1021,7 +1054,10 @@ impl Importer {
         let mut seen = std::collections::HashSet::new();
         for q in &qargs {
             if !seen.insert(q) {
-                return self.err(format!("gate '{name}' names its argument '{q}' twice"));
+                return err_on(
+                    line,
+                    format!("gate '{name}' names its argument '{q}' twice"),
+                );
             }
         }
         self.defs.insert(
@@ -1035,7 +1071,7 @@ impl Importer {
         Ok(())
     }
 
-    fn measure(&mut self, q: &Arg, c: Option<&Arg>, line: usize, out: &mut Vec<String>) -> R<()> {
+    fn measure(&mut self, q: &Arg, c: Option<&Arg>, line: usize, out: &mut Vec<Line>) -> R<()> {
         let qs = self.qubits_of(q, None, line)?;
         let cs = match c {
             Some(c) => self.bits_of(c, line)?,
@@ -1064,8 +1100,11 @@ impl Importer {
                 };
             }
         }
-        let list: Vec<String> = qs.iter().map(usize::to_string).collect();
-        out.push(format!("MEASURE [{}]", list.join(",")));
+        out.push(Line {
+            no: line,
+            text: format!("MEASURE [{}]", list(&qs)),
+            into: Some(cs),
+        });
         Ok(())
     }
 
@@ -1118,9 +1157,10 @@ impl Importer {
         } else if bits.len() == 1 {
             (true, 1)
         } else {
-            return self.err(format!(
-                "compare the register '{text}' with a value: if ({text} == 3)"
-            ));
+            return err_on(
+                line,
+                format!("compare the register '{text}' with a value: if ({text} == 3)"),
+            );
         };
         Ok(BitCond::Eq(bits, eq, v, text))
     }
@@ -1149,7 +1189,8 @@ impl Importer {
                 }
                 let mut all = Cnd::Const(true);
                 for (k, &b) in bits.iter().enumerate() {
-                    let want = u32::from(v >> k & 1 == 1);
+                    // a value has 64 bits, and a register can have more
+                    let want = u32::from(v.checked_shr(k as u32).unwrap_or(0) & 1 == 1);
                     let term = match self.bits[b] {
                         Bit::Never => Cnd::Const(want == 0),
                         Bit::Fresh(q, s) if s == self.serial[q] => Cnd::Term(q, true, want),
@@ -1172,7 +1213,7 @@ impl Importer {
     }
 
     /// A body: one statement, or a `{ }` block.
-    fn body(&mut self) -> R<Vec<String>> {
+    fn body(&mut self) -> R<Vec<Line>> {
         let mut lines = Vec::new();
         self.depth += 1;
         let r = if self.eat("{") {
@@ -1194,7 +1235,7 @@ impl Importer {
         r.map(|()| lines)
     }
 
-    fn if_stmt(&mut self, out: &mut Vec<String>) -> R<()> {
+    fn if_stmt(&mut self, out: &mut Vec<Line>) -> R<()> {
         let line = self.line();
         self.pos += 1;
         self.expect("(")?;
@@ -1222,10 +1263,11 @@ impl Importer {
             match before {
                 Cnd::Const(true) => out.extend(then),
                 Cnd::Const(false) => (self.bits, self.serial) = saved,
-                c => push_block(out, &format!("if {}:", c.cliq()), then, "endif"),
+                c => push_block(out, line, format!("if {}:", c.cliq()), then, "endif"),
             }
             return Ok(());
         }
+        let else_line = self.line();
         self.pos += 1;
         let after_then = self.resolve(&cond, line).ok().map(|c| c.cliq_or_const());
         if after_then.as_deref() != Some(before.cliq_or_const().as_str()) {
@@ -1247,14 +1289,15 @@ impl Importer {
             }
             c => {
                 let els = self.body()?;
-                push_block(out, &format!("if {}:", c.cliq()), then, "endif");
-                push_block(out, &format!("if {}:", c.not().cliq()), els, "endif");
+                push_block(out, line, format!("if {}:", c.cliq()), then, "endif");
+                let otherwise = format!("if {}:", c.not().cliq());
+                push_block(out, else_line, otherwise, els, "endif");
             }
         }
         Ok(())
     }
 
-    fn while_stmt(&mut self, out: &mut Vec<String>) -> R<()> {
+    fn while_stmt(&mut self, out: &mut Vec<Line>) -> R<()> {
         let line = self.line();
         if self.version == 2 {
             return self.err("'while' is OpenQASM 3; start the file with OPENQASM 3.0;");
@@ -1279,7 +1322,7 @@ impl Importer {
                 "line {line}: this while loop's condition is always true"
             )),
             c => {
-                push_block(out, &format!("while {}:", c.cliq()), body, "endwhile");
+                push_block(out, line, format!("while {}:", c.cliq()), body, "endwhile");
                 Ok(())
             }
         }
@@ -1287,7 +1330,7 @@ impl Importer {
 
     // -- gates
 
-    fn exec(&mut self, c: &Call, frame: Option<&Frame>, out: &mut Vec<String>) -> R<()> {
+    fn exec(&mut self, c: &Call, frame: Option<&Frame>, out: &mut Vec<Line>) -> R<()> {
         self.exec_with(c, frame, &[], false, out)
     }
 
@@ -1298,9 +1341,13 @@ impl Importer {
         frame: Option<&Frame>,
         outer: &[(usize, bool)],
         outer_inv: bool,
-        out: &mut Vec<String>,
+        out: &mut Vec<Line>,
     ) -> R<()> {
-        let line = c.line;
+        // the text of a built-in definition is not the user's: its gates are the call's
+        let line = match frame {
+            Some(f) if c.line == BUILT_IN => f.line,
+            _ => c.line,
+        };
         let empty = HashMap::new();
         let env = frame.map_or(&empty, |f| &f.params);
         let params: Vec<f64> = c
@@ -1407,7 +1454,7 @@ impl Importer {
         operands: &[usize],
         inv: bool,
         line: usize,
-        out: &mut Vec<String>,
+        out: &mut Vec<Line>,
     ) -> R<()> {
         if let Some(def) = self.defs.get(name).cloned() {
             if def.params.len() != params.len() || def.qargs.len() != operands.len() {
@@ -1437,6 +1484,7 @@ impl Importer {
                     .cloned()
                     .zip(operands.iter().copied())
                     .collect(),
+                line,
             };
             self.expand += 1;
             let order: Box<dyn Iterator<Item = &Call>> = if inv {
@@ -1483,11 +1531,11 @@ impl Importer {
         // negated controls: X before and after
         let neg: Vec<usize> = ctrls.iter().filter(|c| c.1).map(|c| c.0).collect();
         for &q in &neg {
-            out.push(format!("X [] [{q}]"));
+            push(out, line, format!("X [] [{q}]"));
         }
         let cl: Vec<usize> = ctrls.iter().map(|c| c.0).collect();
-        let emit = |out: &mut Vec<String>, gate: &str, ps: &[f64], cs: &[usize], ts: &[usize]| {
-            out.push(cliq_line(gate, ps, cs, ts));
+        let emit = |out: &mut Vec<Line>, gate: &str, ps: &[f64], cs: &[usize], ts: &[usize]| {
+            push(out, line, cliq_line(gate, ps, cs, ts));
         };
         match kind {
             Native::Fixed(g) => {
@@ -1540,7 +1588,7 @@ impl Importer {
             }
         }
         for &q in &neg {
-            out.push(format!("X [] [{q}]"));
+            push(out, line, format!("X [] [{q}]"));
         }
         Ok(())
     }
@@ -1555,13 +1603,37 @@ impl Cnd {
     }
 }
 
-fn push_block(out: &mut Vec<String>, head: &str, body: Vec<String>, end: &str) {
+/// The line number of the calls inside the definitions of `PRELUDE`.
+const BUILT_IN: usize = 0;
+
+/// A line of the CLIQ text being written.
+struct Line {
+    /// The line of the program it stands for.
+    no: usize,
+    text: String,
+    /// For a MEASURE: the program's bit for each qubit (empty when the results are not kept).
+    into: Option<Vec<usize>>,
+}
+
+/// Adds a CLIQ line that stands for line `no` of the program.
+fn push(out: &mut Vec<Line>, no: usize, text: String) {
+    out.push(Line {
+        no,
+        text,
+        into: None,
+    });
+}
+
+fn push_block(out: &mut Vec<Line>, no: usize, head: String, body: Vec<Line>, end: &str) {
     if body.is_empty() {
         return;
     }
-    out.push(head.to_string());
-    out.extend(body.into_iter().map(|l| format!("    {l}")));
-    out.push(end.to_string());
+    push(out, no, head);
+    out.extend(body.into_iter().map(|l| Line {
+        text: format!("    {}", l.text),
+        ..l
+    }));
+    push(out, no, end.to_string());
 }
 
 fn inverse_fixed(g: &'static str) -> &'static str {
@@ -1609,12 +1681,21 @@ fn cliq_line(gate: &str, ps: &[f64], cs: &[usize], ts: &[usize]) -> String {
     format!("{gate}{p} [{}] [{}]", list(cs), list(ts))
 }
 
-/// OpenQASM 2.0 or 3.0 source as CLIQ source.
+/// OpenQASM 2.0 or 3.0 source as CLIQ text.
 pub(super) fn to_cliq(src: &str) -> Result<String, String> {
+    import(src).map(|s| s.text)
+}
+
+/// OpenQASM 2.0 or 3.0 source as CLIQ source that knows the program's own line numbers and the
+/// bits it measures into.
+pub(super) fn import(src: &str) -> Result<Source, String> {
     let wrap = |e: String| format!("OpenQASM {e}");
     let mut imp = Importer::new(lex(PRELUDE).map_err(wrap)?);
     while imp.pos < imp.toks.len() {
         imp.gate_def().map_err(wrap)?;
+    }
+    for call in imp.defs.values_mut().flat_map(|d| &mut d.body) {
+        call.line = BUILT_IN;
     }
     imp.toks = lex(src).map_err(wrap)?;
     imp.pos = 0;
@@ -1630,28 +1711,53 @@ pub(super) fn to_cliq(src: &str) -> Result<String, String> {
     let names: Vec<String> = imp
         .qregs
         .iter()
-        .map(|(n, off, size)| {
-            if *size == 1 {
-                format!("{n} = {off}")
-            } else {
-                format!("{n} = {off}..{}", off + size - 1)
-            }
+        .map(|(n, off, size)| match size {
+            0 => format!("{n} = none"),
+            1 => format!("{n} = {off}"),
+            _ => format!("{n} = {off}..{}", off + size - 1),
         })
         .collect();
     if !names.is_empty() {
         let _ = writeln!(text, "# qubits: {}", names.join(", "));
     }
+    let keeps_results = |l: &Line| l.into.as_ref().is_some_and(|b| !b.is_empty());
+    let measures = body.iter().any(keeps_results);
+    if measures {
+        text.push_str("# counts are over the qubits here: CLIQ's MEASURE has no classical bits\n");
+    }
     // CLIQ sizes the circuit by the highest qubit it touches: keep every declared qubit
     let last = imp.nqubits - 1;
-    let touched = body.iter().any(|l| mentions(l, last));
-    if !touched {
-        let _ = writeln!(text, "I [] [{last}]");
+    if !body.iter().any(|l| mentions(&l.text, last)) {
+        body.insert(
+            0,
+            Line {
+                no: imp.last_qubit,
+                text: format!("I [] [{last}]"),
+                into: None,
+            },
+        );
     }
+    // the comment lines above stand for no line of the program; no message names them
+    let mut origin = vec![1; text.lines().count()];
+    let mut into = Vec::new();
     for l in body {
-        text.push_str(&l);
+        origin.push(l.no);
+        text.push_str(&l.text);
         text.push('\n');
+        into.extend(l.into);
     }
-    Ok(text)
+    let registers = if measures {
+        let register = |(name, _, size)| Register { name, size };
+        imp.cregs.into_iter().map(register).collect()
+    } else {
+        Vec::new()
+    };
+    Ok(Source {
+        text,
+        origin,
+        registers,
+        into,
+    })
 }
 
 /// Whether a CLIQ line names qubit `q` in one of its lists.
@@ -1696,8 +1802,11 @@ struct Exporter {
     out: String,
     /// Gate definitions the body needs (QASM names).
     needs: Vec<&'static str>,
-    /// One `creg cq[1]` per qubit (OpenQASM 2 with conditions) instead of one `c[n]`.
-    split_bits: bool,
+    /// The classical registers: name, first bit and size, in the order of their bits.
+    cregs: Vec<(String, usize, usize)>,
+    /// For a program with registers of its own: the bit each qubit was last measured into. Any
+    /// other circuit measures qubit `q` into bit `q`.
+    last: Option<HashMap<usize, usize>>,
     warnings: Vec<String>,
 }
 
@@ -1818,12 +1927,21 @@ impl Exporter {
         let _ = writeln!(self.out, "{}{text}", "  ".repeat(indent));
     }
 
-    fn bit(&self, q: usize) -> String {
-        if self.split_bits {
-            format!("c{q}[0]")
-        } else {
-            format!("c[{q}]")
-        }
+    /// The register of bit `b`.
+    fn creg(&self, b: usize) -> &(String, usize, usize) {
+        &self.cregs[self.cregs.partition_point(|r| r.1 <= b) - 1]
+    }
+
+    fn bit(&self, b: usize) -> String {
+        let (name, first, _) = self.creg(b);
+        format!("{name}[{}]", b - first)
+    }
+
+    /// The bit that holds the last outcome of qubit `q`, which is what a condition reads.
+    fn bit_of(&self, q: usize) -> Option<usize> {
+        self.last
+            .as_ref()
+            .map_or(Some(q), |last| last.get(&q).copied())
     }
 
     fn ops(&mut self, ops: &[Op], indent: usize, cond2: Option<&str>) -> Result<(), String> {
@@ -1846,11 +1964,22 @@ impl Exporter {
             return self.block(c, indent, cond2.is_some(), line);
         }
         if op.measure {
-            for &t in &op.targets {
-                let text = if self.v3 {
-                    format!("{prefix}{} = measure q[{t}];", self.bit(t))
-                } else {
-                    format!("{prefix}measure q[{t}] -> {};", self.bit(t))
+            for (k, &t) in op.targets.iter().enumerate() {
+                if let Some(last) = &mut self.last {
+                    match op.into.get(k) {
+                        Some(&b) => last.insert(t, b),
+                        None => last.remove(&t),
+                    };
+                }
+                let text = match self.bit_of(t).map(|b| self.bit(b)) {
+                    Some(bit) if self.v3 => format!("{prefix}{bit} = measure q[{t}];"),
+                    Some(bit) => format!("{prefix}measure q[{t}] -> {bit};"),
+                    None if self.v3 => format!("{prefix}measure q[{t}];"),
+                    None => {
+                        return Err(format!(
+                            "line {line}: a measurement whose result is not kept needs OpenQASM 3; export with --to-qasm"
+                        ));
+                    }
                 };
                 self.line(indent, &text);
             }
@@ -2014,18 +2143,19 @@ impl Exporter {
         })
     }
 
-    fn cond3(c: &Cond, bit: &dyn Fn(usize) -> String) -> String {
-        match c {
+    fn cond3(&self, c: &Cond) -> Option<String> {
+        Some(match c {
             Cond::Never => "false".into(),
             Cond::Term(q, eq, v) => {
                 if *v > 1 {
-                    return if *eq { "false" } else { "true" }.into();
+                    return Some(if *eq { "false" } else { "true" }.into());
                 }
-                format!("{} {} {v}", bit(*q), if *eq { "==" } else { "!=" })
+                let bit = self.bit(self.bit_of(*q)?);
+                format!("{bit} {} {v}", if *eq { "==" } else { "!=" })
             }
-            Cond::And(a, b) => format!("({}) && ({})", Self::cond3(a, bit), Self::cond3(b, bit)),
-            Cond::Or(a, b) => format!("({}) || ({})", Self::cond3(a, bit), Self::cond3(b, bit)),
-        }
+            Cond::And(a, b) => format!("({}) && ({})", self.cond3(a)?, self.cond3(b)?),
+            Cond::Or(a, b) => format!("({}) || ({})", self.cond3(a)?, self.cond3(b)?),
+        })
     }
 
     fn block(
@@ -2042,16 +2172,9 @@ impl Exporter {
             );
             return Ok(());
         }
+        let unread = || format!("line {line}: the condition reads a qubit that was not measured");
         if self.v3 {
-            let split = self.split_bits;
-            let bit = move |q: usize| {
-                if split {
-                    format!("c{q}[0]")
-                } else {
-                    format!("c[{q}]")
-                }
-            };
-            let mut text = Self::cond3(&c.cond, &bit);
+            let mut text = self.cond3(&c.cond).ok_or_else(unread)?;
             // `(a == 1)` at the top reads better without its brackets
             if let Cond::Term(..) = c.cond {
                 text = text.trim().to_string();
@@ -2073,17 +2196,51 @@ impl Exporter {
                 if c.is_while { "while" } else { "if" }
             ));
         };
-        if super::has_measure(&c.body) || c.body.iter().any(|o| o.cond.is_some()) {
+        if has_measure(&c.body) || c.body.iter().any(|o| o.cond.is_some()) {
             return Err(format!(
                 "line {line}: an if block that measures or holds another block needs OpenQASM 3; export with --to-qasm"
             ));
         }
-        let head = format!("if(c{q}=={v})");
+        // every register has one bit here (see `export`)
+        let (name, ..) = self.creg(self.bit_of(q).ok_or_else(unread)?);
+        let head = format!("if({name}=={v})");
         self.ops(&c.body, indent, Some(&head))
     }
 }
 
-/// Whether any condition reads a measured bit (OpenQASM 2 then gets one register per qubit).
+/// Words of OpenQASM 2 and 3, and gates of their includes that `native` does not know: no name
+/// for a register.
+const WORDS: &str = " OPENQASM include defcalgrammar def cal defcal gate extern box let break \
+    continue if else end return for while in switch case default nop pragma input output const \
+    readonly mutable qreg qubit creg bool bit int uint float angle complex array void duration \
+    stretch inv pow ctrl negctrl dim durationof delay reset measure barrier opaque true false im \
+    pi tau euler sin cos tan exp ln sqrt q rccx rc3x c3sx ";
+
+/// Names for the registers of a program: its own, but for one that means something else in the
+/// export (`q`, a gate, a word of the language) or that OpenQASM 2 cannot write.
+fn register_names(registers: &[Register], v3: bool, warnings: &mut Vec<String>) -> Vec<String> {
+    let mut names: Vec<String> = registers.iter().map(|r| r.name.clone()).collect();
+    let plain = |c: char| c.is_ascii_alphanumeric() || c == '_';
+    for i in 0..names.len() {
+        let old = &names[i];
+        let written =
+            v3 || old.starts_with(|c: char| c.is_ascii_lowercase()) && old.chars().all(plain);
+        if written && native(old).is_none() && !WORDS.contains(&format!(" {old} ")) {
+            continue;
+        }
+        let mut new = format!("c_{}", old.replace(|c| !plain(c), "_"));
+        while names.contains(&new) {
+            new.push('_');
+        }
+        warnings.push(format!(
+            "the register '{old}' is called '{new}' here: its own name cannot stand in the exported program"
+        ));
+        names[i] = new;
+    }
+    names
+}
+
+/// Whether any condition reads a measured bit (OpenQASM 2 then gets one register per bit).
 fn has_cond(ops: &[Op]) -> bool {
     ops.iter().any(|o| o.cond.is_some())
 }
@@ -2091,12 +2248,38 @@ fn has_cond(ops: &[Op]) -> bool {
 /// A parsed CLIQ circuit as OpenQASM 3.0 (`v3`) or 2.0, and warnings for what was left out.
 pub(super) fn export(circuit: &Circuit, v3: bool) -> Result<(String, Vec<String>), String> {
     let n = circuit.qubits;
+    let own = &circuit.registers;
+    let mut warnings = Vec::new();
+    // OpenQASM 2 has `if(register == value)` only
+    let split = !v3 && has_cond(&circuit.ops);
+    let one_each = |bits: usize| (0..bits).map(|b| (format!("c{b}"), b, 1)).collect();
+    let cregs = if own.is_empty() {
+        if split {
+            one_each(n)
+        } else if has_measure(&circuit.ops) || has_cond(&circuit.ops) {
+            vec![("c".to_string(), 0, n)]
+        } else {
+            Vec::new()
+        }
+    } else if split && own.iter().any(|r| r.size > 1) {
+        warnings.push("OpenQASM 2 compares whole registers, so every bit of the program has a register of its own here: c0, c1, ...".into());
+        one_each(circuit.bits())
+    } else {
+        let mut first = 0;
+        let names = register_names(own, v3, &mut warnings);
+        let place = |(name, r): (String, &Register)| {
+            first += r.size;
+            (name, first - r.size, r.size)
+        };
+        names.into_iter().zip(own).map(place).collect()
+    };
     let mut e = Exporter {
         v3,
         out: String::new(),
         needs: Vec::new(),
-        split_bits: !v3 && has_cond(&circuit.ops),
-        warnings: Vec::new(),
+        cregs,
+        last: (!own.is_empty()).then(HashMap::new),
+        warnings,
     };
     if circuit.noise.any() {
         e.warnings
@@ -2115,21 +2298,17 @@ pub(super) fn export(circuit: &Circuit, v3: bool) -> Result<(String, Vec<String>
             head.push('\n');
         }
     }
-    let measures = super::has_measure(&circuit.ops) || has_cond(&circuit.ops);
-    if v3 {
-        let _ = writeln!(head, "qubit[{n}] q;");
-        if measures {
-            let _ = writeln!(head, "bit[{n}] c;");
-        }
+    let _ = if v3 {
+        writeln!(head, "qubit[{n}] q;")
     } else {
-        let _ = writeln!(head, "qreg q[{n}];");
-        if e.split_bits {
-            for q in 0..n {
-                let _ = writeln!(head, "creg c{q}[1];");
-            }
-        } else if measures {
-            let _ = writeln!(head, "creg c[{n}];");
-        }
+        writeln!(head, "qreg q[{n}];")
+    };
+    for (name, _, size) in &e.cregs {
+        let _ = if v3 {
+            writeln!(head, "bit[{size}] {name};")
+        } else {
+            writeln!(head, "creg {name}[{size}];")
+        };
     }
     head.push_str(&e.out);
     Ok((head, e.warnings))

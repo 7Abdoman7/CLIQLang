@@ -38,8 +38,8 @@ r.expectation("Z0 Z1")   # 1.0
 r.seed                   # 7 (without seed=, the one it picked, to repeat the run)
 ```
 
-Every function takes a `cliq.Circuit`, CLIQ source text, a path to a `.cliq` or `.qasm`
-file, or a Qiskit / Cirq circuit:
+Every function takes a `cliq.Circuit`, CLIQ source text, OpenQASM text that starts with
+`OPENQASM`, a path to a `.cliq` or `.qasm` file, or a Qiskit / Cirq circuit:
 
 ```python
 cliq.run("bell.cliq", shots=100)             # -> cliq.Result
@@ -60,13 +60,16 @@ many fresh runs. The `Result` has:
 | `statevector`, `probabilities` | numpy arrays of the final state |
 | `marginals` | `(qubits, 2)` array, row `q` is `[P(q=0), P(q=1)]` |
 | `measured` | `{qubit: value}` for the `MEASURE`s the run made |
-| `counts`, `memory` | shot counts and every shot's bitstring |
+| `counts`, `memory` | shot counts and every shot's bitstring; for an OpenQASM, Qiskit or Cirq circuit that measures into classical bits, over those bits: registers in declared order, bit 0 first, a space between registers |
+| `registers` | `{name: bits}` when `counts` is over classical registers, else empty |
 | `marginal_counts` | `(qubits, 2)` array of per-qubit counts over the shots |
 | `expectations` | `{observable: value}` for `expect=` |
-| `seed`, `qubits`, `shots`, `bit_order`, `warnings` | as named |
+| `seed`, `qubits`, `shots`, `bit_order` | as named |
+| `warnings` | the lines CLIQ did not understand and skipped: look here when a result surprises you |
 
 and methods `expectation(obs, terms=False)`, `distribution(qubits=None)` (probabilities as
-`{bitstring: p}`, optionally on a subset of qubits) and `get_counts(qubits=None)`.
+`{bitstring: p}`, optionally on a subset of qubits) and `get_counts(qubits=None)` (`counts`, or
+counts of the qubits you list).
 
 Observables are Pauli sums, as with `cliq --expect`: `"Z0 Z1 + 0.5*X0"`, or compact strings
 with one letter per qubit such as `"ZZ - 0.5*XI"`.
@@ -93,7 +96,7 @@ from qiskit import QuantumCircuit
 qc = QuantumCircuit(2, 2)
 qc.h(0); qc.cx(0, 1); qc.measure([0, 1], [0, 1])
 
-cliq.run(qc, shots=1000, bit_order="qiskit").counts   # Qiskit's bit order
+cliq.run(qc, shots=1000, bit_order="qiskit").counts   # the same keys as Qiskit's get_counts()
 c = cliq.from_qiskit(qc)                              # a cliq.Circuit
 qc2 = cliq.to_qiskit(c)
 
@@ -105,7 +108,8 @@ c = cliq.from_cirq(circuit)
 
 Both go through OpenQASM. A Qiskit gate CLIQ does not read (a `UnitaryGate`, `QFTGate`, ...)
 is first transpiled to `u` and `cx`. Cirq qubits are taken in sorted order, so
-`LineQubit(i)` is CLIQ qubit `i`. `reset` and classical control from other frameworks are not
+`LineQubit(i)` is CLIQ qubit `i`. `cliq.to_qasm` and `cliq.to_qiskit` keep the classical registers
+of the program a circuit came from. `reset` and classical control from other frameworks are not
 supported yet.
 
 ## Other simulators

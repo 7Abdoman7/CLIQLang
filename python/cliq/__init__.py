@@ -17,8 +17,9 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from dataclasses import dataclass
-from typing import Dict, Iterable, List, Mapping, Optional, Sequence, Union
+from typing import Dict, Iterable, List, Mapping, Optional, Sequence, Tuple, Union
 
 import numpy as np
 
@@ -76,6 +77,10 @@ def _qiskit_order(bit_order: str) -> bool:
     )
 
 
+# the first statement of an OpenQASM program, after its comments
+_OPENQASM = re.compile(r"(?:\s|//[^\n]*\n|/\*[^*]*\*+(?:[^/*][^*]*\*+)*/)*OPENQASM\b")
+
+
 def _reverse_bits(i: int, n: int) -> int:
     return int(format(i, f"0{n}b")[::-1], 2) if n else 0
 
@@ -85,21 +90,38 @@ class Circuit:
 
     Make one from CLIQ source (``Circuit("H [0]")``), a file (:func:`load`), OpenQASM
     (:meth:`from_qasm`), a Qiskit ``QuantumCircuit`` (:func:`from_qiskit`) or a Cirq
-    ``Circuit`` (:func:`from_cirq`). The source is checked when the circuit is made.
+    ``Circuit`` (:func:`from_cirq`). Text that starts with ``OPENQASM`` is read as OpenQASM,
+    here and in :func:`run` and :func:`simulate`. The source is checked when the circuit is made.
     """
 
-    def __init__(self, source: str):
+    def __init__(self, source: str, _qasm: Optional[Tuple[str, str]] = None):
         if isinstance(source, Circuit):
-            source = source.source
+            source, _qasm = source.source, source._qasm
         if not isinstance(source, str):
             raise TypeError(f"Circuit takes CLIQ source text, not {type(source).__name__}")
+        if _qasm is None and _OPENQASM.match(source):
+            _qasm = (source, _call(_native.qasm_to_cliq, source))
+            source = _qasm[1]
         self.source = source
-        self.qubits: int = _call(_native.qubits, source)
+        # an OpenQASM program and its translation, when `source` is one
+        self._qasm = _qasm
+        self.qubits: int = _call(_native.qubits, *self._program())
+
+    def _program(self) -> Tuple[str, bool]:
+        """What to run, and whether it is OpenQASM: the program the circuit came from has the bits
+        its counts are over and the line numbers for messages, unless ``source`` was changed."""
+        if self._qasm is not None and self._qasm[1] == self.source:
+            return self._qasm[0], True
+        return self.source, _OPENQASM.match(self.source) is not None
 
     @classmethod
     def from_qasm(cls, text: str) -> "Circuit":
-        """A circuit from an OpenQASM 2.0 or 3.0 program (text, not a path)."""
-        return cls(_call(_native.qasm_to_cliq, text))
+        """A circuit from an OpenQASM 2.0 or 3.0 program (text, not a path).
+
+        When the program measures into classical bits, the counts of its shots are over those
+        bits: see :attr:`Result.registers`."""
+        source = _call(_native.qasm_to_cliq, text)
+        return cls(source, (text, source))
 
     @classmethod
     def from_file(cls, path: Union[str, os.PathLike], format: Optional[str] = None) -> "Circuit":
@@ -107,10 +129,12 @@ class Circuit:
         return load(path, format=format)
 
     def to_qasm(self, version: int = 3) -> str:
-        """The circuit as OpenQASM 3.0 (``version=3``) or 2.0."""
+        """The circuit as OpenQASM 3.0 (``version=3``) or 2.0. One that came from an OpenQASM
+        program keeps the program's classical registers."""
         if version not in (2, 3):
             raise ValueError("version is 2 or 3")
-        text, _warnings = _call(_native.cliq_to_qasm, self.source, version == 3)
+        program, qasm = self._program()
+        text, _warnings = _call(_native.cliq_to_qasm, program, version == 3, qasm)
         return text
 
     def run(
@@ -141,10 +165,11 @@ class Circuit:
         return f"<cliq.Circuit qubits={self.qubits}: {head}>"
 
     def __eq__(self, other) -> bool:
-        return isinstance(other, Circuit) and other.source == self.source
+        # two programs with the same gates can count different bits
+        return isinstance(other, Circuit) and other._program() == self._program()
 
     def __hash__(self) -> int:
-        return hash(self.source)
+        return hash(self._program())
 
 
 class Term:
@@ -171,15 +196,20 @@ class Result:
         marginals: array of shape ``(qubits, 2)``, row ``q`` = ``[P(q=0), P(q=1)]``.
         measured: ``{qubit: value}`` for the measurements the run made.
         shots: number of shots, or ``None``.
-        counts: ``{bitstring: count}`` over the shots (empty without shots).
+        counts: ``{bitstring: count}`` over the shots (empty without shots). The bitstrings hold
+            every qubit; for an OpenQASM, Qiskit or Cirq circuit that measures into classical
+            bits they hold those bits, bit 0 of the first register first, with a space between
+            registers (with ``bit_order="qiskit"``, the text Qiskit's ``get_counts()`` gives).
         memory: every shot's bitstring, in order (``None`` without shots).
+        registers: ``{name: bits}`` of the classical registers ``counts`` and ``memory`` are over;
+            empty when they are over the qubits.
         marginal_counts: array ``(qubits, 2)`` of per-qubit outcome counts over the shots.
         expectations: ``{observable: value}`` for the observables passed as ``expect``.
         warnings: warnings the parser gave.
     """
 
     def __init__(self, raw, shots, bit_order_qiskit: bool, expect: Sequence[str]):
-        n, seed, sv, measured, samples, exps, warnings = raw
+        n, seed, sv, measured, samples, registers, records, exps, warnings = raw
         self.qubits: int = n
         self.seed: int = seed
         self.bit_order = "qiskit" if bit_order_qiskit else "q0-left"
@@ -204,14 +234,17 @@ class Result:
         self.measured: Dict[int, int] = dict(measured)
         self.shots: Optional[int] = shots
         self._samples: Optional[List[int]] = samples
-        self.memory: Optional[List[str]] = (
-            None if samples is None else [self._bits(i, n) for i in samples]
-        )
+        self.registers: Dict[str, int] = dict(registers)
+        self.memory: Optional[List[str]] = None
+        if samples is not None and registers:
+            self.memory = [r[::-1] for r in records] if bit_order_qiskit else records
+        elif samples is not None:
+            self.memory = [self._bits(i, n) for i in samples]
         counts: Dict[str, int] = {}
+        for b in self.memory or []:
+            counts[b] = counts.get(b, 0) + 1
         mc = np.zeros((n, 2), dtype=int)
         for i in samples or []:
-            b = self._bits(i, n)
-            counts[b] = counts.get(b, 0) + 1
             for q in range(n):
                 mc[q, (i >> (n - 1 - q)) & 1] += 1
         self.counts: Dict[str, int] = dict(sorted(counts.items()))
@@ -245,7 +278,8 @@ class Result:
         return out
 
     def get_counts(self, qubits: Optional[Sequence[int]] = None) -> Dict[str, int]:
-        """Counts over the shots, on all qubits or only on ``qubits`` (in that order)."""
+        """:attr:`counts`, or the counts of only ``qubits`` (in that order), as the qubits are at
+        the end of every shot."""
         if self._samples is None:
             raise ValueError("this result has no shots: run with shots=N")
         if qubits is None:
@@ -343,7 +377,8 @@ def run(
     else:
         exps = list(expect)
     q = _qiskit_order(bit_order)
-    raw = _call(_native.simulate, c.source, seed, shots, exps, q)
+    text, qasm = c._program()
+    raw = _call(_native.simulate, text, seed, shots, exps, q, qasm)
     return Result(raw, shots, q, exps)
 
 
@@ -402,17 +437,15 @@ def to_qasm(circuit: CircuitLike, version: int = 3) -> str:
 BACKENDS = ("statevector", "density", "stabilizer", "mps")
 
 
-def _source(c) -> str:
-    """CLIQ source for any input of :func:`run`. Plain text is passed through unchecked, so wide
-    circuits (more than 24 qubits) reach the stabilizer and MPS backends; the backend reports
-    any error itself."""
-    if isinstance(c, Circuit):
-        return c.source
+def _program(c) -> Tuple[str, bool]:
+    """The text for any input of :func:`run`, and whether it is OpenQASM. Plain text is passed
+    through unchecked, so wide circuits (more than 24 qubits) reach the stabilizer and MPS
+    backends; the backend reports any error itself."""
     if isinstance(c, str) and not (
         "\n" not in c and c.lower().endswith((".cliq", ".qasm")) and os.path.isfile(c)
     ):
-        return c
-    return _circuit(c).source
+        return c, _OPENQASM.match(c) is not None
+    return _circuit(c)._program()
 
 
 class SimResult:
@@ -421,7 +454,8 @@ class SimResult:
     Which attributes are set depends on the backend; the others are ``None``:
 
     ======================  ===========================================================
-    ``counts``              with ``shots``: ``{bitstring: how often}``
+    ``counts``              with ``shots``: ``{bitstring: how often}`` (see :class:`Result`)
+    ``registers``           ``{name: bits}`` when ``counts`` is over classical registers
     ``marginals``           ``(qubits, 2)`` array: P(0), P(1) of every qubit
     ``expectations``        ``{observable: value}`` for the ``expect`` argument
     ``statevector``         complex array (statevector and mps backends, unless ``state=False``)
@@ -445,6 +479,7 @@ class SimResult:
         self.shots: Optional[int] = data.get("shots")
         self.counts: Optional[Dict[str, int]] = data.get("counts")
         self.memory: Optional[List[str]] = data.get("memory")
+        self.registers: Dict[str, int] = {r["name"]: r["size"] for r in data.get("registers", [])}
         self.measured: Dict[int, int] = {int(q): int(v) for q, v in data.get("measured", {}).items()}
         m = data.get("marginals")
         self.marginals = np.array(m, dtype=float) if m is not None else None
@@ -525,9 +560,10 @@ def simulate(
         exps = [expect]
     else:
         exps = list(expect)
+    program, qasm = _program(circuit)
     text, warnings = _call(
         _native.run_json,
-        _source(circuit),
+        program,
         b,
         seed,
         shots,
@@ -538,6 +574,7 @@ def simulate(
         _qiskit_order(bit_order),
         None if bond_dim is None else int(bond_dim),
         None if cutoff is None else float(cutoff),
+        qasm,
     )
     return SimResult(json.loads(text), warnings)
 
@@ -647,5 +684,5 @@ def hamiltonian(text: str) -> str:
     return _call(_native.hamiltonian, text)
 
 
-# imported last: it uses _source above
+# imported last: it uses _program above
 from . import hardware  # noqa: E402

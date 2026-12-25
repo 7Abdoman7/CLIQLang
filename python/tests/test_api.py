@@ -153,10 +153,11 @@ def test_cliq_seed_env(monkeypatch):
 
 
 def test_noise_is_seeded():
-    src = "NOISE DEPOLARIZING 0.2\n" + GHZ
+    src = "NOISE DEP = 0.2\n" + GHZ
     a = cliq.run(src, shots=200, seed=9)
     b = cliq.run(src, shots=200, seed=9)
     assert a.counts == b.counts and np.allclose(a.statevector, b.statevector)
+    assert set(a.counts) > {"000", "111"}  # the noise is there
 
 
 @pytest.mark.skipif(
@@ -165,7 +166,7 @@ def test_noise_is_seeded():
 )
 def test_matches_command_line(tmp_path):
     exe = os.environ.get("CLIQ_BIN") or shutil.which("cliq")
-    src = "NOISE DEPOLARIZING 0.05\n" + GHZ + "Ry(0.3) [2]\n"
+    src = "NOISE DEP = 0.05\n" + GHZ + "Ry(0.3) [2]\n"
     f = tmp_path / "c.cliq"
     f.write_text(src)
     for order in ("q0-left", "q0-right"):

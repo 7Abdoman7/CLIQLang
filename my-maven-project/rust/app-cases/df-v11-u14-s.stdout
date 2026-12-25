@@ -2,7 +2,7 @@ Defined: q2 = 2
 Defined: k = -1
 Defined Macro: M
 
-cliq> [32m--> Applying Step 1/1: [0m[36mL6: Rx(-1.000000) C[] T[0][0m
+cliq> [32m--> Applying Step 1/1: [0m[36mL4: Rx(-1.000000) C[] T[0][0m
 [36mNew State Vector:[0m
   [37m|0⟩[0m : [94m0.8776[0m ([36mP = 0.770151[0m)
   [37m|1⟩[0m : [94m0.4794i[0m ([36mP = 0.229849[0m)
@@ -15,7 +15,7 @@ cliq> [36mCurrent step: [0m[94m2/1[0m
   [37m|0⟩[0m : [94m0.8776[0m ([36mP = 0.770151[0m)
   [37m|1⟩[0m : [94m0.4794i[0m ([36mP = 0.229849[0m)
 
-cliq> [33m<-- Reverting Step 1: [0m[36mL6: Rx(-1.000000) C[] T[0][0m
+cliq> [33m<-- Reverting Step 1: [0m[36mL4: Rx(-1.000000) C[] T[0][0m
 [36mRestored State Vector:[0m
   [37m|0⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
 
@@ -27,7 +27,7 @@ q0 ┄┄┄┤Rx(-1.000000)├┄┄┄
 Legend: ┄ not applied yet
 
 cliq> [36mRunning from step [0m[94m1 to end...[0m
-[32m--> Applying Step 1/1: [0m[36mL6: Rx(-1.000000) C[] T[0][0m
+[32m--> Applying Step 1/1: [0m[36mL4: Rx(-1.000000) C[] T[0][0m
 [36mNew State Vector:[0m
   [37m|0⟩[0m : [94m0.8776[0m ([36mP = 0.770151[0m)
   [37m|1⟩[0m : [94m0.4794i[0m ([36mP = 0.229849[0m)

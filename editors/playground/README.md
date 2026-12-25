@@ -11,7 +11,7 @@ It is live at <https://cliqlang.org/playground/>; to build and serve your own co
 rustup target add wasm32-unknown-unknown   # once
 ./build.sh                                 # writes web/cliq.wasm and web/examples.json
 python3 -m http.server -d web 8000         # then open http://localhost:8000
-node --test tests/                         # module tests (also compares with the native cliq if built)
+node --test tests/*.test.mjs               # module tests (also compares with the native cliq if built)
 ```
 
 Limits: up to 22 qubits, up to 100,000 shots, no `@` knobs (VQE needs the command line).

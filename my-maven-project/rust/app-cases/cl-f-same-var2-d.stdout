@@ -4,11 +4,11 @@ cliq> [32m--> Applying Step 1/14: [0m[36mL1: [for] q=0 (iteration 1/2)[0m
 [36mNew State Vector:[0m
   [37m|0000⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
 
-cliq> [32m--> Applying Step 2/14: [0m[36mL1: X C[] T[0][0m
+cliq> [32m--> Applying Step 2/14: [0m[36mL2: X C[] T[0][0m
 [36mNew State Vector:[0m
   [37m|1000⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
 
-cliq> [32m--> Applying Step 3/14: [0m[36mL2: [for] q=2 (iteration 1/2)[0m
+cliq> [32m--> Applying Step 3/14: [0m[36mL3: [for] q=2 (iteration 1/2)[0m
   [for] q=2 (iteration 1/2)
 [36mNew State Vector:[0m
   [37m|1000⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)

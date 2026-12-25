@@ -11,8 +11,8 @@ cliq> [36mRunning from step [0m[94m1 to end...[0m
   [while] Iteration 1 starting...
     [while] -> L4: [for] iteration 1/2
   [for] iteration 1/2
-    [while] -> L4: X C[] T[1]
-    [while] -> L5: [for] iteration 2/2
+    [while] -> L5: X C[] T[1]
+    [while] -> L4: [for] iteration 2/2
   [for] iteration 2/2
     [while] -> L5: X C[] T[1]
     [while] -> L7: X C[] T[0]

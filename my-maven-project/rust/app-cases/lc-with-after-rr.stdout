@@ -4,11 +4,11 @@ cliq> [36mRunning from step [0m[94m1 to end...[0m
 [36mNew State Vector:[0m
   [37m|000⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
   [37m|100⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
-[32m--> Applying Step 2/4: [0m[36mL2: X C[] T[2][0m
+[32m--> Applying Step 2/4: [0m[36mL3: X C[] T[2][0m
 [36mNew State Vector:[0m
   [37m|001⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
   [37m|101⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
-[32m--> Applying Step 3/4: [0m[36mL3: Z C[] T[2][0m
+[32m--> Applying Step 3/4: [0m[36mL4: Z C[] T[2][0m
 [36mNew State Vector:[0m
   [37m|001⟩[0m : [94m-0.7071[0m ([36mP = 0.500000[0m)
   [37m|101⟩[0m : [94m-0.7071[0m ([36mP = 0.500000[0m)
@@ -25,11 +25,11 @@ cliq> [36mRunning from step [0m[94m1 to end...[0m
 [36mNew State Vector:[0m
   [37m|000⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
   [37m|100⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
-[32m--> Applying Step 2/4: [0m[36mL2: X C[] T[2][0m
+[32m--> Applying Step 2/4: [0m[36mL3: X C[] T[2][0m
 [36mNew State Vector:[0m
   [37m|001⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
   [37m|101⟩[0m : [94m0.7071[0m ([36mP = 0.500000[0m)
-[32m--> Applying Step 3/4: [0m[36mL3: Z C[] T[2][0m
+[32m--> Applying Step 3/4: [0m[36mL4: Z C[] T[2][0m
 [36mNew State Vector:[0m
   [37m|001⟩[0m : [94m-0.7071[0m ([36mP = 0.500000[0m)
   [37m|101⟩[0m : [94m-0.7071[0m ([36mP = 0.500000[0m)

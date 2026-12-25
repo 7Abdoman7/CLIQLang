@@ -11,6 +11,11 @@ fn err(e: String) -> PyErr {
     PyValueError::new_err(e)
 }
 
+/// Every `src` below is CLIQ text, or an OpenQASM program with `qasm=True`.
+fn program(text: &str, qasm: bool) -> cliq::api::Program<'_> {
+    cliq::api::Program { text, qasm }
+}
+
 fn expect_tuple(e: cliq::api::Expectation) -> Expect {
     (
         e.value,
@@ -21,10 +26,10 @@ fn expect_tuple(e: cliq::api::Expectation) -> Expect {
     )
 }
 
-/// simulate(src, seed, shots, expect, q0_right) -> (qubits, seed, statevector, measured,
-/// samples, expectations, warnings)
+/// simulate(src, seed, shots, expect, q0_right, qasm) -> (qubits, seed, statevector, measured,
+/// samples, registers, records, expectations, warnings)
 #[pyfunction]
-#[pyo3(signature = (src, seed, shots=None, expect=Vec::new(), q0_right=false))]
+#[pyo3(signature = (src, seed, shots=None, expect=Vec::new(), q0_right=false, qasm=false))]
 #[allow(clippy::type_complexity)]
 fn simulate(
     py: Python<'_>,
@@ -33,18 +38,21 @@ fn simulate(
     shots: Option<usize>,
     expect: Vec<String>,
     q0_right: bool,
+    qasm: bool,
 ) -> PyResult<(
     usize,
     u64,
     Vec<(f64, f64)>,
     Vec<(usize, u8)>,
     Option<Vec<usize>>,
+    Vec<(String, usize)>,
+    Vec<String>,
     Vec<Expect>,
     Vec<String>,
 )> {
     let src = src.to_owned();
     let r = py
-        .detach(move || cliq::api::simulate(&src, seed, shots, &expect, q0_right))
+        .detach(move || cliq::api::simulate(program(&src, qasm), seed, shots, &expect, q0_right))
         .map_err(err)?;
     Ok((
         r.qubits,
@@ -52,6 +60,8 @@ fn simulate(
         r.statevector,
         r.measured,
         r.samples,
+        r.registers,
+        r.records,
         r.expectations.into_iter().map(expect_tuple).collect(),
         r.warnings,
     ))
@@ -67,8 +77,9 @@ fn expectation(observable: &str, statevector: Vec<(f64, f64)>, q0_right: bool) -
 }
 
 #[pyfunction]
-fn qubits(src: &str) -> PyResult<usize> {
-    cliq::api::qubits(src).map_err(err)
+#[pyo3(signature = (src, qasm=false))]
+fn qubits(src: &str, qasm: bool) -> PyResult<usize> {
+    cliq::api::qubits(program(src, qasm)).map_err(err)
 }
 
 #[pyfunction]
@@ -82,9 +93,9 @@ fn qasm_to_cliq(text: &str) -> PyResult<String> {
 }
 
 #[pyfunction]
-#[pyo3(signature = (src, v3=true))]
-fn cliq_to_qasm(src: &str, v3: bool) -> PyResult<(String, Vec<String>)> {
-    cliq::api::cliq_to_qasm(src, v3).map_err(err)
+#[pyo3(signature = (src, v3=true, qasm=false))]
+fn cliq_to_qasm(src: &str, v3: bool, qasm: bool) -> PyResult<(String, Vec<String>)> {
+    cliq::api::cliq_to_qasm(program(src, qasm), v3).map_err(err)
 }
 
 fn backend_from(name: &str) -> PyResult<cliq::api::Backend> {
@@ -100,11 +111,11 @@ fn backend_from(name: &str) -> PyResult<cliq::api::Backend> {
     }
 }
 
-/// run_json(src, backend, seed, shots, expect, qubits, memory, state, q0_right, bond_dim, cutoff)
-/// -> (json text, warnings): the document `cliq --json` prints on that backend.
+/// run_json(src, backend, seed, shots, expect, qubits, memory, state, q0_right, bond_dim, cutoff,
+/// qasm) -> (json text, warnings): the document `cliq --json` prints on that backend.
 #[pyfunction]
 #[pyo3(signature = (src, backend, seed, shots=None, expect=Vec::new(), qubits=None, memory=false,
-                    state=true, q0_right=false, bond_dim=None, cutoff=None))]
+                    state=true, q0_right=false, bond_dim=None, cutoff=None, qasm=false))]
 #[allow(clippy::too_many_arguments)]
 fn run_json(
     py: Python<'_>,
@@ -119,6 +130,7 @@ fn run_json(
     q0_right: bool,
     bond_dim: Option<usize>,
     cutoff: Option<f64>,
+    qasm: bool,
 ) -> PyResult<(String, Vec<String>)> {
     let req = cliq::api::JsonRequest {
         backend: backend_from(backend)?,
@@ -133,7 +145,7 @@ fn run_json(
         cutoff,
     };
     let src = src.to_owned();
-    py.detach(move || cliq::api::run_json(&src, &req))
+    py.detach(move || cliq::api::run_json(program(&src, qasm), &req))
         .map_err(err)
 }
 

@@ -60,7 +60,7 @@ in chapter 2. For now, "1.000" means "all of it".
 
 > **How to run a file.** `cliq flip.cliq` opens the circuit in the `cliq>` prompt. Useful
 > commands: `run` applies every gate and shows each step, `f` applies the next gate, `b`
-> undoes one, `frun` jumps to the end without printing the steps, `state` shows
+> undoes one, `frun` runs what is left without printing the steps, `state` shows
 > the state, `draw` draws the circuit, `recompile` reloads the file after you edit it, and
 > `exit` quits. The [Walkthrough, chapter 6](../docs/WALKTHROUGH.md#6-the-cliq-prompt-every-command)
 > lists them all.

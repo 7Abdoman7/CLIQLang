@@ -20,7 +20,8 @@ probability:
 
 CLIQ can add each of these to a circuit with a `NOISE` line at the top (see the
 [Walkthrough, chapter 13](../docs/WALKTHROUGH.md#13-a-shaky-computer-noise)). Here is a Bell
-pair where every gate has a 5% chance of an accidental bit flip on the qubits it touched:
+pair where every gate has a 5% chance of an accidental bit flip on each of its qubits, controls
+included:
 
 [`examples/10-noise/noisy-bell.cliq`](examples/10-noise/noisy-bell.cliq):
 
@@ -41,16 +42,16 @@ Qubits: 2
 Results:
   bitstring  count  probability
   ---------  ----------  ------------
-  00         492      0.492000
-  11         465      0.465000
-  10          23      0.023000
-  01          20      0.020000
+  00         457      0.457000
+  11         449      0.449000
+  01          55      0.055000
+  10          39      0.039000
 
 cliq> exit
 Exiting.
 ```
 
-Without noise, `01` and `10` never happen (chapter 5). Now they show up a few percent of the time.
+Without noise, `01` and `10` never happen (chapter 5). Now they show up about one time in ten.
 Change the probability, or try `NOISE PHASEFLIP = 0.05`, and see which results change. (A
 phase flip on a Bell pair changes no counts at all: can you explain why?)
 
@@ -118,13 +119,14 @@ matrix*) at once. For the noisy Bell pair from the start of this chapter:
 
 ```text
 $ cliq noisy-bell.cliq --density --expect "Z0 Z1"
-<Z0 Z1> = 0.89999999851
+<Z0 Z1> = 0.809999997318
 ```
 
 A perfect Bell pair gives `⟨Z0 Z1⟩ = 1` (the qubits always agree). The 5% bit flips after each
-gate drag it down to 0.9, because now and then they leave the two qubits disagreeing. A single
+gate drag it down to 0.81, because now and then they leave the two qubits disagreeing. (After the
+CNOT either qubit can flip, and each of the two chances multiplies the 1 by 0.9.) A single
 sampled run, `cliq noisy-bell.cliq --expect "Z0 Z1"`, only ever shows one history, so it prints
-1 or -1 and you would need many runs to see 0.9. `--density` works up to 13 qubits; add `--json`
+1 or -1 and you would need many runs to see 0.81. `--density` works up to 13 qubits; add `--json`
 to see the `purity` (1 for a clean state, lower as noise mixes it).
 
 ## 10.5 The real thing

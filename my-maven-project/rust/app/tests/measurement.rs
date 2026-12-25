@@ -27,7 +27,7 @@ fn cliq(src: &str, args: &[&str]) -> (String, String, bool) {
 }
 
 const BELL: &str = "H [0]\nX [0] [1]\n";
-const NOISY_GHZ: &str = "NOISE DEPOLARIZING 0.05\nH [0]\nX [0] [1]\nX [1] [2]\n";
+const NOISY_GHZ: &str = "NOISE DEP = 0.05\nH [0]\nX [0] [1]\nX [1] [2]\n";
 
 /// The number after `"key": ` on the line that holds it.
 fn field<'a>(json: &'a str, key: &str) -> &'a str {

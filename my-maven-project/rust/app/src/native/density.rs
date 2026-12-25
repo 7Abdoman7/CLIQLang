@@ -7,21 +7,23 @@
 //! channel with Kraus operators K is the 4x4 superoperator sum K (x) conj(K) on `(q, n + q)`.
 //! Both are ordinary gates for `fusion.rs`, so the same fused kernels evolve rho.
 //!
-//! The channels are the averages of what a trajectory run samples after every gate, on each
-//! of its targets, in the same order:
+//! The channels are the averages of what a trajectory run samples after every gate, on each of
+//! its qubits (`Session::exec`: the targets as written, then the controls), in the same order:
 //!
 //! * fidelity F: a random Pauli with chance `min(2(1-F), 1)`;
 //! * depolarizing p: a random Pauli with chance p;
 //! * phase flip p: Z with chance p; bit flip p: X with chance p;
-//! * amplitude damping p: the standard channel with gamma = p. (The trajectory run keeps the
-//!   original's rule, which moves the whole |1> amplitude to |0> with chance p and
-//!   renormalizes; that is not a linear map, so it has no exact density-matrix form.)
+//! * amplitude damping p: the standard channel with gamma = p, of which `State::damp` samples
+//!   one of the two Kraus operators.
 //!
 //! A measurement in the middle of the circuit removes the qubit's coherences (nobody looks at
 //! the outcome). `if`/`while` blocks depend on outcomes, so a circuit with them is refused.
 //! The readout error (`NOISE MEAS_ERROR`) acts on the final probabilities.
 
-use super::{C, Circuit, Op, State, fusion, is_loop_control_gate, op_signal, resume_at};
+use super::{
+    C, Circuit, Mat2, Op, Register, State, fusion, gate_matrix, is_loop_control_gate, op_signal,
+    resume_at,
+};
 
 /// Largest density matrix: 4^13 amplitudes, 1 GiB.
 pub(super) const MAX_QUBITS: usize = 13;
@@ -117,7 +119,6 @@ pub(super) fn run(circuit: &Circuit) -> Result<State, String> {
         );
     }
     let mut rho = State::zero(2 * n);
-    rho.present = Vec::new();
     let channels = noise_channels(circuit);
     let dephase = pauli_channel(0.0, 0.0, 0.5);
     let mut f = fusion::Fuser::new(fusion::max_qubits(2 * n));
@@ -164,7 +165,7 @@ pub(super) fn run(circuit: &Circuit) -> Result<State, String> {
             }
         };
         if op.gate == "SWAP" || op.big.is_some() || gates.len() != op.targets.len() {
-            // one gate across the targets (or none), then each target's noise
+            // one gate across the targets (or none), then the noise
             for g in gates {
                 push(&mut f, &mut rho, g);
             }
@@ -177,10 +178,53 @@ pub(super) fn run(circuit: &Circuit) -> Result<State, String> {
                 noisy(&mut f, &mut rho, t);
             }
         }
+        for &q in &op.controls {
+            noisy(&mut f, &mut rho, q);
+        }
         i += 1;
     }
     f.flush(&mut rho);
     Ok(rho)
+}
+
+/// The qubit whose final value each bit of an OpenQASM program holds (`None`: never written).
+/// The density matrix has only the end of the circuit, so a qubit that changes after its
+/// measurement no longer tells what was read. A gate it controls, or one with a diagonal matrix
+/// on it, leaves it as it was read, unless noise follows the gate.
+pub(super) fn end_bits(circuit: &Circuit) -> Result<Vec<Option<usize>>, String> {
+    let mut from = vec![None; circuit.bits()];
+    for op in &circuit.ops {
+        for (k, &b) in op.into.iter().enumerate() {
+            from[b] = Some(op.targets[k]);
+        }
+        let diagonal = |m: &Mat2| m[0][1].mag2() == 0.0 && m[1][0].mag2() == 0.0;
+        let keeps = !circuit.noise.any();
+        let mat = op.mat.or_else(|| gate_matrix(&op.gate));
+        if op.measure || keeps && mat.as_ref().is_some_and(diagonal) {
+            continue;
+        }
+        let changed = |q| op.targets.contains(q) || !keeps && op.controls.contains(q);
+        if let Some(b) = from.iter().position(|q| q.as_ref().is_some_and(changed)) {
+            return Err(format!(
+                "--density counts the end of the circuit, and qubit {} is used again after the measurement into {} (line {}); run it without --density",
+                from[b].unwrap_or(0),
+                bit_name(&circuit.registers, b),
+                op.line
+            ));
+        }
+    }
+    Ok(from)
+}
+
+/// `c[1]`: bit `b` of the program by its register.
+fn bit_name(registers: &[Register], mut b: usize) -> String {
+    for r in registers {
+        if b < r.size {
+            return format!("{}[{b}]", r.name);
+        }
+        b -= r.size;
+    }
+    format!("bit {b}")
 }
 
 /// The diagonal of rho: the probability of each basis state.

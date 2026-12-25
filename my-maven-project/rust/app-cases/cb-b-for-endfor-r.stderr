@@ -1,1 +1,2 @@
-[31mAn error occurred: Conditional starting at line 3 is missing 'end' statement[0m
+[..] org.jline.utils.Log logr
+WARNING: Unable to create a system terminal, creating a dumb terminal (enable debug logging for more information)

@@ -31,6 +31,12 @@ pub struct Run {
     pub measured: Vec<(usize, u8)>,
     /// With `shots`: the basis index (CLIQ's order) of every sampled shot.
     pub samples: Option<Vec<usize>>,
+    /// The classical registers (name and bits) of an OpenQASM program that measures into them;
+    /// empty for every other circuit.
+    pub registers: Vec<(String, usize)>,
+    /// With `registers`: the program's bits after every sampled shot, bit 0 of the first
+    /// register first and a space between registers.
+    pub records: Vec<String>,
     /// The expectation value of each observable asked for.
     pub expectations: Vec<Expectation>,
     /// Warnings the parser printed (unrecognized lines and the like).
@@ -64,20 +70,49 @@ fn lines(text: &str) -> Vec<String> {
         .collect()
 }
 
+/// A circuit's text, in CLIQ (what a `&str` stands for) or in OpenQASM 2.0 or 3.0. A program in
+/// OpenQASM keeps its own line numbers in the messages and its own bits in the counts, which its
+/// translation (`qasm_to_cliq`) does not.
+#[derive(Clone, Copy, Debug)]
+pub struct Program<'a> {
+    pub text: &'a str,
+    pub qasm: bool,
+}
+
+impl<'a> From<&'a str> for Program<'a> {
+    fn from(text: &'a str) -> Self {
+        Program { text, qasm: false }
+    }
+}
+
+impl<'a> From<&'a String> for Program<'a> {
+    fn from(text: &'a String) -> Self {
+        Program::from(text.as_str())
+    }
+}
+
 /// Parses `src`; the error is the message `cliq` would print.
-pub(super) fn parse(src: &str) -> Result<(super::Circuit, Vec<String>), String> {
+pub(super) fn parse<'a>(
+    src: impl Into<Program<'a>>,
+) -> Result<(super::Circuit, Vec<String>), String> {
+    let Program { text, qasm } = src.into();
+    parse_source(&super::Source::new(text.to_string(), qasm)?)
+}
+
+pub(super) fn parse_source(src: &super::Source) -> Result<(super::Circuit, Vec<String>), String> {
     PARSE_WARNINGS.with(|w| w.borrow_mut().clear());
     let _ = PARSE_ERROR.with(|e| e.borrow_mut().take());
-    if unflagged_parameters(src) {
+    if unflagged_parameters(&src.text) {
         return Err(
             "The circuit has '@' parameters: they are VQE knobs with no value yet. Write the angles in before running it."
                 .into(),
         );
     }
-    let circuit = parse_circuit(src);
-    let warnings = PARSE_WARNINGS.with(|w| std::mem::take(&mut *w.borrow_mut()));
-    match circuit {
-        Some(c) => Ok((c, lines(&warnings))),
+    match src.parse() {
+        Some(c) => {
+            let warnings = lines(&c.warnings);
+            Ok((c, warnings))
+        }
         None => {
             let msg = PARSE_ERROR
                 .with(|e| e.borrow_mut().take())
@@ -111,15 +146,15 @@ pub fn default_seed() -> u64 {
 }
 
 /// The number of qubits of the circuit `src`.
-pub fn qubits(src: &str) -> Result<usize, String> {
+pub fn qubits<'a>(src: impl Into<Program<'a>>) -> Result<usize, String> {
     parse(src).map(|(c, _)| c.qubits)
 }
 
 /// Runs `src` once from |0...0> with every random choice seeded from `seed`, then samples
 /// `shots` fresh runs when asked, as `cliq --json --seed SEED --shots SHOTS` does. Compact
 /// Pauli strings in `expect` (`ZI`) are read with qubit 0 last when `q0_right` is set.
-pub fn simulate(
-    src: &str,
+pub fn simulate<'a>(
+    src: impl Into<Program<'a>>,
     seed: u64,
     shots: Option<usize>,
     expect: &[String],
@@ -132,15 +167,28 @@ pub fn simulate(
         .iter()
         .map(|obs| observe::expectation(obs, &s.state.amps, n, q0_right).map(convert))
         .collect::<Result<Vec<_>, _>>()?;
-    let mut measured: Vec<(usize, u8)> = s.meas.iter().map(|(&q, &v)| (q, v)).collect();
-    measured.sort_unstable();
-    let samples = shots.filter(|&k| k > 0).map(|k| s.shot_samples(k).2);
+    let measured = s.meas.measured();
+    let (samples, records) =
+        shots
+            .filter(|&k| k > 0)
+            .map(|k| s.shot_samples(k))
+            .map_or((None, Vec::new()), |s| {
+                let texts = s.records.texts();
+                let records = s.records.shots.iter().map(|&i| texts[i].to_string());
+                (Some(s.samples), records.collect())
+            });
     Ok(Run {
         qubits: n,
         seed,
         statevector: s.state.amps.iter().map(|a| (a.re, a.im)).collect(),
         measured,
         samples,
+        registers: circuit
+            .registers
+            .iter()
+            .map(|r| (r.name.clone(), r.size))
+            .collect(),
+        records,
         expectations,
         warnings,
     })
@@ -168,10 +216,15 @@ pub fn qasm_to_cliq(text: &str) -> Result<String, String> {
     qasm::to_cliq(text)
 }
 
-/// The circuit `src` as OpenQASM 3.0 (`v3`) or 2.0, with the export's warnings.
-pub fn cliq_to_qasm(src: &str, v3: bool) -> Result<(String, Vec<String>), String> {
-    let (circuit, _) = parse(src)?;
-    qasm::export(&circuit, v3)
+/// The circuit `src` as OpenQASM 3.0 (`v3`) or 2.0, with the parser's and the export's warnings.
+pub fn cliq_to_qasm<'a>(
+    src: impl Into<Program<'a>>,
+    v3: bool,
+) -> Result<(String, Vec<String>), String> {
+    let (circuit, mut warnings) = parse(src)?;
+    let (text, dropped) = qasm::export(&circuit, v3)?;
+    warnings.extend(dropped);
+    Ok((text, warnings))
 }
 
 /// What the parser says about `src`: the error that stops it (if any) and its warnings,
@@ -249,7 +302,10 @@ impl Drop for WideGuard {
 /// The JSON document `cliq FILE --json [--density | --backend stabilizer|mps] ...` prints for
 /// `src`, and the parser's warnings. Same code path as the command, so the numbers are the same
 /// seed for seed.
-pub fn run_json(src: &str, r: &JsonRequest) -> Result<(String, Vec<String>), String> {
+pub fn run_json<'a>(
+    src: impl Into<Program<'a>>,
+    r: &JsonRequest,
+) -> Result<(String, Vec<String>), String> {
     let wide = matches!(r.backend, Backend::Stabilizer | Backend::Mps);
     let _guard = WideGuard;
     WIDE.with(|w| w.set(wide));
@@ -345,7 +401,6 @@ pub fn vqe(
     VQE_MODE.with(|m| m.set(true));
     let parsed = parse_circuit(src);
     VQE_MODE.with(|m| m.set(false));
-    let warnings = PARSE_WARNINGS.with(|w| std::mem::take(&mut *w.borrow_mut()));
     let Some(circuit) = parsed else {
         return Err(parse_failure());
     };
@@ -359,8 +414,7 @@ pub fn vqe(
         },
         seed,
     )?;
-    let mut warnings = lines(&warnings);
-    warnings.extend(lines(&circuit.warnings));
+    let warnings = lines(&circuit.warnings);
     Ok(VqeResult {
         qubits: s.qubits,
         params: s.params,

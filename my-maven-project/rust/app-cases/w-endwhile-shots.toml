@@ -1,5 +1,6 @@
 bin.name = "cliq-1.0.0-cli"
 args = ["w_endwhile.cliq"]
+env.add.CLIQ_SEED = "42"
 status.code = 0
 fs.sandbox = true
 fs.base = "w-endwhile-shots.in"

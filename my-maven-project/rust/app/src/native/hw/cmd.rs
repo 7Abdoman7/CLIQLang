@@ -201,13 +201,12 @@ pub(crate) fn load(file: &str, qasm: bool) -> Result<(super::super::Circuit, Vec
         return Err(format!("File not found: {file}"));
     }
     let bytes = std::fs::read(path).map_err(|e| format!("Error reading circuit file: {e}"))?;
-    let mut text = String::from_utf8_lossy(&bytes).into_owned();
-    if qasm || file.to_ascii_lowercase().ends_with(".qasm") {
-        text = super::super::qasm::to_cliq(&text)?;
-    }
+    let text = String::from_utf8_lossy(&bytes).into_owned();
+    let qasm = qasm || file.to_ascii_lowercase().ends_with(".qasm");
+    let src = super::super::Source::new(text, qasm)?;
     // hardware circuits may be wider than the 24 qubits the simulator holds
     super::super::WIDE.with(|w| w.set(true));
-    let parsed = super::super::api::parse(&text);
+    let parsed = super::super::api::parse_source(&src);
     super::super::WIDE.with(|w| w.set(false));
     parsed
 }

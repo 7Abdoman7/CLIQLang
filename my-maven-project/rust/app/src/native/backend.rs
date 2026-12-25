@@ -9,10 +9,10 @@ use std::fmt::Write as _;
 
 use super::mps::{Limits, Mps, MpsBackend};
 use super::stabilizer::Stabilizer;
-use super::tools::{JsonOpts, jnum, jstr, splitmix};
+use super::tools::{JsonOpts, jnum, jstr, push_records, push_shots, splitmix};
 use super::{
-    Circuit, Op, Outcomes, Rng, Signal, WHILE_MAX_ITER, has_measure, is_loop_control_gate, observe,
-    op_signal, resume_at, while_signal,
+    Circuit, Op, Outcomes, Records, Rng, Signal, WHILE_MAX_ITER, has_measure, is_loop_control_gate,
+    observe, op_signal, registers_text, resume_at, while_signal,
 };
 
 pub(super) trait Backend {
@@ -81,9 +81,9 @@ fn exec<B: Backend>(
         return Ok(op_signal(op));
     }
     if op.measure {
-        for &t in &op.targets {
+        for (k, &t) in op.targets.iter().enumerate() {
             let v = b.measure(t, rng);
-            meas.insert(t, v);
+            meas.note(op, k, v);
         }
     } else {
         b.apply(op)?;
@@ -100,6 +100,8 @@ struct Done<B> {
     b: B,
     measured: Vec<(usize, u8)>,
     samples: Option<Vec<Vec<u8>>>,
+    /// The bits of an OpenQASM program after each shot.
+    records: Records,
 }
 
 fn drive<B: Backend>(
@@ -109,10 +111,10 @@ fn drive<B: Backend>(
 ) -> Result<Done<B>, String> {
     let mut rng = Rng(o.seed | 1);
     let mut b = mk();
-    let mut meas = Outcomes::new();
+    let mut meas = Outcomes::default();
     run_ops(&mut b, &mut meas, &circuit.ops, &mut rng)?;
-    let mut measured: Vec<(usize, u8)> = meas.iter().map(|(&q, &v)| (q, v)).collect();
-    measured.sort_unstable();
+    let measured = meas.measured();
+    let mut records = Records::default();
     let mut shot_rng = Rng(splitmix(o.seed) | 1);
     let samples = match o.shots {
         None => None,
@@ -122,9 +124,12 @@ fn drive<B: Backend>(
             let mut all = Vec::with_capacity(k);
             for _ in 0..k {
                 let mut s = mk();
-                let mut m = Outcomes::new();
+                let mut m = Outcomes::default();
                 run_ops(&mut s, &mut m, &circuit.ops, &mut shot_rng)?;
                 all.extend(s.sample(1, &mut shot_rng));
+                if !circuit.registers.is_empty() {
+                    records.push(registers_text(&circuit.registers, &m.bits));
+                }
             }
             Some(all)
         }
@@ -133,6 +138,7 @@ fn drive<B: Backend>(
         b,
         measured,
         samples,
+        records,
     })
 }
 
@@ -149,13 +155,10 @@ fn refuse_unsupported(circuit: &Circuit, o: &JsonOpts, what: &str) -> Result<(),
 }
 
 /// Bit-vector of a sample as a string, in the requested order.
-fn bitstring(bits: &[u8], qiskit: bool) -> String {
-    let it = bits.iter().map(|&b| if b == 1 { '1' } else { '0' });
-    if qiskit {
-        it.rev().collect()
-    } else {
-        it.collect()
-    }
+fn bitstring(bits: &[u8]) -> String {
+    bits.iter()
+        .map(|&b| if b == 1 { '1' } else { '0' })
+        .collect()
 }
 
 fn expect_json(items: &[(&String, observe::Expectation)]) -> String {
@@ -205,11 +208,13 @@ pub(super) fn run(
     let mut marginals: Vec<[f64; 2]> = Vec::new();
     let mut exps = Vec::new();
     let samples;
+    let records;
     let measured;
     match kind {
         Kind::Stabilizer => {
             let d = drive(circuit, &|| Stabilizer::new(n), o)?;
             samples = d.samples;
+            records = d.records;
             measured = d.measured;
             let t = std::sync::Mutex::new(d.b.t);
             let ev = |ops: &[(char, usize)]| -> f64 {
@@ -256,6 +261,7 @@ pub(super) fn run(
                 o,
             )?;
             samples = d.samples;
+            records = d.records;
             measured = d.measured;
             let mps = &mut d.b.m;
             if json {
@@ -352,32 +358,25 @@ pub(super) fn run(
     if !exps.is_empty() {
         j.push_str(&expect_json(&exps));
     }
-    if let (Some(k), Some(samples)) = (o.shots, &samples) {
-        let mut c = std::collections::BTreeMap::new();
+    if let Some(samples) = &samples {
         let mut per_qubit = vec![[0usize; 2]; n];
         for s in samples {
-            *c.entry(bitstring(s, o.qiskit)).or_insert(0usize) += 1;
-            for (q, slot) in per_qubit.iter_mut().enumerate() {
-                slot[usize::from(s[q])] += 1;
+            for (slot, &v) in per_qubit.iter_mut().zip(s) {
+                slot[usize::from(v)] += 1;
             }
         }
-        let c: Vec<String> = c.iter().map(|(b, c)| format!("\"{b}\": {c}")).collect();
-        let pq: Vec<String> = per_qubit
-            .iter()
-            .map(|[a, b]| format!("[{a}, {b}]"))
-            .collect();
-        let _ = write!(
-            j,
-            ",\n  \"shots\": {k},\n  \"counts\": {{{}}},\n  \"marginal_counts\": [{}]",
-            c.join(", "),
-            pq.join(", ")
-        );
-        if o.memory {
-            let mem: Vec<String> = samples
-                .iter()
-                .map(|s| format!("\"{}\"", bitstring(s, o.qiskit)))
-                .collect();
-            let _ = write!(j, ",\n  \"memory\": [{}]", mem.join(", "));
+        let registers = &circuit.registers;
+        if registers.is_empty() {
+            push_shots(
+                &mut j,
+                o,
+                registers,
+                samples.iter(),
+                |s| bitstring(s),
+                &per_qubit,
+            );
+        } else {
+            push_records(&mut j, o, registers, &records, &per_qubit);
         }
     }
     j.push_str("\n}\n");

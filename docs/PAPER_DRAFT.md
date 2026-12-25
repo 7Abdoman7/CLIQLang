@@ -97,7 +97,8 @@ The state of an n-qubit register is a vector of 2^n complex amplitudes, each a p
 values. A gate updates only the amplitudes it touches: a single-qubit gate visits 2^(n-1) pairs,
 skipping pairs whose control bits are not all set, and a k-qubit `MATRIX` gate visits groups of
 2^k. No 2^n x 2^n matrix is ever formed. Registers up to 24 qubits are accepted (256 MiB of
-amplitudes); the interactive prompt keeps an undo history for registers below 20 qubits.
+amplitudes); the interactive prompt keeps an undo history, of at most 1 GiB, for registers below
+20 qubits.
 
 Earlier versions stored amplitudes in f32, inherited from the Java `Complex` class. Switching to
 f64 (ADR-055) cut the rounding error per gate from about 6e-8 to about 1e-16. Unit tests check a
@@ -105,7 +106,8 @@ f64 (ADR-055) cut the rounding error per gate from about 6e-8 to about 1e-16. Un
 `Ry` and `Rz` at several angles, and a chain of 1,000 small rotations, all to 1e-12.
 
 Measurement draws from a seeded generator (`CLIQ_SEED`), so runs can be repeated exactly.
-`run <shots>` samples the final state many times and prints counts.
+`run <shots>` prints the counts of many runs: it samples the final state when the circuit has no
+measurement and no noise, and otherwise runs the whole circuit, blocks included, once per shot.
 
 ## 4. Interactive prompt
 
@@ -117,11 +119,14 @@ colours gate families when the output is a terminal.
 
 ## 5. Noise
 
-`NOISE` lines set per-gate error channels, applied as stochastic trajectories after each gate:
+`NOISE` lines set error channels, applied as stochastic trajectories on every qubit of a gate
+(targets and controls), after the gate:
 depolarising (`DEP`), gate fidelity (`FID`), amplitude damping (`DAMP`), phase flip
 (`PHASEFLIP`), bit flip (`BITFLIP`), and readout error (`MEAS_ERROR`, which flips the reported
 measurement result but not the state). Each applied error is printed while stepping, so its
-effect can be followed. Noise draws come from the same seeded generator as measurement.
+effect can be followed. The average over the trajectories is the density matrix that `--density`
+computes. With `--json`, noise and measurement both draw from `--seed`; at the prompt noise draws
+from a generator with a fixed seed, so a noisy circuit repeats.
 
 ## 6. VQE mode
 
@@ -151,7 +156,7 @@ well-defined objective), `MEASURE`, and `if`/`while` blocks. It has no error mit
   expected output and exit code, are replayed on every push. They were first recorded from the
   Java implementation; cases whose output changed on purpose were re-recorded with the reason in
   an ADR (for example, ADR-055 lists the 19 cases whose printed digits changed with f64).
-* **Unit and integration tests.** 286 Rust tests, including amplitude precision (Section 3), adjoint gradient against
+* **Unit and integration tests.** 346 Rust tests, including amplitude precision (Section 3), adjoint gradient against
   central differences (1e-7) and the parameter-shift rule (1e-12), variationality and
   normalisation over 200 random angle sets, thread-count independence, and the statistics of the
   shot estimate (unbiased, correct variance, 95% interval coverage over 2,000 seeds).

@@ -1,3 +1,1 @@
-Failed to evaluate expression: Math - Math is not a valid complex number: For input string: "Math"
-[..] org.jline.utils.Log logr
-WARNING: Unable to create a system terminal, creating a dumb terminal (enable debug logging for more information)
+[31mError: NOISE value 'Math' on line 1 is not a number[0m

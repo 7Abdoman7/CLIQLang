@@ -762,23 +762,21 @@ fn simulate(circuit: &Circuit, init: State, seed: u64) -> State {
         circuit,
         state: init,
         step: 0,
-        history: Vec::new(),
+        history: std::collections::VecDeque::new(),
         out: String::new(),
         rng: Rng(seed.wrapping_mul(0x9e37_79b9_7f4a_7c15) | 1),
         java_rng: JavaRandom::new(42),
         noise_rng: JavaRandom::new(42),
-        meas: Outcomes::new(),
-        while_iters: std::collections::HashMap::new(),
-        jumps: Vec::new(),
+        meas: Outcomes::default(),
+        passes: 0,
         err: String::new(),
+        closed: false,
         shot_seed: super::NOISY_SHOTS_SEED,
         quiet: true,
         replay: None,
     };
     while s.step < s.total() {
         s.step_forward();
-        s.history.clear();
-        s.out.clear();
     }
     s.state
 }
@@ -1117,7 +1115,6 @@ fn grade_unitary(ex: &Exercise, circuit: &Circuit, want: &[C]) -> Verdict {
     for col in 0..d {
         let mut init = State::zero(n);
         init.amps = basis(n, col);
-        init.present = vec![true; d];
         let out = simulate(circuit, init, 1).amps;
         for (r, a) in out.into_iter().enumerate() {
             got[r * d + col] = a;

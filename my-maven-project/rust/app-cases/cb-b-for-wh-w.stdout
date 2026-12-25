@@ -12,8 +12,8 @@ cliq> [32m--> Applying Step 3/3: [0m[36mL3: WHILE [0] == 1 (5 lines)[0m
   [while] Iteration 1 starting...
     [while] -> L4: [for] iteration 1/2
   [for] iteration 1/2
-    [while] -> L4: X C[] T[1]
-    [while] -> L5: [for] iteration 2/2
+    [while] -> L5: X C[] T[1]
+    [while] -> L4: [for] iteration 2/2
   [for] iteration 2/2
     [while] -> L5: X C[] T[1]
     [while] -> L7: X C[] T[0]
@@ -44,12 +44,12 @@ cliq> [33m<-- Reverting Step 3: [0m[36mL3: WHILE [0] == 1 (5 lines)[0m
 [36mRestored State Vector:[0m
   [37m|00⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
 
-cliq> [33m<-- Reverting Step 2: [0m[36mL2: MEASURE T[0][0m
+cliq> [33m<-- Reverting Step 3: [0m[36mL3: WHILE [0] == 1 (5 lines)[0m
 [36mRestored State Vector:[0m
   [37m|10⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
 
-cliq> [36mCurrent step: [0m[94m2/3[0m
-[36mNext operation: [0m[36mL2: MEASURE T[0][0m
+cliq> [36mCurrent step: [0m[94m3/3[0m
+[36mNext operation: [0m[36mL3: WHILE [0] == 1 (5 lines)[0m
 [36mState Vector:[0m
   [37m|10⟩[0m : [94m1.000[0m ([36mP = 1.000000[0m)
 

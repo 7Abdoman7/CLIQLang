@@ -109,6 +109,8 @@ def expected_wheels(tag):
     system = {"ubuntu": "linux", "macos": "macosx", "windows": "win"}
     out = []
     for os_, arch in pairs:
+        if arch.endswith("-apple-darwin"):  # a macOS wheel built on Linux
+            os_, arch = "macos", arch.removesuffix("-apple-darwin")
         archs = {"aarch64": "(aarch64|arm64)", "x64": "(amd64|x86_64)", "x86_64": "x86_64"}.get(arch, re.escape(arch))
         out.append((f"{system.get(os_, os_)} {arch}", rf"{system.get(os_, os_)}.*{archs}\.whl$"))
     return out

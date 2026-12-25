@@ -55,8 +55,9 @@ Check again at most a few times, further apart each time, and only what failed m
 
 ## 4. What the script cannot see
 
-- The Mac and Windows programs are checked for the right type, not run: only the builds' own tests
-  ran them. Say so if asked.
+- The Mac and Windows programs are checked for the right type, not run. The Intel Mac and Windows ones
+  were tested where they were built; the Apple Silicon program and the Mac wheels are built on Linux, and
+  `test (macos-latest, Python 3.12)` in `Python package` runs the same build on a Mac. Say so if asked.
 - The store pages as people see them. Open them when the extension's README, icon or description
   changed: <https://marketplace.visualstudio.com/items?itemName=7Abdoman7.cliq-lang> and
   <https://open-vsx.org/extension/7Abdoman7/cliq-lang>; and <https://pypi.org/project/cliq-lang/>

@@ -87,16 +87,19 @@ terminal and you must **type the version** to continue. It then creates the anno
 ### What the tag starts
 
 `release.yml` runs these in order and stops at the first failure, so nothing is uploaded unless
-every platform built and passed its tests:
+every platform built and the tests passed on Linux, Windows and an Intel Mac:
 
 1. checks that the tag equals every version file and that the commit is on `main`;
-2. builds `cliq` for four targets and runs the tests;
+2. builds `cliq` for four targets and runs the tests. The Apple Silicon program is built on Linux with
+   `scripts/build_mac.sh`, because those machines are often not free, so it is not run here: the
+   checks of the release PR and of `main` run the tests, and this same build, on a real one. Look at
+   `build-test-other-os (macos-latest)` and `test (macos-latest, Python 3.12)` before merging;
 3. creates the GitHub release: the CHANGELOG entry, generated notes, the archives;
 4. starts the two publish workflows on the tag.
 
 | Workflow | Does |
 | --- | --- |
-| `publish-pypi.yml` | builds wheels and sdist, uploads `cliq-lang` to PyPI once every build has succeeded; files PyPI already has are skipped |
+| `publish-pypi.yml` | builds wheels (the macOS ones on Linux too) and sdist, uploads `cliq-lang` to PyPI once every build has succeeded; files PyPI already has are skipped |
 | `publish-vscode.yml` | packages the `.vsix`, publishes to the Marketplace and Open VSX (a version a store has is skipped), attaches the `.vsix` to the release |
 
 `release.yml` starts them itself because GitHub does not run workflows for a release made with the
@@ -173,7 +176,10 @@ public indexes, so you must type the workflow name to confirm. Run on a tag
   history. Edit the allow-list `LEFTOVER_OK` in `scripts/release.py` if a place is always fine.
 - **a Mac job stays queued or is cancelled**: GitHub had no free Mac machine; the code is fine. Open the
   run and press **Re-run failed jobs** (finished builds are kept), later if GitHub is busy. It runs the
-  workflow file saved in the tag. PyPI uploads wait until every build has succeeded.
+  workflow file saved in the tag. After 2.5.0 only the Intel program (`x86_64-apple-darwin` in `Release`)
+  still needs a Mac to be published; if its machines get slow too, build it like the Apple Silicon one.
+- **`scripts/build_mac.sh` fails after an update of its tools** (`.github/mac-build/requirements.txt`): the
+  job `macOS files, built on Linux` shows it on the pull request. Go back to the versions that worked.
 - **PyPI `publish` job fails with a trusted-publisher error**: the PyPI publisher settings do not
   match repo, workflow name and environment `pypi` exactly.
 - **Publish workflows did not start**: look at the last step of the `Release` run ("Start the PyPI

@@ -26,6 +26,9 @@ users. Read the README and the website's text before you write.
   Generating voices or video costs credits: give the price to the lead first.
 - Arabic versions are written fresh for Arabic readers, not translated line by line.
 
+**A short or any vertical video:** follow `.claude/skills/video-shorts/SKILL.md`, up to the draft the user
+watches. Publishing is the lead's job.
+
 These skills help when the session has them: `marketing:draft-content`, `marketing:content-creation`,
 `marketing:brand-review`, `dataviz` for charts.
 

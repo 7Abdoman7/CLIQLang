@@ -4,11 +4,11 @@ Notable changes to CLIQ, newest first. Design decisions and their reasons are in
 [`my-maven-project/rust/DECISIONS.md`](my-maven-project/rust/DECISIONS.md) (the ADR numbers below).
 The VS Code extension has its own [changelog](editors/vscode/CHANGELOG.md).
 
-## Unreleased
+## 2.6.0 (2026-12-30)
 
 - Limits on nesting and gate width (ADR-072): expressions nest at most 200 deep and blocks 64, and the chip router takes gates of at most 64 qubits, each with a plain error. Messages write control characters from a file as `\x1b`, `cliq ... | head` ends quietly, and `map --json` prints noise rates as written (`0.3`).
 - Python: the wheel and the source archive include the licence text.
-- VS Code: the builder and Run File pass only simulator options from `cliq.run.extraArgs`; the builder keeps a fixed list and Run File never adds `--yes`.
+- VS Code: the builder and Run File pass only simulator options from `cliq.run.extraArgs`; the builder keeps a fixed list and Run File drops `--yes`, `-y` and any argument that contains a quote.
 - **Build circuits by clicking** (ADR-071). Pick a gate and click a wire, or drag it there, in the playground, the
   guide book on the website and a new VS Code panel (`CLIQ: Open Circuit Builder`), with touch or keyboard, undo,
   custom matrix gates and a step slider. The CLIQ text stays the source: each edit changes only the lines it needs.

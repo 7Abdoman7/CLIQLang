@@ -53,11 +53,12 @@ function commandLine({ cliq = 'cliq', args = [], shell = 'posix' } = {}) {
 }
 
 /**
- * `cliq.run.extraArgs` for a run in the terminal: without `--yes` and `-y`, so that a submission to a
+ * `cliq.run.extraArgs` for a run in the terminal: without `--yes` and `-y` (or anything with a quote, which old PowerShell can split into
+ * one of them), so that a submission to a
  * device is always confirmed by typing in the terminal.
  */
 function terminalArgs(extra) {
-  return Array.isArray(extra) ? extra.map(String).filter((a) => !/^(-y|--yes(=.*)?)$/s.test(a)) : [];
+  return Array.isArray(extra) ? extra.map(String).filter((a) => !/^(-y|--yes(=.*)?)$|["']/s.test(a)) : [];
 }
 
 /** The ways "CLIQ: Run with Backend" can run a circuit. */

@@ -224,3 +224,15 @@ fn a_closed_pipe_is_not_a_crash() {
     let o = child.wait_with_output().unwrap();
     assert!(!stderr(&o).contains("panicked"), "{}", stderr(&o));
 }
+
+#[test]
+fn a_long_else_if_chain_is_not_nesting() {
+    let head = "OPENQASM 3.0;\nqubit[2] q;\nbit[1] c;\nc[0] = measure q[0];\n";
+    let arms = "else if (c==1) { x q[0]; }\n".repeat(300);
+    let text = format!("{head}if (c==1) {{ x q[0]; }}\n{arms}else {{ x q[1]; }}\n");
+    accepted("chain.qasm", &text);
+    // and what --to-cliq prints runs as it is
+    let o = cliq("to.qasm", &text, &["--to-cliq"]);
+    assert!(o.status.success(), "{}", stderr(&o));
+    accepted("again.cliq", &String::from_utf8(o.stdout).unwrap());
+}

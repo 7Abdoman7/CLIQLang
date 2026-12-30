@@ -302,3 +302,83 @@ fn custom_and_legacy_gates_export_as_u() {
     let back = import(&export_of(src, true));
     assert_same(&amps(&back), &want, "MATRIX/U/V through OpenQASM 3");
 }
+
+/// A decoder's long `else if` chain, on every arm of it and past them all.
+#[test]
+fn a_long_else_if_chain_runs_the_arm_that_holds() {
+    let prepare = |value: usize| {
+        let mut q = String::from("OPENQASM 3.0; include \"stdgates.inc\"; qubit[8] q; bit[8] c;\n");
+        for k in (0..7).filter(|k| value >> k & 1 == 1) {
+            q += &format!("x q[{k}];\n");
+        }
+        for k in 0..7 {
+            q += &format!("c[{k}] = measure q[{k}];\n");
+        }
+        q
+    };
+    // the arms compare the seven bits with 0, 1, 2, ...
+    let is = |k: usize| {
+        (0..7)
+            .map(|b| format!("c[{b}] == {}", k >> b & 1))
+            .collect::<Vec<_>>()
+            .join(" && ")
+    };
+    for value in [0, 1, 64, 99, 126, 127] {
+        let mut chain = prepare(value);
+        for k in 0..127 {
+            let other = if k == 0 { "" } else { "else " };
+            chain += &format!("{other}if ({}) {{ rx(0.0{k:03}1) q[7]; }}\n", is(k));
+        }
+        chain += "else { h q[7]; }\n";
+        let arm = if value < 127 {
+            format!("rx(0.0{value:03}1) q[7];\n")
+        } else {
+            "h q[7];\n".into()
+        };
+        let cliq = import(&chain);
+        let direct = import(&(prepare(value) + &arm));
+        assert_same(&amps(&cliq), &amps(&direct), &format!("value {value}"));
+    }
+}
+
+#[test]
+fn a_repeated_else_if_condition_stays_the_first_arm() {
+    for (first, expected) in [("x q[0];", "x q[1];"), ("", "h q[1];")] {
+        let head = format!(
+            "OPENQASM 3.0; include \"stdgates.inc\"; qubit[2] q; bit[1] c; {first} c[0] = measure q[0];\n"
+        );
+        let chain = format!(
+            "{head}if (c==1) {{ x q[1]; }}\n{}else {{ h q[1]; }}",
+            "else if (c==1) { z q[1]; }\n".repeat(200)
+        );
+        let cliq = import(&chain);
+        assert_same(
+            &amps(&cliq),
+            &amps(&import(&(head + expected))),
+            "repeated arms",
+        );
+    }
+    // conditions that can hold together: only the first true one runs
+    let head = "OPENQASM 3.0; include \"stdgates.inc\"; qubit[3] q; bit[2] c; x q[0]; x q[1];
+        c[0] = measure q[0]; c[1] = measure q[1];\n";
+    let chain = format!(
+        "{head}if (!c[0]) x q[2];\n{}else if (c[1]) ry(0.3) q[2];\nelse if (c[0]) h q[2];",
+        "else if (c[0] != 1) z q[2];\n".repeat(70)
+    );
+    assert_same(
+        &amps(&import(&chain)),
+        &amps(&import(&format!("{head}ry(0.3) q[2];"))),
+        "overlapping arms",
+    );
+}
+
+#[test]
+fn a_long_chain_whose_arms_measure_its_bits_is_refused() {
+    let q = format!(
+        "OPENQASM 3.0; qubit[3] q; bit[2] c; c[0] = measure q[0]; c[1] = measure q[1];\n\
+         if (c[0]) {{ x q[2]; }}\nelse if (c[1]) {{ c[0] = measure q[2]; }}\n{}",
+        "else if (c[1]) { x q[2]; }\n".repeat(70)
+    );
+    let e = import_err(&q);
+    assert!(e.contains("too long to nest"), "{e}");
+}

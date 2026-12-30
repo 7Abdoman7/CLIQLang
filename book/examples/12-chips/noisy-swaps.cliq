@@ -1,0 +1,7 @@
+# A GHZ state on a line, where every SWAP the router adds can go wrong
+CHIP line 4
+NOISE SWAP = 0.05
+H [0]
+X [0] [1]
+X [0] [2]
+X [0] [3]

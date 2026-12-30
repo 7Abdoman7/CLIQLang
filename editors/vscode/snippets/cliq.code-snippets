@@ -64,7 +64,7 @@
   },
   "noise": {
     "prefix": "noise",
-    "body": "NOISE ${1|BITFLIP,PHASEFLIP,DEP,DAMP,FID,MEAS_ERROR|} = ${2:0.01}",
+    "body": "NOISE ${1|BITFLIP,PHASEFLIP,DEP,DAMP,FID,MEAS_ERROR,SWAP|} = ${2:0.01}",
     "description": "Set a noise probability"
   },
   "matrix": {

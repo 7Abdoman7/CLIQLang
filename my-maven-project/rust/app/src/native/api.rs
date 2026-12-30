@@ -151,6 +151,25 @@ pub fn qubits<'a>(src: impl Into<Program<'a>>) -> Result<usize, String> {
     parse(src).map(|(c, _)| c.qubits)
 }
 
+/// The `--chip`, `--map` and `--minimize` of a run. They change a result only when the circuit
+/// has `NOISE SWAP` or `NOISE LINK` lines, and are refused otherwise.
+#[derive(Clone, Debug, Default)]
+pub struct Placement {
+    pub chip: Option<String>,
+    pub map: Option<String>,
+    pub minimize: Minimize,
+}
+
+/// Parses `src` and, under `NOISE SWAP` or `LINK`, routes it on its chip.
+fn parse_placed<'a>(
+    src: impl Into<Program<'a>>,
+    on: &Placement,
+) -> Result<(super::Circuit, Vec<String>), String> {
+    let ask = super::route::ask(on.chip.as_deref(), on.map.as_deref(), on.minimize);
+    let (circuit, warnings) = super::route::outside(&ask, || parse(src))?;
+    Ok((super::route::with_swap_noise(circuit, &ask)?, warnings))
+}
+
 /// Runs `src` once from |0...0> with every random choice seeded from `seed`, then samples
 /// `shots` fresh runs when asked, as `cliq --json --seed SEED --shots SHOTS` does. Compact
 /// Pauli strings in `expect` (`ZI`) are read with qubit 0 last when `q0_right` is set.
@@ -161,8 +180,20 @@ pub fn simulate<'a>(
     expect: &[String],
     q0_right: bool,
 ) -> Result<Run, String> {
+    simulate_on(src, seed, shots, expect, q0_right, &Placement::default())
+}
+
+/// [`simulate`] with a chip and mapping given besides the file's lines.
+pub fn simulate_on<'a>(
+    src: impl Into<Program<'a>>,
+    seed: u64,
+    shots: Option<usize>,
+    expect: &[String],
+    q0_right: bool,
+    on: &Placement,
+) -> Result<Run, String> {
     narrow();
-    let (circuit, warnings) = parse(src)?;
+    let (circuit, warnings) = parse_placed(src, on)?;
     let n = circuit.qubits;
     let mut s = tools::final_run(&circuit, seed);
     let expectations = expect
@@ -292,6 +323,7 @@ pub struct JsonRequest {
     pub bond_dim: Option<usize>,
     /// MPS only: drop singular values while the discarded weight stays below this.
     pub cutoff: Option<f64>,
+    pub on: Placement,
 }
 
 /// The simulator's limits, whatever an earlier call that died half way (a WebAssembly trap
@@ -325,7 +357,7 @@ pub fn run_json<'a>(
     if r.backend != Backend::Mps && (r.bond_dim.is_some() || r.cutoff.is_some()) {
         return Err("bond_dim and cutoff only go with the mps backend".into());
     }
-    let (circuit, warnings) = parse(src)?;
+    let (circuit, warnings) = parse_placed(src, &r.on)?;
     if let Some(l) = &r.qubits {
         if let Some(&q) = l.iter().find(|&&q| q >= circuit.qubits) {
             return Err(format!(
@@ -592,6 +624,11 @@ pub struct Mapping {
     pub link_swaps: Vec<usize>,
     /// Filled only when [`MapOptions::compare`] asks for it.
     pub compare: Vec<CompareRow>,
+    /// With `NOISE SWAP` or `LINK` lines: the chance of an error after a SWAP on each link, in
+    /// the order of `links`; empty without them.
+    pub link_noise: Vec<f64>,
+    /// With those lines: the chance that no SWAP goes wrong (a block's body counted once).
+    pub no_swap_error: Option<f64>,
 }
 
 /// One router's result on the same circuit and chip (`cliq map --compare`).

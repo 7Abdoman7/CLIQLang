@@ -1022,6 +1022,8 @@ fn grade_cases(ex: &Exercise, src: &str, cases: &[Case]) -> Verdict {
                 case.label
             )
         })?;
+        // under NOISE SWAP or LINK the run is the routed one
+        let circuit = super::route::with_swap_noise(circuit, &super::route::Ask::default())?;
         let init = if case.prep.is_empty() {
             State::zero(n)
         } else {

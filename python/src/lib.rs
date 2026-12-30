@@ -26,11 +26,26 @@ fn expect_tuple(e: cliq::api::Expectation) -> Expect {
     )
 }
 
-/// simulate(src, seed, shots, expect, q0_right, qasm) -> (qubits, seed, statevector, measured,
+/// The `chip=`, `map=` and `minimize=` of a run under `NOISE SWAP` or `LINK`.
+fn placement(
+    chip: Option<String>,
+    map: Option<String>,
+    minimize: &str,
+) -> PyResult<cliq::api::Placement> {
+    let minimize = cliq::api::Minimize::parse(minimize).map_err(err)?;
+    Ok(cliq::api::Placement {
+        chip,
+        map,
+        minimize,
+    })
+}
+
+/// simulate(src, seed, shots, expect, q0_right, qasm, chip, map, minimize) -> (qubits, seed, statevector, measured,
 /// samples, registers, records, expectations, warnings)
 #[pyfunction]
-#[pyo3(signature = (src, seed, shots=None, expect=Vec::new(), q0_right=false, qasm=false))]
-#[allow(clippy::type_complexity)]
+#[pyo3(signature = (src, seed, shots=None, expect=Vec::new(), q0_right=false, qasm=false,
+                    chip=None, map=None, minimize="swaps"))]
+#[allow(clippy::type_complexity, clippy::too_many_arguments)]
 fn simulate(
     py: Python<'_>,
     src: &str,
@@ -39,6 +54,9 @@ fn simulate(
     expect: Vec<String>,
     q0_right: bool,
     qasm: bool,
+    chip: Option<String>,
+    map: Option<String>,
+    minimize: &str,
 ) -> PyResult<(
     usize,
     u64,
@@ -51,8 +69,11 @@ fn simulate(
     Vec<String>,
 )> {
     let src = src.to_owned();
+    let on = placement(chip, map, minimize)?;
     let r = py
-        .detach(move || cliq::api::simulate(program(&src, qasm), seed, shots, &expect, q0_right))
+        .detach(move || {
+            cliq::api::simulate_on(program(&src, qasm), seed, shots, &expect, q0_right, &on)
+        })
         .map_err(err)?;
     Ok((
         r.qubits,
@@ -173,7 +194,8 @@ fn backend_from(name: &str) -> PyResult<cliq::api::Backend> {
 /// qasm) -> (json text, warnings): the document `cliq --json` prints on that backend.
 #[pyfunction]
 #[pyo3(signature = (src, backend, seed, shots=None, expect=Vec::new(), qubits=None, memory=false,
-                    state=true, q0_right=false, bond_dim=None, cutoff=None, qasm=false))]
+                    state=true, q0_right=false, bond_dim=None, cutoff=None, qasm=false,
+                    chip=None, map=None, minimize="swaps"))]
 #[allow(clippy::too_many_arguments)]
 fn run_json(
     py: Python<'_>,
@@ -189,6 +211,9 @@ fn run_json(
     bond_dim: Option<usize>,
     cutoff: Option<f64>,
     qasm: bool,
+    chip: Option<String>,
+    map: Option<String>,
+    minimize: &str,
 ) -> PyResult<(String, Vec<String>)> {
     let req = cliq::api::JsonRequest {
         backend: backend_from(backend)?,
@@ -201,6 +226,7 @@ fn run_json(
         q0_right,
         bond_dim,
         cutoff,
+        on: placement(chip, map, minimize)?,
     };
     let src = src.to_owned();
     py.detach(move || cliq::api::run_json(program(&src, qasm), &req))

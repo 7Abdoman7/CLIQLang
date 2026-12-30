@@ -6,6 +6,13 @@ The VS Code extension has its own [changelog](editors/vscode/CHANGELOG.md).
 
 ## Unreleased
 
+- **Noise on routing SWAPs** (ADR-070). `NOISE SWAP = p` puts a depolarizing error on both chip qubits after each SWAP
+  the router adds, and `NOISE LINK a-b = p` sets the chance for one link, so a better `MAP` now gives measurably better
+  results in shots, the prompt's steps and `--density`. Both need a chip; without them results do not change. With them
+  `--chip`, `--map` and `--minimize` also work with `--json`, `--expect` and `--density` (Python: `chip=`, `map=`,
+  `minimize=` on `cliq.run` and `cliq.simulate`). `cliq map`, `cliq.mapping` and the playground show the rates on the
+  links used and the chance that no SWAP goes wrong. No change to the VS Code extension (its highlighting does not know
+  the two new lines yet).
 - **A better SWAP router** (ADR-069). The router now looks ahead at the next gates, and on small chips finds the
   fewest SWAPs for the circuit's gate order. **It replaces the first router everywhere, the IBM dry run and submission
   included, so SWAP counts, suggested `MAP` lines and mapped circuits change**; simulation results do not. Choose what

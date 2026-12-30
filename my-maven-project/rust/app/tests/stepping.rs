@@ -637,6 +637,7 @@ fn parser_warnings_reach_the_library() {
         api::Backend::Mps,
     ] {
         let request = api::JsonRequest {
+            on: Default::default(),
             backend,
             seed: 1,
             shots: None,

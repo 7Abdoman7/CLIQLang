@@ -386,7 +386,8 @@ struct Op {
     loop_id: Option<u32>,
     /// The unrolled `for` iterations this op belongs to, as `(loop id, iteration)`.
     loops: Vec<(u32, u32)>,
-    /// The angles of a parametric gate, in radians (empty for the others).
+    /// The angles of a parametric gate, in radians. For a routing SWAP (`route::ROUTE`): the
+    /// chance of an error on each qubit it moves, when `NOISE SWAP` or `LINK` gives one.
     params: Vec<f64>,
 }
 
@@ -635,6 +636,9 @@ struct Noise {
     phase: f64,
     bit: f64,
     meas: f64,
+    /// `NOISE SWAP` or `NOISE LINK` gives some routing SWAP a chance of an error (the rates
+    /// are with the chip, `route::SwapNoise`).
+    routing: bool,
 }
 
 impl Noise {
@@ -645,6 +649,7 @@ impl Noise {
         phase: 0.0,
         bit: 0.0,
         meas: 0.0,
+        routing: false,
     };
 
     fn any(&self) -> bool {
@@ -654,6 +659,7 @@ impl Noise {
             || self.phase != 0.0
             || self.bit != 0.0
             || self.meas != 0.0
+            || self.routing
     }
 }
 
@@ -3851,7 +3857,7 @@ fn parse_inner(src: &str, origin: &[usize], prelude: &mut String) -> Option<Circ
                 continue;
             };
             let mut kw = key.split_whitespace();
-            let (Some(word), Some(kind), None) = (kw.next(), kw.next(), kw.next()) else {
+            let (Some(word), Some(kind)) = (kw.next(), kw.next()) else {
                 unrecognized(&skip);
                 continue;
             };
@@ -3860,8 +3866,13 @@ fn parse_inner(src: &str, origin: &[usize], prelude: &mut String) -> Option<Circ
                 continue;
             }
             let kind = kind.to_ascii_uppercase();
-            if !["DEP", "FID", "DAMP", "PHASEFLIP", "BITFLIP", "MEAS_ERROR"]
-                .contains(&kind.as_str())
+            // the qubits of `NOISE LINK a-b`
+            let pair: String = kw.collect();
+            let routing = ["SWAP", "LINK"].contains(&kind.as_str());
+            if !routing
+                && (!pair.is_empty()
+                    || !["DEP", "FID", "DAMP", "PHASEFLIP", "BITFLIP", "MEAS_ERROR"]
+                        .contains(&kind.as_str()))
             {
                 unrecognized(&skip);
                 continue;
@@ -3895,6 +3906,16 @@ fn parse_inner(src: &str, origin: &[usize], prelude: &mut String) -> Option<Circ
                     "{kind} on line {line_no} is '{value}', but it must be a number from 0 to 1"
                 ));
                 return None;
+            }
+            if routing {
+                match design.swap_noise(&kind, &pair, v, &defines, line_no) {
+                    Ok(said) => prelude.push_str(&format!("{said} set to: {}\n", java_double(v))),
+                    Err(e) => {
+                        set_fail(format!("{}\n", paint(RED, &format!("Error: {e}"))));
+                        return None;
+                    }
+                }
+                continue;
             }
             let (slot, label) = match kind.as_str() {
                 "DEP" => (&mut noise.dep, "Noise depolarization"),
@@ -4149,6 +4170,7 @@ fn parse_inner(src: &str, origin: &[usize], prelude: &mut String) -> Option<Circ
             return None;
         }
     };
+    noise.routing = design.noise.positive();
     let warnings = PARSE_WARNINGS.with(|w| std::mem::take(&mut *w.borrow_mut()));
     Some(Circuit {
         noise,
@@ -4703,6 +4725,12 @@ impl Session<'_> {
             if verbose {
                 self.println(&format!("  {msg}"));
             }
+            // a routing SWAP under `NOISE SWAP`/`LINK`: the qubits it moved may be hit
+            if let Some(&p) = op.params.first() {
+                for &t in &op.targets {
+                    self.swap_error(p, t, verbose);
+                }
+            }
             return None;
         }
         if let Some(c) = &op.cond {
@@ -4806,6 +4834,21 @@ impl Session<'_> {
             ),
         );
         read
+    }
+
+    /// Depolarizing noise with chance `p` on a qubit a routing SWAP moved.
+    fn swap_error(&mut self, p: f64, t: usize, verbose: bool) {
+        if self.noise_rng.next_double() >= p {
+            return;
+        }
+        let c = ["X", "Y", "Z"][self.noise_rng.next_int(3) as usize];
+        if let Some(m) = gate_matrix(c) {
+            self.state.matrix(&m, t, 0);
+        }
+        self.println_if(
+            verbose,
+            &format!("  [swap-noise] Applied depolarizing {c} on qubit [{t}]"),
+        );
     }
 
     fn noise_after(&mut self, t: usize, verbose: bool) {
@@ -5017,9 +5060,7 @@ impl Session<'_> {
         self.println(&head);
         let mut advance = true;
         let mut signal = None;
-        if let Some(msg) = &op.info {
-            self.println(&format!("  {msg}"));
-        } else if let Some(c) = op.cond.as_ref().filter(|c| c.is_while) {
+        if let Some(c) = op.cond.as_ref().filter(|c| c.is_while) {
             // the count starts again unless this pass leads to another one
             let iter = std::mem::take(&mut self.passes);
             if !c.cond.eval(&self.meas) {
@@ -5917,12 +5958,6 @@ fn session(src: Source, abs_path: &str, qasm: bool, ask: route::Ask) -> ExitCode
     let mut input = StdinLines::new();
     let mut base = circuit;
     let (mut board, mut shown, mut problem) = route::Board::new(&base, ask.clone());
-    // a wrong --chip or --map ends the run, as a wrong CHIP or MAP line does
-    if ask.any()
-        && let Some(e) = &problem
-    {
-        return fail(&format!("Error: {e}"));
-    }
     // the generators go on over a change of mapping
     let mut generators: Option<(Rng, JavaRandom, JavaRandom)> = None;
     let mut out = String::new();
@@ -5933,6 +5968,13 @@ fn session(src: Source, abs_path: &str, qasm: bool, ask: route::Ask) -> ExitCode
     let mut loaded = src.text;
     let mut loading = true;
     loop {
+        // a wrong --chip or --map ends the run, as a wrong CHIP or MAP line does; so does any
+        // failure to route when the routing carries noise: the steps would run without it
+        if (ask.any() || base.noise.routing)
+            && let Some(e) = &problem
+        {
+            return fail(&format!("Error: {e}"));
+        }
         if loading {
             out.push_str(&base.prelude);
             err.push_str(&base.warnings);

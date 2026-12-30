@@ -55,7 +55,9 @@ Usage: cliq <file.cliq | file.qasm> [options]
   --to-qasm        print the circuit as OpenQASM 3.0
   --to-qasm2       print the circuit as OpenQASM 2.0
   --to-cliq        print an OpenQASM file as CLIQ source
-  --chip SHAPE     the chip the qubits sit on, instead of a CHIP line (see cliq map)
+  --chip SHAPE     the chip the qubits sit on, instead of a CHIP line (see cliq map);
+                   with --json or --expect, --chip, --map and --minimize need
+                   NOISE SWAP or NOISE LINK lines (else they change nothing)
   --map PAIRS      where they sit, \"0->2,1->0\", instead of a MAP line
   --minimize M     what the router keeps small on the chip: swaps (default) or depth
   --mapped         with --to-qasm: on the chip's qubits, the routing SWAPs included
@@ -361,10 +363,10 @@ pub(super) fn run(args: &[OsString]) -> ExitCode {
     if o.mapped && !to_qasm {
         return error("--mapped goes with --to-qasm or --to-qasm2");
     }
-    if (ask.any() || o.minimize.is_some()) && !o.mapped && (out.is_some() || expect) {
-        return error(
-            "--chip, --map and --minimize change no simulation result: use them with cliq map, at the prompt, or with --to-qasm --mapped",
-        );
+    // a run is changed by the chip only under NOISE SWAP or LINK, known once the file is read
+    let placing = (ask.any() || o.minimize.is_some()) && !o.mapped;
+    if placing && out.is_some() && out != Some("--json") {
+        return error(route::NO_EFFECT);
     }
     if o.memory && o.shots.is_none() {
         return error("--memory lists the shots: add --shots N");
@@ -447,6 +449,18 @@ pub(super) fn run(args: &[OsString]) -> ExitCode {
             .lock()
             .write_all(circuit.warnings.as_bytes());
     }
+    // under NOISE SWAP or LINK the simulators run the circuit routed on its chip
+    let runs = out == Some("--json") || (out.is_none() && expect);
+    let circuit = if !runs {
+        circuit
+    } else if placing && circuit.design.noise.is_empty() {
+        return error(route::NO_EFFECT);
+    } else {
+        match route::with_swap_noise(circuit, &ask) {
+            Ok(c) => c,
+            Err(e) => return error(&e),
+        }
+    };
     match out {
         Some(flag @ ("--to-qasm" | "--to-qasm2")) => {
             let v3 = flag == "--to-qasm";

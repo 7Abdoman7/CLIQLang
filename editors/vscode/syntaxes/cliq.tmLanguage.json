@@ -130,7 +130,33 @@
       }
     },
     "noise": {
-      "match": "^\\s*((?i:noise))\\s+(DEP|FID|DAMP|PHASEFLIP|BITFLIP|MEAS_ERROR|(?i:dep|fid|damp|phaseflip|bitflip|meas_error))\\s*(=)",
+      "match": "^\\s*((?i:noise))\\s+((?i:link))\\s+\\d+\\s*-\\s*\\d+\\s*(=)",
+      "captures": {
+        "1": {
+          "name": "keyword.other.noise.cliq"
+        },
+        {
+          "name": "punctuation.separator.comma.cliq",
+          "match": ","
+        }
+      ]
+    },
+    "define": {
+      "match": "^\\s*((?i:define))\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*(=)",
+      "captures": {
+        "1": {
+          "name": "keyword.other.define.cliq"
+        },
+        "2": {
+          "name": "variable.other.constant.cliq"
+        },
+        "3": {
+          "name": "keyword.operator.assignment.cliq"
+        }
+      }
+    },
+    "noise": {
+      "match": "^\\s*((?i:noise))\\s+(DEP|FID|DAMP|PHASEFLIP|BITFLIP|MEAS_ERROR|SWAP|(?i:dep|fid|damp|phaseflip|bitflip|meas_error|swap))\\s*(=)",
       "captures": {
         "1": {
           "name": "keyword.other.noise.cliq"

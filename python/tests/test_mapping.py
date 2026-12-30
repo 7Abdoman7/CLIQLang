@@ -140,3 +140,31 @@ def test_compare_is_the_same_as_the_command_line(tmp_path, minimize):
     m = cliq.mapping(f, minimize=minimize, compare=True)
     assert (d["swaps"], d["link_swaps"], d["exact"]) == (m.swaps, m.link_swaps, m.exact)
     assert [(r["router"], r["swaps"], r["depth"]) for r in d["compare"]] == [(r.router, r.swaps, r.depth) for r in m.compare]
+
+
+SWAPPY = "CHIP line 3\nNOISE SWAP = 0.3\nX [] [0]\nX [0] [1]\n"
+
+
+def test_swap_noise_makes_the_mapping_matter(tmp_path):
+    good = cliq.simulate(SWAPPY, backend="density", map="0->0, 1->1")
+    bad = cliq.simulate(SWAPPY, backend="density", map="0->0, 1->2")
+    assert good.probabilities[3] == pytest.approx(1.0)
+    assert bad.probabilities[3] == pytest.approx(0.8)
+    counts = cliq.run(SWAPPY, map="0->0, 1->2", shots=4000, seed=3).counts
+    assert counts["11"] / 4000 == pytest.approx(0.8, abs=0.03)
+    assert cliq.run(SWAPPY, map={0: 0, 1: 1}, shots=50, seed=3).counts == {"11": 50}
+    # a file that gets its chip from the argument
+    path = tmp_path / "s.cliq"
+    path.write_text(SWAPPY.replace("CHIP line 3\n", ""))
+    assert cliq.run(path, chip="line 2", shots=20, seed=1).counts == {"11": 20}
+
+    m = cliq.mapping(SWAPPY, map="0->0, 1->2")
+    assert m.no_swap_error == pytest.approx(0.7)
+    assert m.link_noise == pytest.approx([0.3, 0.3])
+    quiet = cliq.mapping("CHIP line 2\nX [0] [1]\n")
+    assert quiet.link_noise == [] and quiet.no_swap_error is None
+
+
+def test_placement_without_swap_noise_is_refused():
+    with pytest.raises(cliq.CliqError, match="NOISE SWAP"):
+        cliq.run("H [0]\nX [0] [1]\n", chip="line 2")

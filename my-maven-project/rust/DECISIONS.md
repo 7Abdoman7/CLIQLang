@@ -609,3 +609,13 @@ A step says what damping did when it changed the state: `Applied amplitude dampi
 - Work is bounded for shared links: trials and layout search stop at a fixed amount of work, and the 100,000 SWAP limit stays.
 - Chip puzzles 12.x keep their circuits and targets: the exact search proves the same optima (1, 0, 2, 1), and each starter still needs more. CLIQ's suggestion is now optimal on them, so two comments that said otherwise changed.
 - What is used is the cheapest of the exact script, the look-ahead result and the walk, all scored by what was asked (swaps then depth, or depth then SWAPs). So it is never worse than the walk (with `if`/`while` looking ahead sometimes was), and with as few SWAPs the shallower one wins. On IBM, depth mode writes each candidate and keeps the shallowest program as sent, the swaps one included.
+
+## ADR-070: noise on routing SWAPs (`NOISE SWAP`, `NOISE LINK`)
+
+- `NOISE SWAP = p` is `NOISE DEP` on the two chip qubits after each routing SWAP (independent errors, X, Y or Z), and `NOISE LINK a-b = p` (chip qubits) replaces p on one link. Undo and go-home SWAPs count. The circuit's own `SWAP` gates and the other `NOISE` lines are as before.
+- An empty chip qubit holds no state the circuit reads (a SWAP only moves it), so only the circuit qubits a SWAP moves get a channel. Checked against a density matrix over all chip qubits with errors on both: equal to 2e-16.
+- The simulators run the marked circuit of ADR-068 (gates on circuit qubits, SWAPs as `ROUTE` steps that now carry their rate), so results keep the circuit's numbering. `with_swap_noise` does this for `--json`, `--expect`, `--density`, `cliq check`, Python and the playground; the prompt already stepped that circuit. Without these lines nothing is routed and output is unchanged.
+- The chip now changes results, so `--chip`, `--map` and `--minimize` are accepted for a run exactly when the file has these lines, and a chip that cannot be routed ends the prompt instead of stepping without noise.
+- A `NOISE LINK` that is not a link of the chip is an error (the chip after `--chip`), as is either line without a chip.
+- `cliq map`'s "chance of no SWAP error" is the product of (1-p) over the circuit qubits moved, a block's body counted once.
+- Not done: noise-aware routing, IBM error rates.

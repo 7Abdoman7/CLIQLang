@@ -351,6 +351,80 @@ pub(super) struct Design {
     pub defines: Vec<(String, usize)>,
     /// The names among them that the circuit uses as qubits: `(qubit, name)`.
     pub labels: Vec<(usize, String)>,
+    /// `NOISE SWAP` and `NOISE LINK`.
+    pub noise: SwapNoise,
+}
+
+/// The chance of an error after a routing SWAP (ADR-070).
+#[derive(Clone, Default)]
+pub(super) struct SwapNoise {
+    /// `NOISE SWAP = p` and its line.
+    all: Option<(f64, usize)>,
+    /// `NOISE LINK a-b = p`: the chip qubits (smaller first), `p` and the line.
+    links: Vec<((usize, usize), f64, usize)>,
+}
+
+impl SwapNoise {
+    /// Whether the file has no such line.
+    pub(super) fn is_empty(&self) -> bool {
+        self.all.is_none() && self.links.is_empty()
+    }
+
+    /// Whether some SWAP can go wrong.
+    pub(super) fn positive(&self) -> bool {
+        self.all.is_some_and(|a| a.0 > 0.0) || self.links.iter().any(|l| l.1 > 0.0)
+    }
+
+    /// The chance for a SWAP of chip qubits `x` and `y`.
+    fn rate(&self, x: usize, y: usize) -> f64 {
+        let pair = (x.min(y), x.max(y));
+        self.links
+            .iter()
+            .find(|l| l.0 == pair)
+            .map(|l| l.1)
+            .or_else(|| self.all.map(|a| a.0))
+            .unwrap_or(0.0)
+    }
+
+    /// What `draw` lists under the picture: nothing, or one line of items.
+    pub(super) fn describe(&self) -> Option<Vec<String>> {
+        if !self.positive() {
+            return None;
+        }
+        let number = super::draw::short_number;
+        let mut parts = vec!["Noise after every routing SWAP:".to_string()];
+        if let Some((p, _)) = self.all {
+            parts.push(format!("depolarizing {}", number(p)));
+        }
+        for &((a, b), p, _) in &self.links {
+            parts.push(format!("(link {a}-{b}: {})", number(p)));
+        }
+        Some(parts)
+    }
+
+    /// The line of the first of these lines.
+    fn first_line(&self) -> Option<(&'static str, usize)> {
+        let all = self.all.iter().map(|a| ("SWAP", a.1));
+        let links = self.links.iter().map(|l| ("LINK", l.2));
+        all.chain(links).min_by_key(|x| x.1)
+    }
+
+    /// Every `NOISE LINK` must be a link of `chip`.
+    fn check(&self, chip: &Chip) -> Result<(), String> {
+        for &((a, b), _, line) in &self.links {
+            if chip.links.binary_search(&(a, b)).is_err() {
+                let example = chip
+                    .links
+                    .first()
+                    .map_or_else(String::new, |l| format!(", for example {}-{}", l.0, l.1));
+                return Err(format!(
+                    "NOISE LINK on line {line}: {a}-{b} is not a link of {}: name two joined chip qubits{example}",
+                    chip.name
+                ));
+            }
+        }
+        Ok(())
+    }
 }
 
 /// `CHIP` and `MAP` lines as the parser collects them.
@@ -358,6 +432,7 @@ pub(super) struct Design {
 pub(super) struct Raw {
     chip: Option<(Chip, usize)>,
     map: Option<(String, usize)>,
+    noise: SwapNoise,
 }
 
 /// The word and the rest of a `CHIP` or `MAP` line; `None` for every other line (a gate line
@@ -395,6 +470,46 @@ impl Raw {
         Ok(())
     }
 
+    /// A `NOISE SWAP` (`pair` empty) or `NOISE LINK pair` line with the rate `p`; returns what
+    /// the parser says it set. A later line for the same thing wins, as for other `NOISE`.
+    pub(super) fn swap_noise(
+        &mut self,
+        kind: &str,
+        pair: &str,
+        p: f64,
+        defines: &[(String, String)],
+        no: usize,
+    ) -> Result<String, String> {
+        if kind == "SWAP" {
+            if !pair.is_empty() {
+                return Err(format!(
+                    "NOISE SWAP on line {no} takes no qubits: write 'NOISE SWAP = p' for every link, or 'NOISE LINK 0-1 = p' for one"
+                ));
+            }
+            self.noise.all = Some((p, no));
+            return Ok("SWAP noise".into());
+        }
+        let value = |s: &str| -> Option<usize> {
+            s.parse().ok().or_else(|| {
+                let found = defines.iter().find(|d| d.0 == s);
+                found.and_then(|d| d.1.trim().parse().ok())
+            })
+        };
+        let ends = pair
+            .split_once('-')
+            .and_then(|(a, b)| value(a).zip(value(b)))
+            .filter(|(a, b)| a != b);
+        let Some((a, b)) = ends else {
+            return Err(format!(
+                "NOISE LINK on line {no} needs the two chip qubits of a link: write 'NOISE LINK 0-1 = p'"
+            ));
+        };
+        let ends = (a.min(b), a.max(b));
+        self.noise.links.retain(|l| l.0 != ends);
+        self.noise.links.push((ends, p, no));
+        Ok(format!("Noise of SWAPs on link {}-{}", ends.0, ends.1))
+    }
+
     /// The design, once the whole file is read and the circuit has `qubits` qubits.
     pub(super) fn finish<'a>(
         self,
@@ -403,8 +518,17 @@ impl Raw {
         qubits: usize,
         lines: impl Iterator<Item = &'a str>,
     ) -> Result<Design, String> {
-        if self.chip.is_none() && self.map.is_none() {
+        if self.chip.is_none() && self.map.is_none() && self.noise.is_empty() {
             return Ok(Design::default());
+        }
+        if let Some((kind, no)) = self.noise.first_line()
+            && self.chip.is_none()
+            && !outside
+        {
+            return Err(format!(
+                "NOISE {kind} on line {no} is noise on the SWAPs a chip needs, so it needs a CHIP line: add one, for example 'CHIP line {}', or remove the NOISE {kind} line",
+                qubits.max(2)
+            ));
         }
         let defines: Vec<(String, usize)> = defines
             .iter()
@@ -437,6 +561,10 @@ impl Raw {
             }
             design.chip = Some(Rc::new(chip));
         }
+        if let Some(chip) = design.chip.as_ref().filter(|_| !outside) {
+            self.noise.check(chip)?;
+        }
+        design.noise = self.noise;
         design.labels = labels(&design.defines, lines);
         Ok(design)
     }
@@ -731,6 +859,8 @@ struct Router<'a> {
     plan: &'a Plan,
     ahead: &'a Upcoming,
     dist: &'a Distances,
+    /// What `NOISE SWAP` and `LINK` put on the marked steps.
+    noise: &'a SwapNoise,
     random: Random,
     /// The gates on 2+ qubits met so far.
     met: usize,
@@ -887,6 +1017,10 @@ impl Router<'_> {
         // the chip pair, for the picture
         op.targets_raw = format!("{x}-{y}");
         op.info = Some(text);
+        let p = self.noise.rate(x, y);
+        if p > 0.0 {
+            op.params = vec![p];
+        }
         op
     }
 
@@ -1373,6 +1507,7 @@ struct Shared {
     leaves: BTreeSet<u32>,
     ahead: Upcoming,
     dist: Distances,
+    noise: SwapNoise,
 }
 
 impl Shared {
@@ -1386,6 +1521,7 @@ impl Shared {
             dist: Distances::new(&g),
             leaves,
             g,
+            noise: circuit.design.noise.clone(),
         }
     }
 }
@@ -1422,6 +1558,7 @@ fn run_router(
         plan,
         ahead: &shared.ahead,
         dist: &shared.dist,
+        noise: &shared.noise,
         random: Random::new(seed),
         met: 0,
         level: vec![0; shared.g.n],
@@ -1748,6 +1885,7 @@ pub(super) fn resolve(circuit: &Circuit, ask: &Ask) -> Result<Option<Resolved>, 
     };
     let n = circuit.qubits;
     check_fits(&chip, n)?;
+    design.noise.check(&chip)?;
     let (pins, from) = match &ask.map {
         Some(Pins::Text(t)) => (
             parse_pins(t, &design.defines).map_err(|e| format!("map: {e}"))?,
@@ -1789,6 +1927,26 @@ pub(super) fn marked(circuit: &Circuit, on: &Resolved) -> Result<Circuit, String
     Ok(out)
 }
 
+/// The circuit as the simulators run it: with `NOISE SWAP` or `LINK` lines, routed on its chip
+/// so that the noise sits on the SWAPs; without them, as written.
+pub(super) fn with_swap_noise(circuit: Circuit, ask: &Ask) -> Result<Circuit, String> {
+    if circuit.design.noise.is_empty() {
+        if ask.any() || ask.minimize != Minimize::default() {
+            return Err(NO_EFFECT.into());
+        }
+        return Ok(circuit);
+    }
+    let on = placed(&circuit, ask)?;
+    if circuit.noise.routing {
+        marked(&circuit, &on)
+    } else {
+        Ok(circuit)
+    }
+}
+
+/// Why `--chip` and friends are refused for a run they would not change.
+pub(super) const NO_EFFECT: &str = "--chip, --map and --minimize change no simulation result without NOISE SWAP or NOISE LINK lines: use them with cliq map, at the prompt, or with --to-qasm --mapped";
+
 /// The depth of `ops`, one layer per gate, a block's body counted once.
 fn depth(ops: &[Op], level: &mut HashMap<usize, usize>) {
     for op in ops {
@@ -1817,6 +1975,17 @@ pub(super) fn map_text(at: &[usize]) -> String {
         .map(|(q, p)| format!("{q}->{p}"))
         .collect();
     format!("MAP {}", pairs.join(", "))
+}
+
+/// The chance that none of the written SWAPs goes wrong (a block's body counted once).
+fn no_swap_error(ops: &[Op]) -> f64 {
+    ops.iter()
+        .map(|op| match (&op.cond, op.params.first()) {
+            (Some(c), _) => no_swap_error(&c.body),
+            (None, Some(&p)) if op.gate == ROUTE => (1.0 - p).powi(op.targets.len() as i32),
+            _ => 1.0,
+        })
+        .product()
 }
 
 /// The numbers of `cliq map` for a circuit that is placed.
@@ -1863,7 +2032,16 @@ pub(super) fn measure(circuit: &Circuit, on: &Resolved) -> Result<Mapping, Strin
             link_swaps[i] += 1;
         }
     }
+    let noise = &circuit.design.noise;
+    let (link_noise, no_swap_error) = if noise.is_empty() {
+        (Vec::new(), None)
+    } else {
+        let rates = on.chip.links.iter().map(|&(a, b)| noise.rate(a, b));
+        (rates.collect(), Some(no_swap_error(&marks.ops)))
+    };
     Ok(Mapping {
+        link_noise,
+        no_swap_error,
         minimize: on.minimize.name().to_string(),
         exact,
         link_swaps,
@@ -2025,7 +2203,7 @@ pub(super) fn outside<T>(ask: &Ask, parse: impl FnOnce() -> T) -> T {
     result
 }
 
-fn ask(chip: Option<&str>, map: Option<&str>, minimize: Minimize) -> Ask {
+pub(super) fn ask(chip: Option<&str>, map: Option<&str>, minimize: Minimize) -> Ask {
     Ask {
         chip: chip.map(String::from),
         map: map.map(|m| Pins::Text(m.to_string())),
@@ -2704,6 +2882,42 @@ pub(super) fn report(m: &Mapping, on: &Resolved) -> String {
     if costly.len() > SHOWN {
         let _ = writeln!(s, "  ... and {} more", costly.len() - SHOWN);
     }
+    if let Some(clean) = m.no_swap_error {
+        let used: Vec<String> = m
+            .links
+            .iter()
+            .zip(&m.link_swaps)
+            .zip(&m.link_noise)
+            .filter(|((_, n), _)| **n > 0)
+            .map(|((l, n), p)| {
+                format!(
+                    "  link {}-{}: {} at {}",
+                    l.0,
+                    l.1,
+                    plural(*n, "SWAP"),
+                    super::draw::short_number(*p)
+                )
+            })
+            .collect();
+        let _ = writeln!(
+            s,
+            "\nSWAP noise:{}",
+            if used.is_empty() { " no SWAPs" } else { "" }
+        );
+        for line in used.iter().take(SHOWN) {
+            let _ = writeln!(s, "{line}");
+        }
+        if used.len() > SHOWN {
+            let _ = writeln!(s, "  ... and {} more links", used.len() - SHOWN);
+        }
+        let _ = writeln!(s, "Chance of no SWAP error: {:.1}%", clean * 100.0);
+        if m.steps
+            .iter()
+            .any(|x| x.gate == "UNDO" || x.gate == "MEASURE")
+        {
+            let _ = writeln!(s, "  (each if/while body counted once)");
+        }
+    }
     if !m.compare.is_empty() {
         let _ = writeln!(
             s,
@@ -2771,7 +2985,7 @@ pub(super) fn json(m: &Mapping) -> String {
             ])
         })
         .collect();
-    Json::obj([
+    let mut fields = vec![
         ("chip", Json::s(&m.chip)),
         ("chip_qubits", num(m.chip_qubits)),
         ("links", pairs(&m.links)),
@@ -2790,7 +3004,19 @@ pub(super) fn json(m: &Mapping) -> String {
         ("exact", Json::Bool(m.exact)),
         ("link_swaps", nums(&m.link_swaps)),
         ("compare", Json::Arr(compare)),
-    ])
+    ];
+    // only with NOISE SWAP or LINK lines
+    if let Some(clean) = m.no_swap_error {
+        let rates = m.link_noise.iter().map(|&p| Json::Num(p)).collect();
+        fields.push(("link_noise", Json::Arr(rates)));
+        fields.push(("no_swap_error", Json::Num(clean)));
+    }
+    Json::Obj(
+        fields
+            .into_iter()
+            .map(|(k, v)| (k.to_string(), v))
+            .collect(),
+    )
     .to_string_compact()
 }
 

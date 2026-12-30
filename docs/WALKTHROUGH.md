@@ -4142,12 +4142,53 @@ The IBM maps are copies with a date, taken from the fake backends Qiskit publish
 * Without `MAP`, CLIQ suggests one (`Mapping (suggested)`). A `MAP` may name only some qubits; CLIQ
   places the rest. The suggestion is not always the best possible on big chips.
 * `DEFINE` names work in `MAP`, and `draw` shows them beside `q0`, `q1`.
-* `CHIP` and `MAP` change no result: the state and the counts are numbered by your qubits, as
-  before. A file without `CHIP` behaves as it always did.
+* `CHIP` and `MAP` change no result (unless you put noise on the SWAPs, below): the state and the
+  counts are numbered by your qubits, as before. A file without `CHIP` behaves as it always did.
 * SWAPs made inside an `if` or `while` block are undone at its end, so the mapping after the block
   is known.
 * A wrong line stops with an error that names it, for example a chip too small or a chip qubit
   used twice.
+
+**Noise on the SWAPs.** On a real chip every SWAP can go wrong. Two lines say how often:
+
+* `NOISE SWAP = p`: after each SWAP the router adds, each of the two chip qubits gets a random
+  Pauli error (X, Y or Z) with chance `p`.
+* `NOISE LINK 1-2 = p`: the chance for SWAPs on the link between chip qubits 1 and 2, instead of
+  the `NOISE SWAP` one (chip qubit numbers, not yours).
+
+Now where the qubits start matters for the result, not only for the cost. This GHZ state should
+measure `0000` or `1111`, and `X0 X1 X2 X3` should be 1:
+
+```cliq
+CHIP line 4
+NOISE SWAP = 0.05
+H [0]
+X [0] [1]
+X [0] [2]
+X [0] [3]
+```
+
+With the qubits in order it needs 2 SWAPs; with `0->1, 1->0` only 1:
+
+```text
+$ cliq noisy.cliq --expect "X0 X1 X2 X3" --density --map "0->0, 1->1, 2->2, 3->3"
+<X0 X1 X2 X3> = 0.758834564671
+$ cliq noisy.cliq --expect "X0 X1 X2 X3" --density --map "0->1, 1->0, 2->2, 3->3"
+<X0 X1 X2 X3> = 0.871111109257
+```
+
+The chance of reading `0000` or `1111` goes from 87% to 93%. `cliq map` shows the rate of each
+link it uses and the chance that no SWAP goes wrong (here 81.5% and 90.2%); a block of `if` or
+`while` is counted once there.
+
+* Both lines need a `CHIP` line (or `--chip`), and without them nothing changes. With them,
+  `--chip`, `--map` and `--minimize` also work with `--json`, `--expect` and `--density`.
+* Only the router's SWAPs are hit, not a `SWAP` you wrote. Your other `NOISE` lines act on your
+  gates, as before, and not on the router's SWAPs.
+* Shots, the prompt's `f` and `b`, and `--density` include the errors; the stabilizer and MPS
+  backends refuse `NOISE`, and nothing is sent to real hardware.
+* The router does not look at the rates: it keeps the SWAPs (or depth) small as before. Choose a
+  `MAP` to stay off a bad link.
 
 **At the prompt**, `map` shows the picture and cost, `map minimize depth` changes what the router keeps small, `map 0 3` moves circuit qubit 0 to chip qubit
 3 (exchanging if another qubit is there), `map auto` takes CLIQ's suggestion, and `map save` writes
@@ -4305,7 +4346,7 @@ ORACLE [range(0,3)] [3] [5]   # inputs as a range
 ```
 
 ```cliq
-# ---------- chip and placement (change no result) ----------
+# ---------- chip and placement (change a result only with NOISE SWAP or LINK) ----------
 # CHIP line 5        # or ring 6, grid 2x3, star 5, full 4, links 0-1, 1-2, ibm_torino
 # MAP 0->2, 1->0     # circuit qubit 0 sits on chip qubit 2
 
@@ -4316,6 +4357,8 @@ NOISE DEP = 0.01
 NOISE FID = 0.995
 NOISE DAMP = 0.01
 NOISE MEAS_ERROR = 0.01       # reading mistakes
+# NOISE SWAP = 0.02           # on the router's SWAPs (needs CHIP)
+# NOISE LINK 0-1 = 0.05       # one link of the chip
 
 # ---------- VQE (run with --vqe) ----------
 Ry(@) [0]

@@ -135,6 +135,17 @@ pub(super) fn run(circuit: &Circuit) -> Result<State, String> {
     while i < ops.len() {
         let op: &Op = &ops[i];
         if op.info.is_some() {
+            // a routing SWAP under `NOISE SWAP`/`LINK`
+            if let Some(&p) = op.params.first() {
+                for &t in &op.targets {
+                    channel(
+                        &mut f,
+                        &mut rho,
+                        t,
+                        &pauli_channel(p / 3.0, p / 3.0, p / 3.0),
+                    );
+                }
+            }
             i += 1;
             continue;
         }

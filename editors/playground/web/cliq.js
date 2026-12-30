@@ -54,8 +54,8 @@ export async function load(source) {
 
   const api = {
     /** Runs once, then samples `shots` more runs. */
-    run: (src, { seed = 1, shots = 0 } = {}) =>
-      take(withText(src, (p, n) => x.run(p, n, seed >>> 0, shots >>> 0))),
+    run: (src, { seed = 1, shots = 0, minimize = 'swaps' } = {}) =>
+      take(withText(src, (p, n) => x.run(p, n, seed >>> 0, shots >>> 0, minimize === 'depth' ? 1 : 0))),
     /** `{ error, warnings }` from CLIQ's own parser. */
     diagnose: (src) => take(withText(src, (p, n) => x.diagnose(p, n))),
     /** `{ qasm }` or `{ error }`. */
@@ -106,6 +106,11 @@ export function chipOf(src) {
 }
 
 export const hasMap = (src) => findLine(src.split('\n'), 'MAP') >= 0;
+
+const SWAP_NOISE = /^[ \t]*NOISE[ \t]+(SWAP|LINK)\b.*$/gim;
+/** Whether the chip changes the results: the file puts noise on the routing SWAPs. */
+export const hasSwapNoise = (src) => src.search(SWAP_NOISE) >= 0;
+export const withoutSwapNoise = (src) => src.replace(SWAP_NOISE, '');
 
 // Replaces one line, keeping its indent and its trailing comment
 function rewrite(line, text) {

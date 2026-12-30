@@ -6,6 +6,8 @@ The VS Code extension has its own [changelog](editors/vscode/CHANGELOG.md).
 
 ## Unreleased
 
+- Build circuits by clicking and dragging gates onto wires, in the playground, the guide book and a new VS Code panel (`CLIQ: Open Circuit Builder`). The CLIQ text stays the source.
+
 - Circuit builder (ADR-071): `cliq lsp` can describe a circuit as a diagram and edit its text, and the playground
   has a click-and-drag builder for it, with touch, keyboard, undo, custom matrix gates and a step slider.
 

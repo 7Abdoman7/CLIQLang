@@ -129,6 +129,31 @@ test('hover documents a gate', async () => {
   assert.ok(JSON.stringify(hovers).length > 20);
 });
 
+test('the circuit builder panel loads, edits the file and is undone by VS Code', async () => {
+  if (!cliq) return 'skipped (set CLIQ_BIN)';
+  await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+  fs.writeFileSync(path.join(dir, 'build.cliq'), '# mine\nH [0]\n');
+  const doc = await open('build.cliq');
+  const b = await vscode.commands.executeCommand('cliq.openBuilder');
+  assert.ok(b, 'a panel');
+  // the page ran under its content security policy and asked for the diagram
+  await until(() => b.seen.has('describe') && b.seen.has('palette'), 'the page to ask for the diagram');
+  const ask = (method, args) => b.handle({ type: 'request', id: 0, method, args });
+  assert.equal((await ask('describe')).qubits, 1);
+  const before = doc.getText();
+  const r = await ask('edit', { text: before, edit: { op: 'insert', gate: 'X', controls: [0], targets: [1] } });
+  assert.ok(r.ok, r.error);
+  await ask('apply', { before, textEdit: r.edit });
+  assert.equal(doc.getText(), r.text);
+  assert.ok(doc.getText().startsWith('# mine\nH [0]\n'));
+  assert.equal((await ask('edit', { text: before, edit: { op: 'delete', step: 0 } })).ok, false, 'a stale text is refused');
+  await b.handle({ type: 'undo' });
+  assert.equal(doc.getText(), before);
+  await b.handle({ type: 'redo' });
+  assert.equal(doc.getText(), r.text);
+  b.panel.dispose();
+});
+
 async function run() {
   let failed = 0;
   for (const [name, fn] of tests) {

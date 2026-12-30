@@ -1,9 +1,15 @@
-import { useEffect, useRef, useState } from 'react'
-import { Check, Eye, EyeOff, Play, RotateCcw, Square } from 'lucide-react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { Check, Eye, EyeOff, MousePointerClick, Play, RotateCcw, Square } from 'lucide-react'
 import { CopyButton } from '@/components/CopyButton'
 import { simulate, type CheckResult, type RunResult } from './runner'
 import { load, save } from './store'
 import { Code } from './Code'
+import type { BuilderHandle } from './Builder'
+
+// the gates, their styles and their worker arrive only when someone asks to click
+const Builder = lazy(() => import('./Builder'))
+// the textarea's line height and top padding, for the mark on the selected gate's line
+const LINE = 22.75, PAD = 16
 
 const button = 'inline-flex min-h-8 items-center gap-1.5 rounded-md border border-hairline-strong px-3 py-1.5 text-sm text-ink-muted transition-colors hover:border-brand-hi hover:text-ink disabled:opacity-40'
 const primary = 'inline-flex min-h-8 items-center gap-1.5 rounded-md bg-brand px-3.5 py-1.5 text-sm font-medium text-white transition-colors hover:bg-brand-hi disabled:opacity-40'
@@ -66,7 +72,7 @@ function Grade({ grade }: { grade: CheckResult }) {
   )
 }
 
-type Out = { kind: 'run'; value: RunResult } | { kind: 'check'; value: CheckResult; at: number } | { kind: 'error'; text: string }
+type Out = { kind: 'run'; value: RunResult; note?: string } | { kind: 'check'; value: CheckResult; at: number } | { kind: 'error'; text: string }
 
 /** A circuit you can edit, run and (for an exercise) have graded, by CLIQ compiled to WebAssembly. */
 export function Circuit({ id, code, label, solution, onPass }: {
@@ -80,16 +86,23 @@ export function Circuit({ id, code, label, solution, onPass }: {
   const job = useRef<{ stop: () => void } | null>(null)
   const seed = useRef(0)
 
+  const [building, setBuilding] = useState(false)
+  const [picked, setPicked] = useState<number | null>(null)
+  const [scroll, setScroll] = useState(0)
+  const builder = useRef<BuilderHandle | null>(null)
+
   useEffect(() => () => job.current?.stop(), [])
 
   const edit = (v: string) => { setSrc(v); save(`code:${id}`, v) }
 
-  const go = async (kind: 'run' | 'check') => {
+  // `quiet`: a run that follows the builder by itself, so the last result stays until the next one is there
+  const go = async (kind: 'run' | 'check', text = src, quiet = false, note?: string) => {
     job.current?.stop()
-    seed.current += 1
-    const mine = simulate(kind, src, seed.current)
+    // the same seed while building, so that a measurement does not jump about between two clicks
+    if (!quiet) seed.current += 1
+    const mine = simulate(kind, text, seed.current)
     job.current = mine
-    setBusy(true)
+    setBusy(!quiet)
     try {
       const value = await mine.done
       if (job.current !== mine) return
@@ -97,7 +110,7 @@ export function Circuit({ id, code, label, solution, onPass }: {
         const grade = value as CheckResult
         setOut({ kind, value: grade, at: seed.current })
         if (grade.passed) onPass?.()
-      } else setOut({ kind, value: value as RunResult })
+      } else setOut({ kind, value: value as RunResult, note })
     } catch (e) {
       if (job.current === mine) setOut({ kind: 'error', text: (e as Error).message })
     }
@@ -108,21 +121,56 @@ export function Circuit({ id, code, label, solution, onPass }: {
     <figure className="my-5 overflow-hidden rounded-xl border border-hairline bg-surface-1">
       <figcaption className="flex items-center justify-between gap-2 border-b border-hairline px-3 py-1.5 font-mono text-xs text-ink-subtle">
         <span className="truncate">{label}</span>
-        <CopyButton text={src} />
+        <span className="flex shrink-0 items-center gap-2">
+          <button type="button" aria-expanded={building} onClick={() => { setBuilding(!building); setPicked(null) }}
+            className={`${button} min-h-10 px-2.5 font-sans text-cyan ${solution !== undefined && !building ? 'animate-[invite_1.8s_ease-out_3]' : ''}`}>
+            <MousePointerClick size={14} aria-hidden /> {building ? 'Hide the gates' : 'Build by clicking'}
+          </button>
+          <CopyButton text={src} />
+        </span>
       </figcaption>
+      {building && (
+        <div className="border-b border-hairline p-3 animate-in fade-in slide-in-from-top-2 duration-500 motion-reduce:animate-none">
+          <Suspense fallback={<p className="text-sm text-ink-subtle">Fetching the gates…</p>}>
+            <Builder handleRef={builder} value={src} onLine={setPicked}
+              onEdit={(text) => { edit(text); void go('run', text, true) }}
+              onStep={(text, note) => void go('run', text, true, note)} />
+          </Suspense>
+        </div>
+      )}
+      <div className="relative">
+        {picked !== null && (
+          <div aria-hidden className="pointer-events-none absolute inset-x-0 overflow-hidden" style={{ top: 0, bottom: 0 }}>
+            <div className="absolute inset-x-0 border-l-2 border-cyan bg-brand/20 transition-[top] duration-300" style={{ top: PAD + (picked - 1) * LINE - scroll, height: LINE }} />
+          </div>
+        )}
       <textarea
         aria-label={`Circuit ${label}`}
         value={src}
-        onChange={(e) => edit(e.target.value)}
-        onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); void go(solution ? 'check' : 'run') } }}
+        onChange={(e) => { setPicked(null); edit(e.target.value) }}
+        onScroll={(e) => setScroll(e.currentTarget.scrollTop)}
+        onSelect={(e) => builder.current?.highlightLine(e.currentTarget.value.slice(0, e.currentTarget.selectionStart).split('\n').length)}
+        onBlur={() => builder.current?.highlightLine(null)}
+        onKeyDown={(e) => {
+          const key = e.key.toLowerCase()
+          if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); void go(solution ? 'check' : 'run') }
+          // the text's own undo does not know the builder's edits
+          else if ((e.ctrlKey || e.metaKey) && (key === 'z' || key === 'y')) {
+            const by = key === 'y' || e.shiftKey ? 1 : -1
+            if (!builder.current?.ownsUndo(by)) return
+            e.preventDefault()
+            void builder.current[by < 0 ? 'undo' : 'redo']()
+          }
+        }}
         rows={Math.min(24, src.split('\n').length + 1)}
         spellCheck={false}
         autoCapitalize="off"
         autoCorrect="off"
         wrap="off"
         data-lenis-prevent
-        className="block w-full resize-y bg-transparent p-4 font-mono text-sm leading-relaxed text-ink outline-none focus-visible:bg-surface-2"
+        className="relative block w-full resize-y bg-transparent p-4 font-mono text-sm leading-relaxed text-ink outline-none focus-visible:bg-surface-2"
       />
+      </div>
       <div className="flex flex-wrap items-center gap-2 border-t border-hairline px-3 py-2">
         {solution !== undefined && <button type="button" className={primary} disabled={busy} onClick={() => go('check')}><Check size={14} aria-hidden /> Check</button>}
         <button type="button" className={solution === undefined ? primary : button} disabled={busy} onClick={() => go('run')}><Play size={14} aria-hidden /> Run</button>
@@ -139,7 +187,7 @@ export function Circuit({ id, code, label, solution, onPass }: {
         {(busy || out) && (
           <div className="border-t border-hairline bg-canvas/60 p-4">
             {busy ? <p className="text-sm text-ink-subtle">Collapsing the wavefunction…</p>
-              : out?.kind === 'run' ? <Result run={out.value} />
+              : out?.kind === 'run' ? <>{out.note && <p className="mt-0 mb-3 text-sm text-warn">{out.note}</p>}<Result run={out.value} /></>
               : out?.kind === 'check' ? <Grade key={out.at} grade={out.value} />
               : <p className="text-sm text-bad">{out?.text}</p>}
           </div>

@@ -1,0 +1,28 @@
+/* The builder's colours (builder.css) from the theme of VS Code. */
+body {
+  --bg: var(--vscode-editor-background);
+  --panel: var(--vscode-editorWidget-background);
+  --fg: var(--vscode-editor-foreground);
+  --mut: var(--vscode-descriptionForeground);
+  --line: var(--vscode-widget-border, var(--vscode-editorWidget-border, #8884));
+  --edge: var(--vscode-input-border, var(--vscode-editorWidget-border, #8886));
+  --acc: var(--vscode-button-background);
+  --hi: var(--vscode-focusBorder);
+  --err: var(--vscode-errorForeground);
+  --warn: var(--vscode-editorWarning-foreground);
+  --gate: var(--vscode-textLink-foreground);
+  padding:.6rem .8rem;
+  font-family:var(--vscode-font-family);
+  font-size:var(--vscode-font-size);
+  color:var(--fg);
+}
+/* the high contrast themes draw with borders */
+body.vscode-high-contrast { --line:var(--vscode-contrastBorder); --edge:var(--vscode-contrastBorder); }
+.cb button[aria-pressed=true], .cb button.cb-main { color:var(--vscode-button-foreground); }
+#results h2 { font-size:1rem; margin:1rem 0 .3rem; }
+#results .note { color:var(--mut); margin:.2rem 0; }
+#results table { border-collapse:collapse; width:100%; max-width:30rem; }
+#results th, #results td { padding:.1rem .5rem .1rem 0; text-align:left; font-weight:400; font-family:var(--vscode-editor-font-family, monospace); }
+#results meter { width:100%; min-width:6rem; }
+#results td:nth-child(2) { width:100%; }
+#results td.p { text-align:right; white-space:nowrap; }

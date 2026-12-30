@@ -19,7 +19,9 @@
 .cb-find { font-size:.85rem; }
 .cb input.cb-search { flex:1; min-width:8rem; }
 /* one row that swipes sideways; an up or down drag is the builder's */
-.cb-gates { display:flex; gap:.3rem; overflow-x:auto; padding:.35rem 2px; scrollbar-width:thin; }
+.cb-gates { display:flex; gap:.3rem; overflow-x:auto; padding:.35rem 2rem .35rem 2px; scrollbar-width:thin;
+  /* the row fades out on the right: there are more gates that way */
+  -webkit-mask-image:linear-gradient(90deg, #000 calc(100% - 2rem), transparent); mask-image:linear-gradient(90deg, #000 calc(100% - 2rem), transparent); }
 .cb button.cb-gate { flex:none; min-width:2.6rem; min-height:2.4rem; font:600 .85rem ui-monospace, Menlo, monospace; color:var(--cb-gate); touch-action:pan-x; cursor:grab; }
 .cb button.cb-gate[aria-pressed=true] { color:#fff; }
 .cb button.cb-own { border-style:double; border-width:3px; }
@@ -79,7 +81,7 @@
 .cb .cb-steps input { flex:1; min-width:0; border:0; padding:0; background:transparent; accent-color:var(--cb-acc); }
 .cb-stepText { min-width:5.5rem; text-align:right; font-family:ui-monospace, Menlo, monospace; }
 
-.cb-dialog { background:var(--cb-panel); color:var(--cb-fg); border:1px solid var(--cb-edge); border-radius:12px; padding:1rem; max-width:min(40rem, calc(100vw - 1rem)); max-height:calc(100vh - 1rem); }
+.cb-dialog { margin:auto; background:var(--cb-panel); color:var(--cb-fg); border:1px solid var(--cb-edge); border-radius:12px; padding:1rem; max-width:min(40rem, calc(100vw - 1rem)); max-height:calc(100vh - 1rem); }
 .cb-dialog::backdrop { background:rgb(0 0 0 / .6); }
 .cb-dialog h3 { margin:0 0 .3rem; font-size:1rem; }
 .cb-dialog label { display:inline-block; margin:.3rem .8rem .3rem 0; font-size:.85rem; color:var(--cb-mut); }
@@ -88,4 +90,10 @@
 .cb-matrix input { min-width:0; width:100%; text-align:center; font-family:ui-monospace, Menlo, monospace; }
 .cb-actions { display:flex; justify-content:flex-end; gap:.5rem; margin-top:.6rem; }
 .cb button.cb-main { background:var(--cb-acc); border-color:var(--cb-acc); color:#fff; }
-@media (max-width: 500px) { .cb input, .cb select { font-size:16px; } } /* a phone zooms into smaller fields */
+@media (max-width: 500px) {
+  .cb input, .cb select { font-size:16px; } /* a phone zooms into smaller fields */
+  .cb-bar { display:grid; grid-template-columns:repeat(3, 1fr); }
+  .cb-bar button { min-height:2.5rem; padding-inline:.3rem; }
+  .cb-anglebox { grid-column:1 / -1; }
+  .cb button.cb-gate, .cb-find button, .cb input.cb-search { min-height:2.75rem; }
+}

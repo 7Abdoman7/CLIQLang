@@ -163,7 +163,8 @@ export function createBuilder(root, host, options = {}) {
   };
 
   // ---- what is drawn ----------------------------------------------------------------------------
-  const wires = () => Math.min(MAX_WIRES, Math.max((model?.qubits ?? 0) + extra, model?.qubits ? 1 : 2));
+  // never fewer than two, so that a two-qubit gate has somewhere to go after the first gate lands
+  const wires = () => Math.min(MAX_WIRES, Math.max((model?.qubits ?? 0) + extra, 2));
   const wireName = (w) => model?.names[w] ? `q${w} ${model.names[w]}` : `q${w}`;
   const editable = () => model !== null && !broken;
   const columnOf = (s) => (s && model ? model.columns.findIndex((c) => c.line === s.line && c.step === s.step && c.targets) : -1);
@@ -348,6 +349,8 @@ export function createBuilder(root, host, options = {}) {
       model = d;
       modelText = text;
       broken = null;
+      // what to do first, for someone who has not tried it (an empty diagram says so itself)
+      if (origin === 'load' && d.columns.length) said.textContent = 'Pick a gate, then click a wire. Or drag it there.';
       extra = Math.min(extra, MAX_WIRES - d.qubits);
       if (columnOf(selected) < 0) selected = null;
       cursor = { x: Math.min(cursor.x, d.columns.length), w: Math.min(cursor.w, wires() - 1) };
@@ -376,7 +379,10 @@ export function createBuilder(root, host, options = {}) {
   }
   async function travel(by) {
     const own = by < 0 ? host.undo : host.redo;
-    if (own) return own();
+    if (own) {
+      await own();
+      return say(by < 0 ? 'Undone.' : 'Redone.');
+    }
     // what was typed since the last read counts as a step of its own
     remember(host.getText(), 'typed');
     const next = history[pos + by];

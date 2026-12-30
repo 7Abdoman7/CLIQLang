@@ -5967,10 +5967,12 @@ fn session(src: Source, abs_path: &str, qasm: bool, ask: route::Ask) -> ExitCode
     let mut hardware = hw::prompt::State::default();
     let mut loaded = src.text;
     let mut loading = true;
+    let mut first = true;
     loop {
-        // a wrong --chip or --map ends the run, as a wrong CHIP or MAP line does; so does any
-        // failure to route when the routing carries noise: the steps would run without it
-        if (ask.any() || base.noise.routing)
+        // at the start a wrong --chip or --map ends the run, as a wrong CHIP or MAP line does;
+        // at any time so does a failure to route when the routing carries noise: the steps
+        // would run without it
+        if ((first && ask.any()) || base.noise.routing)
             && let Some(e) = &problem
         {
             return fail(&format!("Error: {e}"));
@@ -6150,6 +6152,7 @@ fn session(src: Source, abs_path: &str, qasm: bool, ask: route::Ask) -> ExitCode
             out = s.out;
             err = s.err;
         }
+        first = false;
         loading = restart.is_some();
         match (restart, moved) {
             (Some(fresh), _) => {

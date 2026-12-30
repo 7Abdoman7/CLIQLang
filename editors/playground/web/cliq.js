@@ -107,7 +107,8 @@ export function chipOf(src) {
 
 export const hasMap = (src) => findLine(src.split('\n'), 'MAP') >= 0;
 
-const SWAP_NOISE = /^[ \t]*NOISE[ \t]+(SWAP|LINK)\b.*$/gim;
+// only lines CLIQ reads as settings: one without `=` is skipped with a warning
+const SWAP_NOISE = /^[ \t]*NOISE[ \t]+(SWAP|LINK)\b[^#\n]*=.*$/gim;
 /** Whether the chip changes the results: the file puts noise on the routing SWAPs. */
 export const hasSwapNoise = (src) => src.search(SWAP_NOISE) >= 0;
 export const withoutSwapNoise = (src) => src.replace(SWAP_NOISE, '');

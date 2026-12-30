@@ -619,3 +619,18 @@ A step says what damping did when it changed the state: `Applied amplitude dampi
 - A `NOISE LINK` that is not a link of the chip is an error (the chip after `--chip`), as is either line without a chip.
 - `cliq map`'s "chance of no SWAP error" is the product of (1-p) over the circuit qubits moved, a block's body counted once.
 - Not done: noise-aware routing, IBM error rates.
+
+## ADR-071: the click-and-drag builder edits the text, and every edit is read back
+
+**Decision.**
+- `native/diagram.rs` answers two questions for the playground, the guide book and `cliq lsp`: what `draw` shows, column by column, and what the text is after one small edit. The text stays the only source; there is no second circuit model and no rewrite of the file.
+- Only a line that is itself one gate or measurement can be edited. The parser says which (`STATEMENTS`, one entry per top-level statement), so the diagram never guesses. What loops, `if`/`while`, macros, `WITH` and `ORACLE` write is locked; gates can go before and after it.
+- An edit keeps the line's form (one list or two, aliases, `DEFINE` names that still hold) and its comment. A deleted line's comment stays.
+- Safety does not rest on the text surgery: the new text is parsed, and its operations (names, qubits, angles, matrices, blocks), `NOISE` and warnings must be exactly the old circuit with that one change. Otherwise the edit is refused. This catches what a `DEFINE` further down, or one that renames a gate, would do.
+- One range of changed lines is returned (an LSP `TextEdit`), so the editor's undo works.
+- Bounded for shared links: 200 KB, 2000 columns, 200 `DEFINE` lines, 24 qubits.
+- Parsing and simulation are otherwise unchanged; the recorded cases match.
+
+**Checked.** `native/diagram/tests.rs`: hand-written edits, and 300 random circuits with up to 25 random edits each (comments all kept, the `TextEdit` gives the returned text, the new text parses).
+
+**Not done.** Selecting several gates, turning a selection into a `MACRO`, reordering wires.

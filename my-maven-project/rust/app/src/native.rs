@@ -13,6 +13,7 @@ mod banner;
 mod check;
 mod chem;
 mod density;
+mod diagram;
 mod draw;
 mod fusion;
 mod gates;
@@ -3096,6 +3097,20 @@ fn loop_control_op(name: &str, line: usize) -> Op {
     }
 }
 
+/// One top-level statement of the file: the ops it gave start at `first_op`, and `plain` says
+/// they are the one gate or measurement written on its line (the diagram may edit those).
+#[derive(Clone, Copy)]
+struct Statement {
+    first_op: usize,
+    line: usize,
+    plain: bool,
+}
+
+thread_local! {
+    /// The statements of the last parse, in order (`diagram.rs`).
+    static STATEMENTS: std::cell::RefCell<Vec<Statement>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
 thread_local! {
     /// Warnings the loop/macro expanders raise while the file is being read.
     static PARSE_WARNINGS: std::cell::RefCell<String> = const { std::cell::RefCell::new(String::new()) };
@@ -3790,6 +3805,7 @@ fn parse_inner(src: &str, origin: &[usize], prelude: &mut String) -> Option<Circ
     PARSE_WARNINGS.with(|w| w.borrow_mut().clear());
     PARSE_ERROR.with(|e| *e.borrow_mut() = None);
     READING.with(|r| *r.borrow_mut() = (0, String::new()));
+    STATEMENTS.with(|s| s.borrow_mut().clear());
     if let Some(line_no) = first_non_ascii_line(&src).map(|n| own_line(origin, n)) {
         set_fail(format!(
             "{}\n",
@@ -3820,6 +3836,13 @@ fn parse_inner(src: &str, origin: &[usize], prelude: &mut String) -> Option<Circ
     while let Some(top) = lines.next() {
         reading(&top);
         let (line, line_no) = (top.text.as_str(), top.no);
+        STATEMENTS.with(|s| {
+            s.borrow_mut().push(Statement {
+                first_op: ops.len(),
+                line: line_no,
+                plain: false,
+            });
+        });
         if line.starts_with("MATRIX:") {
             continue;
         }
@@ -4125,6 +4148,11 @@ fn parse_inner(src: &str, origin: &[usize], prelude: &mut String) -> Option<Circ
             Some(mut op) => {
                 relabel_one_list(&mut op, &written, &text);
                 ops.push(op);
+                STATEMENTS.with(|s| {
+                    if let Some(s) = s.borrow_mut().last_mut() {
+                        s.plain = true;
+                    }
+                });
             }
             None if PARSE_ERROR.with(|e| e.borrow().is_some()) => return None,
             None if is_unrecognized(&text) || !gate_shaped(&text) => {

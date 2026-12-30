@@ -6,6 +6,11 @@ The VS Code extension has its own [changelog](editors/vscode/CHANGELOG.md).
 
 ## Unreleased
 
+- Build circuits by clicking and dragging gates onto wires, in the playground, the guide book and a new VS Code panel (`CLIQ: Open Circuit Builder`). The CLIQ text stays the source.
+
+- Circuit builder (ADR-071): `cliq lsp` can describe a circuit as a diagram and edit its text, and the playground
+  has a click-and-drag builder for it, with touch, keyboard, undo, custom matrix gates and a step slider.
+
 - **Noise on routing SWAPs** (ADR-070). `NOISE SWAP = p` puts a depolarizing error on both chip qubits after each SWAP
   the router adds, and `NOISE LINK a-b = p` sets the chance for one link, so a better `MAP` now gives measurably better
   results in shots, the prompt's steps and `--density`. Both need a chip; without them results do not change. With them

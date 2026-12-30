@@ -343,6 +343,38 @@ pub extern "C" fn chips() -> *mut u8 {
     ret(o)
 }
 
+/// The circuit as the click-and-drag builder shows it (`cliq::api::diagram`, ADR-071).
+#[unsafe(no_mangle)]
+pub extern "C" fn diagram(ptr: *const u8, len: usize) -> *mut u8 {
+    ret(cliq::api::diagram(input(ptr, len)))
+}
+
+/// One edit from the builder (`cliq::api::diagram_edit`): the new text, or why not.
+#[unsafe(no_mangle)]
+pub extern "C" fn diagram_edit(
+    ptr: *const u8,
+    len: usize,
+    edit_ptr: *const u8,
+    edit_len: usize,
+) -> *mut u8 {
+    ret(cliq::api::diagram_edit(
+        input(ptr, len),
+        input(edit_ptr, edit_len),
+    ))
+}
+
+/// The text cut to its first `steps` diagram steps (`cliq::api::diagram_prefix`).
+#[unsafe(no_mangle)]
+pub extern "C" fn diagram_prefix(ptr: *const u8, len: usize, steps: usize) -> *mut u8 {
+    ret(cliq::api::diagram_prefix(input(ptr, len), steps))
+}
+
+/// The gates the builder offers (`cliq::api::diagram_palette`).
+#[unsafe(no_mangle)]
+pub extern "C" fn diagram_palette() -> *mut u8 {
+    ret(cliq::api::diagram_palette())
+}
+
 #[unsafe(no_mangle)]
 pub extern "C" fn version() -> *mut u8 {
     let mut o = String::new();

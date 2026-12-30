@@ -629,6 +629,30 @@ impl Server {
                 };
                 vec![response(id, result)]
             }
+            // the circuit builder (ADR-071): the same answers `api::diagram` gives
+            "cliq/diagram" | "cliq/diagramEdit" | "cliq/diagramPrefix" => {
+                let Some(id) = id else { return Vec::new() };
+                let Some(text) = uri.as_deref().and_then(|u| self.docs.get(u)) else {
+                    return vec![error_response(id, -32602, "the document is not open")];
+                };
+                let result = match method {
+                    "cliq/diagram" => super::diagram::describe(text),
+                    "cliq/diagramEdit" => {
+                        super::diagram::edit(text, params.get("edit").unwrap_or(&Json::Null))
+                    }
+                    _ => {
+                        let Some(at) = params.get("at").and_then(Json::num).filter(|a| *a >= 0.0)
+                        else {
+                            return vec![error_response(id, -32602, "'at' is a number of steps")];
+                        };
+                        super::diagram::prefix(text, at as usize)
+                    }
+                };
+                vec![response(id, result)]
+            }
+            "cliq/palette" => id
+                .map(|id| vec![response(id, super::diagram::palette())])
+                .unwrap_or_default(),
             _ => match id {
                 Some(id) => vec![error_response(
                     id,

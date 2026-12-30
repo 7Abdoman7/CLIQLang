@@ -14,6 +14,11 @@ button { font:inherit; border:1px solid var(--edge); background:var(--panel); co
 #version { color:var(--mut); font-size:.8rem; }
 main { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:1rem; padding:1rem; }
 @media (max-width: 800px) { main { grid-template-columns:minmax(0,1fr); } }
+/* phones: thumb-sized fields, and a header short enough to leave the circuit on the first screen */
+@media (max-width: 500px) {
+  header { gap:.5rem .75rem; } header input, header select, header button, #diagram summary { min-height:2.5rem; }
+  header input[type=number] { width:4.5rem; } header button { padding-inline:.7rem; } #diagram summary { line-height:2rem; }
+}
 .box { position:relative; height:55vh; min-height:260px; background:var(--panel); border:1px solid var(--line); border-radius:12px; overflow:hidden; } .box:focus-within { border-color:var(--hi); }
 #hl, #src { position:absolute; inset:0; margin:0; padding:.6rem .8rem; font:14px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; white-space:pre; overflow:auto; tab-size:4; border:0; }
 #hl { pointer-events:none; color:var(--fg); }
@@ -21,6 +26,10 @@ main { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:1rem
 .k { color:var(--kw); font-weight:600; } .g { color:var(--gate); } .n { color:var(--num); } .c { color:var(--com); font-style:italic; } .u { color:var(--user); } .e { background:color-mix(in srgb, var(--err) 18%, transparent); display:inline-block; min-width:100%; }
 #diags { list-style:none; margin:.5rem 0 0; padding:0; font-size:.85rem; }
 #diags li { padding:.15rem 0; cursor:pointer; } #diags .error { color:var(--err); } #diags .warning { color:var(--warn); } #diags .ok { color:var(--mut); cursor:default; }
+#diagram { margin-bottom:.6rem; min-width:0; } #diagram summary { cursor:pointer; color:var(--mut); font-size:.85rem; padding:.2rem 0 .4rem; }
+main > section { min-width:0; }
+.editor:has(#diagram[open]) .box { height:36vh; min-height:200px; }
+.s { background:color-mix(in srgb, var(--hi) 22%, transparent); display:inline-block; min-width:100%; }
 .tabs { display:flex; gap:.25rem; margin-bottom:.6rem; } .tabs .on { border-color:var(--acc); background:var(--acc); color:#fff; }
 #stale { margin:0 0 .6rem; padding:.4rem .7rem; border:1px solid color-mix(in srgb, var(--warn) 45%, transparent); border-radius:8px; color:var(--warn); font-size:.85rem; } #stale[hidden] { display:none; }
 .out.old .tab { opacity:.4; }

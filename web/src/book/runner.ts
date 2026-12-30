@@ -1,4 +1,5 @@
 import { LINKS } from '@/lib/links'
+import type { CoreCall } from './worker'
 
 export type RunResult = {
   ok: boolean
@@ -28,7 +29,39 @@ export function simulate<T extends 'run' | 'check'>(kind: T, src: string, seed: 
       else resolve(e.data.result)
     }
     worker.onerror = () => { end(); reject(new Error('The simulator would not start in this browser. The terminal still works.')) }
-    worker.postMessage({ base: new URL(LINKS.playground, document.baseURI).href, kind, src, seed })
+    worker.postMessage({ base: base(), kind, src, seed })
   })
   return { done, stop: () => stop() }
+}
+
+const base = () => new URL(LINKS.playground, document.baseURI).href
+
+/** What the circuit builder asks CLIQ: one worker that stays, since it asks at every change. */
+export function openCore() {
+  let worker: Worker | null = null
+  let next = 0
+  const waiting = new Map<number, (answer: { result?: unknown; failed?: string }) => void>()
+  const close = (failed = 'closed') => {
+    worker?.terminate()
+    worker = null
+    for (const done of waiting.values()) done({ failed })
+    waiting.clear()
+  }
+  const call = <T,>(fn: CoreCall, ...args: unknown[]) => new Promise<T>((resolve, reject) => {
+    if (!worker) {
+      worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })
+      worker.onmessage = (e) => waiting.get(e.data.id)?.(e.data)
+      worker.onerror = () => close('it would not start')
+    }
+    const id = ++next
+    const timer = window.setTimeout(() => close('no answer after 20 seconds'), LIMIT_MS)
+    waiting.set(id, ({ result, failed }) => {
+      clearTimeout(timer)
+      waiting.delete(id)
+      if (failed) reject(new Error(`The circuit builder could not load CLIQ (${failed}). Typing still works.`))
+      else resolve(result as T)
+    })
+    worker.postMessage({ base: base(), kind: 'call', id, fn, args })
+  })
+  return { call, close: () => close() }
 }

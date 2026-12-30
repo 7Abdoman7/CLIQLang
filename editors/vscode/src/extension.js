@@ -4,6 +4,7 @@ const { execFile } = require('node:child_process');
 const vscode = require('vscode');
 const { LanguageClient, TransportKind } = require('vscode-languageclient/node');
 const { serverCommand } = require('./server');
+const { openBuilder } = require('./builder');
 const { commandLine, shellKind, plain, BACKENDS, backendArgs, DEVICES, reportArgs } = require('./commands');
 
 let client;
@@ -174,6 +175,12 @@ function restartServer() {
   return serverQueue;
 }
 
+/** The language client once pending starts are done; undefined when the server is off or failed. */
+async function runningClient() {
+  await serverQueue;
+  return client;
+}
+
 function activate(context) {
   restartServer();
   register(context, 'cliq.restartServer', restartServer);
@@ -191,6 +198,7 @@ function activate(context) {
     // `cliq check` takes the file as its first argument, no flags before it.
     if (file) typeInTerminal(file, ['check', file]);
   });
+  register(context, 'cliq.openBuilder', () => openBuilder(context, runningClient, cliqPath));
   register(context, 'cliq.exportQasm', exportQasm);
   register(context, 'cliq.estimate', () => report('estimate'));
   register(context, 'cliq.preflight', () => report('preflight'));

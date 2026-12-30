@@ -300,6 +300,13 @@ noisy: with `NOISE SWAP = 0.02` (or `NOISE LINK 0-1 = 0.05` for one link) each r
 wrong, so a better `MAP` gives better results in shots, the prompt and `--density`.
 [Walkthrough 19.9](docs/WALKTHROUGH.md#199-chips-and-swaps-chip-map-and-cliq-map) has the rest.
 
+## Build a circuit by clicking
+
+In the [playground](https://cliqlang.org/playground/), the guide book and VS Code (`CLIQ: Open Circuit Builder`)
+you can pick a gate and click a wire, or drag it there. Your CLIQ text stays the source: each edit
+changes only the lines it needs, so comments survive. Gates that come from loops, `if`, `while` or
+macros show as locked boxes.
+
 ## Real quantum hardware
 
 

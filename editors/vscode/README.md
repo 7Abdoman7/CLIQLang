@@ -22,12 +22,28 @@ MEASURE [0, 1]
 - Diagnostics from CLIQ's own parser, as you type.
 - Hover documentation for gates and keywords, completion, document symbols, go to definition for `DEFINE`/`MACRO`/`MATRIX`.
 
+**Circuit builder**
+
+`CLIQ: Open Circuit Builder` (the circuit button above the editor) opens the diagram of the file beside it.
+Pick a gate and click a wire, or drag it there; move, duplicate and delete gates; change an angle; make your own
+gate from a matrix. Each change is a small edit of the text, so your comments stay and VS Code's undo
+(`Ctrl+Z`, also from the panel) takes it back. Typing in the file updates the diagram. Below it are the
+likeliest outcomes of one run of `cliq` (up to 14 qubits), and the step slider shows them part of the way
+through the circuit. Gates from loops, `if`, `while`, macros and `for` are shown locked: change those in the text.
+
+With the keyboard: arrows move over the diagram, `H X Y Z S T M` choose a gate, `/` finds any other,
+`Enter` places or picks up, `Delete` removes, `Escape` cancels.
+
+The builder needs the language server (`cliq.server.enabled`) and a `cliq` new enough to know it; an older one
+is reported when you open the panel. OpenQASM files have no builder: convert them with `cliq --to-cliq` first.
+
 **Running circuits**
 
 | Command | What it does |
 |---|---|
 | `CLIQ: Run File` (play button, `Ctrl+Alt+R`) | Open the circuit in the stepping `cliq>` prompt in a terminal |
 | `CLIQ: Run with Backend...` | Run with the state vector, density matrix (exact noise), stabilizer (Clifford circuits, thousands of qubits) or matrix product state simulator; prints JSON |
+| `CLIQ: Open Circuit Builder` | Click and drag gates onto the wires of the open file (see Circuit builder above) |
 | `CLIQ: Run VQE` | Tune the `@` angles of the circuit to find the lowest energy |
 | `CLIQ: Check Exercise` | Grade the open file with `cliq check`, for the [guide book](https://cliqlang.org/#/learn) exercises |
 | `CLIQ: Show as OpenQASM` | Open the circuit as OpenQASM 3.0 beside the editor |

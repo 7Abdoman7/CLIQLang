@@ -61,7 +61,7 @@ fn plain(text: &str) -> String {
     out
 }
 
-fn lines(text: &str) -> Vec<String> {
+pub(super) fn lines(text: &str) -> Vec<String> {
     plain(text)
         .lines()
         .map(str::trim_end)
@@ -328,7 +328,7 @@ pub struct JsonRequest {
 
 /// The simulator's limits, whatever an earlier call that died half way (a WebAssembly trap
 /// skips every clean-up) left behind.
-fn narrow() {
+pub(super) fn narrow() {
     WIDE.with(|w| w.set(false));
     VQE_MODE.with(|m| m.set(false));
     super::route::take_outside();
@@ -713,6 +713,33 @@ pub fn mapped_qasm<'a>(
 /// The chips `CHIP` takes: `(name or pattern, description)`.
 pub fn chips() -> Vec<(String, String)> {
     super::route::chips()
+}
+
+/// The circuit `src` as a diagram shows it, as JSON (ADR-071): `{"ok":true,"columns":[..],..}`
+/// or `{"ok":false,"error":..,"line":..}`.
+pub fn diagram(src: &str) -> String {
+    super::diagram::describe(src).to_string_compact()
+}
+
+/// One diagram edit of `src`. `edit` is JSON such as
+/// `{"op":"insert","gate":"H","targets":[0]}`; the answer holds the new text, or why not.
+pub fn diagram_edit(src: &str, edit: &str) -> String {
+    match super::json::Json::parse(edit) {
+        Ok(e) => super::diagram::edit(src, &e),
+        Err(e) => super::json::Json::obj([
+            ("ok", super::json::Json::Bool(false)),
+            (
+                "error",
+                super::json::Json::s(format!("the edit is not JSON: {e}")),
+            ),
+        ]),
+    }
+    .to_string_compact()
+}
+
+/// The gates the diagram offers, as JSON.
+pub fn diagram_palette() -> String {
+    super::diagram::palette().to_string_compact()
 }
 
 /// The crate version.

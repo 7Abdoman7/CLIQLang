@@ -246,15 +246,15 @@
     "semantic_hash": ""
   },
   "my-maven-project/rust/app/src/native.rs": {
-    "mtime": 1798619370.488033,
-    "seen": 1798619730.7638228,
-    "ast_hash": "7d4a6090f546f4cbd79800d33009f554",
+    "mtime": 1798620047.6705096,
+    "seen": 1798620449.6365364,
+    "ast_hash": "136e272caba47745ad84ee36de24587f",
     "semantic_hash": ""
   },
   "my-maven-project/rust/app/src/native/api.rs": {
-    "mtime": 1798617505.1535647,
-    "seen": 1798618494.8063903,
-    "ast_hash": "842cd5df82945604a94a52ff83d6cbb9",
+    "mtime": 1798620087.2600048,
+    "seen": 1798620449.636538,
+    "ast_hash": "3786a4c1d1022392c3344165a6b83b5c",
     "semantic_hash": ""
   },
   "my-maven-project/rust/app/src/native/backend.rs": {
@@ -396,9 +396,9 @@
     "semantic_hash": ""
   },
   "my-maven-project/rust/app/src/native/lsp.rs": {
-    "mtime": 1798617505.1548147,
-    "seen": 1798618494.8064568,
-    "ast_hash": "70a73cbed329ef96adf3287ed3f87dd2",
+    "mtime": 1798620047.6755018,
+    "seen": 1798620449.6365767,
+    "ast_hash": "932280442c93d12956969fb66955a1d3",
     "semantic_hash": ""
   },
   "my-maven-project/rust/app/src/native/mps.rs": {
@@ -918,9 +918,9 @@
     "semantic_hash": ""
   },
   "my-maven-project/rust/DECISIONS.md": {
-    "mtime": 1798618268.517994,
-    "seen": 1798618494.8069305,
-    "ast_hash": "66c4acb05533e21545adba1c3b48a71e",
+    "mtime": 1798620445.2896788,
+    "seen": 1798620449.6368952,
+    "ast_hash": "f782698f3d5f74349496ea9f8f66cee5",
     "semantic_hash": ""
   },
   "my-maven-project/rust/DECISIONS_NEEDED.md": {
@@ -1887,6 +1887,18 @@
     "mtime": 1798618268.5130167,
     "seen": 1798618494.8068805,
     "ast_hash": "a90af55561177b6a04eac22e4e0c716a",
+    "semantic_hash": ""
+  },
+  "my-maven-project/rust/app/src/native/diagram.rs": {
+    "mtime": 1798620186.093408,
+    "seen": 1798620449.6365473,
+    "ast_hash": "a878693663d3900c9dfa6ca76ee870b3",
+    "semantic_hash": ""
+  },
+  "my-maven-project/rust/app/src/native/diagram/tests.rs": {
+    "mtime": 1798620140.500008,
+    "seen": 1798620449.6365495,
+    "ast_hash": "d91f94bb6c6467494d70ee512ed9cbb5",
     "semantic_hash": ""
   },
   "editors/vscode/package-lock.json": {

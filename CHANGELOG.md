@@ -6,6 +6,8 @@ The VS Code extension has its own [changelog](editors/vscode/CHANGELOG.md).
 
 ## Unreleased
 
+- Circuit builder core: `cliq lsp` can describe a circuit as a diagram and edit its text (ADR-071).
+
 - **Noise on routing SWAPs** (ADR-070). `NOISE SWAP = p` puts a depolarizing error on both chip qubits after each SWAP
   the router adds, and `NOISE LINK a-b = p` sets the chance for one link, so a better `MAP` now gives measurably better
   results in shots, the prompt's steps and `--density`. Both need a chip; without them results do not change. With them

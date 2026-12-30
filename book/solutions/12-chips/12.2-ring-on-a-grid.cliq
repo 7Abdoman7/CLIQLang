@@ -1,0 +1,18 @@
+# exercise: 12.2
+# Six qubits on a 2x3 grid. There is a mapping that needs no SWAP at all.
+# Change only the MAP line, so that the circuit needs as few SWAPs as possible
+# (0 is enough). MAP 0->2 puts circuit qubit 0 on chip qubit 2.
+# Try it: cliq map 12.2-ring-on-a-grid.cliq
+#
+# Check it: cliq check 12.2-ring-on-a-grid.cliq
+
+CHIP grid 2x3
+MAP 0->0, 1->4, 2->5, 3->1, 4->3, 5->2
+
+H [0]
+X [0] [3]
+X [3] [1]
+X [1] [4]
+X [4] [0]
+X [1] [2]
+X [2] [5]

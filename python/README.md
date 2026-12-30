@@ -161,6 +161,21 @@ ham, qaoa = cliq.maxcut("0-1,1-2,2-3,3-0", layers=2)   # cliq hamiltonian --maxc
 cliq.vqe(qaoa, ham).energy                             # -(the biggest cut)
 ```
 
+## Mapping onto a chip
+
+```python
+star = "CHIP line 4\nH [0]\nX [0] [1]\nX [0] [2]\nX [0] [3]\n"
+m = cliq.mapping(star, map={0: 0, 1: 1, 2: 2, 3: 3})   # circuit qubit -> chip qubit
+m.swaps, m.map_line
+cliq.mapping(star).swaps                               # CLIQ's suggestion
+cliq.to_qasm(star, mapped=True)                        # on chip qubits, SWAPs included
+cliq.chips()                                           # the chip shapes and bundled IBM chips
+```
+
+`cliq.mapping` returns what `cliq map --json` prints. `chip=` and `map=` override the circuit's
+`CHIP` and `MAP` lines, and are how an OpenQASM circuit gets a chip. Simulation results are the
+same with or without them.
+
 ## Quantum hardware and the helper commands
 
 `cliq.hardware` runs the same code as `cliq run`, `cliq devices`, `cliq job`, `cliq login` and

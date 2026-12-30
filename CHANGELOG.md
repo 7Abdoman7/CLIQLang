@@ -6,6 +6,14 @@ The VS Code extension has its own [changelog](editors/vscode/CHANGELOG.md).
 
 ## Unreleased
 
+- **Chips, qubit mapping and SWAPs** (ADR-068). A circuit can name a chip with `CHIP` (`line`, `ring`, `grid`, `star`,
+  `full`, your own `links`, or a bundled IBM coupling map) and place its qubits with `MAP`; `cliq map` draws it and
+  counts the SWAPs, `--chip`, `--map` and `--to-qasm --mapped` work with any file, and the prompt has `map`, with
+  routing SWAPs as their own steps in `draw`, `f` and `b`. Simulation results are unchanged. **`cliq run --dry-run` on
+  IBM now places the qubits and counts SWAPs offline.** Python has `cliq.mapping`, `cliq.chips` and
+  `to_qasm(..., mapped=True)`; the playground shows the chip and lets you drag qubits; the VS Code extension colours the
+  two lines (no new panel: use `map` in its terminal). The guide book has a new chapter 12 with four "fewest SWAPs"
+  exercises (37 in all).
 - Maintenance: a release no longer waits for an Apple Silicon machine at GitHub, which often did not come. The macOS
   packages for Python and the program for Apple Silicon are now built on Linux (`scripts/build_mac.sh`), and the checks
   run those builds on a real Mac.

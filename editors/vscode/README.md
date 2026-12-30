@@ -13,7 +13,7 @@ MEASURE [0, 1]
 ## Features
 
 **Editing**
-- Syntax highlighting: gates, rotation angles, `@` variational knobs, `if`/`while`/`for`/`with`, `DEFINE`, `NOISE`, `MATRIX:`, `MACRO`, `ORACLE`, `MEASURE`, comments.
+- Syntax highlighting: gates, rotation angles, `@` variational knobs, `if`/`while`/`for`/`with`, `DEFINE`, `NOISE`, `MATRIX:`, `MACRO`, `ORACLE`, `MEASURE`, `CHIP`, `MAP`, comments.
 - `#` comments, bracket matching, auto-indent and folding of blocks.
 - Snippets: type `bell`, `ghz`, `for`, `while`, `if`, `macro`, `noise`, `vqe`, ... and press Tab.
 - A file icon for `.cliq` files in themes that show language icons.

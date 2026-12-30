@@ -19,7 +19,7 @@
    {
     "slug": "contents",
     "title": "Contents",
-    "body": "| Chapter | You learn | Exercises |\n|---|---|---|\n| [1. Qubits and the X gate](01-qubits.md) | kets, registers, your first gates | 1.1 to 1.3 |\n| [2. Superposition](02-superposition.md) | amplitudes, `H`, interference | 2.1 to 2.4 |\n| [3. Phase and rotations](03-phase.md) | phases, the Bloch sphere, `Rx`/`Ry`/`Rz` | 3.1 to 3.4 |\n| [4. Measurement](04-measurement.md) | the Born rule, collapse, `if`, other bases | 4.1 to 4.3 |\n| [5. Entanglement](05-entanglement.md) | CNOT, Bell pairs, GHZ, SWAP | 5.1 to 5.5 |\n| [6. Teleportation and superdense coding](06-teleportation.md) | no-cloning, two protocols | 6.1, 6.2 |\n| [7. Oracles: Deutsch-Jozsa and Bernstein-Vazirani](07-oracles.md) | oracles, phase kickback | 7.1, 7.2 |\n| [8. Grover's search](08-grover.md) | amplitude amplification, the diffuser | 8.1, 8.2 |\n| [9. The quantum Fourier transform](09-qft.md) | the QFT, phase estimation | 9.1 to 9.3 |\n| [10. Noise and error correction](10-noise.md) | noise models, bit- and phase-flip codes | 10.1, 10.2 |\n| [11. VQE: finding the lowest energy](11-vqe.md) | Hamiltonians, ansatz circuits, H₂ | 11.1 to 11.3 |\n\nThe examples shown in each chapter are in [`examples/`](examples/), and all the output in the\nbook is what CLIQ really prints (measurements are random, so yours may differ).\n\nThe book is free, and `cliq check` does not grade generosity. If it taught you something, you can\n[support me on PayPal](https://paypal.me/Abdoman77). It will be converted into coffee, and the\ncoffee into more exercises.",
+    "body": "| Chapter | You learn | Exercises |\n|---|---|---|\n| [1. Qubits and the X gate](01-qubits.md) | kets, registers, your first gates | 1.1 to 1.3 |\n| [2. Superposition](02-superposition.md) | amplitudes, `H`, interference | 2.1 to 2.4 |\n| [3. Phase and rotations](03-phase.md) | phases, the Bloch sphere, `Rx`/`Ry`/`Rz` | 3.1 to 3.4 |\n| [4. Measurement](04-measurement.md) | the Born rule, collapse, `if`, other bases | 4.1 to 4.3 |\n| [5. Entanglement](05-entanglement.md) | CNOT, Bell pairs, GHZ, SWAP | 5.1 to 5.5 |\n| [6. Teleportation and superdense coding](06-teleportation.md) | no-cloning, two protocols | 6.1, 6.2 |\n| [7. Oracles: Deutsch-Jozsa and Bernstein-Vazirani](07-oracles.md) | oracles, phase kickback | 7.1, 7.2 |\n| [8. Grover's search](08-grover.md) | amplitude amplification, the diffuser | 8.1, 8.2 |\n| [9. The quantum Fourier transform](09-qft.md) | the QFT, phase estimation | 9.1 to 9.3 |\n| [10. Noise and error correction](10-noise.md) | noise models, bit- and phase-flip codes | 10.1, 10.2 |\n| [11. VQE: finding the lowest energy](11-vqe.md) | Hamiltonians, ansatz circuits, H₂ | 11.1 to 11.3 |\n| [12. Chips and SWAPs](12-chips.md) | chip shapes, `MAP`, routing SWAPs | 12.1 to 12.4 |\n\nThe examples shown in each chapter are in [`examples/`](examples/), and all the output in the\nbook is what CLIQ really prints (measurements are random, so yours may differ).\n\nThe book is free, and `cliq check` does not grade generosity. If it taught you something, you can\n[support me on PayPal](https://paypal.me/Abdoman77). It will be converted into coffee, and the\ncoffee into more exercises.",
     "exercises": []
    },
    {
@@ -732,6 +732,68 @@
     "slug": "summary",
     "title": "Summary",
     "body": "* A Hamiltonian is a sum of Pauli strings; the energy of a state is its expectation value.\n* VQE: an ansatz with knobs (`@`), an energy measurement, and a classical optimiser in a loop.\n* The ansatz must be able to make the ground state: entangling gates and enough layers matter.",
+    "exercises": []
+   }
+  ]
+ },
+ {
+  "slug": "12-chips",
+  "number": 12,
+  "title": "Chips and SWAPs",
+  "lessons": [
+   {
+    "slug": "a-chip-is-a-map-of-neighbours",
+    "title": "A chip is a map of neighbours",
+    "body": "So far any qubit could talk to any other. On real hardware a qubit talks only to its\nneighbours. This chapter is about what that costs, and how to pay less.\n\nA **chip** has qubits of its own, some of them joined by **links**. A two-qubit gate works only\nacross a link. Tell CLIQ which chip you mean with a `CHIP` line, and which chip qubit each of\nyour qubits sits on with a `MAP` line.\n\n[`examples/12-chips/triangle.cliq`](examples/12-chips/triangle.cliq):\n\n```cliq\n# Three qubits that all talk to each other, on a line\nCHIP line 3\nMAP 0->1, 1->0, 2->2\nH [0]\nX [0] [1]\nX [1] [2]\nX [0] [2]\n```\n\n`MAP 0->1` reads \"circuit qubit 0 sits on chip qubit 1\". `cliq map` shows the result:\n\n```text\n$ cliq map triangle.cliq\nChip: line 3 (3 qubits, 2 links)\nMapping (yours): q0 on 1, q1 on 0, q2 on 2\n\n  0:q1──1:q0──2:q2\n\nSWAPs: 2   Gates on 2+ qubits: 3   Depth: 4 -> 6\n  line 6: CX q1, q2 needs SWAP 0<->1\n  line 7: CX q0, q2 needs SWAP 0<->1\n\nMAP 0->1, 1->0, 2->2\n```\n\nThe chip shapes are `line 5`, `ring 6`, `grid 2x3`, `star 5`, `full 4`, your own\n`links 0-1, 1-2`, and several IBM chips. `cliq map --chips` lists them.",
+    "exercises": []
+   },
+   {
+    "slug": "what-a-swap-is",
+    "title": "What a SWAP is",
+    "body": "When a gate's two qubits are not neighbours, one of them has to move: a **SWAP** exchanges the\nstates of two linked qubits. On hardware each SWAP is three CNOTs, so it takes time and adds\nnoise. A SWAP here only changes where your qubit sits. The state and the counts are exactly\nwhat they would be without `CHIP` and `MAP`.",
+    "exercises": []
+   },
+   {
+    "slug": "where-you-start-matters",
+    "title": "Where you start matters",
+    "body": "In a line of three, two pairs are neighbours and one pair is not. The triangle circuit uses all\nthree pairs, so at least one SWAP is needed. Put the qubits in order instead:\n\n```cliq\nCHIP line 3\nMAP 0->0, 1->1, 2->2\nH [0]\nX [0] [1]\nX [1] [2]\nX [0] [2]\n```\n\nNow only the last gate needs a SWAP. A good starting place follows two ideas:\n\n* The qubit with the most partners goes where the chip has the most neighbours.\n* The gates that come first should need no move at all.\n\nWithout a `MAP` line CLIQ suggests one. The suggestion is quick and often good, but not always\nthe best, and some puzzles below ask you to beat it.\n\nIn the [playground](https://cliqlang.org/playground/) you can drag the qubits around the chip:\nthe `MAP` line is rewritten and the SWAP count follows.",
+    "exercises": []
+   },
+   {
+    "slug": "exercises",
+    "title": "Exercises",
+    "body": "In each file, change **only the `MAP` line** until the circuit needs as few SWAPs as possible.\nYour `MAP` line must\nname every qubit: leaving some to CLIQ does not count. `cliq check` also fails a circuit whose\ngates or `CHIP` line changed.\n\n| Exercise | File | Task |\n|---|---|---|\n| 12.1 | [`12.1-star-on-a-line.cliq`](exercises/12-chips/12.1-star-on-a-line.cliq) | One qubit talks to three, on a line: 1 SWAP. |\n| 12.2 | [`12.2-ring-on-a-grid.cliq`](exercises/12-chips/12.2-ring-on-a-grid.cliq) | Six qubits on a 2x3 grid: no SWAP at all. |\n| 12.3 | [`12.3-five-in-a-row.cliq`](exercises/12-chips/12.3-five-in-a-row.cliq) | Five qubits on a line: 2 SWAPs. |\n| 12.4 | [`12.4-t-shaped-chip.cliq`](exercises/12-chips/12.4-t-shaped-chip.cliq) | A T-shaped chip: 1 SWAP. |",
+    "exercises": [
+     {
+      "id": "12.1",
+      "file": "12.1-star-on-a-line.cliq",
+      "starter": "# exercise: 12.1\n# A GHZ state on a chip that is a line.\n# Qubit 0 must talk to all the others, but a line qubit has two neighbours at most.\n# Change only the MAP line, so that the circuit needs as few SWAPs as possible\n# (1 is enough). MAP 0->2 puts circuit qubit 0 on chip qubit 2.\n# Try it: cliq map 12.1-star-on-a-line.cliq\n#\n# Check it: cliq check 12.1-star-on-a-line.cliq\n\nCHIP line 4\nMAP 0->0, 1->1, 2->2, 3->3\n\nH [0]\nX [0] [1]\nX [0] [2]\nX [0] [3]\n",
+      "solution": "# exercise: 12.1\n# A GHZ state on a chip that is a line.\n# Qubit 0 must talk to all the others, but a line qubit has two neighbours at most.\n# Change only the MAP line, so that the circuit needs as few SWAPs as possible\n# (1 is enough). MAP 0->2 puts circuit qubit 0 on chip qubit 2.\n# Try it: cliq map 12.1-star-on-a-line.cliq\n#\n# Check it: cliq check 12.1-star-on-a-line.cliq\n\nCHIP line 4\nMAP 0->1, 1->0, 2->2, 3->3\n\nH [0]\nX [0] [1]\nX [0] [2]\nX [0] [3]\n"
+     },
+     {
+      "id": "12.2",
+      "file": "12.2-ring-on-a-grid.cliq",
+      "starter": "# exercise: 12.2\n# Six qubits on a 2x3 grid. There is a mapping that needs no SWAP at all.\n# Change only the MAP line, so that the circuit needs as few SWAPs as possible\n# (0 is enough). MAP 0->2 puts circuit qubit 0 on chip qubit 2.\n# Try it: cliq map 12.2-ring-on-a-grid.cliq\n#\n# Check it: cliq check 12.2-ring-on-a-grid.cliq\n\nCHIP grid 2x3\nMAP 0->0, 1->1, 2->2, 3->3, 4->4, 5->5\n\nH [0]\nX [0] [3]\nX [3] [1]\nX [1] [4]\nX [4] [0]\nX [1] [2]\nX [2] [5]\n",
+      "solution": "# exercise: 12.2\n# Six qubits on a 2x3 grid. There is a mapping that needs no SWAP at all.\n# Change only the MAP line, so that the circuit needs as few SWAPs as possible\n# (0 is enough). MAP 0->2 puts circuit qubit 0 on chip qubit 2.\n# Try it: cliq map 12.2-ring-on-a-grid.cliq\n#\n# Check it: cliq check 12.2-ring-on-a-grid.cliq\n\nCHIP grid 2x3\nMAP 0->0, 1->4, 2->5, 3->1, 4->3, 5->2\n\nH [0]\nX [0] [3]\nX [3] [1]\nX [1] [4]\nX [4] [0]\nX [1] [2]\nX [2] [5]\n"
+     },
+     {
+      "id": "12.3",
+      "file": "12.3-five-in-a-row.cliq",
+      "starter": "# exercise: 12.3\n# Five qubits in a row. CLIQ's own suggestion is not the best one here.\n# Change only the MAP line, so that the circuit needs as few SWAPs as possible\n# (2 is enough). MAP 0->2 puts circuit qubit 0 on chip qubit 2.\n# Try it: cliq map 12.3-five-in-a-row.cliq\n#\n# Check it: cliq check 12.3-five-in-a-row.cliq\n\nCHIP line 5\nMAP 0->0, 1->1, 2->2, 3->3, 4->4\n\nH [0,2]\nX [0] [4]\nX [2] [1]\nX [4] [3]\nX [0] [2]\nX [3] [1]\n",
+      "solution": "# exercise: 12.3\n# Five qubits in a row. CLIQ's own suggestion is not the best one here.\n# Change only the MAP line, so that the circuit needs as few SWAPs as possible\n# (2 is enough). MAP 0->2 puts circuit qubit 0 on chip qubit 2.\n# Try it: cliq map 12.3-five-in-a-row.cliq\n#\n# Check it: cliq check 12.3-five-in-a-row.cliq\n\nCHIP line 5\nMAP 0->2, 1->1, 2->0, 3->4, 4->3\n\nH [0,2]\nX [0] [4]\nX [2] [1]\nX [4] [3]\nX [0] [2]\nX [3] [1]\n"
+     },
+     {
+      "id": "12.4",
+      "file": "12.4-t-shaped-chip.cliq",
+      "starter": "# exercise: 12.4\n# A T-shaped chip, as on small IBM machines: 0-1-2 across, 1-3-4 down.\n# Again, do better than CLIQ's suggestion.\n# Change only the MAP line, so that the circuit needs as few SWAPs as possible\n# (1 is enough). MAP 0->2 puts circuit qubit 0 on chip qubit 2.\n# Try it: cliq map 12.4-t-shaped-chip.cliq\n#\n# Check it: cliq check 12.4-t-shaped-chip.cliq\n\nCHIP links 0-1, 1-2, 1-3, 3-4\nMAP 0->0, 1->1, 2->2, 3->3, 4->4\n\nH [0]\nX [0] [2]\nX [0] [4]\nX [2] [4]\nX [1] [0]\nX [3] [0]\n",
+      "solution": "# exercise: 12.4\n# A T-shaped chip, as on small IBM machines: 0-1-2 across, 1-3-4 down.\n# Again, do better than CLIQ's suggestion.\n# Change only the MAP line, so that the circuit needs as few SWAPs as possible\n# (1 is enough). MAP 0->2 puts circuit qubit 0 on chip qubit 2.\n# Try it: cliq map 12.4-t-shaped-chip.cliq\n#\n# Check it: cliq check 12.4-t-shaped-chip.cliq\n\nCHIP links 0-1, 1-2, 1-3, 3-4\nMAP 0->3, 1->0, 2->1, 3->2, 4->4\n\nH [0]\nX [0] [2]\nX [0] [4]\nX [2] [4]\nX [1] [0]\nX [3] [0]\n"
+     }
+    ]
+   },
+   {
+    "slug": "summary",
+    "title": "Summary",
+    "body": "* A chip is qubits and links; a two-qubit gate needs a link.\n* `CHIP` names the chip, `MAP` places your qubits, `cliq map` counts the SWAPs.\n* A SWAP moves a qubit on the chip and changes no result. A better `MAP` means fewer of them.",
     "exercises": []
    }
   ]

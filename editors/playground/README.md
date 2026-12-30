@@ -5,6 +5,10 @@ highlighted editor, live diagnostics from CLIQ's own parser, the state vector, s
 the OpenQASM export. OpenQASM 2 or 3 runs too: paste it, and the export tab shows it in CLIQ. Nothing leaves the page.
 The circuit is kept in the browser between visits, and **Copy link** puts it, with its seed and shots, in the address
 (after the `#`, so no server sees it).
+A circuit with a `CHIP` line also shows the chip: drag a qubit (or tap it and then a place; with
+the keyboard, arrows and Enter) to another chip qubit, and the `MAP` line is rewritten and the SWAP
+count updates. The **Chip** menu writes the `CHIP` line. CLIQ circuits only, not pasted OpenQASM.
+
 It is live at <https://cliqlang.org/playground/>; to build and serve your own copy:
 
 ```bash

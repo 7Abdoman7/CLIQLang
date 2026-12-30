@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- Highlighting for `CHIP` and `MAP` lines, and snippets for them. To see the mapping and SWAPs, type `map` at the `cliq>` prompt that Run File opens.
+
 ## 0.4.2
 - Run, Run with Backend, Run VQE and Check Exercise hand every file name to `cliq` unchanged, whatever is in it: curly
   quotes and commas in PowerShell, `%` in cmd, backslashes in fish. A name that cannot be handed over safely (one with a

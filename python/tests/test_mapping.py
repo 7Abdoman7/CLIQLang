@@ -1,0 +1,96 @@
+"""CHIP and MAP: cliq.mapping, cliq.chips and to_qasm(mapped=True)."""
+
+import json
+import os
+import shutil
+import subprocess
+
+import numpy as np
+import pytest
+
+import cliq
+
+STAR = "CHIP line 4\nH [0]\nX [0] [1]\nX [0] [2]\nX [0] [3]\n"
+IN_ORDER = {0: 0, 1: 1, 2: 2, 3: 3}
+
+
+def test_a_better_map_costs_fewer_swaps():
+    worse = cliq.mapping(STAR, map=IN_ORDER)
+    better = cliq.mapping(STAR)
+    assert (worse.how, better.how) == ("yours", "suggested")
+    assert better.swaps < worse.swaps
+    assert worse.mapping == [0, 1, 2, 3]
+    assert worse.map_line == "MAP 0->0, 1->1, 2->2, 3->3"
+    assert cliq.mapping(STAR, map="0->0, 1->1, 2->2, 3->3") == worse
+
+
+def test_fields():
+    m = cliq.mapping("DEFINE hub = 0\n" + STAR.replace("[0] ", "[hub] "))
+    assert m.chip == "line 4" and m.chip_qubits == 4 and m.two_qubit_gates == 3
+    assert m.links == [(0, 1), (1, 2), (2, 3)]
+    assert len(m.positions) == 4 and m.names[0] == "q0 hub"
+    assert sum(len(s.swaps) for s in m.steps) == m.swaps
+    assert m.depth_after > m.depth_before
+
+
+def test_results_do_not_depend_on_the_chip():
+    plain = STAR.replace("CHIP line 4\n", "")
+    np.testing.assert_allclose(
+        cliq.statevector(STAR + "MAP 0->3\n", seed=1), cliq.statevector(plain, seed=1)
+    )
+
+
+def test_chip_argument_and_openqasm():
+    qasm = cliq.to_qasm(STAR.replace("CHIP line 4\n", ""))
+    m = cliq.mapping(qasm, chip="ring 4", map=IN_ORDER)
+    assert m.chip == "ring 4"
+    out = cliq.to_qasm(qasm, mapped=True, chip="line 4", map=IN_ORDER)
+    assert out.startswith("OPENQASM 3") and "swap" in out
+    assert cliq.to_qasm(STAR, mapped=True) == cliq.Circuit(STAR).to_qasm(mapped=True)
+
+
+def test_mistakes():
+    with pytest.raises(cliq.CliqError, match="CHIP"):
+        cliq.mapping("H [0]\n")
+    with pytest.raises(cliq.CliqError, match="too small"):
+        cliq.mapping(STAR, chip="line 2")
+    with pytest.raises(ValueError, match="mapped=True"):
+        cliq.to_qasm(STAR, chip="line 4")
+    with pytest.raises(cliq.CliqError, match="chip qubit number"):
+        cliq.mapping(STAR, map={0: "alice"})
+    with pytest.raises(cliq.CliqError, match="DEFINE name"):
+        cliq.mapping(STAR, map={"0, 1": 2})
+    with pytest.raises(cliq.CliqError, match="nobody"):
+        cliq.mapping(STAR, map={"nobody": 2})
+
+
+def test_chips():
+    names = [name for name, _ in cliq.chips()]
+    assert "line N" in names and "ibm_torino" in names
+    assert cliq.mapping(STAR, chip="ibm_torino").chip_qubits == 133
+
+
+def test_same_numbers_as_the_command_line(tmp_path):
+    cli = os.environ.get("CLIQ_BIN") or shutil.which("cliq")
+    if not cli:
+        pytest.skip("no cliq binary")
+    f = tmp_path / "star.cliq"
+    f.write_text(STAR)
+    out = subprocess.run([cli, "map", str(f), "--json"], capture_output=True, text=True, check=True)
+    d = json.loads(out.stdout)
+    m = cliq.mapping(f)
+    assert (d["swaps"], d["mapping"], d["map_line"]) == (m.swaps, m.mapping, m.map_line)
+
+
+def test_a_chip_argument_serves_a_file_that_only_has_a_map(tmp_path):
+    f = tmp_path / "map-only.cliq"
+    f.write_text("MAP 0->1\nH [0]\nX [0] [1]\n")
+    assert cliq.mapping(f, chip="line 3").mapping[0] == 1
+    assert cliq.mapping(str(f), chip="line 3").how == "mixed"
+
+
+def test_version_2_and_names():
+    out = cliq.to_qasm(STAR, version=2, mapped=True, map=IN_ORDER)
+    assert out.startswith("OPENQASM 2.0") and "swap" in out
+    named = "DEFINE alice = 0\n" + STAR.replace("[0] ", "[alice] ")
+    assert cliq.mapping(named, map={"alice": 2}).mapping[0] == 2

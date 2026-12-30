@@ -391,6 +391,34 @@
      "title": "Summary"
     }
    ]
+  },
+  {
+   "slug": "12-chips",
+   "number": 12,
+   "title": "Chips and SWAPs",
+   "exercises": 4,
+   "lessons": [
+    {
+     "slug": "a-chip-is-a-map-of-neighbours",
+     "title": "A chip is a map of neighbours"
+    },
+    {
+     "slug": "what-a-swap-is",
+     "title": "What a SWAP is"
+    },
+    {
+     "slug": "where-you-start-matters",
+     "title": "Where you start matters"
+    },
+    {
+     "slug": "exercises",
+     "title": "Exercises"
+    },
+    {
+     "slug": "summary",
+     "title": "Summary"
+    }
+   ]
   }
  ],
  "first": {

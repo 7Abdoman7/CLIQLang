@@ -9,9 +9,11 @@ use std::ffi::OsString;
 use std::fmt::Write as _;
 use std::process::ExitCode;
 
+use super::route::Chip;
+
 use super::{
     C, CYAN, Circuit, GREEN, JavaRandom, Op, Outcomes, RED, Rng, Session, State, YELLOW, draw,
-    parse_circuit, report_parse_failure, unflagged_parameters, vqe,
+    parse_circuit, report_parse_failure, route, unflagged_parameters, vqe,
 };
 
 /// Colour only where the rest of CLIQ's new output uses it (a terminal, no `NO_COLOR`).
@@ -77,6 +79,13 @@ enum Goal {
     Unitary(Vec<C>),
     /// VQE must reach the ground energy of this Hamiltonian within the tolerance.
     Vqe(&'static str, f64),
+    /// The `MAP` line must cost at most `best` SWAPs on `chip`, with the gates left as `gates`.
+    /// A test proves by trying every mapping that no mapping does better.
+    Mapping {
+        chip: &'static str,
+        gates: &'static str,
+        best: usize,
+    },
 }
 
 #[derive(Default)]
@@ -751,6 +760,59 @@ fn exercises() -> Vec<Exercise> {
             "Ry(@) on each qubit, X [0] [1], X [1] [2], then Ry(@) on each qubit again, and once more if needed.",
         ],
     });
+
+    // ---- 12. Chips and SWAPs
+    v.push(Exercise {
+        id: "12.1",
+        title: "A star on a line",
+        qubits: 4,
+        goal: Goal::Mapping {
+            chip: "line 4",
+            gates: "H [0]\nX [0] [1]\nX [0] [2]\nX [0] [3]\n",
+            best: 1,
+        },
+        rules: Rules::default(),
+        hints: &[
+            "The qubit that talks to everyone should sit where it has two neighbours.",
+            "Put qubit 0 on chip qubit 1, with qubit 1 on one side of it: MAP 0->1, 1->0.",
+        ],
+    });
+    v.push(Exercise {
+        id: "12.2",
+        title: "A ring on a grid",
+        qubits: 6,
+        goal: Goal::Mapping {
+            chip: "grid 2x3",
+            gates: "H [0]\nX [0] [3]\nX [3] [1]\nX [1] [4]\nX [4] [0]\nX [1] [2]\nX [2] [5]\n",
+            best: 0,
+        },
+        rules: Rules::default(),
+        hints: &["Draw which pairs of qubits share a gate: there is a square (0, 3, 1, 4) with a tail 1-2-5.", "The square 0-3-1-4 fits on four chip qubits of two neighbouring columns; 2 goes next to 1, and 5 next to 2."],
+    });
+    v.push(Exercise {
+        id: "12.3",
+        title: "Five in a row",
+        qubits: 5,
+        goal: Goal::Mapping {
+            chip: "line 5",
+            gates: "H [0,2]\nX [0] [4]\nX [2] [1]\nX [4] [3]\nX [0] [2]\nX [3] [1]\n",
+            best: 2,
+        },
+        rules: Rules::default(),
+        hints: &["The order of the gates matters: a SWAP moves a qubit, and it stays there for the later gates.", "Start by trying to put qubit 2 on one end of the line."],
+    });
+    v.push(Exercise {
+        id: "12.4",
+        title: "The T-shaped chip",
+        qubits: 5,
+        goal: Goal::Mapping {
+            chip: "links 0-1, 1-2, 1-3, 3-4",
+            gates: "H [0]\nX [0] [2]\nX [0] [4]\nX [2] [4]\nX [1] [0]\nX [3] [0]\n",
+            best: 1,
+        },
+        rules: Rules::default(),
+        hints: &["Qubit 0 takes part in the most gates: which chip qubit has the most neighbours?", "Try qubit 0 somewhere other than the middle of the T too: the SWAPs move it where it is needed later."],
+    });
     v
 }
 
@@ -1177,6 +1239,51 @@ fn grade_vqe(src: &str, ham: &str, tol: f64) -> Verdict {
     }
 }
 
+/// A mapping puzzle: only the `MAP` line is the reader's.
+fn grade_mapping(src: &str, chip: &str, gates: &str, best: usize) -> Verdict {
+    let Some(circuit) = parse_circuit(src) else {
+        return Err(String::new());
+    };
+    let want = Chip::parse(chip).expect("puzzle chip parses").name;
+    if circuit.design.chip.as_ref().is_none_or(|c| c.name != want) {
+        return Err(format!(
+            "Keep the line 'CHIP {chip}' as in the starter file."
+        ));
+    }
+    let written = |c: &Circuit| -> Vec<(String, Vec<usize>, Vec<usize>)> {
+        c.ops
+            .iter()
+            .map(|o| (o.gate.clone(), o.controls.clone(), o.targets.clone()))
+            .collect()
+    };
+    let asked = parse_circuit(gates).expect("puzzle gates parse");
+    if written(&circuit) != written(&asked) {
+        return Err(
+            "Change only the MAP line: the gates must stay as in the starter file.".to_string(),
+        );
+    }
+    // a partial MAP would let CLIQ's suggestion finish the puzzle
+    let named = circuit.design.pins.as_ref().map_or(0, Vec::len);
+    if named < circuit.qubits {
+        return Err(format!(
+            "Your MAP line must place every qubit: it names {named} of {}. For example MAP 0->1, 1->0, 2->2 and so on.",
+            circuit.qubits
+        ));
+    }
+    let placed = route::resolve(&circuit, &route::Ask::default())?
+        .ok_or_else(|| "The circuit has no chip.".to_string())?;
+    let swaps = route::measure(&circuit, &placed)?.swaps;
+    let plural = |n: usize| format!("{n} SWAP{}", if n == 1 { "" } else { "s" });
+    if swaps > best {
+        return Err(format!(
+            "Your mapping needs {}; it can be done with {}. 'cliq map' on your file shows where they happen.",
+            plural(swaps),
+            best
+        ));
+    }
+    Ok(format!("{}, the fewest possible", plural(swaps)))
+}
+
 fn exercise_id(src: &str) -> Option<String> {
     src.lines().find_map(|l| {
         let l = l.trim().strip_prefix('#')?.trim();
@@ -1338,6 +1445,9 @@ fn grade(ex: &Exercise, src: &str) -> Verdict {
     if unflagged_parameters(src) {
         return Err("This exercise has no @ knobs: write every angle as a number.".into());
     }
+    if let Goal::Mapping { chip, gates, best } = ex.goal {
+        return grade_mapping(src, chip, gates, best);
+    }
     let Some(circuit) = parse_circuit(src) else {
         return Err(String::new());
     };
@@ -1365,7 +1475,7 @@ fn grade(ex: &Exercise, src: &str) -> Verdict {
     match &ex.goal {
         Goal::Unitary(m) => grade_unitary(ex, &circuit, m),
         Goal::Cases(cases) => grade_cases(ex, src, cases),
-        Goal::Vqe(..) => unreachable!(),
+        Goal::Vqe(..) | Goal::Mapping { .. } => unreachable!(),
     }
 }
 
@@ -1423,6 +1533,43 @@ mod tests {
         assert_eq!(starters.len(), all.len());
     }
 
+    /// Every mapping of every puzzle: none does better than the optimum it asks for.
+    #[test]
+    fn mapping_puzzles_ask_for_the_fewest_swaps() {
+        fn each(chosen: &mut Vec<usize>, n: usize, chip: usize, f: &mut impl FnMut(&[usize])) {
+            if chosen.len() == n {
+                return f(chosen);
+            }
+            for p in 0..chip {
+                if !chosen.contains(&p) {
+                    chosen.push(p);
+                    each(chosen, n, chip, f);
+                    chosen.pop();
+                }
+            }
+        }
+        let mut puzzles = 0;
+        for ex in exercises() {
+            let Goal::Mapping { chip, gates, best } = ex.goal else {
+                continue;
+            };
+            puzzles += 1;
+            let circuit = parse_circuit(&format!("CHIP {chip}\n{gates}")).expect("parses");
+            let size = Chip::parse(chip).expect("parses").n;
+            let mut fewest = usize::MAX;
+            each(&mut Vec::new(), circuit.qubits, size, &mut |at| {
+                let ask = route::Ask {
+                    chip: None,
+                    map: Some(route::Pins::All(at.to_vec())),
+                };
+                let on = route::resolve(&circuit, &ask).unwrap().unwrap();
+                fewest = fewest.min(route::measure(&circuit, &on).unwrap().swaps);
+            });
+            assert_eq!(fewest, best, "{}", ex.id);
+        }
+        assert_eq!(puzzles, 4);
+    }
+
     #[test]
     fn hints_and_ids_are_unique() {
         let all = exercises();
@@ -1443,6 +1590,34 @@ mod tests {
         assert!(grade(get("5.4"), "# exercise: 5.4\nX [0] [1]\n").is_err());
         // teleporting with a SWAP is not allowed
         assert!(grade(get("6.1"), "# exercise: 6.1\nSWAP [] [0,2]\nMEASURE [0]\n").is_err());
+        // a mapping puzzle: the MAP line is all that may change
+        let star = "# exercise: 12.1\nCHIP line 4\nMAP 0->1, 1->0, 2->2, 3->3\nH [0]\nX [0] [1]\nX [0] [2]\nX [0] [3]\n";
+        assert!(grade(get("12.1"), star).is_ok());
+        let cheat = star.replace("X [0] [2]\n", "");
+        assert!(
+            grade(get("12.1"), &cheat)
+                .unwrap_err()
+                .contains("only the MAP")
+        );
+        let chip = star.replace("line 4", "full 4");
+        assert!(
+            grade(get("12.1"), &chip)
+                .unwrap_err()
+                .contains("CHIP line 4")
+        );
+        let none = star.replace("MAP 0->1, 1->0, 2->2, 3->3\n", "");
+        assert!(
+            grade(get("12.1"), &none)
+                .unwrap_err()
+                .contains("every qubit")
+        );
+        // CLIQ's suggestion must not finish a half-written answer
+        let half = star.replace("MAP 0->1, 1->0, 2->2, 3->3", "MAP 0->1");
+        assert!(
+            grade(get("12.1"), &half)
+                .unwrap_err()
+                .contains("every qubit")
+        );
         // no entanglement: VQE stops at -1
         let v = grade(get("11.1"), "# exercise: 11.1\nRy(@) [0]\nRy(@) [1]\n");
         assert!(v.unwrap_err().contains("cannot reach"));

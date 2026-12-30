@@ -83,5 +83,10 @@
     "prefix": "vqe",
     "body": ["Ry(@) [0]", "Ry(@) [1]", "X [0] [1]", "Ry(@) [0]", "Ry(@) [1]"],
     "description": "Two-qubit trial circuit with four knobs (run with --vqe)"
+  },
+  "Chip and mapping": {
+    "prefix": "chip",
+    "body": ["CHIP ${1|line,ring,star,full|} ${2:4}", "MAP ${3:0}->${4:0}"],
+    "description": "The chip the circuit runs on, and which chip qubit each circuit qubit sits on"
   }
 }

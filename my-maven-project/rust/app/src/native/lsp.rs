@@ -161,6 +161,14 @@ const KEYWORDS: &[(&str, &str)] = &[
         "measure",
         "`MEASURE [qubits]`. Measures qubits in the 0/1 basis.",
     ),
+    (
+        "chip",
+        "`CHIP line 5` (or `ring 6`, `grid 2x3`, `star 5`, `full 4`, `links 0-1, 1-2`, `ibm_torino`). The chip the qubits sit on; `cliq map` counts the SWAPs.",
+    ),
+    (
+        "map",
+        "`MAP 0->2, 1->0`. Circuit qubit 0 sits on chip qubit 2. Needs `CHIP`; qubits left out get CLIQ's suggestion.",
+    ),
     ("break", "Leaves the innermost loop."),
     ("continue", "Skips to the next loop round."),
     ("end", "Closes a block (`for`, `with`, `macro`)."),
@@ -240,6 +248,12 @@ const SNIPPETS: &[(&str, &str, &str)] = &[
         "oracle from marked inputs",
     ),
     ("measure", "MEASURE [${1:0}]", "measure qubits"),
+    (
+        "chip",
+        "CHIP ${1|line 5,ring 5,grid 2x3,star 5,full 5,ibm_torino|}",
+        "chip shape",
+    ),
+    ("map", "MAP ${1:0}->${2:1}", "qubit placement on the chip"),
 ];
 
 // ---- Text helpers --------------------------------------------------------------------------------

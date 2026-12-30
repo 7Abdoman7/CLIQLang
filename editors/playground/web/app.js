@@ -1,4 +1,4 @@
-import { load, lineOf, languageOf } from './cliq.js';
+import { load, lineOf, languageOf, chipOf, hasMap, setMapLine, setChipLine, moveQubit, mapArg, neighbourInDirection, closest, shapesFor, stepText } from './cliq.js';
 import { encodeShare, decodeShare } from './share.js';
 
 const $ = (id) => document.getElementById(id);
@@ -32,7 +32,7 @@ function highlightLine(line, lang) {
   const comment = hash < 0 ? '' : line.slice(hash);
   let out = esc(code).replace(/^(\s*)([A-Za-z_]\w*)/, (m, ws, w) => {
     const l = w.toLowerCase();
-    if (/^(if|while|for|with|macro|define|noise|matrix|oracle|measure|break|continue|end|endfor|endif|endwhile|endwith|endmacro)$/.test(l)) return `${ws}<span class="k">${w}</span>`;
+    if (/^(if|while|for|with|macro|define|noise|matrix|oracle|measure|break|continue|end|endfor|endif|endwhile|endwith|endmacro)$/.test(l) || (/^(CHIP|MAP)$/.test(w) && /^\s*\w+\s+[^\s[(]/.test(code))) return `${ws}<span class="k">${w}</span>`;
     if (GATES.has(w)) return `${ws}<span class="g">${w}</span>`;
     return `${ws}<span class="u">${w}</span>`;
   });
@@ -81,8 +81,221 @@ function showDiagnostics() {
   for (const w of warnings) add('warning', w);
   if (!error && !warnings.length) add('ok', lang === 'qasm' ? 'OpenQASM, no problems found.' : 'No problems found.');
   paint();
+  showChip(circuit);
   return circuit;
 }
+
+// ---- the chip picture ----
+let chipMap = null;     // CLIQ's answer for the circuit in the editor, or null
+let picked = null;      // the chip qubit whose circuit qubit is picked up
+let at = 0;             // the one place of the board that Tab reaches
+let drag = null, dragged = false;
+let chipNames = [];     // the bundled chips
+
+const make = (tag, props = {}, ...children) => {
+  const el = Object.assign(document.createElement(tag), props);
+  el.append(...children);
+  return el;
+};
+
+// The shapes on offer fit the circuit; the CHIP line's own words stay selectable
+function showShapes(spec, qubits) {
+  const sel = $('chipShape');
+  const list = [...shapesFor(qubits), ...chipNames];
+  if (spec && !list.includes(spec)) list.unshift(spec);
+  if (sel.dataset.list !== JSON.stringify(list)) {
+    sel.replaceChildren(new Option('none', ''), ...list.map((s) => new Option(s, s)));
+    sel.dataset.list = JSON.stringify(list);
+  }
+  sel.value = spec ?? '';
+}
+
+function showChip({ lang, code }) {
+  const spec = lang === 'cliq' ? chipOf(src.value) : null;
+  chipMap = null;
+  let answer = null;
+  if (spec !== null) {
+    answer = cliq.mapping(code);
+    if (!answer.error) chipMap = answer;
+  }
+  let qubits = chipMap?.mapping.length ?? 0;
+  if (!qubits && lang === 'cliq') {
+    // how many qubits the shapes must hold (parses, does not run)
+    // (without the chip: one too small must not stop a bigger one being offered)
+    qubits = cliq.qubits(setChipLine(code, null)).qubits ?? 0;
+  }
+  $('chipShape').disabled = lang !== 'cliq';
+  $('chipShape').parentElement.title = lang === 'cliq' ? '' : 'Chips are picked for CLIQ circuits: this one is OpenQASM or Python';
+  showShapes(spec, qubits);
+
+  $('chip').hidden = spec === null;
+  if (spec === null) { picked = null; return; }
+  $('chipTitle').textContent = chipMap ? `Chip: ${chipMap.chip} (${chipMap.chip_qubits} qubits)` : `Chip: ${spec}`;
+  $('chipError').hidden = !answer.error;
+  $('chipError').textContent = answer.error ?? '';
+  $('chipBody').hidden = !chipMap;
+  $('chipAuto').disabled = !hasMap(src.value);
+  if (!chipMap) { picked = null; return; }
+
+  const { swaps, two_qubit_gates: two, depth_before: before, depth_after: after, how } = chipMap;
+  $('chipCost').replaceChildren(
+    make('strong', { textContent: `${swaps} SWAP${swaps === 1 ? '' : 's'}` }),
+    make('span', { textContent: `${how === 'yours' ? 'your mapping' : how === 'mixed' ? "your mapping, filled in by CLIQ" : "CLIQ's suggestion"} · ${two} two-qubit gate${two === 1 ? '' : 's'} · depth ${before} → ${after}` }));
+  $('mapLine').textContent = chipMap.map_line;
+  $('chipNotes').replaceChildren(...chipMap.notes.map((n) => make('li', { textContent: n })));
+  showSteps();
+  drawBoard();
+}
+
+function showSteps() {
+  const steps = chipMap.steps.filter((s) => s.swaps.length);
+  $('chipSteps').hidden = !steps.length;
+  $('chipSteps').querySelector('summary').textContent = `Where the SWAPs happen (${steps.length} step${steps.length === 1 ? '' : 's'})`;
+  $('chipSteps').querySelector('ol').replaceChildren(...steps.slice(0, 200).map((s) => {
+    const b = make('button', { type: 'button', textContent: `line ${s.line}, ${stepText(s, chipMap.names)}: SWAP ${s.swaps.map(([a, c]) => `${a}↔${c}`).join(', ')}` });
+    b.setAttribute('aria-pressed', 'false');
+    b.onclick = () => {
+      const on = !b.classList.contains('on');
+      for (const x of $('chipSteps').querySelectorAll('button')) { x.classList.remove('on'); x.setAttribute('aria-pressed', 'false'); }
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', String(on));
+      // the chip qubits this gate swaps, lit in the picture
+      for (const l of $('board').querySelectorAll('line')) {
+        const [a, c] = l.dataset.link.split('-').map(Number);
+        l.classList.toggle('lit', on && s.swaps.some(([x, y]) => (x === a && y === c) || (x === c && y === a)));
+      }
+    };
+    return make('li', {}, b);
+  }));
+}
+
+function drawBoard() {
+  const { positions, links, mapping, names, chip_qubits: count } = chipMap;
+  const board = $('board');
+  if (picked !== null && !mapping.includes(picked)) picked = null;
+  if (at >= count) at = 0;
+  // Big chips keep their places apart and scroll, instead of shrinking into a blot
+  const dot = count > 30 ? 22 : 36;
+  const flat = positions.every(([, y]) => Math.abs(y - positions[0][1]) < 1e-9);
+  const room = $('chipScroll').clientWidth || 320;
+  const pad = dot / 2 + 12;
+  const width = Math.max(Math.min(room, count > 30 ? 560 : 460), Math.ceil((dot * 1.35) / closest(positions)) + 2 * pad);
+  const height = flat ? 2 * pad + 12 : width;
+  board.style.width = `${width}px`;
+  board.style.height = `${height}px`;
+  board.style.setProperty('--dot', `${dot}px`);
+  const px = ([x, y]) => [pad + x * (width - 2 * pad), flat ? height / 2 - 4 : pad + y * (height - 2 * pad)];
+
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+  svg.setAttribute('aria-hidden', 'true');
+  for (const [a, b] of links) {
+    const line = document.createElementNS(NS, 'line');
+    const [x1, y1] = px(positions[a]), [x2, y2] = px(positions[b]);
+    for (const [k, v] of Object.entries({ x1, y1, x2, y2 })) line.setAttribute(k, v);
+    line.dataset.link = `${a}-${b}`;
+    svg.append(line);
+  }
+
+  const spots = positions.map((p, i) => {
+    const q = mapping.indexOf(i);
+    const label = q < 0 ? String(i) : `q${q}`;
+    const b = make('button', { type: 'button', className: `spot${q < 0 ? '' : ' full'}${picked === i ? ' picked' : ''}`, tabIndex: i === at ? 0 : -1 }, label);
+    // the DEFINE name under the dot, when there is room for it
+    const name = q < 0 ? '' : names[q].slice(names[q].indexOf(' ') + 1 || names[q].length);
+    if (name && count <= 30) b.append(make('small', { textContent: name }));
+    b.dataset.at = i;
+    b.title = b.ariaLabel = `Chip qubit ${i}: ${q < 0 ? 'empty' : names[q]}`;
+    if (q >= 0) b.setAttribute('aria-pressed', String(picked === i));
+    [b.style.left, b.style.top] = px(p).map((v) => `${v}px`);
+    return b;
+  });
+  board.replaceChildren(svg, ...spots);
+}
+
+const spot = (i) => $('board').querySelector(`[data-at="${i}"]`);
+
+// Moves what sits on chip qubit `from` to `to` and writes the MAP line CLIQ gives for that
+function place(from, to) {
+  picked = null;
+  if (!chipMap || from === to || !chipMap.mapping.includes(from)) { drawBoard(); spot(to)?.focus(); return; }
+  const { code } = read(src.value);
+  const name = chipMap.names[chipMap.mapping.indexOf(from)];
+  const next = cliq.mapping(code, { map: mapArg(moveQubit(chipMap.mapping, from, to)) });
+  if (next.error) { $('chipSaid').textContent = next.error; drawBoard(); return; }
+  at = to;
+  change(setMapLine(src.value, next.map_line));
+  if (chipMap) $('chipSaid').textContent = `${name} moved to chip qubit ${to}: ${chipMap.swaps} SWAP${chipMap.swaps === 1 ? '' : 's'}.`;
+  spot(to)?.focus();
+}
+
+// An edit of CHIP or MAP made by the page. These lines do not change the results, so fresh results stay fresh.
+let change = () => {};
+
+addEventListener('resize', () => { if (chipMap) drawBoard(); });
+
+$('board').addEventListener('click', (e) => {
+  const b = e.target.closest('.spot');
+  if (!b || dragged) return;
+  const i = Number(b.dataset.at);
+  at = i;
+  if (picked !== null) { place(picked, i); return; }
+  if (chipMap.mapping.includes(i)) {
+    picked = i;
+    $('chipSaid').textContent = `${chipMap.names[chipMap.mapping.indexOf(i)]} picked up: choose a place for it, or press Esc.`;
+    drawBoard();
+    spot(i).focus();
+  }
+});
+$('board').addEventListener('keydown', (e) => {
+  const b = e.target.closest('.spot');
+  if (!b) return;
+  if (e.key === 'Escape' && picked !== null) { picked = null; $('chipSaid').textContent = 'Cancelled.'; drawBoard(); spot(at).focus(); }
+  if (!e.key.startsWith('Arrow')) return;
+  e.preventDefault();
+  b.tabIndex = -1;
+  at = neighbourInDirection(chipMap.positions, Number(b.dataset.at), e.key);
+  spot(at).tabIndex = 0;
+  spot(at).focus();
+});
+
+// Dragging, with a mouse, a pen or a finger
+const under = (e) => document.elementFromPoint(e.clientX, e.clientY)?.closest('#board .spot');
+function endDrag() {
+  drag?.ghost?.remove();
+  for (const x of $('board').querySelectorAll('.over')) x.classList.remove('over');
+  drag = null;
+}
+$('board').addEventListener('pointerdown', (e) => {
+  dragged = false;
+  const b = e.target.closest('.spot.full');
+  if (!b || e.button !== 0 || !e.isPrimary) return;
+  drag = { from: Number(b.dataset.at), x: e.clientX, y: e.clientY, id: e.pointerId };
+  b.setPointerCapture(e.pointerId);
+});
+$('board').addEventListener('pointermove', (e) => {
+  if (!drag || e.pointerId !== drag.id) return;
+  if (!drag.ghost) {
+    if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return;
+    drag.ghost = make('div', { className: 'ghost', textContent: chipMap.names[chipMap.mapping.indexOf(drag.from)] });
+    document.body.append(drag.ghost);
+  }
+  drag.ghost.style.left = `${e.clientX}px`;
+  drag.ghost.style.top = `${e.clientY - 24}px`; // above the finger
+  const over = under(e);
+  for (const x of $('board').querySelectorAll('.spot')) x.classList.toggle('over', x === over);
+});
+$('board').addEventListener('pointerup', (e) => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const { from, ghost } = drag;
+  const over = under(e);
+  endDrag();
+  if (!ghost) return; // a tap: the click handler takes it
+  dragged = true;     // and this one must not count as a tap as well
+  if (over) place(from, Number(over.dataset.at));
+});
+$('board').addEventListener('pointercancel', endDrag);
 
 function bars(rows) {
   return rows.map(({ label, p, extra }) =>
@@ -153,6 +366,7 @@ for (const b of document.querySelectorAll('.tabs button')) {
     return false;
   };
   const clearHash = () => { if (location.hash) history.replaceState(null, '', location.pathname + location.search); };
+  chipNames = cliq.chips().map(([name]) => name).filter((n) => /^ibm_\w+$/.test(n));
 
   const draft = readDraft();
   if (draft) sel.prepend(new Option(MINE, MINE));
@@ -170,8 +384,19 @@ for (const b of document.querySelectorAll('.tabs button')) {
   let timer;
   // From the first change it is the user's circuit: keep it, and drop the link to what it started from
   const edited = () => { saveDraft(); mine(); clearHash(); showStale(); };
-  src.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(showDiagnostics, 200); paint(); edited(); });
+  src.addEventListener('input', () => { $('chipSaid').textContent = ''; clearTimeout(timer); timer = setTimeout(showDiagnostics, 200); paint(); edited(); });
   for (const id of ['seed', 'shots']) $(id).addEventListener('input', edited);
+  change = (text) => {
+    if (text === src.value) return;
+    const fresh = ranWith === JSON.stringify(input());
+    clearTimeout(timer);
+    src.value = text;
+    if (fresh) ranWith = JSON.stringify(input());
+    showDiagnostics();
+    edited();
+  };
+  $('chipShape').onchange = () => change(setChipLine(src.value, $('chipShape').value || null));
+  $('chipAuto').onclick = () => { picked = null; change(setMapLine(src.value, null)); $('chipSaid').textContent = chipMap ? `CLIQ's suggestion: ${chipMap.swaps} SWAP${chipMap.swaps === 1 ? '' : 's'}.` : ''; };
   src.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); run(); } });
   $('run').onclick = run;
 

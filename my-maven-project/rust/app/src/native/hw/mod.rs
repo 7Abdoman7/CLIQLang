@@ -46,7 +46,7 @@ pub enum Origin {
     Live,
     /// Fetched earlier (Unix seconds).
     Cache(u64),
-    /// CLIQ's built-in list: sizes only, no connectivity.
+    /// CLIQ's built-in list: sizes, and the bundled coupling map of the IBM chips.
     Catalog,
     /// Nothing known about this device.
     Unknown,
@@ -73,6 +73,9 @@ impl Spec {
         match &self.origin {
             Origin::Live => "fetched from the provider just now".to_string(),
             Origin::Cache(t) => format!("saved from the provider on {}", config::utc(*t)),
+            Origin::Catalog if self.edges.is_some() => {
+                "CLIQ's built-in device list and bundled coupling map".to_string()
+            }
             Origin::Catalog => {
                 "CLIQ's built-in device list (sizes only; connectivity is not checked)".to_string()
             }
@@ -198,13 +201,42 @@ pub const CATALOG: &[(Provider, &str, usize, bool)] = &[
     ),
 ];
 
+/// The bundled coupling map of an IBM chip: its pairs and its number of qubits (`ibm_maps.rs`).
+pub fn bundled_map(name: &str) -> Option<(Vec<(usize, usize)>, usize)> {
+    let (_, _, n, pairs) = super::ibm_maps::IBM.iter().find(|m| m.0 == name)?;
+    let pairs = pairs
+        .iter()
+        .map(|&(a, b)| (usize::from(a), usize::from(b)))
+        .collect();
+    Some((pairs, *n))
+}
+
 pub fn catalog_spec(provider: Provider, name: &str) -> Option<Spec> {
-    let (_, n, q, sim) = CATALOG.iter().find(|c| c.0 == provider && c.1 == name)?;
+    let listed = CATALOG.iter().find(|c| c.0 == provider && c.1 == name);
+    let Some((_, n, q, sim)) = listed else {
+        // an IBM chip with a bundled map only (ibm_brisbane): its two-qubit gate is ECR
+        let (edges, qubits) = bundled_map(name).filter(|_| provider == Provider::Ibm)?;
+        return Some(Spec {
+            provider,
+            name: name.to_string(),
+            qubits: Some(qubits),
+            edges: Some(edges),
+            cz: false,
+            basis: ["ecr", "id", "rz", "sx", "x"].map(String::from).to_vec(),
+            max_shots: None,
+            simulator: false,
+            origin: Origin::Catalog,
+        });
+    };
+    let edges = (provider == Provider::Ibm)
+        .then(|| bundled_map(name))
+        .flatten()
+        .map(|m| m.0);
     Some(Spec {
         provider,
         name: n.to_string(),
         qubits: Some(*q),
-        edges: None,
+        edges,
         cz: true,
         basis: if provider == Provider::Ibm {
             ["cz", "id", "rz", "sx", "x"]
@@ -478,6 +510,29 @@ pub fn prepare(
                     lower::all_to_all(lowered.n.max(2))
                 }
             };
+            if spec.origin == Origin::Catalog && spec.edges.is_some() {
+                p.notes.push(format!(
+                    "the coupling map of {device} is the copy bundled with CLIQ (from Qiskit's fake backends, {}); `cliq devices ibm:{device}` saves the current one",
+                    super::ibm_maps::SNAPSHOT
+                ));
+            }
+            // a `MAP` for this very chip is the layout, unless `--layout` says otherwise
+            let mapped = if explicit_layout.is_none() && spec.edges.is_some() {
+                match super::route::layout_for(circuit, device) {
+                    Ok(at) => at,
+                    Err(e) => {
+                        p.errors.push(e);
+                        return p;
+                    }
+                }
+            } else {
+                None
+            };
+            if mapped.is_some() {
+                p.notes
+                    .push("the qubits start where the circuit's MAP line puts them".to_string());
+            }
+            let explicit_layout = mapped.as_deref().or(explicit_layout);
             // with no real coupling map, qubit i stays on qubit i
             let identity: Vec<usize> = (0..lowered.n).collect();
             let offline_identity =
@@ -490,7 +545,9 @@ pub fn prepare(
             match lower::place(&merged, lowered.n, &graph, explicit_layout) {
                 Ok((placed, pl)) => {
                     p.swaps = pl.swaps;
-                    p.placement = if offline_identity {
+                    p.placement = if mapped.is_some() {
+                        "the MAP line of the circuit".to_string()
+                    } else if offline_identity {
                         "qubit i on physical qubit i; connectivity unknown offline".to_string()
                     } else {
                         pl.how.to_string()
@@ -519,6 +576,12 @@ pub fn prepare(
                     }
                 }
                 Err(e) => p.errors.push(e),
+            }
+            let has = |g: &str| spec.basis.iter().any(|b| b == g);
+            if has("ecr") && !has("cz") && !has("cx") {
+                p.errors.push(format!(
+                    "{device}'s two-qubit gate is ECR, which CLIQ does not write: it can place the circuit and count its SWAPs, not run it there (the Heron chips, such as ibm_fez and ibm_torino, work)"
+                ));
             }
         }
         Provider::Ionq | Provider::Braket => {

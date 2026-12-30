@@ -10,6 +10,12 @@
       "include": "#comment"
     },
     {
+      "include": "#chip"
+    },
+    {
+      "include": "#map"
+    },
+    {
       "include": "#define"
     },
     {
@@ -46,6 +52,66 @@
         {
           "name": "comment.line.number-sign.cliq",
           "match": "#.*$"
+        }
+      ]
+    },
+    "chip": {
+      "begin": "^\\s*(CHIP)(?=\\s+[A-Za-z])",
+      "end": "$",
+      "beginCaptures": {
+        "1": {
+          "name": "keyword.other.chip.cliq"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#comment"
+        },
+        {
+          "name": "support.constant.chip-shape.cliq",
+          "match": "\\b(?:(?i:line|ring|grid|star|full|links)|(?i:ibm)_[A-Za-z0-9_]+)\\b"
+        },
+        {
+          "name": "constant.numeric.cliq",
+          "match": "\\d+"
+        },
+        {
+          "name": "keyword.operator.link.cliq",
+          "match": "-|(?<=\\d)x(?=\\d)"
+        },
+        {
+          "name": "punctuation.separator.comma.cliq",
+          "match": ","
+        }
+      ]
+    },
+    "map": {
+      "begin": "^\\s*(MAP)(?=\\s+[A-Za-z0-9_])",
+      "end": "$",
+      "beginCaptures": {
+        "1": {
+          "name": "keyword.other.map.cliq"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#comment"
+        },
+        {
+          "name": "keyword.operator.mapping.cliq",
+          "match": "->"
+        },
+        {
+          "name": "constant.numeric.cliq",
+          "match": "\\b\\d+\\b"
+        },
+        {
+          "name": "variable.other.cliq",
+          "match": "\\b[A-Za-z_][A-Za-z0-9_]*\\b"
+        },
+        {
+          "name": "punctuation.separator.comma.cliq",
+          "match": ","
         }
       ]
     },

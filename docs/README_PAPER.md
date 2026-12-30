@@ -42,7 +42,7 @@ This page is the overview for readers coming from the paper (`docs/PAPER_DRAFT.m
   hardware cost estimates. This path is tested against mock servers and has been run on IonQ's
   cloud simulator, not yet on IBM Quantum or Amazon Braket.
 * **Tools.** A language server (`cliq lsp`), a VS Code extension, a WebAssembly
-  [playground](https://cliqlang.org/playground/), a [guide book](https://cliqlang.org/#/learn) with 33 exercises graded by `cliq check`, and `cliq tokens|stats|explain|doctor`.
+  [playground](https://cliqlang.org/playground/), a [guide book](https://cliqlang.org/#/learn) with 37 exercises graded by `cliq check`, and `cliq tokens|stats|explain|doctor`.
 
 ## What it does not do
 

@@ -59,6 +59,19 @@ test('declarations', async () => {
   has(t, 'MEASURE', 'keyword.other.statement');
 });
 
+test('CHIP and MAP', async () => {
+  const t = await tokenize('CHIP grid 2x3  # six\nCHIP links 0-1, 1-2\nCHIP ibm_torino\nMAP 0->2, alice->0\nmap [0]');
+  has(t, 'CHIP', 'keyword.other.chip');
+  has(t, 'grid', 'support.constant.chip-shape');
+  has(t, 'x', 'keyword.operator.link');
+  has(t, 'links', 'support.constant.chip-shape');
+  has(t, 'ibm_torino', 'support.constant.chip-shape');
+  has(t, 'MAP', 'keyword.other.map');
+  has(t, '->', 'keyword.operator.mapping');
+  has(t, 'alice', 'variable.other');
+  assert.equal(t.find((x) => x.line === 4 && x.text === 'map').scopes.at(-1), 'entity.name.function.gate.user.cliq');
+});
+
 test('VQE knobs', async () => {
   const t = await tokenize('Ry(@) [0]\nRz(@theta) [1]');
   has(t, '@', 'variable.parameter.knob');

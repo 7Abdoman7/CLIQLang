@@ -29,6 +29,7 @@ enum St {
     Block,
     Loop,
     Noise,
+    Route,
 }
 
 impl St {
@@ -51,6 +52,7 @@ impl St {
             St::Block => "\x1b[1;33m",
             St::Loop => "\x1b[90m",
             St::Noise => "\x1b[35m",
+            St::Route => "\x1b[33m",
         }
     }
 }
@@ -91,6 +93,7 @@ struct Seen {
     block: bool,
     lp: bool,
     pending: bool,
+    route: bool,
 }
 
 fn gate_style(name: &str) -> St {
@@ -181,12 +184,29 @@ impl Builder {
             self.marker(format!("{ruler}{}", loop_label(text)), St::Loop);
             return;
         }
+        if op.gate == super::route::ROUTE {
+            self.route(op, ruler);
+            return;
+        }
         if op.gate == "BREAK" || op.gate == "CONTINUE" {
             self.seen.block = true;
             self.marker(format!("{ruler}{}", op.gate.to_lowercase()), St::Block);
             return;
         }
         self.gate(op, ruler);
+    }
+
+    /// A routing SWAP: `⇄` on the wires of the circuit qubits it moves; which chip qubits it
+    /// swaps is written above.
+    fn route(&mut self, op: &Op, ruler: String) {
+        self.seen.route = true;
+        let mut col = self.blank(3);
+        for &q in &op.targets {
+            Self::put(&mut col, 2 * q, 1, "⇄", St::Route);
+        }
+        col.ruler = format!("{ruler}swap {}", op.targets_raw);
+        col.ruler_st = St::Route;
+        self.cols.push(col);
     }
 
     fn gate(&mut self, op: &Op, ruler: String) {
@@ -379,7 +399,16 @@ pub(super) fn render(circuit: &Circuit, applied: usize, style: &Style) -> String
 
     // segments: label, lead-in (`──` or `«─`), columns, lead-out (`──` or `─»`)
     let digits = (qubits - 1).to_string().len();
-    let label_w = 1 + digits + 1;
+    // with a chip, the DEFINE names stand beside q0, q1
+    let names = circuit
+        .design
+        .chip
+        .as_ref()
+        .filter(|_| !circuit.design.labels.is_empty())
+        .map(|_| super::route::names(&circuit.design, qubits));
+    let label_w = names.as_ref().map_or(1 + digits + 1, |n| {
+        n.iter().map(|n| n.chars().count()).max().unwrap_or(0) + 1
+    });
     let room = style.width.saturating_sub(label_w + 4).max(8);
     let mut segments: Vec<std::ops::Range<usize>> = Vec::new();
     let mut start = 0;
@@ -480,7 +509,10 @@ pub(super) fn render(circuit: &Circuit, applied: usize, style: &Style) -> String
             let mut line: Vec<(Cell, bool)> = Vec::new();
             let q_row = r % 2 == 0;
             let label = if q_row {
-                format!("q{:<w$} ", r / 2, w = digits)
+                match &names {
+                    Some(n) => format!("{:<w$} ", n[r / 2], w = label_w - 1),
+                    None => format!("q{:<w$} ", r / 2, w = digits),
+                }
             } else {
                 " ".repeat(label_w)
             };
@@ -549,6 +581,12 @@ pub(super) fn render(circuit: &Circuit, applied: usize, style: &Style) -> String
     item(s.multi, "┤ ├", St::Custom, "one gate on several qubits");
     item(s.block, "┆", St::Block, "if/while block");
     item(s.lp, "┊", St::Loop, "for iteration");
+    item(
+        s.route,
+        "⇄",
+        St::Route,
+        "routing SWAP (numbers: chip qubits)",
+    );
     item(s.pending, "┄", St::Wire, "not applied yet");
     if legend.len() > 1 {
         let (first, rest) = legend.split_at(1);

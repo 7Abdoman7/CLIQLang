@@ -780,7 +780,7 @@ impl Graph {
         self.adj.get(a).is_some_and(|v| v.contains(&b))
     }
 
-    fn path(&self, from: usize, to: usize) -> Option<Vec<usize>> {
+    pub(crate) fn path(&self, from: usize, to: usize) -> Option<Vec<usize>> {
         let mut prev = vec![usize::MAX; self.n];
         let mut seen = vec![false; self.n];
         let mut q = std::collections::VecDeque::new();
@@ -832,11 +832,13 @@ fn interactions(ops: &[HOp]) -> Vec<(usize, usize)> {
     e
 }
 
-/// Looks for an assignment of logical to physical qubits with every CNOT on a coupled pair.
-fn embed(
+/// Looks for an assignment of logical to physical qubits with every CNOT on a coupled pair,
+/// keeping the `(logical, physical)` pairs of `fixed`.
+pub(crate) fn embed(
     used: &[usize],
     edges: &[(usize, usize)],
     g: &Graph,
+    fixed: &[(usize, usize)],
     budget: &mut u64,
 ) -> Option<Vec<usize>> {
     // logical order: breadth first from the busiest qubit, so each one is next to a placed one
@@ -892,6 +894,10 @@ fn embed(
         }
         *budget -= 1;
         let l = order[i];
+        // a fixed qubit was checked against the other fixed ones before the search
+        if assign.contains_key(&l) && taken[assign[&l]] {
+            return go(i + 1, order, edges, g, assign, taken, budget);
+        }
         let placed: Vec<usize> = edges
             .iter()
             .filter_map(|&(a, b)| {
@@ -928,8 +934,15 @@ fn embed(
         }
         false
     }
-    if go(0, &order, edges, g, &mut assign, &mut taken, budget) {
-        let n = used.iter().max().map_or(0, |m| m + 1);
+    for &(l, p) in fixed {
+        assign.insert(l, p);
+        taken[p] = true;
+    }
+    let apart = edges.iter().any(
+        |(a, b)| matches!((assign.get(a), assign.get(b)), (Some(&x), Some(&y)) if !g.linked(x, y)),
+    );
+    if !apart && go(0, &order, edges, g, &mut assign, &mut taken, budget) {
+        let n = used.iter().chain(assign.keys()).max().map_or(0, |m| m + 1);
         let mut layout = vec![usize::MAX; n];
         for (l, p) in assign {
             layout[l] = p;
@@ -1008,7 +1021,7 @@ pub fn place(
             .copied()
             .filter(|q| edges.iter().any(|&(a, b)| a == *q || b == *q))
             .collect();
-        if let Some(found) = embed(&linked, &edges, g, &mut budget) {
+        if let Some(found) = embed(&linked, &edges, g, &[], &mut budget) {
             let mut taken = vec![false; g.n];
             for (l, &p) in found.iter().enumerate() {
                 if p != usize::MAX {
@@ -1075,7 +1088,7 @@ pub fn place(
     Ok((out, Placement { layout, swaps, how }))
 }
 
-fn greedy(
+pub(crate) fn greedy(
     used: &[usize],
     edges: &[(usize, usize)],
     g: &Graph,

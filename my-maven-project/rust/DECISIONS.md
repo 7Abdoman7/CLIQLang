@@ -582,3 +582,17 @@ A step says what damping did when it changed the state: `Applied amplitude dampi
 - 121 of the 3,323 recorded cases were recorded again. 94 have noise: 53 only with errors on controls, 35 with `DAMP` too, and 6 (`mn-big-damp10-*`, `mn-big-dep46-*`) that were refused before. 27 have a mistake in a macro and gained the line that names the call. The counts of OpenQASM programs changed no recorded case. After the review, 26 more: `NOISE DEP` with a word (`abc`, `true`, `NaN`, `Infinity`) or with `e` (2.718) is an error now (`ch-nc-12`, `ch-nz-*`, `z-badval-*`).
 - `--to-qasm` and `--to-qasm2` of 484 random programs give the same counts as the program with the same seed; Qiskit reads the OpenQASM 2 ones.
 - `frun` of ghz, qft, random and vqe at 22 qubits takes the time it took before. A noisy one does more work: at 16 qubits `frun` takes 1.3 times as long with `DEP`, which now acts on the controls too, and 1.7 times with `DAMP`, which now changes the state after every gate and not only at a decay.
+
+## ADR-068: `CHIP` and `MAP`: a circuit on a chip, and the SWAPs it costs
+
+**Decision.**
+- Two optional lines, `CHIP <shape or IBM name>` and `MAP 0->2, ...`, with `--chip` and `--map` winning over them; `cliq map`, the prompt's `map`, `--to-qasm --mapped`. Without `CHIP` nothing changes.
+- A routing SWAP moves a qubit on the chip and changes nothing else. The simulators never see it: state and counts stay numbered by circuit qubit. The prompt and `draw` get it as a marked no-op step (like the `[for]` steps), and a fused run skips it, so results are the same to the last digit. Only `--mapped` output has real `swap` gates, with bits still numbered by circuit qubit (or the program's own registers).
+- The router is the one `run --device ibm:...` already had: the control walks a shortest path. Three or more qubits are gathered round the one nearest to the others. SWAPs made inside an `if`/`while` body, or in a pass of a `for` loop that has `break`/`continue`, are undone at its end (and before the `break`), so the mapping after it does not depend on what ran.
+- In a circuit with `if`/`while`, a moved qubit goes back to its start place to be measured and then returns: OpenQASM's reader needs a condition's bits measured from the same qubits every time.
+- Routing stops with an error after 100000 SWAPs; a loop over a large chip would otherwise exhaust memory (a shared link is enough).
+- Without a `MAP`: every qubit on its own number if that fits, else an exact fit (`embed`), else greedy. No search for fewer SWAPs; the guide's puzzles ask the reader to beat it, and a test tries every mapping to prove each puzzle's optimum.
+- IBM coupling maps are copied into `ibm_maps.rs` from the fake backends of Qiskit IBM Runtime 0.53.0 (Apache 2.0), so no account is needed; a map saved by `cliq devices` wins. An offline `run --dry-run` on those chips now places and counts SWAPs, where it assumed every pair coupled, and uses the file's `MAP` for that chip unless `--layout` is given.
+- `DEFINE` names show beside `q0`, `q1` only with a `CHIP`, so that drawings without one stay as they were.
+
+**Checked.** `native/route/tests.rs`: mapped programs on five shapes, with blocks, read back and simulated, give the circuit's amplitudes at the qubits' final places, every two-qubit gate on a joined pair. The 3,323 recorded cases match (timing lines aside).

@@ -147,6 +147,7 @@ pub fn default_seed() -> u64 {
 
 /// The number of qubits of the circuit `src`.
 pub fn qubits<'a>(src: impl Into<Program<'a>>) -> Result<usize, String> {
+    narrow();
     parse(src).map(|(c, _)| c.qubits)
 }
 
@@ -160,6 +161,7 @@ pub fn simulate<'a>(
     expect: &[String],
     q0_right: bool,
 ) -> Result<Run, String> {
+    narrow();
     let (circuit, warnings) = parse(src)?;
     let n = circuit.qubits;
     let mut s = tools::final_run(&circuit, seed);
@@ -221,6 +223,7 @@ pub fn cliq_to_qasm<'a>(
     src: impl Into<Program<'a>>,
     v3: bool,
 ) -> Result<(String, Vec<String>), String> {
+    narrow();
     let (circuit, mut warnings) = parse(src)?;
     let (text, dropped) = qasm::export(&circuit, v3)?;
     warnings.extend(dropped);
@@ -230,6 +233,7 @@ pub fn cliq_to_qasm<'a>(
 /// What the parser says about `src`: the error that stops it (if any) and its warnings,
 /// as plain text. `@` knobs are fine here (they are the VQE circuit's parameters).
 pub fn diagnose(src: &str) -> (Option<String>, Vec<String>) {
+    narrow();
     PARSE_WARNINGS.with(|w| w.borrow_mut().clear());
     let _ = PARSE_ERROR.with(|e| e.borrow_mut().take());
     // `@` knobs only parse in VQE mode
@@ -290,6 +294,14 @@ pub struct JsonRequest {
     pub cutoff: Option<f64>,
 }
 
+/// The simulator's limits, whatever an earlier call that died half way (a WebAssembly trap
+/// skips every clean-up) left behind.
+fn narrow() {
+    WIDE.with(|w| w.set(false));
+    VQE_MODE.with(|m| m.set(false));
+    super::route::take_outside();
+}
+
 /// Resets the wide-circuit switch when it goes out of scope.
 struct WideGuard;
 
@@ -308,6 +320,7 @@ pub fn run_json<'a>(
 ) -> Result<(String, Vec<String>), String> {
     let wide = matches!(r.backend, Backend::Stabilizer | Backend::Mps);
     let _guard = WideGuard;
+    narrow();
     WIDE.with(|w| w.set(wide));
     if r.backend != Backend::Mps && (r.bond_dim.is_some() || r.cutoff.is_some()) {
         return Err("bond_dim and cutoff only go with the mps backend".into());
@@ -464,7 +477,7 @@ pub fn hamiltonian(text: &str) -> Result<String, String> {
 }
 
 /// The message for a circuit that did not parse (the parser recorded why).
-fn parse_failure() -> String {
+pub(super) fn parse_failure() -> String {
     let msg = PARSE_ERROR
         .with(|e| e.borrow_mut().take())
         .map_or_else(unreadable_line, |f| plain(&f.stderr));
@@ -527,7 +540,86 @@ pub use super::check::Report as ExerciseReport;
 /// Grades a guide-book exercise given as source text (it names itself with `# exercise: 2.1`),
 /// with the same grader as `cliq check`.
 pub fn check(src: &str) -> Result<ExerciseReport, String> {
+    narrow();
     super::check::report(src)
+}
+
+/// One gate on two or more qubits, in program order, and the SWAPs the router put before it.
+/// A `gate` of `"UNDO"` (no qubits) holds the SWAPs that put the qubits back at the end of an
+/// `if`/`while` body or a loop pass.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct MapStep {
+    pub line: usize,
+    pub gate: String,
+    /// Circuit qubits, controls first.
+    pub qubits: Vec<usize>,
+    /// Pairs of chip qubits, in the order they happen.
+    pub swaps: Vec<(usize, usize)>,
+}
+
+/// A circuit put on a chip (`cliq map`).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Mapping {
+    pub chip: String,
+    pub chip_qubits: usize,
+    /// Coupled pairs of chip qubits, each once, smaller number first.
+    pub links: Vec<(usize, usize)>,
+    /// The drawing place of each chip qubit, x and y in 0..=1.
+    pub positions: Vec<(f64, f64)>,
+    /// One per circuit qubit: `q0`, or `q0 alice` with a `DEFINE` name.
+    pub names: Vec<String>,
+    /// The chip qubit of each circuit qubit at the start.
+    pub mapping: Vec<usize>,
+    /// `yours`, `suggested` or `mixed`.
+    pub how: String,
+    pub swaps: usize,
+    /// Gates on two or more qubits (a block body counts once).
+    pub two_qubit_gates: usize,
+    pub depth_before: usize,
+    pub depth_after: usize,
+    pub steps: Vec<MapStep>,
+    /// The `MAP` line that gives this mapping.
+    pub map_line: String,
+    pub notes: Vec<String>,
+}
+
+/// Places the circuit `src` on its chip: `chip` and `map` (as after `CHIP` and `MAP`) win over
+/// the file's lines. Without `map` or a `MAP` line CLIQ suggests one.
+pub fn mapping<'a>(
+    src: impl Into<Program<'a>>,
+    chip: Option<&str>,
+    map: Option<&str>,
+) -> Result<Mapping, String> {
+    super::route::mapping(src.into(), chip, map)
+}
+
+/// `Mapping` as JSON, with the field names above; pairs are 2-element arrays.
+pub fn mapping_json(m: &Mapping) -> String {
+    super::route::json(m)
+}
+
+/// `mapped_qasm` as OpenQASM 3.0 (`v3`) or 2.0, with the warnings, like `cliq_to_qasm`.
+pub fn cliq_to_mapped_qasm<'a>(
+    src: impl Into<Program<'a>>,
+    chip: Option<&str>,
+    map: Option<&str>,
+    v3: bool,
+) -> Result<(String, Vec<String>), String> {
+    super::route::mapped_qasm(src.into(), chip, map, v3)
+}
+
+/// OpenQASM 3.0 on the chip's qubits, the routing SWAPs included.
+pub fn mapped_qasm<'a>(
+    src: impl Into<Program<'a>>,
+    chip: Option<&str>,
+    map: Option<&str>,
+) -> Result<String, String> {
+    cliq_to_mapped_qasm(src, chip, map, true).map(|(text, _)| text)
+}
+
+/// The chips `CHIP` takes: `(name or pattern, description)`.
+pub fn chips() -> Vec<(String, String)> {
+    super::route::chips()
 }
 
 /// The crate version.

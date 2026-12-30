@@ -17,6 +17,7 @@ pub(crate) mod prompt;
 #[cfg(test)]
 mod tests;
 
+use super::route::Minimize;
 use config::Provider;
 use lower::{Counts, Dialect, Graph, HOp, Target};
 
@@ -430,6 +431,27 @@ pub fn prepare(
     shots: u64,
     explicit_layout: Option<&[usize]>,
 ) -> Prepared {
+    prepare_with(
+        circuit,
+        provider,
+        device,
+        spec,
+        shots,
+        explicit_layout,
+        Minimize::default(),
+    )
+}
+
+/// [`prepare`] with what the router keeps small (IBM).
+pub fn prepare_with(
+    circuit: &Circuit,
+    provider: Provider,
+    device: &str,
+    spec: &Spec,
+    shots: u64,
+    explicit_layout: Option<&[usize]>,
+    minimize: Minimize,
+) -> Prepared {
     let mut p = Prepared {
         provider,
         device: device.to_string(),
@@ -542,7 +564,7 @@ pub fn prepare(
             } else {
                 explicit_layout
             };
-            match lower::place(&merged, lowered.n, &graph, explicit_layout) {
+            match lower::place_with(&merged, lowered.n, &graph, explicit_layout, minimize) {
                 Ok((placed, pl)) => {
                     p.swaps = pl.swaps;
                     p.placement = if mapped.is_some() {
@@ -570,7 +592,7 @@ pub fn prepare(
                     p.qasm = lower::write_qasm(&native, &Target::Physical, Dialect::Std, bits);
                     if pl.swaps > 0 {
                         p.warnings.push(format!(
-                            "the circuit's two-qubit gates do not fit {device}'s coupling map: {} SWAPs (3 CNOTs each) were added. CLIQ's router is basic; for deep circuits, export with --to-qasm and transpile with Qiskit",
+                            "the circuit's two-qubit gates do not fit {device}'s coupling map: {} SWAPs (3 CNOTs each, one less where it cancels a CNOT) were added. For deep circuits, compare with --to-qasm and Qiskit's transpiler",
                             pl.swaps
                         ));
                     }

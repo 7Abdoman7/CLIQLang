@@ -5567,6 +5567,10 @@ impl Session<'_> {
                 ),
                 ("  map auto", "      - CLIQ's suggested mapping."),
                 (
+                    "  map minimize depth",
+                    " - Route for a small depth ('swaps': for few SWAPs).",
+                ),
+                (
                     "  map save",
                     "      - Write the MAP line into the circuit file.",
                 ),

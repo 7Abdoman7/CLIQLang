@@ -1561,6 +1561,7 @@ mod tests {
                 let ask = route::Ask {
                     chip: None,
                     map: Some(route::Pins::All(at.to_vec())),
+                    ..Default::default()
                 };
                 let on = route::resolve(&circuit, &ask).unwrap().unwrap();
                 fewest = fewest.min(route::measure(&circuit, &on).unwrap().swaps);

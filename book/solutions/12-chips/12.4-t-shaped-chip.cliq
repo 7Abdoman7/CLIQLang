@@ -1,6 +1,6 @@
 # exercise: 12.4
 # A T-shaped chip, as on small IBM machines: 0-1-2 across, 1-3-4 down.
-# Again, do better than CLIQ's suggestion.
+# Few mappings reach the fewest SWAPs: work out which qubit needs which place.
 # Change only the MAP line, so that the circuit needs as few SWAPs as possible
 # (1 is enough). MAP 0->2 puts circuit qubit 0 on chip qubit 2.
 # Try it: cliq map 12.4-t-shaped-chip.cliq

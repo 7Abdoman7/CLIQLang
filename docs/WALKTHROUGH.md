@@ -4292,7 +4292,7 @@ results for other programs; `--expect "Z0 Z1 + 0.5*X0"` prints expectation value
 `--vqe [--optimizer bfgs|lbfgs|cobyla|spsa] [--init zero]` tunes `@` angles.
 Other commands: `cliq ansatz uccsd|qaoa`, `cliq hamiltonian --openfermion FILE|--maxcut EDGES`,
 `cliq check FILE` (guide book exercises), `cliq lsp` (editor server).
-Chips (19.9): `cliq map FILE [--chip SHAPE] [--map PAIRS] [--json]`, `cliq map --chips`,
+Chips (19.9): `cliq map FILE [--chip SHAPE] [--map PAIRS] [--minimize swaps|depth] [--compare] [--json]`, `cliq map --chips`,
 `cliq FILE --to-qasm --mapped`.
 Hardware (chapter 19): `cliq run FILE --device ibm:ibm_fez|ionq:qpu.forte-1|braket:sv1 [--dry-run]
 [--shots N] [--yes]`, `cliq devices`, `cliq job status|results|wait|cancel ID`, `cliq jobs`,

@@ -17,7 +17,8 @@ use super::{
     unflagged_parameters,
 };
 
-const FLAGS: [&str; 23] = [
+const FLAGS: [&str; 24] = [
+    "--minimize",
     "--chip",
     "--map",
     "--mapped",
@@ -56,6 +57,7 @@ Usage: cliq <file.cliq | file.qasm> [options]
   --to-cliq        print an OpenQASM file as CLIQ source
   --chip SHAPE     the chip the qubits sit on, instead of a CHIP line (see cliq map)
   --map PAIRS      where they sit, \"0->2,1->0\", instead of a MAP line
+  --minimize M     what the router keeps small on the chip: swaps (default) or depth
   --mapped         with --to-qasm: on the chip's qubits, the routing SWAPs included
   --json           run the circuit and print the results as JSON
   --expect OBS     print the expectation value of a Pauli sum, for example
@@ -147,6 +149,7 @@ struct Opts {
     chip: Option<String>,
     map: Option<String>,
     mapped: bool,
+    minimize: Option<route::Minimize>,
 }
 
 fn parse_args(args: &[OsString]) -> Result<Opts, String> {
@@ -203,6 +206,13 @@ fn parse_args(args: &[OsString]) -> Result<Opts, String> {
             "--expect" => o.expect.push(value("--expect")?),
             "--memory" => o.memory = true,
             "--mapped" => o.mapped = true,
+            "--minimize" => {
+                let v = inline
+                    .clone()
+                    .or_else(|| it.next())
+                    .ok_or("--minimize needs swaps or depth")?;
+                o.minimize = Some(route::Minimize::parse(&v)?);
+            }
             "--chip" | "--map" => {
                 let v = inline
                     .clone()
@@ -345,14 +355,15 @@ pub(super) fn run(args: &[OsString]) -> ExitCode {
     let ask = route::Ask {
         chip: o.chip.clone(),
         map: o.map.clone().map(route::Pins::Text),
+        minimize: o.minimize.unwrap_or_default(),
     };
     let to_qasm = matches!(out, Some("--to-qasm" | "--to-qasm2"));
     if o.mapped && !to_qasm {
         return error("--mapped goes with --to-qasm or --to-qasm2");
     }
-    if ask.any() && !o.mapped && (out.is_some() || expect) {
+    if (ask.any() || o.minimize.is_some()) && !o.mapped && (out.is_some() || expect) {
         return error(
-            "--chip and --map change no simulation result: use them with cliq map, at the prompt, or with --to-qasm --mapped",
+            "--chip, --map and --minimize change no simulation result: use them with cliq map, at the prompt, or with --to-qasm --mapped",
         );
     }
     if o.memory && o.shots.is_none() {

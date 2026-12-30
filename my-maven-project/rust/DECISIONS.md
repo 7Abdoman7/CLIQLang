@@ -596,3 +596,15 @@ A step says what damping did when it changed the state: `Applied amplitude dampi
 - `DEFINE` names show beside `q0`, `q1` only with a `CHIP`, so that drawings without one stay as they were.
 
 **Checked.** `native/route/tests.rs`: mapped programs on five shapes, with blocks, read back and simulated, give the circuit's amplitudes at the qubits' final places, every two-qubit gate on a joined pair. The 3,323 recorded cases match (timing lines aside).
+
+## ADR-069: a look-ahead router, an exact search on small chips, and `--minimize`
+
+- The first router (ADR-068: walk one qubit along a shortest path) made about twice the SWAPs of Qiskit's. It is replaced everywhere, the IBM dry run and submission included, and lives on only as the `walk` row of `cliq map --compare`.
+- `route/look.rs` (after SABRE/LightSABRE, our own code, no dependency): for the gate that cannot run, the SWAPs next to its two qubits are scored by that gate and the next ones. Several start layouts (forward and backward passes) and settings are tried; only qubits without a `MAP` move. Deterministic: a fixed seeded generator, counts instead of clocks, one thread.
+- `route/exact.rs`: breadth first over layouts for the fewest SWAPs, when the gates' qubits can start in at most 400,000 ways (about 9 chip qubits), and at most 2,000 gates. Past its node and check limits it gives up and the look-ahead result is used. It does not cover `if`/`while` or `break`/`continue`, where SWAPs are undone.
+- Gates keep the source's order. A Qiskit-style router reorders independent gates and saves more (mostly on QFT), but stepping, `steps` output and measurement draws would change. "Fewest" means fewest with this order; for 3+ qubit gates, fewest to get them connected.
+- A lookahead never crosses the end of a block, where the qubits are put back.
+- `--minimize swaps|depth` (`map minimize depth`, `MapOptions`). Depth is CLIQ's: one layer per gate or SWAP, the same number `depth_after` shows. Depth mode tries all that swaps mode does and then more, so it is never deeper, and it can cost many more SWAPs.
+- In exported OpenQASM and IBM circuits a CNOT next to a routing SWAP on the same pair is cancelled (two CNOTs are written for four). Counts, pictures and simulation are unchanged, and the circuit's own SWAPs stay.
+- Work is bounded for shared links: trials and layout search stop at a fixed amount of work, and the 100,000 SWAP limit stays.
+- Chip puzzles 12.x keep their circuits and targets: the exact search proves the same optima (1, 0, 2, 1), and each starter still needs more. CLIQ's suggestion is now optimal on them, so two comments that said otherwise changed.

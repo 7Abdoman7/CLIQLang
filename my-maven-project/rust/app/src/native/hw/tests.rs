@@ -606,3 +606,24 @@ fn only_hardware_commands_run_through_the_program_interface() {
     assert!(crate::api::hardware(&[], "").is_err());
     assert!(crate::api::hardware(&["hardware".to_string()], "").is_err());
 }
+
+#[test]
+fn a_cnot_next_to_a_swap_cancels_and_the_state_is_kept() {
+    let line = Graph::new(4, &[(0, 1), (1, 2), (2, 3)]);
+    // the second CNOT needs a SWAP on the pair of the first
+    let (l, _) = lowered_ops("H [0]\nX [0] [1]\nX [0] [2]");
+    let (placed, pl) = place(&merge(&l.ops), 3, &line, Some(&[0, 1, 2])).unwrap();
+    assert_eq!(pl.swaps, 1);
+    let cx = placed.iter().filter(|o| matches!(o, HOp::Cx(..))).count();
+    assert_eq!(cx, 3, "{placed:?}");
+    for src in CIRCUITS {
+        let (want, n) = reference(src);
+        let (l, _) = lowered_ops(src);
+        let merged = merge(&l.ops);
+        let layout: Vec<usize> = (0..n).map(|q| (q * 3) % 4).collect();
+        let (placed, _) = place(&merged, n, &line, Some(&layout)).unwrap();
+        let native = merge(&cx_to_cz(&placed));
+        let back = unplace(&simulate(&native, 4), n, 4, &native, &l.measured);
+        assert!(same_state(&want, &back), "{src}");
+    }
+}

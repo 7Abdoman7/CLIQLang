@@ -1,5 +1,5 @@
 # exercise: 12.3
-# Five qubits in a row. CLIQ's own suggestion is not the best one here.
+# Five qubits in a row. Only a few mappings get it down to the fewest SWAPs.
 # Change only the MAP line, so that the circuit needs as few SWAPs as possible
 # (2 is enough). MAP 0->2 puts circuit qubit 0 on chip qubit 2.
 # Try it: cliq map 12.3-five-in-a-row.cliq

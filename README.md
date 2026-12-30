@@ -196,6 +196,7 @@ cliq <file.cliq | file.qasm> [options]
 | `--to-qasm`, `--to-qasm2` | Print the circuit as OpenQASM 3.0 / 2.0 |
 | `cliq map FILE [--json]` | Show the circuit on its chip: which chip qubit each qubit sits on, and the SWAPs that costs (`cliq map --chips` lists the chips) |
 | `--chip SHAPE`, `--map PAIRS` | The chip (`"line 5"`, `"grid 2x3"`, `ibm_torino`, ...) and placement (`"0->2,1->0"`), instead of the file's `CHIP` and `MAP` lines; for `cliq map`, the prompt and `--to-qasm --mapped` |
+| `--minimize M` | What the router keeps small on the chip: `swaps` (default) or `depth`; `cliq map FILE --compare` shows the routers side by side |
 | `--mapped` | With `--to-qasm` or `--to-qasm2`: write the circuit on the chip's qubits, routing SWAPs included |
 | `--to-cliq` | Print an OpenQASM file as CLIQ source |
 | `--json` | Run the circuit and print the state vector, probabilities, per-qubit marginals and measured bits as JSON |

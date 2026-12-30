@@ -7,6 +7,8 @@
 
 use std::f64::consts::PI;
 
+use super::super::route::{Minimize, route_pairs};
+
 use super::super::qasm::{Kind, classify};
 use super::super::{Circuit, Mat2, Op, gates};
 
@@ -956,11 +958,23 @@ pub(crate) fn embed(
 /// Places the circuit on the device and routes it: the ops come back on physical qubits, with
 /// SWAPs (three CNOTs each) added where two coupled qubits were needed and were not next to
 /// each other.
+#[cfg(test)]
 pub fn place(
     ops: &[HOp],
     n: usize,
     g: &Graph,
     explicit: Option<&[usize]>,
+) -> Result<(Vec<HOp>, Placement), String> {
+    place_with(ops, n, g, explicit, Minimize::default())
+}
+
+/// [`place`] with what the router keeps small.
+pub fn place_with(
+    ops: &[HOp],
+    n: usize,
+    g: &Graph,
+    explicit: Option<&[usize]>,
+    minimize: Minimize,
 ) -> Result<(Vec<HOp>, Placement), String> {
     let mut used: Vec<usize> = Vec::new();
     for o in ops {
@@ -1041,7 +1055,33 @@ pub fn place(
             greedy(&used, &edges, g, &mut layout)?;
         }
     }
-    // route
+    // route: the qubits in use, numbered from 0
+    let local = |q: usize| used.binary_search(&q).unwrap_or_default();
+    let pairs: Vec<(usize, usize)> = ops
+        .iter()
+        .filter_map(|o| match o {
+            HOp::Cx(a, b) => Some((local(*a), local(*b))),
+            _ => None,
+        })
+        .collect();
+    let base: Vec<usize> = used.iter().map(|&q| layout[q]).collect();
+    let fixed = explicit.is_some();
+    let Some((start, script)) = route_pairs(g, &pairs, &base, fixed, minimize) else {
+        let (pa, pb) = pairs
+            .iter()
+            .map(|&(a, b)| (base[a], base[b]))
+            .find(|&(a, b)| g.path(a, b).is_none())
+            .unwrap_or_default();
+        return Err(format!(
+            "physical qubits {pa} and {pb} are not connected on this device"
+        ));
+    };
+    if start != base && edges.iter().any(|&(a, b)| !g.linked(layout[a], layout[b])) {
+        how = "searched placement with swaps";
+    }
+    for (i, &q) in used.iter().enumerate() {
+        layout[q] = start[i];
+    }
     let mut l2p = layout.clone();
     let mut p2l: Vec<usize> = vec![usize::MAX; g.n];
     for (l, &p) in l2p.iter().enumerate() {
@@ -1049,43 +1089,121 @@ pub fn place(
             p2l[p] = l;
         }
     }
-    let mut out = Vec::new();
+    let mut out = Emitted::new(g.n);
     let mut swaps = 0usize;
+    let mut script = script.into_iter();
     for o in ops {
         match o {
             HOp::G1(q, m) => out.push(HOp::G1(l2p[*q], *m)),
             HOp::Measure(q, b) => out.push(HOp::Measure(l2p[*q], *b)),
             HOp::Cz(..) => return Err("internal error: place expects CNOT circuits".to_string()),
             HOp::Cx(a, b) => {
-                let (pa, pb) = (l2p[*a], l2p[*b]);
-                if !g.linked(pa, pb) {
-                    let path = g.path(pa, pb).ok_or_else(|| {
-                        format!("physical qubits {pa} and {pb} are not connected on this device")
-                    })?;
-                    // walk the control's state along the path until it is next to the target
-                    for w in 0..path.len() - 2 {
-                        let (x, y) = (path[w], path[w + 1]);
-                        out.push(HOp::Cx(x, y));
-                        out.push(HOp::Cx(y, x));
-                        out.push(HOp::Cx(x, y));
-                        swaps += 1;
-                        let (lx, ly) = (p2l[x], p2l[y]);
-                        p2l[x] = ly;
-                        p2l[y] = lx;
-                        if lx != usize::MAX {
-                            l2p[lx] = y;
-                        }
-                        if ly != usize::MAX {
-                            l2p[ly] = x;
-                        }
+                for (x, y) in script.next().unwrap_or_default() {
+                    out.swap(x, y);
+                    swaps += 1;
+                    let (lx, ly) = (p2l[x], p2l[y]);
+                    p2l[x] = ly;
+                    p2l[y] = lx;
+                    if lx != usize::MAX {
+                        l2p[lx] = y;
+                    }
+                    if ly != usize::MAX {
+                        l2p[ly] = x;
                     }
                 }
-                out.push(HOp::Cx(l2p[*a], l2p[*b]));
+                out.cx(l2p[*a], l2p[*b]);
             }
         }
     }
     // the measurements were placed where each qubit was at the time: that is where it is read
-    Ok((out, Placement { layout, swaps, how }))
+    Ok((out.finish(), Placement { layout, swaps, how }))
+}
+
+/// The routed circuit as it is written: a CNOT that meets a routing SWAP's CNOT on the same
+/// two qubits, with nothing between, cancels with it.
+struct Emitted {
+    ops: Vec<Option<HOp>>,
+    /// The last op on each qubit.
+    last: Vec<usize>,
+    /// The first of the three CNOTs of the SWAP that ends at each op.
+    swap: std::collections::HashMap<usize, usize>,
+}
+
+impl Emitted {
+    fn new(n: usize) -> Emitted {
+        Emitted {
+            ops: Vec::new(),
+            last: vec![usize::MAX; n],
+            swap: Default::default(),
+        }
+    }
+
+    fn push(&mut self, op: HOp) {
+        let at = self.ops.len();
+        match op {
+            HOp::G1(q, _) | HOp::Measure(q, _) => self.last[q] = at,
+            HOp::Cx(a, b) | HOp::Cz(a, b) => {
+                self.last[a] = at;
+                self.last[b] = at;
+            }
+        }
+        self.ops.push(Some(op));
+    }
+
+    /// The op just before on both `a` and `b`.
+    fn before(&self, a: usize, b: usize) -> Option<usize> {
+        let i = self.last[a];
+        (i != usize::MAX && self.last[b] == i).then_some(i)
+    }
+
+    fn cx_at(&self, i: usize) -> Option<(usize, usize)> {
+        match self.ops[i] {
+            Some(HOp::Cx(c, t)) => Some((c, t)),
+            _ => None,
+        }
+    }
+
+    fn swap(&mut self, x: usize, y: usize) {
+        let on_pair = |p: (usize, usize)| p == (x, y) || p == (y, x);
+        let met = self
+            .before(x, y)
+            .filter(|i| !self.swap.contains_key(i))
+            .and_then(|i| self.cx_at(i).filter(|&p| on_pair(p)).map(|p| (i, p)));
+        if let Some((i, (c, t))) = met {
+            self.ops[i] = None;
+            self.push(HOp::Cx(t, c));
+            self.push(HOp::Cx(c, t));
+            return;
+        }
+        let first = self.ops.len();
+        self.push(HOp::Cx(x, y));
+        self.push(HOp::Cx(y, x));
+        self.push(HOp::Cx(x, y));
+        self.swap.insert(first + 2, first);
+    }
+
+    fn cx(&mut self, c: usize, t: usize) {
+        let met = self
+            .before(c, t)
+            .and_then(|i| self.swap.get(&i).map(|&first| (i, first)));
+        if let Some((end, first)) = met
+            && let Some((x, y)) = self.cx_at(end)
+            && ((x, y) == (c, t) || (x, y) == (t, c))
+        {
+            self.ops[first] = None;
+            self.ops[first + 1] = None;
+            self.ops[end] = None;
+            self.swap.remove(&end);
+            self.push(HOp::Cx(c, t));
+            self.push(HOp::Cx(t, c));
+            return;
+        }
+        self.push(HOp::Cx(c, t));
+    }
+
+    fn finish(self) -> Vec<HOp> {
+        self.ops.into_iter().flatten().collect()
+    }
 }
 
 pub(crate) fn greedy(

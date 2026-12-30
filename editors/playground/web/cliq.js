@@ -75,6 +75,8 @@ export async function load(source) {
     diagram: (src) => take(withText(src, (p, n) => x.diagram(p, n))),
     /** One diagram edit: `{ok, text, edit, line, message}` or `{ok:false, error}`. */
     diagramEdit: (src, edit) => take(withTexts([src, JSON.stringify(edit)], x.diagram_edit)),
+    /** The text that runs only the first `steps` diagram steps: `{ok, text}` or `{ok:false, error}`. */
+    diagramPrefix: (src, steps) => take(withText(src, (p, n) => x.diagram_prefix(p, n, steps))),
     /** The gates the builder offers. */
     palette: () => take(x.diagram_palette()),
     version: () => take(x.version()),

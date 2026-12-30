@@ -137,7 +137,7 @@ fn inserts_where_the_comments_stay_with_their_gates() {
     gives(
         "H [0]\r\n",
         r#"{"op":"insert","gate":"SWAP","targets":[0,1],"at":0}"#,
-        "SWAP [] [0,1]\r\nH [0]\r\n",
+        "SWAP [0,1]\r\nH [0]\r\n",
     );
     gives(
         "DEFINE alice = 0\nH [alice]\n",
@@ -577,4 +577,67 @@ fn every_gate_of_the_palette_can_be_inserted() {
         let r = run("", &e);
         assert_eq!(r.get("ok"), Some(&Json::Bool(true)), "{e}: {r:?}");
     }
+}
+
+#[track_caller]
+fn first(text: &str, at: usize) -> String {
+    let r = prefix(text, at);
+    r.get("text")
+        .and_then(Json::str)
+        .unwrap_or_else(|| panic!("{r:?}"))
+        .to_string()
+}
+
+#[test]
+fn inserting_an_uncontrolled_gate_on_two_qubits_writes_one_list() {
+    gives(
+        "",
+        r#"{"op":"insert","gate":"SWAP","targets":[0,1]}"#,
+        "SWAP [0,1]\n",
+    );
+    gives(
+        "",
+        r#"{"op":"insert","gate":"RZZ","angle":"pi/2","targets":[1,0]}"#,
+        "RZZ(pi/2) [1,0]\n",
+    );
+}
+
+#[test]
+fn cuts_the_text_after_n_steps() {
+    assert_eq!(first("H [0]\nX [0] [1]\n", 1), "H [0]\n");
+    assert_eq!(first("H [0]\n", 1), "H [0]\n");
+    assert_eq!(first("H [0]\n", 0), "");
+    assert_eq!(
+        first("Mine [0]\nH [0]\nMATRIX: Mine = [0 1, 1 0]\n", 1),
+        "Mine [0]\nMATRIX: Mine = [0 1, 1 0]\n"
+    );
+    // noise, the chip and the placing hold for the cut too; pairs of unused qubits go
+    let text = "CHIP line 3\nMAP 0->1, 2->0\nH [0]\nH [2]\nNOISE DEP = 0.1\n";
+    assert_eq!(
+        first(text, 1),
+        "CHIP line 3\nMAP 0->1\nH [0]\nNOISE DEP = 0.1\n"
+    );
+    let looped = "H [0]\nfor q [1,2]:\n    X [q]\nend\nZ [0]\n";
+    let full = Model::new(looped).unwrap();
+    for at in 0..=full.ops().len() {
+        let r = prefix(looped, at);
+        assert_eq!(
+            r.get("ok"),
+            Some(&Json::Bool(full.boundary(at))),
+            "{at}: {r:?}"
+        );
+        if full.boundary(at) {
+            let cut = first(looped, at);
+            assert_eq!(
+                sigs(&parse(&cut).unwrap().circuit),
+                sigs(&full.parsed.circuit)[..at]
+            );
+        }
+    }
+    // the state is that of the first steps
+    let state = |t: &str| api::simulate(t, 1, None, &[], false).unwrap().statevector;
+    assert_eq!(
+        state(&first("H [0]\nX [0] [1]\nZ [1]\n", 2)),
+        state("H [0]\nX [0] [1]\n")
+    );
 }

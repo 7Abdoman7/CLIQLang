@@ -991,7 +991,7 @@ fn insert(m: &Model, edit: &Json) -> Result<Change, String> {
     };
     let head = angle.map_or_else(|| gate.to_string(), |a| format!("{gate}({a})"));
     let build = |named: bool| {
-        if measure || (controls.is_empty() && targets.len() == 1) {
+        if controls.is_empty() {
             format!("{head} [{}]", list(&targets, named))
         } else {
             format!(
@@ -1235,6 +1235,79 @@ fn apply(text: &str, edit: &Json) -> Result<Json, String> {
 /// One edit of the text: the new text, or why not.
 pub(super) fn edit(text: &str, edit: &Json) -> Json {
     apply(text, edit).unwrap_or_else(|e| failure(&e))
+}
+
+// ---- The first steps alone ---------------------------------------------------------------------
+
+/// `MAP` without the pairs of circuit qubits the cut circuit does not have; `None` when none
+/// is left.
+fn trimmed_map(code: &str, defines: &[(String, String)], qubits: usize) -> Option<String> {
+    let (_, pairs) = super::route::keyword(code)?;
+    let kept: Vec<&str> = pairs
+        .split(',')
+        .map(str::trim)
+        .filter(|p| {
+            let from = p.split("->").next().unwrap_or("").trim();
+            let value = defines.iter().find(|d| d.0 == from);
+            let q = value.map_or(from, |d| d.1.trim()).parse::<usize>();
+            !p.is_empty() && q.is_ok_and(|q| q < qubits)
+        })
+        .collect();
+    (!kept.is_empty()).then(|| format!("MAP {}", kept.join(", ")))
+}
+
+fn cut(text: &str, at: usize) -> Result<String, String> {
+    if text.trim_start().starts_with("OPENQASM") {
+        return Err(OPENQASM.into());
+    }
+    let m = Model::new(text)?;
+    let n = m.ops().len();
+    if at >= n {
+        return Ok(text.to_string());
+    }
+    if !m.boundary(at) {
+        return Err("a run cannot stop there: that is inside a loop, block or macro".into());
+    }
+    let to = m.line_for(at);
+    let ops = &m.ops()[..at];
+    let qubits = super::max_qubit(ops).map_or(1, |q| q + 1);
+    let defines = m.defines(m.segs.len());
+    let mut segs = m.segs[..to].to_vec();
+    // lines that hold for the whole circuit stay, wherever they are written
+    for (l, s) in m.segs.iter().enumerate() {
+        let code = m.code(l);
+        let map = super::route::keyword(code).is_some_and(|k| k.0 == "MAP");
+        let global = code.starts_with("MATRIX:")
+            || code.starts_with("DEFINE")
+            || code
+                .get(..5)
+                .is_some_and(|w| w.eq_ignore_ascii_case("noise"))
+            || super::route::keyword(code).is_some();
+        if map {
+            let kept = trimmed_map(code, &defines, qubits);
+            if l < to {
+                segs[l].text = kept.unwrap_or_default();
+            } else if let Some(text) = kept {
+                segs.push(Seg { text, end: "\n" });
+            }
+        } else if l >= to && global {
+            segs.push(s.clone());
+        }
+    }
+    let out = join(&segs);
+    let new = parse(&out).map_err(|e| format!("these steps cannot run on their own: {e}"))?;
+    if sigs(&new.circuit) != sigs(&m.parsed.circuit)[..at] {
+        return Err("these steps cannot run on their own".into());
+    }
+    Ok(out)
+}
+
+/// The text that runs only the first `at` steps: `{"ok":true,"text":..}`.
+pub(super) fn prefix(text: &str, at: usize) -> Json {
+    match cut(text, at) {
+        Ok(t) => Json::obj([("ok", Json::Bool(true)), ("text", Json::s(t))]),
+        Err(e) => failure(&e),
+    }
 }
 
 // ---- The gates to choose from ------------------------------------------------------------------

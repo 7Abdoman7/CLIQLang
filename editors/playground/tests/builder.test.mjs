@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { load } from '../web/cliq.js';
-import { gapOk, gapStep, gateName, movedWires, paletteEntries, prefixAt } from '../web/builder.js';
+import { gapOk, gapStep, gateName, movedWires, paletteEntries } from '../web/builder.js';
 
 const cliq = await load(fs.readFileSync(new URL('../web/cliq.wasm', import.meta.url)));
 
@@ -41,7 +41,7 @@ test('a moved part trades places with a wire the gate already uses', () => {
 });
 
 test('the step slider cuts the text where the core agrees', () => {
-  const at = (src, n) => prefixAt(src, cliq.diagram(src), n, cliq.diagram);
+  const at = (src, n) => cliq.diagramPrefix(src, n).text;
   assert.equal(at('H [0]\nX [0] [1]\n', 1), 'H [0]\n');
   assert.equal(at('H [0]\n', 1), 'H [0]\n');
   // a matrix may be defined after its use

@@ -363,6 +363,12 @@ pub extern "C" fn diagram_edit(
     ))
 }
 
+/// The text cut to its first `steps` diagram steps (`cliq::api::diagram_prefix`).
+#[unsafe(no_mangle)]
+pub extern "C" fn diagram_prefix(ptr: *const u8, len: usize, steps: usize) -> *mut u8 {
+    ret(cliq::api::diagram_prefix(input(ptr, len), steps))
+}
+
 /// The gates the builder offers (`cliq::api::diagram_palette`).
 #[unsafe(no_mangle)]
 pub extern "C" fn diagram_palette() -> *mut u8 {

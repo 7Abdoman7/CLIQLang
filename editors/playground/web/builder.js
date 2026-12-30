@@ -73,28 +73,6 @@ export function movedWires(column, { role, i }, w) {
   return { controls, targets };
 }
 
-// Columns as far as a run is concerned: two diagrams with equal ones ran the same gates.
-const run = (c) => JSON.stringify([c.kind, c.gate ?? c.label, c.controls, c.targets, c.params]);
-
-/** The text that runs only the first `at` steps, or null. The cut is only a guess: it is used when
- * the core describes it as exactly those steps. `describe` is the core's and must answer at once. */
-export function prefixAt(text, model, at, describe) {
-  if (!model.ok) return null;
-  if (at >= model.steps) return text;
-  const want = model.columns.filter((c) => c.step < at).map(run);
-  const next = model.columns.find((c) => c.step === at);
-  const lines = text.split(/\r\n|\r|\n/);
-  let cut = next && !next.locked ? next.line - 1 : lines.length - 1;
-  for (let tries = 0; cut >= 0 && tries < 400; cut--, tries++) {
-    // lines that act on the whole circuit stay, wherever they are written
-    const rest = lines.slice(cut).filter((l) => /^\s*(MATRIX:|NOISE\s|CHIP\s|MAP\s)/.test(l));
-    const prefix = [...lines.slice(0, cut), ...rest].join('\n') + '\n';
-    const d = describe(prefix);
-    if (d.ok && d.steps === at && JSON.stringify(d.columns.map(run)) === JSON.stringify(want)) return prefix;
-  }
-  return null;
-}
-
 function el(tag, props = {}, ...children) {
   const node = document.createElement(tag);
   for (const [k, v] of Object.entries(props)) {

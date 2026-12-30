@@ -1,6 +1,6 @@
 import { load, lineOf, languageOf, chipOf, hasMap, setMapLine, setChipLine, moveQubit, mapArg, neighbourInDirection, closest, shapesFor, stepText, labelAt, busyLinks, hasSwapNoise, withoutSwapNoise } from './cliq.js';
 import { encodeShare, decodeShare } from './share.js';
-import { createBuilder, prefixAt } from './builder.js';
+import { createBuilder } from './builder.js';
 
 const $ = (id) => document.getElementById(id);
 const src = $('src'), hl = $('hl');
@@ -388,7 +388,7 @@ function run() {
     let part = null, total = 0;
     if (stepAt !== null && lang === 'cliq') {
       const model = cliq.diagram(code);
-      if (model.ok && stepAt < model.steps) { part = prefixAt(code, model, stepAt, cliq.diagram); total = model.steps; }
+      if (model.ok && stepAt < model.steps) { part = cliq.diagramPrefix(code, stepAt).text ?? null; total = model.steps; }
     }
     const t0 = performance.now();
     const r = cliq.run(part ?? code, { seed, shots, minimize: hasSwapNoise(part ?? code) ? minimize() : 'swaps' });

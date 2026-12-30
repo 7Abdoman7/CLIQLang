@@ -737,6 +737,12 @@ pub fn diagram_edit(src: &str, edit: &str) -> String {
     .to_string_compact()
 }
 
+/// `src` cut to its first `steps` diagram steps (to run up to there), as JSON:
+/// `{"ok":true,"text":..}` or `{"ok":false,"error":..}`.
+pub fn diagram_prefix(src: &str, steps: usize) -> String {
+    super::diagram::prefix(src, steps).to_string_compact()
+}
+
 /// The gates the diagram offers, as JSON.
 pub fn diagram_palette() -> String {
     super::diagram::palette().to_string_compact()

@@ -3755,6 +3755,7 @@ the command palette:
 | List Quantum Devices, Show Tokens, Explain Circuit, Show Circuit Statistics | open `cliq devices`, `cliq tokens`, `cliq explain` and `cliq stats` |
 | Check the CLIQ Installation | opens `cliq doctor` (the version, `curl`, which providers have credentials) |
 | Check Exercise | grades the open file with `cliq check` (see 18.4) |
+| Open Circuit Builder | click and drag gates onto the wires of the open file, in a panel beside it (see 18.3) |
 
 Install it from the Marketplace with `code --install-extension 7Abdoman7.cliq-lang`, or build it
 with `cd editors/vscode && npm install && npm run package`, then
@@ -3763,7 +3764,8 @@ with `cd editors/vscode && npm install && npm run package`, then
 
 ### 18.2 Any editor: `cliq lsp`
 
-`cliq lsp` is a Language Server Protocol server on standard input and output. Point your
+`cliq lsp` is a Language Server Protocol server on standard input and output. It also has the
+requests the circuit builder uses to describe a circuit as a diagram and to edit its text. Point your
 editor's LSP client at that command for `.cliq` files (Neovim's `vim.lsp.start`, Emacs's
 `eglot`, Helix, Sublime LSP, ...). It reports the same errors and warnings the compiler gives,
 with the line and column.
@@ -3774,6 +3776,15 @@ with the line and column.
 with live diagnostics, the state vector, shot counts and OpenQASM export, all in a web page with
 no server. It also runs OpenQASM 2 and 3 you paste into it, and shows the circuit in CLIQ. Open it at <https://cliqlang.org/playground/>. To run your own copy, run
 `editors/playground/build.sh`, then serve the `web/` folder with any static file server.
+
+**Build by clicking.** You do not have to type the gates. The playground has a **Circuit
+builder** above its editor, the guide book on the website has a **Build by clicking** button on
+each editor, and VS Code has `CLIQ: Open Circuit Builder`. Pick a gate and click a wire, or drag
+it there. You can move, copy and delete gates, change an angle, make your own gate from a matrix,
+undo, and step through the circuit with a slider. The CLIQ text is still your circuit: each
+click edits only the lines it needs, so your comments stay. Gates made by loops, `if`, `while`,
+`WITH`, `ORACLE` or macros are shown locked; change those in the text. It takes CLIQ circuits of
+up to 24 qubits, not OpenQASM.
 
 ### 18.4 The guide book and `cliq check`
 
@@ -4055,6 +4066,7 @@ Mapping (yours): q0 on 1, q1 on 0, q2 on 2, q3 on 3
 
 SWAPs: 1   Gates on 2+ qubits: 3   Depth: 4 -> 5
   line 8: CX q0, q3 needs SWAP 1<->2
+Note: exact: no routing from your mapping needs fewer SWAPs with the gates in this order
 
 MAP 0->1, 1->0, 2->2, 3->3
 ```
@@ -4074,6 +4086,7 @@ Mapping (yours): q0 on 0, q1 on 1, q2 on 2, q3 on 3
 SWAPs: 2   Gates on 2+ qubits: 3   Depth: 4 -> 6
   line 7: CX q0, q2 needs SWAP 0<->1
   line 8: CX q0, q3 needs SWAP 1<->2
+Note: exact: no routing from your mapping needs fewer SWAPs with the gates in this order
 
 MAP 0->0, 1->1, 2->2, 3->3
 ```
@@ -4224,10 +4237,13 @@ include "stdgates.inc";
 qubit[4] q;
 h q[1];
 cx q[1], q[0];
+cx q[2], q[1];
 cx q[1], q[2];
-swap q[1], q[2];
 cx q[2], q[3];
 ```
+
+There is no `swap` line: the SWAP is three CNOTs, one of which cancels the CNOT before it on the
+same pair.
 
 The [guide book's chapter 12](../book/12-chips.md) has four "fewest SWAPs" puzzles.
 

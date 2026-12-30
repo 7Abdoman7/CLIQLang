@@ -12,7 +12,7 @@ count updates. The **Chip** menu writes the `CHIP` line. CLIQ circuits only, not
 **Circuit builder:** click a gate and then a wire, or drag it (mouse, pen or finger); move, duplicate and
 delete gates, change angles, define a gate from its matrix, undo and redo. Every change is a small edit of
 the text, so comments stay. Keyboard: arrows move, a gate letter or `/` chooses, Enter places or picks up,
-Delete removes, Esc cancels. Gates from loops, blocks and macros are shown locked. The step slider shows the
+Delete removes, Esc cancels. Gates from loops, blocks, macros and oracles are shown locked. Up to 24 qubits, CLIQ text only. The step slider shows the
 state part way through. It is `web/builder.js` with `builder.css`, made for reuse on other pages.
 
 It is live at <https://cliqlang.org/playground/>; to build and serve your own copy:

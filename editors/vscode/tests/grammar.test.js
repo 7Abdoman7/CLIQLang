@@ -72,6 +72,14 @@ test('CHIP and MAP', async () => {
   assert.equal(t.find((x) => x.line === 4 && x.text === 'map').scopes.at(-1), 'entity.name.function.gate.user.cliq');
 });
 
+test('NOISE on SWAPs and links', async () => {
+  const t = await tokenize('NOISE SWAP = 0.02\nNOISE LINK 0-1 = 0.05  # one link\nnoise link 1-2 = 0.1');
+  has(t, 'SWAP', 'support.constant.noise-kind');
+  has(t, 'LINK', 'support.constant.noise-kind');
+  has(t, 'link', 'support.constant.noise-kind');
+  assert.equal(t.filter((x) => x.text === 'NOISE' && x.scopes.at(-1).startsWith('keyword.other.noise')).length, 2);
+});
+
 test('VQE knobs', async () => {
   const t = await tokenize('Ry(@) [0]\nRz(@theta) [1]');
   has(t, '@', 'variable.parameter.knob');

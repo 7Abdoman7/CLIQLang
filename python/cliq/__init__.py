@@ -164,9 +164,15 @@ class Circuit:
         seed: Optional[int] = None,
         expect: Union[str, Iterable[str], None] = None,
         bit_order: str = "q0-left",
+        chip: Optional[str] = None,
+        map: MapLike = None,
+        minimize: str = "swaps",
     ) -> "Result":
         """Runs the circuit; see :func:`run`."""
-        return run(self, shots=shots, seed=seed, expect=expect, bit_order=bit_order)
+        return run(
+            self, shots=shots, seed=seed, expect=expect, bit_order=bit_order,
+            chip=chip, map=map, minimize=minimize,
+        )
 
     def statevector(self, seed: Optional[int] = None, bit_order: str = "q0-left") -> np.ndarray:
         return self.run(seed=seed, bit_order=bit_order).statevector

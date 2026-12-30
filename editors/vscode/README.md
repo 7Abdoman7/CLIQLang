@@ -14,6 +14,7 @@ MEASURE [0, 1]
 
 **Editing**
 - Syntax highlighting: gates, rotation angles, `@` variational knobs, `if`/`while`/`for`/`with`, `DEFINE`, `NOISE`, `MATRIX:`, `MACRO`, `ORACLE`, `MEASURE`, `CHIP`, `MAP`, comments.
+- `CHIP` and `MAP` put a circuit on a chip with limited connections, and `NOISE SWAP` / `NOISE LINK` make the routing SWAPs noisy. To see the mapping and SWAPs, type `map` at the `cliq>` prompt that Run File opens.
 - `#` comments, bracket matching, auto-indent and folding of blocks.
 - Snippets: type `bell`, `ghz`, `for`, `while`, `if`, `macro`, `noise`, `vqe`, ... and press Tab.
 - A file icon for `.cliq` files in themes that show language icons.
@@ -29,7 +30,7 @@ Pick a gate and click a wire, or drag it there; move, duplicate and delete gates
 gate from a matrix. Each change is a small edit of the text, so your comments stay and VS Code's undo
 (`Ctrl+Z`, also from the panel) takes it back. Typing in the file updates the diagram. Below it are the
 likeliest outcomes of one run of `cliq` (up to 14 qubits), and the step slider shows them part of the way
-through the circuit. Gates from loops, `if`, `while`, macros and `for` are shown locked: change those in the text.
+through the circuit. Gates from loops, `if`, `while`, `WITH`, `ORACLE` and macros are shown locked: change those in the text.
 
 With the keyboard: arrows move over the diagram, `H X Y Z S T M` choose a gate, `/` finds any other,
 `Enter` places or picks up, `Delete` removes, `Escape` cancels.

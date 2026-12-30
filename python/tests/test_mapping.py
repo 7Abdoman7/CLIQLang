@@ -168,3 +168,9 @@ def test_swap_noise_makes_the_mapping_matter(tmp_path):
 def test_placement_without_swap_noise_is_refused():
     with pytest.raises(cliq.CliqError, match="NOISE SWAP"):
         cliq.run("H [0]\nX [0] [1]\n", chip="line 2")
+
+
+def test_circuit_run_takes_the_placement_of_run():
+    c = cliq.Circuit(SWAPPY)
+    kw = dict(shots=50, seed=3, map="0->0, 1->2", minimize="depth")
+    assert c.run(**kw).counts == cliq.run(SWAPPY, **kw).counts

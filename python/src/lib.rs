@@ -117,17 +117,20 @@ fn mapping_json(
 }
 
 #[pyfunction]
-#[pyo3(signature = (src, chip=None, map=None, qasm=false))]
+#[pyo3(signature = (src, chip=None, map=None, v3=true, qasm=false))]
 fn mapped_qasm(
     py: Python<'_>,
     src: &str,
     chip: Option<String>,
     map: Option<String>,
+    v3: bool,
     qasm: bool,
-) -> PyResult<String> {
+) -> PyResult<(String, Vec<String>)> {
     let src = src.to_owned();
-    py.detach(move || cliq::api::mapped_qasm(program(&src, qasm), chip.as_deref(), map.as_deref()))
-        .map_err(err)
+    py.detach(move || {
+        cliq::api::cliq_to_mapped_qasm(program(&src, qasm), chip.as_deref(), map.as_deref(), v3)
+    })
+    .map_err(err)
 }
 
 /// chips() -> [(name or pattern, description)]

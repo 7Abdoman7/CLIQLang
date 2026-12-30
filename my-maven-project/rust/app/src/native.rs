@@ -379,6 +379,9 @@ struct Op {
     cond: Option<Box<CondOp>>,
     /// Row-major `2^k x 2^k` custom matrix applied across all `k` targets at once.
     big: Option<std::rc::Rc<Vec<C>>>,
+    /// A part of a gate line on several targets, cut where a routing SWAP comes between the
+    /// parts (`route.rs`), with more parts to follow: the controls' noise waits for the last.
+    split: bool,
     /// `BREAK`/`CONTINUE`: the loop it leaves or continues (`None` outside any loop: a no-op).
     loop_id: Option<u32>,
     /// The unrolled `for` iterations this op belongs to, as `(loop id, iteration)`.
@@ -1156,6 +1159,7 @@ fn parse_gate_line(line: &str, line_no: usize) -> Option<Op> {
             info: None,
             big: None,
             cond: None,
+            split: false,
             loop_id: None,
             loops: Vec::new(),
             params: Vec::new(),
@@ -1298,6 +1302,7 @@ fn parse_gate_line(line: &str, line_no: usize) -> Option<Op> {
         info: None,
         big,
         cond: None,
+        split: false,
         loop_id: None,
         loops: Vec::new(),
         params,
@@ -1913,6 +1918,7 @@ fn oracle_x(controls: &[usize], target: usize, line: usize) -> Option<Op> {
         info: None,
         big: None,
         cond: None,
+        split: false,
         loop_id: None,
         loops: Vec::new(),
         params: Vec::new(),
@@ -2691,6 +2697,7 @@ fn expand_iterations(
             info: Some(message),
             big: None,
             cond: None,
+            split: false,
             loop_id: None,
             loops: Vec::new(),
             params: Vec::new(),
@@ -3076,6 +3083,7 @@ fn loop_control_op(name: &str, line: usize) -> Op {
         info: None,
         big: None,
         cond: None,
+        split: false,
         loop_id: None,
         loops: Vec::new(),
         params: Vec::new(),
@@ -3533,6 +3541,7 @@ fn cond_op(
             raw_lines,
             loop_id,
         })),
+        split: false,
         loop_id: None,
         loops: Vec::new(),
         params: Vec::new(),
@@ -3800,6 +3809,8 @@ fn parse_inner(src: &str, origin: &[usize], prelude: &mut String) -> Option<Circ
     }
     CUSTOM.with(|c| *c.borrow_mut() = customs);
     let mut lines = Lines::new(&src, origin);
+    // taken at once, so that a parse that dies (a WebAssembly trap) leaves nothing set behind
+    let outside = route::take_outside();
     while let Some(top) = lines.next() {
         reading(&top);
         let (line, line_no) = (top.text.as_str(), top.no);
@@ -4126,7 +4137,12 @@ fn parse_inner(src: &str, origin: &[usize], prelude: &mut String) -> Option<Circ
         return None;
     }
     let written: Vec<Line> = Lines::new(&src, origin).collect();
-    let design = match design.finish(&defines, qubits, written.iter().map(|l| l.text.as_str())) {
+    let design = match design.finish(
+        outside,
+        &defines,
+        qubits,
+        written.iter().map(|l| l.text.as_str()),
+    ) {
         Ok(d) => d,
         Err(e) => {
             set_fail(format!("{}\n", paint(RED, &format!("Error: {e}"))));
@@ -4766,8 +4782,10 @@ impl Session<'_> {
             }
             self.noise_after(t, verbose);
         }
-        for &c in &op.controls {
-            self.noise_after(c, verbose);
+        if !op.split {
+            for &c in &op.controls {
+                self.noise_after(c, verbose);
+            }
         }
         None
     }
@@ -5895,6 +5913,12 @@ fn session(src: Source, abs_path: &str, qasm: bool, ask: route::Ask) -> ExitCode
     let mut input = StdinLines::new();
     let mut base = circuit;
     let (mut board, mut shown, mut problem) = route::Board::new(&base, ask.clone());
+    // a wrong --chip or --map ends the run, as a wrong CHIP or MAP line does
+    if ask.any()
+        && let Some(e) = &problem
+    {
+        return fail(&format!("Error: {e}"));
+    }
     // the generators go on over a change of mapping
     let mut generators: Option<(Rng, JavaRandom, JavaRandom)> = None;
     let mut out = String::new();
@@ -5962,7 +5986,12 @@ fn session(src: Source, abs_path: &str, qasm: bool, ask: route::Ask) -> ExitCode
                     let current =
                         || read_circuit(abs_path, qasm).is_ok_and(|now| now.text == loaded);
                     s.flush();
-                    if hw::prompt::command(&mut hardware, line.trim(), abs_path, &current) {
+                    // `preflight`, `estimate`, `run .. hardware` start the qubits where the
+                    // prompt shows them
+                    let done = route::on_screen(board.placement(), || {
+                        hw::prompt::command(&mut hardware, line.trim(), abs_path, &current)
+                    });
+                    if done {
                         continue;
                     }
                 }
@@ -6426,6 +6455,7 @@ mod tests {
             info: None,
             big: None,
             cond: None,
+            split: false,
             loop_id: None,
             loops: Vec::new(),
             params: Vec::new(),

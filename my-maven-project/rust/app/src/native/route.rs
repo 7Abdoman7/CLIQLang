@@ -7,7 +7,7 @@
 //! Inside an `if`/`while` body, and in a `for` loop with `break`/`continue`, the SWAPs are
 //! undone at the end so that the mapping afterwards is the same whatever ran.
 
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::collections::{BTreeSet, HashMap};
 use std::fmt::Write as _;
 use std::rc::Rc;
@@ -34,7 +34,14 @@ const SHAPES: [(&str, &str); 6] = [
     ),
 ];
 
+/// The most SWAPs one circuit is routed with: a long loop on a long chip would otherwise take
+/// all the memory.
+const MAX_SWAPS: usize = 100_000;
+
 thread_local! {
+    /// The chip and start of each qubit that a prompt session shows, while one of its hardware
+    /// commands runs.
+    static SCREEN: RefCell<Option<(String, Vec<usize>)>> = const { RefCell::new(None) };
     /// Set while a circuit is read with a chip or mapping given from outside: the file's own
     /// lines are then not checked against the circuit, [`resolve`] does that.
     static OUTSIDE: Cell<bool> = const { Cell::new(false) };
@@ -380,6 +387,7 @@ impl Raw {
     /// The design, once the whole file is read and the circuit has `qubits` qubits.
     pub(super) fn finish<'a>(
         self,
+        outside: bool,
         defines: &[(String, String)],
         qubits: usize,
         lines: impl Iterator<Item = &'a str>,
@@ -391,7 +399,6 @@ impl Raw {
             .iter()
             .filter_map(|(k, v)| v.trim().parse().ok().map(|v| (k.clone(), v)))
             .collect();
-        let outside = OUTSIDE.with(Cell::get);
         let mut design = Design {
             defines,
             ..Design::default()
@@ -689,6 +696,10 @@ struct Router<'a> {
     names: &'a [String],
     /// Chip qubit of each circuit qubit now.
     at: Vec<usize>,
+    /// Chip qubit of each circuit qubit at the start.
+    home: Vec<usize>,
+    /// The circuit has an `if` or a `while`.
+    feedback: bool,
     /// Circuit qubit on each chip qubit now.
     who: Vec<Option<usize>>,
     /// Rewrite for the chip (real SWAP gates on chip qubits) instead of marked steps.
@@ -734,6 +745,7 @@ fn blank_op(gate: &str, line: usize, targets: Vec<usize>, loops: Vec<(u32, u32)>
         info: None,
         cond: None,
         big: None,
+        split: false,
         loop_id: None,
         loops,
         params: Vec::new(),
@@ -811,6 +823,16 @@ impl Router<'_> {
             Some((at, who)) => (self.at, self.who) = (at, who),
             None => self.done.truncate(keep),
         }
+    }
+
+    fn within_budget(&self, line: usize) -> Result<(), String> {
+        if self.swaps > MAX_SWAPS {
+            return Err(format!(
+                "line {line}: this mapping needs more than {MAX_SWAPS} SWAPs on {}: put the qubits that share gates closer together, or make the circuit shorter",
+                self.chip
+            ));
+        }
+        Ok(())
     }
 
     fn swap(&mut self, x: usize, y: usize, line: usize, loops: &[(u32, u32)], out: &mut Vec<Op>) {
@@ -924,8 +946,99 @@ impl Router<'_> {
         })
     }
 
+    /// In a circuit with `if`/`while`, a qubit is measured where it started (SWAPs there and
+    /// back), so that each bit is always read from the same chip qubit: an OpenQASM reader can
+    /// follow that, and CLIQ's own does. Returns the SWAPs to make afterwards.
+    fn go_home(
+        &mut self,
+        q: usize,
+        op: &Op,
+        out: &mut Vec<Op>,
+    ) -> Result<Vec<(usize, usize)>, String> {
+        let (from, to) = (self.at[q], self.home[q]);
+        if !self.feedback || from == to {
+            return Ok(Vec::new());
+        }
+        let path = self
+            .g
+            .path(from, to)
+            .ok_or_else(|| self.apart(q, q, op.line))?;
+        let there: Vec<(usize, usize)> = path.windows(2).map(|w| (w[0], w[1])).collect();
+        for &(x, y) in &there {
+            out.push(self.swap_op(x, y, false, op.line, &op.loops));
+            self.exchange(x, y);
+        }
+        let back: Vec<(usize, usize)> = there.iter().rev().copied().collect();
+        self.swaps += there.len() + back.len();
+        self.steps.push(MapStep {
+            line: op.line,
+            gate: "MEASURE".into(),
+            qubits: vec![q],
+            swaps: there.iter().chain(&back).copied().collect(),
+        });
+        Ok(back)
+    }
+
+    fn come_back(&mut self, back: &[(usize, usize)], op: &Op, out: &mut Vec<Op>) {
+        for &(x, y) in back {
+            out.push(self.swap_op(x, y, true, op.line, &op.loops));
+            self.exchange(x, y);
+        }
+    }
+
+    /// The part of `op` on the targets `targets` (their places in the line).
+    fn part(op: &Op, targets: std::ops::Range<usize>) -> Op {
+        let mut new = op.clone();
+        new.split = targets.end < op.targets.len();
+        new.into = op.into.get(targets.clone()).unwrap_or_default().to_vec();
+        new.targets = op.targets[targets].to_vec();
+        new.targets_raw = list(&new.targets);
+        new
+    }
+
+    /// A gate line as the prompt steps through it: whole, or cut before each target that needs
+    /// a SWAP after an earlier one ran, as the program for the chip has it.
+    fn mark(&mut self, op: &Op, out: &mut Vec<Op>) -> Result<(), String> {
+        let joint = !op.measure && (op.big.is_some() || op.gate == "SWAP");
+        if joint {
+            for group in groups(op) {
+                self.one(op, group, out)?;
+            }
+            out.push(op.clone());
+            return Ok(());
+        }
+        let mut from = 0;
+        for (k, &t) in op.targets.iter().enumerate() {
+            self.within_budget(op.line)?;
+            let mut swaps = Vec::new();
+            let mut back = Vec::new();
+            if op.measure {
+                back = self.go_home(t, op, &mut swaps)?;
+            } else {
+                let group = op.controls.iter().copied().chain([t]).collect();
+                self.one(op, group, &mut swaps)?;
+            }
+            if !swaps.is_empty() && k > from {
+                out.push(Self::part(op, from..k));
+                from = k;
+            }
+            out.append(&mut swaps);
+            if !back.is_empty() {
+                out.push(Self::part(op, from..k + 1));
+                from = k + 1;
+                self.come_back(&back, op, out);
+            }
+        }
+        if from == 0 {
+            out.push(op.clone());
+        } else if from < op.targets.len() {
+            out.push(Self::part(op, from..op.targets.len()));
+        }
+        Ok(())
+    }
+
     /// The gate on the chip's qubit numbers, one op per target of a controlled gate.
-    fn moved(&mut self, op: &Op, line_ops: &mut Vec<Op>) -> Result<(), String> {
+    fn moved(&mut self, op: &Op, out: &mut Vec<Op>) -> Result<(), String> {
         let joint = !op.measure && (op.big.is_some() || op.gate == "SWAP");
         let each: Vec<Vec<usize>> = if joint {
             vec![op.targets.clone()]
@@ -933,9 +1046,13 @@ impl Router<'_> {
             op.targets.iter().map(|&t| vec![t]).collect()
         };
         for (k, targets) in each.iter().enumerate() {
-            if !op.measure {
+            self.within_budget(op.line)?;
+            let mut back = Vec::new();
+            if op.measure {
+                back = self.go_home(targets[0], op, out)?;
+            } else {
                 let group: Vec<usize> = op.controls.iter().chain(targets).copied().collect();
-                self.one(op, group, line_ops)?;
+                self.one(op, group, out)?;
             }
             let mut new = op.clone();
             new.controls = op.controls.iter().map(|&q| self.at[q]).collect();
@@ -954,7 +1071,8 @@ impl Router<'_> {
                     new.into = vec![q];
                 }
             }
-            line_ops.push(new);
+            out.push(new);
+            self.come_back(&back, op, out);
         }
         Ok(())
     }
@@ -990,13 +1108,15 @@ impl Router<'_> {
                 self.loops.pop();
                 self.undo(keep, true, last.1, &upto(&last.0, tag), &mut out);
             }
-            for &tag in &op.loops {
+            // `loops` is innermost first: open the outer ones first
+            for &tag in op.loops.iter().rev() {
                 if self.leaves.contains(&tag.0) && !open.iter().any(|o| o.0 == tag) {
                     open.push((tag, self.done.len()));
                     self.loops.push((tag.0, self.done.len()));
                 }
             }
             last = (op.loops.clone(), op.line);
+            self.within_budget(op.line)?;
             if let Some(c) = &op.cond {
                 let mut new = op.clone();
                 let rewritten = if self.physical && self.registers {
@@ -1033,12 +1153,7 @@ impl Router<'_> {
             } else if self.physical {
                 self.moved(op, &mut out)?;
             } else {
-                if !op.measure {
-                    for group in groups(op) {
-                        self.one(op, group, &mut out)?;
-                    }
-                }
-                out.push(op.clone());
+                self.mark(op, &mut out)?;
             }
         }
         while let Some((tag, keep)) = open.pop() {
@@ -1046,14 +1161,16 @@ impl Router<'_> {
             self.undo(keep, true, last.1, &upto(&last.0, tag), &mut out);
         }
         self.loops.truncate(loops_before);
+        self.within_budget(last.1)?;
         Ok(out)
     }
 }
 
-/// `loops` down to the loop of `tag`: an inner loop's `break` must not skip the outer undo.
+/// The loop of `tag` and those around it (`loops` is innermost first): an inner loop's `break`
+/// must not skip the outer loop's undo.
 fn upto(loops: &[(u32, u32)], tag: (u32, u32)) -> Vec<(u32, u32)> {
-    let end = loops.iter().position(|&t| t == tag).map_or(0, |i| i + 1);
-    loops[..end].to_vec()
+    let start = loops.iter().position(|&t| t == tag).unwrap_or(loops.len());
+    loops[start..].to_vec()
 }
 
 fn list(qs: &[usize]) -> String {
@@ -1084,6 +1201,8 @@ fn route(circuit: &Circuit, on: &Resolved, physical: bool) -> Result<Routed, Str
         chip: &on.chip.name,
         names: &names,
         at: on.at.clone(),
+        home: on.at.clone(),
+        feedback: circuit.ops.iter().any(|o| o.cond.is_some()),
         who,
         physical,
         done: Vec::new(),
@@ -1241,6 +1360,12 @@ pub(super) fn measure(circuit: &Circuit, on: &Resolved) -> Result<Mapping, Strin
                 .to_string(),
         );
     }
+    if marks.steps.iter().any(|s| s.gate == "MEASURE") {
+        notes.push(
+            "a circuit with if/while measures each qubit where it started (SWAPs there and back), so that each result keeps its place"
+                .to_string(),
+        );
+    }
     Ok(Mapping {
         chip: on.chip.name.clone(),
         chip_qubits: on.chip.n,
@@ -1275,6 +1400,23 @@ pub(super) fn read_source(source: &super::Source, ask: &Ask) -> Result<Circuit, 
         super::WIDE.with(|w| w.set(false));
         parsed.ok_or_else(super::api::parse_failure)
     })
+}
+
+/// Whether the parse starting now has its chip or mapping from outside; true once.
+pub(super) fn take_outside() -> bool {
+    OUTSIDE.with(Cell::take)
+}
+
+/// Runs a hardware command with the mapping a prompt session shows (chip name, start of each
+/// qubit).
+pub(super) fn on_screen<T>(
+    placement: Option<(String, Vec<usize>)>,
+    command: impl FnOnce() -> T,
+) -> T {
+    SCREEN.with(|s| *s.borrow_mut() = placement);
+    let result = command();
+    SCREEN.with(|s| s.borrow_mut().take());
+    result
 }
 
 /// Runs a parse with `ask`'s chip and mapping standing in for the file's own.
@@ -1332,10 +1474,11 @@ pub(super) fn mapped_qasm(
     src: Program,
     chip: Option<&str>,
     map: Option<&str>,
+    v3: bool,
 ) -> Result<(String, Vec<String>), String> {
     let ask = ask(chip, map);
     let circuit = read(src, &ask)?;
-    qasm_of(&circuit, &ask, true)
+    qasm_of(&circuit, &ask, v3)
 }
 
 impl Circuit {
@@ -1362,6 +1505,12 @@ impl Circuit {
 /// The start of each qubit for a hardware run on `device`, when the file's `CHIP` is that
 /// chip and it has a `MAP`.
 pub(super) fn layout_for(circuit: &Circuit, device: &str) -> Result<Option<Vec<usize>>, String> {
+    if let Some((chip, at)) = SCREEN.with(|s| s.borrow().clone())
+        && chip == device
+        && at.len() == circuit.qubits
+    {
+        return Ok(Some(at));
+    }
     let design = &circuit.design;
     let same = design.chip.as_ref().is_some_and(|c| c.name == device);
     if !same || design.pins.is_none() {
@@ -1404,6 +1553,13 @@ impl Board {
             other => (None, None, other.err()),
         };
         (Board { ask, on, map_line }, shown, problem)
+    }
+
+    /// The chip and start of each qubit shown, when there is a chip.
+    pub(super) fn placement(&self) -> Option<(String, Vec<usize>)> {
+        self.on
+            .as_ref()
+            .map(|on| (on.chip.name.clone(), on.at.clone()))
     }
 
     /// `map`, `map Q P`, `map auto`, `map save`; `args` is what follows `map`. `loaded` is the

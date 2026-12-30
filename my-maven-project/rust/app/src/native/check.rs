@@ -1262,8 +1262,13 @@ fn grade_mapping(src: &str, chip: &str, gates: &str, best: usize) -> Verdict {
             "Change only the MAP line: the gates must stay as in the starter file.".to_string(),
         );
     }
-    if circuit.design.pins.is_none() {
-        return Err("Write your answer as a MAP line, for example MAP 0->1, 1->0.".to_string());
+    // a partial MAP would let CLIQ's suggestion finish the puzzle
+    let named = circuit.design.pins.as_ref().map_or(0, Vec::len);
+    if named < circuit.qubits {
+        return Err(format!(
+            "Your MAP line must place every qubit: it names {named} of {}. For example MAP 0->1, 1->0, 2->2 and so on.",
+            circuit.qubits
+        ));
     }
     let placed = route::resolve(&circuit, &route::Ask::default())?
         .ok_or_else(|| "The circuit has no chip.".to_string())?;
@@ -1586,9 +1591,9 @@ mod tests {
         // teleporting with a SWAP is not allowed
         assert!(grade(get("6.1"), "# exercise: 6.1\nSWAP [] [0,2]\nMEASURE [0]\n").is_err());
         // a mapping puzzle: the MAP line is all that may change
-        let star = "# exercise: 12.1\nCHIP line 4\nMAP 0->1, 1->0\nH [0]\nX [0] [1]\nX [0] [2]\nX [0] [3]\n";
+        let star = "# exercise: 12.1\nCHIP line 4\nMAP 0->1, 1->0, 2->2, 3->3\nH [0]\nX [0] [1]\nX [0] [2]\nX [0] [3]\n";
         assert!(grade(get("12.1"), star).is_ok());
-        let cheat = star.replace("X [0] [3]\n", "");
+        let cheat = star.replace("X [0] [2]\n", "");
         assert!(
             grade(get("12.1"), &cheat)
                 .unwrap_err()
@@ -1600,8 +1605,19 @@ mod tests {
                 .unwrap_err()
                 .contains("CHIP line 4")
         );
-        let none = star.replace("MAP 0->1, 1->0\n", "");
-        assert!(grade(get("12.1"), &none).unwrap_err().contains("MAP line"));
+        let none = star.replace("MAP 0->1, 1->0, 2->2, 3->3\n", "");
+        assert!(
+            grade(get("12.1"), &none)
+                .unwrap_err()
+                .contains("every qubit")
+        );
+        // CLIQ's suggestion must not finish a half-written answer
+        let half = star.replace("MAP 0->1, 1->0, 2->2, 3->3", "MAP 0->1");
+        assert!(
+            grade(get("12.1"), &half)
+                .unwrap_err()
+                .contains("every qubit")
+        );
         // no entanglement: VQE stops at -1
         let v = grade(get("11.1"), "# exercise: 11.1\nRy(@) [0]\nRy(@) [1]\n");
         assert!(v.unwrap_err().contains("cannot reach"));

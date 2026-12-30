@@ -1,4 +1,4 @@
-import { load, lineOf, languageOf, chipOf, hasMap, setMapLine, setChipLine, moveQubit, mapArg, neighbourInDirection, closest, shapesFor } from './cliq.js';
+import { load, lineOf, languageOf, chipOf, hasMap, setMapLine, setChipLine, moveQubit, mapArg, neighbourInDirection, closest, shapesFor, stepText } from './cliq.js';
 import { encodeShare, decodeShare } from './share.js';
 
 const $ = (id) => document.getElementById(id);
@@ -115,15 +115,14 @@ function showChip({ lang, code }) {
   chipMap = null;
   let answer = null;
   if (spec !== null) {
-    // A circuit too big for the browser must not take the editor down with it
-    try { answer = cliq.mapping(code); } catch { answer = { error: 'This circuit is too big to place here: use `cliq map` on your computer.' }; }
+    answer = cliq.mapping(code);
     if (!answer.error) chipMap = answer;
   }
   let qubits = chipMap?.mapping.length ?? 0;
   if (!qubits && lang === 'cliq') {
     // how many qubits the shapes must hold (parses, does not run)
     // (without the chip: one too small must not stop a bigger one being offered)
-    try { qubits = cliq.qubits(setChipLine(code, null)).qubits ?? 0; } catch { qubits = 0; }
+    qubits = cliq.qubits(setChipLine(code, null)).qubits ?? 0;
   }
   $('chipShape').disabled = lang !== 'cliq';
   $('chipShape').parentElement.title = lang === 'cliq' ? '' : 'Chips are picked for CLIQ circuits: this one is OpenQASM or Python';
@@ -151,9 +150,9 @@ function showChip({ lang, code }) {
 function showSteps() {
   const steps = chipMap.steps.filter((s) => s.swaps.length);
   $('chipSteps').hidden = !steps.length;
-  $('chipSteps').querySelector('summary').textContent = `Where the SWAPs happen (${steps.length} gate${steps.length === 1 ? '' : 's'})`;
+  $('chipSteps').querySelector('summary').textContent = `Where the SWAPs happen (${steps.length} step${steps.length === 1 ? '' : 's'})`;
   $('chipSteps').querySelector('ol').replaceChildren(...steps.slice(0, 200).map((s) => {
-    const b = make('button', { type: 'button', textContent: `line ${s.line}, ${s.gate} on ${s.qubits.map((q) => chipMap.names[q]).join(', ')}: SWAP ${s.swaps.map(([a, c]) => `${a}↔${c}`).join(', ')}` });
+    const b = make('button', { type: 'button', textContent: `line ${s.line}, ${stepText(s, chipMap.names)}: SWAP ${s.swaps.map(([a, c]) => `${a}↔${c}`).join(', ')}` });
     b.setAttribute('aria-pressed', 'false');
     b.onclick = () => {
       const on = !b.classList.contains('on');

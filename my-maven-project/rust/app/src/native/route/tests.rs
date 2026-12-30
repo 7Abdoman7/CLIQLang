@@ -289,6 +289,186 @@ fn saving_twice_with_a_move_between_keeps_one_map_line() {
     assert!(parse_circuit(&text).is_some(), "{text}");
 }
 
+/// The prompt's steps with their SWAPs, run and compared with the plain circuit.
+fn same_when_marked(src: &str) -> Circuit {
+    let circuit = parse_circuit(src).unwrap_or_else(|| panic!("{src}"));
+    let on = resolve(&circuit, &Ask::default()).unwrap().unwrap();
+    let shown = marked(&circuit, &on).unwrap();
+    for seed in 1..=6 {
+        let (want, got) = (state(&circuit, seed), state(&shown, seed));
+        assert!(
+            want.iter().zip(&got).all(|(a, b)| close(*a, *b)),
+            "seed {seed}\n{src}"
+        );
+    }
+    shown
+}
+
+#[test]
+fn break_in_nested_loops_skips_the_same_steps() {
+    same_when_marked(
+        "CHIP line 3\nMAP 0->0, 1->1, 2->2\nfor [2]:\n  for [1]:\n    if [0] == 1:\n      break\n    end\n    X [0] [2]\n  endfor\n  X [1]\n  break\nendfor\n",
+    );
+    for (a, b) in [
+        ("break", "break"),
+        ("continue", "break"),
+        ("break", "continue"),
+    ] {
+        for flip in ["I [0]", "X [0]"] {
+            same_when_marked(&format!(
+                "CHIP line 4\nMAP 0->0, 1->1, 2->2, 3->3\n{flip}\nMEASURE [0]\nfor [3]:\n  X [1] [3]\n  for [2]:\n    for [2]:\n      X [0] [2]\n      if [0] == 1:\n        {a}\n      end\n      X [3] [0]\n    endfor\n    X [1]\n    if [0] == 0:\n      {b}\n    end\n    X [2] [0]\n  endfor\n  X [2]\n  {a}\nendfor\nX [0] [3]\n"
+            ));
+        }
+    }
+}
+
+/// The counts of the mapped OpenQASM are those of the plain export.
+fn same_counts_when_mapped(src: &str) {
+    let circuit = parse_circuit(src).unwrap_or_else(|| panic!("{src}"));
+    let (plain, _) = super::super::qasm::export(&circuit, true).unwrap();
+    let mapped = api::mapped_qasm(src, None, None).unwrap();
+    let records = |text: &str| {
+        let program = Program { text, qasm: true };
+        api::simulate(program, 11, Some(64), &[], false).map(|r| r.records)
+    };
+    let Ok(want) = records(&plain) else {
+        return; // a program CLIQ cannot read back even without a chip
+    };
+    let got = records(&mapped).unwrap_or_else(|e| panic!("{e}\n{src}\n{mapped}"));
+    assert_eq!(want, got, "{src}\n{mapped}");
+}
+
+#[test]
+fn measured_qubits_keep_their_place_in_a_circuit_with_conditions() {
+    let repro = "CHIP line 4\nMAP 0->0,1->3,2->2\nH [2]\nMEASURE [0]\nif [0] == 1:\nMEASURE [0]\nH [2]\nMEASURE [2]\nwhile [2] == 1:\nX [0] [1,2]\nX [0,1] [2]\nH [] [1,0]\nRx(1.441) [0]\nH [2]\nMEASURE [2]\nendwhile\nendif\nH [] [1,0]\nfor [2]:\nMEASURE [2]\nendfor\nX [0,1] [2]\nX [0] [2,1]\n";
+    same_counts_when_mapped(repro);
+    same_when_marked(repro);
+    // random circuits with measurements and blocks
+    let mut seed = 7u64;
+    let mut pick = move |n: u64| {
+        seed = seed.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
+        (seed >> 33) % n
+    };
+    for _ in 0..150 {
+        let mut src = "CHIP line 5\nMAP 0->0, 1->4, 2->2, 3->1\n".to_string();
+        let mut open = 0;
+        for _ in 0..14 {
+            let a = pick(4);
+            let b = (a + 1 + pick(3)) % 4;
+            let c = (0..4).find(|&c| c != a && c != b).unwrap();
+            let line = match pick(9) {
+                0 => format!("H [{a}]"),
+                1 => format!("Ry(1.1) [{a}]"),
+                2 => format!("X [{a}] [{b}]"),
+                3 => format!("X [{a}] [{b},{c}]"),
+                4 => format!("MEASURE [{a}]"),
+                5 => format!("MEASURE [{a},{b}]"),
+                6 if open < 2 => {
+                    open += 1;
+                    format!("MEASURE [{a}]\nif [{a}] == 1:")
+                }
+                7 if open > 0 => {
+                    open -= 1;
+                    "end".to_string()
+                }
+                _ => format!("SWAP [] [{a},{b}]"),
+            };
+            src.push_str(&line);
+            src.push('\n');
+        }
+        for _ in 0..open {
+            src.push_str("H [0]\nend\n");
+        }
+        src.push_str("MEASURE [0,1,2,3]\n");
+        same_counts_when_mapped(&src);
+        same_when_marked(&src);
+    }
+}
+
+#[test]
+fn a_gate_on_two_targets_is_cut_where_a_swap_comes_between() {
+    let src = "CHIP line 4\nMAP 0->0,1->1,2->2,3->3\nH [0]\nX [0] [1,3]\n";
+    let shown = same_when_marked(src);
+    let steps: Vec<String> = shown.ops.iter().map(Op::label).collect();
+    assert!(steps[1].contains("X C[0] T[1]"), "{steps:?}");
+    assert!(
+        steps[2].contains("[route]") && steps[3].contains("[route]"),
+        "{steps:?}"
+    );
+    assert!(steps[4].contains("X C[0] T[3]"), "{steps:?}");
+    // no SWAP between them: the line stays one step
+    let shown = same_when_marked("CHIP star 4\nX [0] [1,3]\n");
+    assert_eq!(shown.ops.len(), 1);
+    // the controls' noise comes once, as for the line written whole
+    let noisy = format!("NOISE DEP = 0.3\nNOISE BITFLIP = 0.2\n{src}");
+    same_when_marked(&noisy);
+    let plain = noisy.replace("CHIP line 4\nMAP 0->0,1->1,2->2,3->3\n", "");
+    let (a, b) = (
+        parse_circuit(&plain).unwrap(),
+        parse_circuit(&noisy).unwrap(),
+    );
+    let on = resolve(&b, &Ask::default()).unwrap().unwrap();
+    let b = marked(&b, &on).unwrap();
+    for seed in 0..40 {
+        assert!(
+            state(&a, seed)
+                .iter()
+                .zip(state(&b, seed))
+                .all(|(a, b)| close(*a, b)),
+            "seed {seed}"
+        );
+    }
+}
+
+#[test]
+fn too_many_swaps_are_refused() {
+    let src = "CHIP line 1024\nMAP 0->0,1->1023,2->512\nfor i [range(10000)]:\n  X [0] [1]\n  X [0] [2]\nendfor\n";
+    let e = api::mapping(src, None, None).unwrap_err();
+    assert!(e.contains("more than 100000 SWAPs"), "{e}");
+    assert!(api::mapped_qasm(src, None, None).is_err());
+}
+
+#[test]
+fn a_parse_that_died_leaves_nothing_behind() {
+    // as after a WebAssembly trap: no clean-up ran
+    OUTSIDE.with(|o| o.set(true));
+    super::super::WIDE.with(|w| w.set(true));
+    assert!(api::diagnose("CHIP line 1\nX [0] [1]\n").0.is_some());
+    assert!(api::diagnose("H [99999]\n").0.is_some());
+}
+
+#[test]
+fn qasm_2_on_the_chip_too() {
+    let (text, _) = api::cliq_to_mapped_qasm(&star("CHIP line 4"), None, None, false).unwrap();
+    assert!(
+        text.starts_with("OPENQASM 2.0;") && text.contains("swap q["),
+        "{text}"
+    );
+}
+
+#[test]
+fn a_bundled_chip_outside_the_catalog_is_placed_but_not_run() {
+    let file = std::env::temp_dir().join(format!("cliq-brisbane-{}.cliq", std::process::id()));
+    std::fs::write(&file, STAR).unwrap();
+    let args = [
+        "run",
+        file.to_str().unwrap(),
+        "--device",
+        "ibm:ibm_brisbane",
+        "--dry-run",
+    ]
+    .map(String::from);
+    let out = api::hardware(&args, "").unwrap();
+    std::fs::remove_file(file).unwrap();
+    assert!(!out.ok);
+    let text = format!("{}{}", out.stdout, out.stderr);
+    assert!(text.contains("ECR") && text.contains("bundled"), "{text}");
+    assert!(
+        text.contains("1 swaps added") || text.contains("SWAPs"),
+        "{text}"
+    );
+}
+
 #[test]
 fn json_has_the_fields_of_mapping() {
     let m = api::mapping(&star("CHIP line 4"), None, None).unwrap();

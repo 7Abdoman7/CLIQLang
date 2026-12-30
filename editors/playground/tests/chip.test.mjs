@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { load, chipOf, hasMap, setMapLine, setChipLine, moveQubit, mapArg, neighbourInDirection, closest, shapesFor } from '../web/cliq.js';
+import { load, chipOf, hasMap, setMapLine, setChipLine, moveQubit, mapArg, neighbourInDirection, closest, shapesFor, stepText } from '../web/cliq.js';
 
 const star = 'CHIP line 4\nH [0]\nX [0] [1]\nX [0] [2]\nX [0] [3]\n';
 const bad = 'MAP 0->0, 1->1, 2->2, 3->3';
@@ -77,6 +77,36 @@ if (!fs.existsSync(wasmPath)) {
       assert.equal(m.positions.length, m.chip_qubits, spec);
       assert.ok(m.positions.flat().every((v) => v >= 0 && v <= 1), spec);
     }
+  });
+
+  test('the SWAPs CLIQ adds for MEASURE and if are steps, in words', () => {
+    const src = 'CHIP line 3\nH [0]\nX [0] [2]\nMEASURE [0]\nif [0] == 1:\n  X [1] [2]\nend\n';
+    const m = cliq.mapping(src, { map: '0->0, 1->1, 2->2' });
+    const measure = m.steps.find((s) => s.gate === 'MEASURE' && s.swaps.length);
+    assert.ok(measure, JSON.stringify(m.steps ?? m));
+    assert.match(stepText(measure, m.names), /^measuring q0/);
+    assert.equal(m.swaps, m.steps.reduce((n, s) => n + s.swaps.length, 0));
+    assert.equal(stepText({ gate: 'UNDO', qubits: [] }, m.names), 'putting qubits back after a block');
+  });
+
+  test('past the SWAP budget is an error that says so', () => {
+    // q0 goes back and forth between the two ends of a long line
+    const src = 'CHIP line 200\nMAP 0->100, 1->0, 2->199\nfor [1000]:\n  X [0] [1]\n  X [0] [2]\nendfor\n';
+    assert.match(cliq.mapping(src).error, /more than 100000 SWAPs/);
+  });
+
+  test('after a trap a fresh instance answers', async () => {
+    const real = WebAssembly.instantiate;
+    WebAssembly.instantiate = async (...a) => {
+      const r = await real(...a);
+      return { module: r.module, instance: { exports: { ...r.instance.exports, run: () => { throw new WebAssembly.RuntimeError('unreachable'); } } } };
+    };
+    let fresh;
+    try { fresh = await load(fs.readFileSync(wasmPath)); } finally { WebAssembly.instantiate = real; }
+    const r = fresh.run('H [0]\n');
+    assert.equal(r.ok, false);
+    assert.match(r.error, /browser/);
+    assert.equal(fresh.run('H [0]\n').ok, true);
   });
 
   test('mistakes are answers, not crashes', () => {

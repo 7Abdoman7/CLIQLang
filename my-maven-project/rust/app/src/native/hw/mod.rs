@@ -212,7 +212,22 @@ pub fn bundled_map(name: &str) -> Option<(Vec<(usize, usize)>, usize)> {
 }
 
 pub fn catalog_spec(provider: Provider, name: &str) -> Option<Spec> {
-    let (_, n, q, sim) = CATALOG.iter().find(|c| c.0 == provider && c.1 == name)?;
+    let listed = CATALOG.iter().find(|c| c.0 == provider && c.1 == name);
+    let Some((_, n, q, sim)) = listed else {
+        // an IBM chip with a bundled map only (ibm_brisbane): its two-qubit gate is ECR
+        let (edges, qubits) = bundled_map(name).filter(|_| provider == Provider::Ibm)?;
+        return Some(Spec {
+            provider,
+            name: name.to_string(),
+            qubits: Some(qubits),
+            edges: Some(edges),
+            cz: false,
+            basis: ["ecr", "id", "rz", "sx", "x"].map(String::from).to_vec(),
+            max_shots: None,
+            simulator: false,
+            origin: Origin::Catalog,
+        });
+    };
     let edges = (provider == Provider::Ibm)
         .then(|| bundled_map(name))
         .flatten()
@@ -561,6 +576,12 @@ pub fn prepare(
                     }
                 }
                 Err(e) => p.errors.push(e),
+            }
+            let has = |g: &str| spec.basis.iter().any(|b| b == g);
+            if has("ecr") && !has("cz") && !has("cx") {
+                p.errors.push(format!(
+                    "{device}'s two-qubit gate is ECR, which CLIQ does not write: it can place the circuit and count its SWAPs, not run it there (the Heron chips, such as ibm_fez and ibm_torino, work)"
+                ));
             }
         }
         Provider::Ionq | Provider::Braket => {

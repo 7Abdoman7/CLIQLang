@@ -762,7 +762,7 @@
    {
     "slug": "exercises",
     "title": "Exercises",
-    "body": "In each file, change **only the `MAP` line** until the circuit needs as few SWAPs as possible.\n`cliq check` fails a circuit whose gates or `CHIP` line changed.\n\n| Exercise | File | Task |\n|---|---|---|\n| 12.1 | [`12.1-star-on-a-line.cliq`](exercises/12-chips/12.1-star-on-a-line.cliq) | One qubit talks to three, on a line: 1 SWAP. |\n| 12.2 | [`12.2-ring-on-a-grid.cliq`](exercises/12-chips/12.2-ring-on-a-grid.cliq) | Six qubits on a 2x3 grid: no SWAP at all. |\n| 12.3 | [`12.3-five-in-a-row.cliq`](exercises/12-chips/12.3-five-in-a-row.cliq) | Five qubits on a line: 2 SWAPs. |\n| 12.4 | [`12.4-t-shaped-chip.cliq`](exercises/12-chips/12.4-t-shaped-chip.cliq) | A T-shaped chip: 1 SWAP. |",
+    "body": "In each file, change **only the `MAP` line** until the circuit needs as few SWAPs as possible.\nYour `MAP` line must\nname every qubit: leaving some to CLIQ does not count. `cliq check` also fails a circuit whose\ngates or `CHIP` line changed.\n\n| Exercise | File | Task |\n|---|---|---|\n| 12.1 | [`12.1-star-on-a-line.cliq`](exercises/12-chips/12.1-star-on-a-line.cliq) | One qubit talks to three, on a line: 1 SWAP. |\n| 12.2 | [`12.2-ring-on-a-grid.cliq`](exercises/12-chips/12.2-ring-on-a-grid.cliq) | Six qubits on a 2x3 grid: no SWAP at all. |\n| 12.3 | [`12.3-five-in-a-row.cliq`](exercises/12-chips/12.3-five-in-a-row.cliq) | Five qubits on a line: 2 SWAPs. |\n| 12.4 | [`12.4-t-shaped-chip.cliq`](exercises/12-chips/12.4-t-shaped-chip.cliq) | A T-shaped chip: 1 SWAP. |",
     "exercises": [
      {
       "id": "12.1",

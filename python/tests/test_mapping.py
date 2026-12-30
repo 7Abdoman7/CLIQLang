@@ -56,8 +56,12 @@ def test_mistakes():
         cliq.mapping(STAR, chip="line 2")
     with pytest.raises(ValueError, match="mapped=True"):
         cliq.to_qasm(STAR, chip="line 4")
-    with pytest.raises(ValueError, match="OpenQASM 3"):
-        cliq.to_qasm(STAR, version=2, mapped=True)
+    with pytest.raises(cliq.CliqError, match="chip qubit number"):
+        cliq.mapping(STAR, map={0: "alice"})
+    with pytest.raises(cliq.CliqError, match="DEFINE name"):
+        cliq.mapping(STAR, map={"0, 1": 2})
+    with pytest.raises(cliq.CliqError, match="nobody"):
+        cliq.mapping(STAR, map={"nobody": 2})
 
 
 def test_chips():
@@ -83,3 +87,10 @@ def test_a_chip_argument_serves_a_file_that_only_has_a_map(tmp_path):
     f.write_text("MAP 0->1\nH [0]\nX [0] [1]\n")
     assert cliq.mapping(f, chip="line 3").mapping[0] == 1
     assert cliq.mapping(str(f), chip="line 3").how == "mixed"
+
+
+def test_version_2_and_names():
+    out = cliq.to_qasm(STAR, version=2, mapped=True, map=IN_ORDER)
+    assert out.startswith("OPENQASM 2.0") and "swap" in out
+    named = "DEFINE alice = 0\n" + STAR.replace("[0] ", "[alice] ")
+    assert cliq.mapping(named, map={"alice": 2}).mapping[0] == 2

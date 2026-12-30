@@ -16,6 +16,7 @@ significant index bit), as the ``cliq`` command does. Pass ``bit_order="qiskit"`
 from __future__ import annotations
 
 import json
+import operator
 import os
 import re
 from dataclasses import dataclass
@@ -90,7 +91,7 @@ def _reverse_bits(i: int, n: int) -> int:
 
 
 # a MAP, as text ("0->2, 1->0") or {circuit qubit: chip qubit}
-MapLike = Union[str, Dict[int, int], None]
+MapLike = Union[str, Dict[Union[int, str], int], None]
 
 
 class Circuit:
@@ -455,14 +456,15 @@ def to_qasm(
     """The circuit as OpenQASM 3.0 or 2.0 text.
 
     ``mapped=True`` writes it on the chip's qubits with the routing SWAPs included, like
-    ``cliq FILE --to-qasm --mapped`` (OpenQASM 3 only). ``chip`` and ``map`` are those of
+    ``cliq FILE --to-qasm --mapped`` (``--to-qasm2`` with ``version=2``). ``chip`` and ``map`` are those of
     :func:`mapping`."""
     if not mapped:
         return _circuit(circuit).to_qasm(version, chip=chip, map=map)
-    if version != 3:
-        raise ValueError("mapped=True writes OpenQASM 3 only")
+    if version not in (2, 3):
+        raise ValueError("version is 2 or 3")
     program, qasm = _source(circuit)
-    return _call(_native.mapped_qasm, program, chip, _map_text(map), qasm)
+    text, _warnings = _call(_native.mapped_qasm, program, chip, _map_text(map), version == 3, qasm)
+    return text
 
 
 # ---- placing a circuit on a chip ----
@@ -508,7 +510,7 @@ def mapping(circuit: CircuitLike, chip: Optional[str] = None, map: MapLike = Non
     """Places ``circuit`` on a chip and counts the SWAPs, like ``cliq map``.
 
     ``chip`` (``"line 4"``, ``"grid 2x3"``, ``"ibm_torino"``, ...; see :func:`chips`) and ``map``
-    (``"0->2, 1->0"`` or ``{0: 2, 1: 0}``, circuit qubit to chip qubit) override the circuit's
+    (``"0->2, 1->0"`` or ``{0: 2, "alice": 0}``, circuit qubit, by number or ``DEFINE`` name, to chip qubit) override the circuit's
     ``CHIP`` and ``MAP`` lines. Qubits left out of ``map`` get CLIQ's suggestion."""
     program, qasm = _source(circuit)
     d = json.loads(_call(_native.mapping_json, program, chip, _map_text(map), qasm))
@@ -541,7 +543,18 @@ def _source(c) -> Tuple[str, bool]:
 def _map_text(m: MapLike) -> Optional[str]:
     if m is None or isinstance(m, str):
         return m
-    return ", ".join(f"{int(q)}->{int(p)}" for q, p in m.items())
+    pairs = []
+    for q, p in m.items():
+        # a circuit qubit is its number or its DEFINE name; CLIQ looks the name up
+        try:
+            q = q if isinstance(q, str) and q.isidentifier() else operator.index(q)
+            pairs.append(f"{q}->{operator.index(p)}")
+        except TypeError:
+            raise CliqError(
+                f"map={{{q!r}: {p!r}}}: a key is a circuit qubit (a number or a DEFINE name) "
+                "and a value is a chip qubit number"
+            ) from None
+    return ", ".join(pairs)
 
 
 # ---- other backends: density matrix, stabilizer, matrix product state ----

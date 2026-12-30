@@ -5,18 +5,18 @@ const dec = new TextDecoder();
 
 /** @param {string|URL|BufferSource|Response|Promise<Response>} source */
 export async function load(source) {
-  let instance;
+  let instance, module;
   if (source instanceof ArrayBuffer || ArrayBuffer.isView(source)) {
-    ({ instance } = await WebAssembly.instantiate(source, {}));
+    ({ instance, module } = await WebAssembly.instantiate(source, {}));
   } else {
     const res = await (typeof source === 'string' || source instanceof URL ? fetch(source) : source);
     if (WebAssembly.instantiateStreaming && res.headers?.get('content-type') === 'application/wasm') {
-      ({ instance } = await WebAssembly.instantiateStreaming(res, {}));
+      ({ instance, module } = await WebAssembly.instantiateStreaming(res, {}));
     } else {
-      ({ instance } = await WebAssembly.instantiate(await res.arrayBuffer(), {}));
+      ({ instance, module } = await WebAssembly.instantiate(await res.arrayBuffer(), {}));
     }
   }
-  const x = instance.exports;
+  let x = instance.exports;
 
   const withText = (text, fn) => {
     const bytes = enc.encode(text);
@@ -41,7 +41,18 @@ export async function load(source) {
     return JSON.parse(text);
   };
 
-  return {
+  // A trap (out of memory, a bug in Rust) leaves the instance's memory half-written: start a
+  // fresh one, so the next circuit is not answered by the wreck of this one.
+  const safely = (call) => {
+    try {
+      return call();
+    } catch {
+      x = new WebAssembly.Instance(module, {}).exports;
+      return { ok: false, error: 'CLIQ could not handle this circuit in the browser (too big, or a bug): try the cliq command on your computer.', warnings: [] };
+    }
+  };
+
+  const api = {
     /** Runs once, then samples `shots` more runs. */
     run: (src, { seed = 1, shots = 0 } = {}) =>
       take(withText(src, (p, n) => x.run(p, n, seed >>> 0, shots >>> 0))),
@@ -61,6 +72,7 @@ export async function load(source) {
     chips: () => take(x.chips()),
     version: () => take(x.version()),
   };
+  return Object.fromEntries(Object.entries(api).map(([name, fn]) => [name, (...a) => safely(() => fn(...a))]));
 }
 
 /** The 1-based line number in a parser message, or null. */
@@ -167,4 +179,12 @@ export function shapesFor(n) {
   const two = Math.max(n, 2);
   const cols = Math.ceil(Math.sqrt(two));
   return [`line ${two}`, `ring ${Math.max(n, 3)}`, `grid ${Math.ceil(two / cols)}x${cols}`, `star ${two}`, `full ${two}`];
+}
+
+/** What a step of the mapping is, in words. UNDO and MEASURE steps are SWAPs CLIQ adds, not gates of the circuit. */
+export function stepText({ gate, qubits }, names) {
+  const who = qubits.map((q) => names[q]).join(', ');
+  if (gate === 'UNDO') return 'putting qubits back after a block';
+  if (gate === 'MEASURE') return `measuring ${who} where it started`;
+  return `${gate} on ${who}`;
 }

@@ -77,7 +77,9 @@ the `MAP` line is rewritten and the SWAP count follows.
 ## Exercises
 
 In each file, change **only the `MAP` line** until the circuit needs as few SWAPs as possible.
-`cliq check` fails a circuit whose gates or `CHIP` line changed.
+Your `MAP` line must
+name every qubit: leaving some to CLIQ does not count. `cliq check` also fails a circuit whose
+gates or `CHIP` line changed.
 
 | Exercise | File | Task |
 |---|---|---|

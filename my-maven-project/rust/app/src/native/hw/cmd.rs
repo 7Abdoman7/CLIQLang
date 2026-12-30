@@ -10,13 +10,14 @@ use std::process::ExitCode;
 use std::time::{Duration, Instant};
 
 use super::super::json::Json;
+use super::super::route::{self, Minimize};
 use super::super::{BOLD, CYAN, GREEN, RED, RESET, WHITE, YELLOW};
 use super::config::{self, Entry, Provider};
 use super::io::{self, eprint, eprintln, print, println};
 use super::lower::Counts;
 use super::{
     HwResult, JobState, Origin, Prepared, braket, find_spec, fmt_duration, ibm, ionq, parse_device,
-    prepare, price,
+    prepare_with, price,
 };
 
 /// Colour only at a terminal, never in captured output.
@@ -90,6 +91,7 @@ Hardware commands:
       --no-wait        submit, print the job id and stop
       --timeout SECS   stop waiting after this long (default 3600; the job keeps running)
       --layout LIST    IBM: physical qubit for each circuit qubit, for example 5,6,7
+      --minimize M     IBM: what the router keeps small: swaps (default) or depth
       --online         with --dry-run: fetch the device's real facts (needs credentials)
       --json           print the result as JSON, in the simulator's format
   cliq preflight FILE --device D            the same as run --dry-run
@@ -115,6 +117,7 @@ pub(crate) struct Opts {
     pub no_wait: bool,
     pub timeout: Option<u64>,
     pub layout: Option<Vec<usize>>,
+    pub minimize: Option<Minimize>,
     pub online: bool,
     pub json: bool,
     pub qasm: bool,
@@ -171,6 +174,7 @@ pub(crate) fn parse_opts(args: &[String]) -> Result<Opts, String> {
                     format!("--layout needs physical qubit numbers separated by commas, not '{v}'")
                 })?);
             }
+            "--minimize" => o.minimize = Some(Minimize::parse(&value("swaps or depth")?)?),
             "--dry-run" => o.dry_run = true,
             "--yes" | "-y" => o.yes = true,
             "--no-wait" => o.no_wait = true,
@@ -539,13 +543,14 @@ fn run_flow(args: &[String], force_dry: bool) -> ExitCode {
         return error(&super::missing_message(provider));
     }
     let spec = find_spec(provider, &device, network);
-    let p = prepare(
+    let p = prepare_with(
         &circuit,
         provider,
         &device,
         &spec,
         shots,
         o.layout.as_deref(),
+        o.minimize.unwrap_or_else(route::screen_minimize),
     );
     let est = estimate_for(&p, network);
     if dry {

@@ -98,26 +98,35 @@ fn cliq_to_qasm(src: &str, v3: bool, qasm: bool) -> PyResult<(String, Vec<String
     cliq::api::cliq_to_qasm(program(src, qasm), v3).map_err(err)
 }
 
-/// mapping_json(src, chip, map, qasm): the document `cliq map --json` prints.
+/// mapping_json(src, chip, map, qasm, minimize, compare): the document `cliq map --json` prints.
 #[pyfunction]
-#[pyo3(signature = (src, chip=None, map=None, qasm=false))]
+#[pyo3(signature = (src, chip=None, map=None, qasm=false, minimize="swaps", compare=false))]
 fn mapping_json(
     py: Python<'_>,
     src: &str,
     chip: Option<String>,
     map: Option<String>,
     qasm: bool,
+    minimize: &str,
+    compare: bool,
 ) -> PyResult<String> {
     let src = src.to_owned();
+    let minimize = cliq::api::Minimize::parse(minimize).map_err(err)?;
+    let options = cliq::api::MapOptions { minimize, compare };
     py.detach(move || {
-        cliq::api::mapping(program(&src, qasm), chip.as_deref(), map.as_deref())
-            .map(|m| cliq::api::mapping_json(&m))
+        cliq::api::mapping_with(
+            program(&src, qasm),
+            chip.as_deref(),
+            map.as_deref(),
+            options,
+        )
+        .map(|m| cliq::api::mapping_json(&m))
     })
     .map_err(err)
 }
 
 #[pyfunction]
-#[pyo3(signature = (src, chip=None, map=None, v3=true, qasm=false))]
+#[pyo3(signature = (src, chip=None, map=None, v3=true, qasm=false, minimize="swaps"))]
 fn mapped_qasm(
     py: Python<'_>,
     src: &str,
@@ -125,10 +134,18 @@ fn mapped_qasm(
     map: Option<String>,
     v3: bool,
     qasm: bool,
+    minimize: &str,
 ) -> PyResult<(String, Vec<String>)> {
     let src = src.to_owned();
+    let minimize = cliq::api::Minimize::parse(minimize).map_err(err)?;
     py.detach(move || {
-        cliq::api::cliq_to_mapped_qasm(program(&src, qasm), chip.as_deref(), map.as_deref(), v3)
+        cliq::api::cliq_to_mapped_qasm_with(
+            program(&src, qasm),
+            chip.as_deref(),
+            map.as_deref(),
+            v3,
+            minimize,
+        )
     })
     .map_err(err)
 }

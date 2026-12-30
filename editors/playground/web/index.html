@@ -33,13 +33,32 @@
       <h2 id="chipTitle"></h2>
       <p id="chipError" class="msg err" hidden></p>
       <div id="chipBody">
+        <fieldset id="chipMin">
+          <legend>Router minimises</legend>
+          <label><input type="radio" name="minimize" value="swaps" checked> SWAPs</label>
+          <label><input type="radio" name="minimize" value="depth"> depth</label>
+          <small id="chipMinHint">Depth mode is never deeper, but can nearly double the SWAPs.</small>
+        </fieldset>
         <p id="chipCost"></p>
         <div id="chipScroll"><div id="board" role="group" aria-label="Chip: where each circuit qubit sits"></div></div>
+        <div id="chipHeat">
+          <label><input type="checkbox" id="heatOn" checked> Show SWAPs per link</label>
+          <p id="heatText" class="note"></p>
+        </div>
         <p class="note">Drag a qubit to another place, or tap it and then the place. Keyboard: arrows move between places, Enter picks up and puts down, Esc cancels.</p>
         <p id="chipSaid" class="note" role="status"></p>
         <p class="note"><code id="mapLine"></code></p>
         <ul id="chipNotes"></ul>
         <details id="chipSteps"><summary></summary><ol></ol></details>
+        <details id="chipCompare">
+          <summary>Compare routers</summary>
+          <table>
+            <thead><tr><th scope="col">Router</th><th scope="col">SWAPs</th><th scope="col">Depth</th></tr></thead>
+            <tbody></tbody>
+          </table>
+          <p class="note">Walk is CLIQ's first router, kept for comparison. Exact tries every routing, on small chips only.</p>
+          <ul id="compareNotes"></ul>
+        </details>
       </div>
       <button id="chipAuto" title="Removes the MAP line, so CLIQ places the qubits">Use CLIQ's suggestion</button>
     </section>

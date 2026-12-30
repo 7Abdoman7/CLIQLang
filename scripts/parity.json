@@ -46,6 +46,7 @@
     "--chip": {"python": "mapping.chip", "vscode": "none: set it in cliq.run.extraArgs, or write a CHIP line"},
     "--map": {"python": "mapping.map", "vscode": "none: set it in cliq.run.extraArgs, or write a MAP line"},
     "--help": {"python": "none: help(cliq.mapping) and the other docstrings", "vscode": "none: run it in the terminal"},
+    "--minimize": {"python": "mapping.minimize", "vscode": "none: set it in cliq.run.extraArgs, or type map minimize at the cliq> prompt"},
     "--mapped": {"python": "to_qasm.mapped", "vscode": "none: the export command writes the circuit as written; use the terminal"},
     "--device": {"python": "hardware.run.device", "vscode": "cliq.preflight"},
     "--list": {"python": "none: goes with cliq check", "vscode": "none: goes with cliq check; Open the Guide Book lists the exercises"},

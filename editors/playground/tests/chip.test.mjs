@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { load, chipOf, hasMap, setMapLine, setChipLine, moveQubit, mapArg, neighbourInDirection, closest, shapesFor, stepText } from '../web/cliq.js';
+import { load, chipOf, hasMap, setMapLine, setChipLine, moveQubit, mapArg, neighbourInDirection, closest, shapesFor, stepText, labelAt, busyLinks } from '../web/cliq.js';
 
 const star = 'CHIP line 4\nH [0]\nX [0] [1]\nX [0] [2]\nX [0] [3]\n';
 const bad = 'MAP 0->0, 1->1, 2->2, 3->3';
@@ -80,18 +80,18 @@ if (!fs.existsSync(wasmPath)) {
   });
 
   test('the SWAPs CLIQ adds for MEASURE and if are steps, in words', () => {
-    const src = 'CHIP line 3\nH [0]\nX [0] [2]\nMEASURE [0]\nif [0] == 1:\n  X [1] [2]\nend\n';
+    const src = 'CHIP line 3\nH [0]\nX [0] [2]\nMEASURE [2]\nif [2] == 1:\n  X [1] [2]\nend\n';
     const m = cliq.mapping(src, { map: '0->0, 1->1, 2->2' });
     const measure = m.steps.find((s) => s.gate === 'MEASURE' && s.swaps.length);
     assert.ok(measure, JSON.stringify(m.steps ?? m));
-    assert.match(stepText(measure, m.names), /^measuring q0/);
+    assert.match(stepText(measure, m.names), /^measuring q2/);
     assert.equal(m.swaps, m.steps.reduce((n, s) => n + s.swaps.length, 0));
     assert.equal(stepText({ gate: 'UNDO', qubits: [] }, m.names), 'putting qubits back after a block');
   });
 
   test('past the SWAP budget is an error that says so', () => {
-    // q0 goes back and forth between the two ends of a long line
-    const src = 'CHIP line 200\nMAP 0->100, 1->0, 2->199\nfor [1000]:\n  X [0] [1]\n  X [0] [2]\nendfor\n';
+    // the qubits are put back after every if block, so each pass pays the long way again
+    const src = 'CHIP line 200\nMAP 0->100, 1->0, 2->199\nfor [1000]:\n  if [0] == 1:\n    X [1] [2]\n  end\nendfor\n';
     assert.match(cliq.mapping(src).error, /more than 100000 SWAPs/);
   });
 
@@ -116,4 +116,33 @@ if (!fs.existsSync(wasmPath)) {
     assert.equal(cliq.qubits('H [0]\nX [0] [2]\n').qubits, 3);
     assert.equal(cliq.mapping(star, { map: '0->9' }).error !== undefined, true);
   });
+
+  const many = 'CHIP line 6\nH [0]\nX [0] [5]\nX [1] [4]\nX [2] [3]\nX [0] [3]\nX [5] [1]\nX [4] [2]\nX [0] [4]\nX [5] [2]\nX [1] [3]\n';
+
+  test('minimize and compare reach the wasm, with SWAPs per link', () => {
+    const plain = cliq.mapping(many);
+    assert.equal(plain.minimize, 'swaps');
+    assert.deepEqual(plain.compare, []);
+    assert.equal(plain.link_swaps.length, plain.links.length);
+    assert.equal(plain.link_swaps.reduce((a, b) => a + b, 0), plain.swaps);
+    const deep = cliq.mapping(many, { minimize: 'depth' });
+    assert.equal(deep.minimize, 'depth');
+    assert.ok(deep.depth_after <= plain.depth_after);
+    const { compare } = cliq.mapping(many, { compare: true });
+    assert.deepEqual(compare.map((r) => r.router), ['walk', 'look-ahead', 'exact']);
+    assert.ok(compare[2].exact && compare[2].used);
+    assert.ok(compare[0].swaps > compare[2].swaps);
+  });
+
+  test('a chip too big for the exact search says why', () => {
+    const m = cliq.mapping(many, { chip: 'ibm_torino', compare: true });
+    assert.deepEqual(m.compare.map((r) => r.router), ['walk', 'look-ahead']);
+    assert.ok(m.notes.some((n) => n.startsWith('no exact row:')), m.notes.join('; '));
+  });
 }
+
+test('the links that carry SWAPs, and where their number goes', () => {
+  assert.deepEqual(busyLinks([[0, 1], [1, 2], [2, 3]], [1, 0, 4]), [[2, 3, 4], [0, 1, 1]]);
+  // the two diagonals of a square cross in the middle, but their numbers do not
+  assert.notDeepEqual(labelAt([0, 0], [100, 100]), labelAt([100, 0], [0, 100]));
+});

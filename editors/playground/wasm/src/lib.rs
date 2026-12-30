@@ -271,7 +271,8 @@ pub extern "C" fn check(ptr: *const u8, len: usize) -> *mut u8 {
 }
 
 /// `cliq map --json` for a CLIQ circuit (`mapping_json`), or `{error}`. An empty `chip` or `map`
-/// leaves that to the circuit's own `CHIP` and `MAP` lines.
+/// leaves that to the circuit's own `CHIP` and `MAP` lines. `depth` and `compare` are flags
+/// (0 or 1): keep the depth small instead of the SWAPs, and add the comparison of the routers.
 #[unsafe(no_mangle)]
 pub extern "C" fn mapping(
     ptr: *const u8,
@@ -280,10 +281,20 @@ pub extern "C" fn mapping(
     chip_len: usize,
     map_ptr: *const u8,
     map_len: usize,
+    depth: u32,
+    compare: u32,
 ) -> *mut u8 {
     let chip = Some(input(chip_ptr, chip_len)).filter(|s| !s.is_empty());
     let map = Some(input(map_ptr, map_len)).filter(|s| !s.is_empty());
-    match cliq::api::mapping(input(ptr, len), chip, map) {
+    let options = cliq::api::MapOptions {
+        minimize: if depth != 0 {
+            cliq::api::Minimize::Depth
+        } else {
+            cliq::api::Minimize::Swaps
+        },
+        compare: compare != 0,
+    };
+    match cliq::api::mapping_with(input(ptr, len), chip, map, options) {
         Ok(m) => ret(cliq::api::mapping_json(&m)),
         Err(e) => {
             let mut o = String::from("{\"error\":");

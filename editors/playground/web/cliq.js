@@ -65,7 +65,8 @@ export async function load(source) {
     /** Grades a guide-book exercise: `{ id, title, passed, message, hints }` or `{ error }`. */
     check: (src) => take(withText(src, (p, n) => x.check(p, n))),
     /** CLIQ's placing and routing on the chip (`cliq map --json`), or `{ error }`. `chip` and `map` override the file. */
-    mapping: (src, { chip = '', map = '' } = {}) => take(withTexts([src, chip, map], (...a) => x.mapping(...a))),
+    mapping: (src, { chip = '', map = '', minimize = 'swaps', compare = false } = {}) =>
+      take(withTexts([src, chip, map], (...a) => x.mapping(...a, minimize === 'depth' ? 1 : 0, compare ? 1 : 0))),
     /** How many qubits the circuit has, without running it: `{ qubits }` or `{ error }`. */
     qubits: (src) => take(withText(src, (p, n) => x.qubits(p, n))),
     /** `[[name or pattern, description], ...]`: the chip shapes and bundled chips. */
@@ -179,6 +180,14 @@ export function shapesFor(n) {
   const two = Math.max(n, 2);
   const cols = Math.ceil(Math.sqrt(two));
   return [`line ${two}`, `ring ${Math.max(n, 3)}`, `grid ${Math.ceil(two / cols)}x${cols}`, `star ${two}`, `full ${two}`];
+}
+
+/** Where the number of a link's SWAPs goes: off the middle, so that crossing links do not share a place. */
+export const labelAt = ([x1, y1], [x2, y2]) => [x1 + (x2 - x1) * 0.42, y1 + (y2 - y1) * 0.42];
+
+/** The links that carry SWAPs, the busiest first: `[[a, b, swaps], ...]`. */
+export function busyLinks(links, linkSwaps) {
+  return links.map(([a, b], i) => [a, b, linkSwaps[i]]).filter(([, , n]) => n > 0).sort((p, q) => q[2] - p[2]);
 }
 
 /** What a step of the mapping is, in words. UNDO and MEASURE steps are SWAPs CLIQ adds, not gates of the circuit. */

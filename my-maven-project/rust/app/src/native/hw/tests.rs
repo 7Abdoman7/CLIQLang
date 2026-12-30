@@ -4,7 +4,8 @@
 use std::f64::consts::PI;
 
 use super::lower::*;
-use super::{Origin, Spec, config::Provider, prepare};
+use super::{Origin, Spec, config::Provider, find_spec, prepare, prepare_with};
+use crate::native::route::Minimize;
 
 /// Amplitudes of `n` qubits after the ops, from |0..0>, in CLIQ's order (qubit 0 is the most
 /// significant bit of the index). Measurements do nothing.
@@ -605,4 +606,57 @@ fn only_hardware_commands_run_through_the_program_interface() {
     assert!(crate::api::hardware(&["rm".to_string()], "").is_err());
     assert!(crate::api::hardware(&[], "").is_err());
     assert!(crate::api::hardware(&["hardware".to_string()], "").is_err());
+}
+
+#[test]
+fn a_cnot_next_to_a_swap_cancels_and_the_state_is_kept() {
+    let line = Graph::new(4, &[(0, 1), (1, 2), (2, 3)]);
+    // the second CNOT needs a SWAP on the pair of the first
+    let (l, _) = lowered_ops("H [0]\nX [0] [1]\nX [0] [2]");
+    let (placed, pl) = place(&merge(&l.ops), 3, &line, Some(&[0, 1, 2])).unwrap();
+    assert_eq!(pl.swaps, 1);
+    let cx = placed.iter().filter(|o| matches!(o, HOp::Cx(..))).count();
+    assert_eq!(cx, 3, "{placed:?}");
+    for src in CIRCUITS {
+        let (want, n) = reference(src);
+        let (l, _) = lowered_ops(src);
+        let merged = merge(&l.ops);
+        let layout: Vec<usize> = (0..n).map(|q| (q * 3) % 4).collect();
+        let (placed, _) = place(&merged, n, &line, Some(&layout)).unwrap();
+        let native = merge(&cx_to_cz(&placed));
+        let back = unplace(&simulate(&native, 4), n, 4, &native, &l.measured);
+        assert!(same_state(&want, &back), "{src}");
+    }
+}
+
+#[test]
+fn depth_mode_is_never_deeper_as_sent() {
+    let mut seed = 3u64;
+    let mut pick = move |n: u64| {
+        seed = seed.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
+        ((seed >> 33) % n) as usize
+    };
+    let mut sources = vec![
+        "X [1] [2]\nX [3] [1]\nX [1] [0]\nX [1] [3]\nX [0] [1]\nX [1] [0]\nX [0] [1]\nX [1] [0]\nX [2] [3]".to_string(),
+    ];
+    for _ in 0..30 {
+        let gates: Vec<String> = (0..10)
+            .map(|_| {
+                let a = pick(5);
+                format!("X [{a}] [{}]", (a + 1 + pick(4)) % 5)
+            })
+            .collect();
+        sources.push(gates.join("\n"));
+    }
+    let torino = find_spec(Provider::Ibm, "ibm_torino", false);
+    for src in &sources {
+        let c = circuit(src);
+        let depth = |minimize| {
+            let p = prepare_with(&c, Provider::Ibm, "ibm_torino", &torino, 1, None, minimize);
+            assert!(p.ok(), "{:?}", p.errors);
+            p.after.depth
+        };
+        let (swaps, depth) = (depth(Minimize::Swaps), depth(Minimize::Depth));
+        assert!(depth <= swaps, "{depth} > {swaps}\n{src}");
+    }
 }

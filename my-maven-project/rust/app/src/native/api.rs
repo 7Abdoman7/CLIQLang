@@ -544,6 +544,8 @@ pub fn check(src: &str) -> Result<ExerciseReport, String> {
     super::check::report(src)
 }
 
+pub use super::route::Minimize;
+
 /// One gate on two or more qubits, in program order, and the SWAPs the router put before it.
 /// A `gate` of `"UNDO"` (no qubits) holds the SWAPs that put the qubits back at the end of an
 /// `if`/`while` body or a loop pass.
@@ -581,6 +583,39 @@ pub struct Mapping {
     /// The `MAP` line that gives this mapping.
     pub map_line: String,
     pub notes: Vec<String>,
+    /// `swaps` or `depth`: what the router kept small.
+    pub minimize: String,
+    /// No routing with the gates in this order needs fewer SWAPs (for a full `MAP`: none
+    /// from that start).
+    pub exact: bool,
+    /// The SWAPs made on each link, in the order of `links`; they add up to `swaps`.
+    pub link_swaps: Vec<usize>,
+    /// Filled only when [`MapOptions::compare`] asks for it.
+    pub compare: Vec<CompareRow>,
+}
+
+/// One router's result on the same circuit and chip (`cliq map --compare`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CompareRow {
+    /// `walk` (CLIQ's first router), `look-ahead` or `exact`.
+    pub router: String,
+    pub swaps: usize,
+    pub depth: usize,
+    /// No routing needs fewer SWAPs.
+    pub exact: bool,
+    /// This is the routing the rest of the [`Mapping`] shows.
+    pub used: bool,
+    /// The chip qubit of each circuit qubit at this router's start.
+    pub mapping: Vec<usize>,
+    /// The SWAPs on each link, in the order of `links`.
+    pub link_swaps: Vec<usize>,
+}
+
+/// What a mapping can be asked besides `chip` and `map`.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct MapOptions {
+    pub minimize: Minimize,
+    pub compare: bool,
 }
 
 /// Places the circuit `src` on its chip: `chip` and `map` (as after `CHIP` and `MAP`) win over
@@ -590,7 +625,17 @@ pub fn mapping<'a>(
     chip: Option<&str>,
     map: Option<&str>,
 ) -> Result<Mapping, String> {
-    super::route::mapping(src.into(), chip, map)
+    mapping_with(src, chip, map, MapOptions::default())
+}
+
+/// [`mapping`] with what to keep small, and the comparison of the routers.
+pub fn mapping_with<'a>(
+    src: impl Into<Program<'a>>,
+    chip: Option<&str>,
+    map: Option<&str>,
+    options: MapOptions,
+) -> Result<Mapping, String> {
+    super::route::mapping(src.into(), chip, map, options.minimize, options.compare)
 }
 
 /// `Mapping` as JSON, with the field names above; pairs are 2-element arrays.
@@ -605,7 +650,18 @@ pub fn cliq_to_mapped_qasm<'a>(
     map: Option<&str>,
     v3: bool,
 ) -> Result<(String, Vec<String>), String> {
-    super::route::mapped_qasm(src.into(), chip, map, v3)
+    cliq_to_mapped_qasm_with(src, chip, map, v3, Minimize::default())
+}
+
+/// [`cliq_to_mapped_qasm`] with what the router keeps small.
+pub fn cliq_to_mapped_qasm_with<'a>(
+    src: impl Into<Program<'a>>,
+    chip: Option<&str>,
+    map: Option<&str>,
+    v3: bool,
+    minimize: Minimize,
+) -> Result<(String, Vec<String>), String> {
+    super::route::mapped_qasm(src.into(), chip, map, v3, minimize)
 }
 
 /// OpenQASM 3.0 on the chip's qubits, the routing SWAPs included.

@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.5.0
 
-- VS Code: the builder and Run File pass only simulator options from `cliq.run.extraArgs`; the builder keeps a fixed list and Run File never adds `--yes`.
+- VS Code: the builder and Run File pass only simulator options from `cliq.run.extraArgs`; the builder keeps a fixed list and Run File drops `--yes`, `-y` and any argument that contains a quote.
 - `CLIQ: Open Circuit Builder`: a panel beside the editor to click and drag gates onto wires, move, duplicate, delete, change angles and define matrix gates, with a step slider and the likeliest outcomes. The changes are ordinary edits of the file, so VS Code's undo works. Needs a `cliq` that has the builder's requests; an older one is reported.
 - Highlighting and snippet for `NOISE SWAP` and `NOISE LINK`.
 - Highlighting for `CHIP` and `MAP` lines, and snippets for them. To see the mapping and SWAPs, type `map` at the `cliq>` prompt that Run File opens.

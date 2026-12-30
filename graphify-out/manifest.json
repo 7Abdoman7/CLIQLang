@@ -78,21 +78,21 @@
     "semantic_hash": ""
   },
   "editors/playground/wasm/src/lib.rs": {
-    "mtime": 1798618197.9956005,
-    "seen": 1798618494.8063097,
-    "ast_hash": "eb110b696af2686182178b41be43d070",
+    "mtime": 1798620709.800879,
+    "seen": 1798620985.1405027,
+    "ast_hash": "412bc997864b5f0717cdf9cf35066368",
     "semantic_hash": ""
   },
   "editors/playground/web/app.js": {
-    "mtime": 1798618198.0014458,
-    "seen": 1798618494.806312,
-    "ast_hash": "8e0c80b23c5b8941f7c3c04136086f5d",
+    "mtime": 1798620709.807466,
+    "seen": 1798620985.1405048,
+    "ast_hash": "8b608bd93ea25c9b80efb09a3946e229",
     "semantic_hash": ""
   },
   "editors/playground/web/cliq.js": {
-    "mtime": 1798619290.4938886,
-    "seen": 1798619730.7637823,
-    "ast_hash": "7fef821a8638469c955ea706cb88b38e",
+    "mtime": 1798620709.8021665,
+    "seen": 1798620985.1405127,
+    "ast_hash": "a93c851479f0385580f96e81e528895b",
     "semantic_hash": ""
   },
   "editors/vscode/language-configuration.json": {
@@ -696,9 +696,9 @@
     "semantic_hash": ""
   },
   "CHANGELOG.md": {
-    "mtime": 1798619290.4959445,
-    "seen": 1798619730.7640898,
-    "ast_hash": "e2a1b964a4af3f75a0f61532c1b1448d",
+    "mtime": 1798620980.8886483,
+    "seen": 1798620985.1410098,
+    "ast_hash": "6e7451796c3e15ecccca860700bd76c3",
     "semantic_hash": ""
   },
   "README.md": {
@@ -858,15 +858,15 @@
     "semantic_hash": ""
   },
   "editors/playground/README.md": {
-    "mtime": 1798604604.6286275,
-    "seen": 1798614719.2951636,
-    "ast_hash": "05f259a2959deec2c5387d79ea26f0d2",
+    "mtime": 1798620980.8880835,
+    "seen": 1798620985.1410809,
+    "ast_hash": "df1346fe12d540d7d8bde25f600eace8",
     "semantic_hash": ""
   },
   "editors/playground/web/index.html": {
-    "mtime": 1798614840.1004648,
-    "seen": 1798615062.1239076,
-    "ast_hash": "1273954b8437761af74dfcd95e59da51",
+    "mtime": 1798620709.803428,
+    "seen": 1798620985.1410828,
+    "ast_hash": "b3947a03a685527436206d5bd9a38f42",
     "semantic_hash": ""
   },
   "editors/vscode/CHANGELOG.md": {
@@ -1446,9 +1446,9 @@
     "semantic_hash": ""
   },
   "editors/playground/web/style.css": {
-    "mtime": 1798614840.1018019,
-    "seen": 1798615062.1235971,
-    "ast_hash": "5f3795a088334b1eba5d2e7ac98f26c9",
+    "mtime": 1798620709.8036516,
+    "seen": 1798620985.140518,
+    "ast_hash": "3e4cd80a8eeeb9e7b06532b7de5cff3c",
     "semantic_hash": ""
   },
   "scripts/check_release.py": {
@@ -1899,6 +1899,24 @@
     "mtime": 1798620140.500008,
     "seen": 1798620449.6365495,
     "ast_hash": "d91f94bb6c6467494d70ee512ed9cbb5",
+    "semantic_hash": ""
+  },
+  "editors/playground/tests/builder.test.mjs": {
+    "mtime": 1798620949.2313955,
+    "seen": 1798620985.1404881,
+    "ast_hash": "807d3ab99c58a5a7e4f6bc5a9c6fb740",
+    "semantic_hash": ""
+  },
+  "editors/playground/web/builder.css": {
+    "mtime": 1798620709.4400418,
+    "seen": 1798620985.1405077,
+    "ast_hash": "9a7ce6f4978098369051dc489091ac95",
+    "semantic_hash": ""
+  },
+  "editors/playground/web/builder.js": {
+    "mtime": 1798620949.2334137,
+    "seen": 1798620985.1405103,
+    "ast_hash": "2160b650930625c9b8a0d23701e23789",
     "semantic_hash": ""
   },
   "editors/vscode/package-lock.json": {

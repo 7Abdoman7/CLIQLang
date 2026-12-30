@@ -48,7 +48,7 @@ export async function load(source) {
       return call();
     } catch {
       x = new WebAssembly.Instance(module, {}).exports;
-      return { ok: false, error: 'CLIQ could not handle this circuit in the browser (too big, or a bug): try the cliq command on your computer.', warnings: [] };
+      return { ok: false, line: null, error: 'CLIQ could not handle this circuit in the browser (too big, or a bug): try the cliq command on your computer.', warnings: [] };
     }
   };
 
@@ -71,6 +71,12 @@ export async function load(source) {
     qubits: (src) => take(withText(src, (p, n) => x.qubits(p, n))),
     /** `[[name or pattern, description], ...]`: the chip shapes and bundled chips. */
     chips: () => take(x.chips()),
+    /** The circuit as the builder draws it (ADR-071): `{ok, columns, ...}` or `{ok:false, error, line}`. */
+    diagram: (src) => take(withText(src, (p, n) => x.diagram(p, n))),
+    /** One diagram edit: `{ok, text, edit, line, message}` or `{ok:false, error}`. */
+    diagramEdit: (src, edit) => take(withTexts([src, JSON.stringify(edit)], x.diagram_edit)),
+    /** The gates the builder offers. */
+    palette: () => take(x.diagram_palette()),
     version: () => take(x.version()),
   };
   return Object.fromEntries(Object.entries(api).map(([name, fn]) => [name, (...a) => safely(() => fn(...a))]));

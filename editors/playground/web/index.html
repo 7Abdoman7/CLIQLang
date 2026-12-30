@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#010102">
 <title>CLIQ playground</title>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="builder.css">
 </head>
 <body>
 <header>
@@ -22,6 +23,10 @@
 </header>
 <main>
   <section class="editor">
+    <details id="diagram" open>
+      <summary>Circuit builder</summary>
+      <div id="builder"></div>
+    </details>
     <div class="box">
       <pre id="hl" aria-hidden="true"></pre>
       <textarea id="src" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="CLIQ source"></textarea>

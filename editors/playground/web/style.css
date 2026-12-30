@@ -21,6 +21,10 @@ main { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:1rem
 .k { color:var(--kw); font-weight:600; } .g { color:var(--gate); } .n { color:var(--num); } .c { color:var(--com); font-style:italic; } .u { color:var(--user); } .e { background:color-mix(in srgb, var(--err) 18%, transparent); display:inline-block; min-width:100%; }
 #diags { list-style:none; margin:.5rem 0 0; padding:0; font-size:.85rem; }
 #diags li { padding:.15rem 0; cursor:pointer; } #diags .error { color:var(--err); } #diags .warning { color:var(--warn); } #diags .ok { color:var(--mut); cursor:default; }
+#diagram { margin-bottom:.6rem; min-width:0; } #diagram summary { cursor:pointer; color:var(--mut); font-size:.85rem; padding:.2rem 0 .4rem; }
+main > section { min-width:0; }
+.editor:has(#diagram[open]) .box { height:36vh; min-height:200px; }
+.s { background:color-mix(in srgb, var(--hi) 22%, transparent); display:inline-block; min-width:100%; }
 .tabs { display:flex; gap:.25rem; margin-bottom:.6rem; } .tabs .on { border-color:var(--acc); background:var(--acc); color:#fff; }
 #stale { margin:0 0 .6rem; padding:.4rem .7rem; border:1px solid color-mix(in srgb, var(--warn) 45%, transparent); border-radius:8px; color:var(--warn); font-size:.85rem; } #stale[hidden] { display:none; }
 .out.old .tab { opacity:.4; }

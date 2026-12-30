@@ -1,9 +1,14 @@
 import { load, lineOf, languageOf, chipOf, hasMap, setMapLine, setChipLine, moveQubit, mapArg, neighbourInDirection, closest, shapesFor, stepText, labelAt, busyLinks, hasSwapNoise, withoutSwapNoise } from './cliq.js';
 import { encodeShare, decodeShare } from './share.js';
+import { createBuilder, prefixAt } from './builder.js';
 
 const $ = (id) => document.getElementById(id);
 const src = $('src'), hl = $('hl');
 let cliq, errLine = null;
+let builder = null, selLine = null; // the circuit builder, and the line of its selected gate
+let stepAt = null;                  // the builder's slider: run only this many steps (null: all)
+// A diagram edit runs the circuit by itself up to this size; bigger ones wait for Run
+const LIVE_QUBITS = 16;
 let ranWith = null; // what the results on screen were computed from; null before the first run
 
 const DRAFT = 'cliq-playground', MINE = '(my circuit)';
@@ -46,7 +51,10 @@ function highlightLine(line, lang) {
 function paint() {
   const lang = languageOf(src.value);
   hl.innerHTML = src.value.split('\n')
-    .map((l, i) => (i + 1 === errLine ? `<span class="e">${highlightLine(l, lang) || ' '}</span>` : highlightLine(l, lang)))
+    .map((l, i) => {
+      const mark = i + 1 === errLine ? 'e' : i + 1 === selLine ? 's' : '';
+      return mark ? `<span class="${mark}">${highlightLine(l, lang) || ' '}</span>` : highlightLine(l, lang);
+    })
     .join('\n') + '\n';
   hl.scrollTop = src.scrollTop; hl.scrollLeft = src.scrollLeft;
 }
@@ -376,15 +384,23 @@ function run() {
   $('other').textContent = lang === 'qasm' ? 'CLIQ' : 'OpenQASM';
   const states = $('states'), shotsTab = $('shotsTab');
   if (!error) {
+    // the builder's slider: the same run, on the text cut after that step
+    let part = null, total = 0;
+    if (stepAt !== null && lang === 'cliq') {
+      const model = cliq.diagram(code);
+      if (model.ok && stepAt < model.steps) { part = prefixAt(code, model, stepAt, cliq.diagram); total = model.steps; }
+    }
     const t0 = performance.now();
-    const r = cliq.run(code, { seed, shots, minimize: hasSwapNoise(code) ? minimize() : 'swaps' });
+    const r = cliq.run(part ?? code, { seed, shots, minimize: hasSwapNoise(part ?? code) ? minimize() : 'swaps' });
     const ms = performance.now() - t0;
     if (!r.ok) {
       states.innerHTML = `<p class="msg err">${esc(r.error)}</p>`; shotsTab.innerHTML = '';
     } else {
       const note = r.states_total > r.states.length ? ` (top ${r.states.length} of ${r.states_total})` : '';
       const measured = r.measured.length ? `<p class="note">Measured: ${r.measured.map(([q, v]) => `q${q} = ${v}`).join(', ')}</p>` : '';
-      states.innerHTML = `<p class="note">${r.qubits} qubit${r.qubits === 1 ? '' : 's'}, one run with seed ${r.seed}${note} · ${ms.toFixed(1)} ms</p>${measured}` +
+      const upTo = part === null ? (stepAt !== null && total ? '<p class="note">This step cannot be run on its own: these are the results of the whole circuit.</p>' : '')
+        : `<p class="msg warn">After step ${stepAt} of ${total} (move the step slider to the end for the whole circuit).</p>`;
+      states.innerHTML = upTo + `<p class="note">${r.qubits} qubit${r.qubits === 1 ? '' : 's'}, one run with seed ${r.seed}${note} · ${ms.toFixed(1)} ms</p>${measured}` +
         bars(r.states.map((s) => ({ label: s.bits, p: s.p, extra: `${fmt(s.re)}${s.im < 0 ? '−' : '+'}${fmt(Math.abs(s.im))}i` })));
       const entries = Object.entries(r.counts).sort((a, b) => b[1] - a[1]);
       shotsTab.innerHTML = entries.length
@@ -421,8 +437,10 @@ for (const b of document.querySelectorAll('.tabs button')) {
   for (const [name] of examples) sel.append(new Option(name, name));
   const mine = () => { if (sel.options[0]?.value !== MINE) sel.prepend(new Option(MINE, MINE)); sel.value = MINE; };
   // Someone's own circuit waits for Run: if it is one that hangs the tab, a reload must not run it again
-  const open = (circuit) => { fill(circuit); mine(); ranWith = null; for (const id of ['states', 'shotsTab', 'qasm']) $(id).textContent = ''; showDiagnostics(); showStale(); };
-  const pick = (name) => { sel.value = name; src.value = examples.find(([n]) => n === name)?.[1] ?? ''; run(); };
+  // another circuit altogether: the builder forgets its history
+  const another = () => { stepAt = selLine = null; builder?.reset(); };
+  const open = (circuit) => { fill(circuit); mine(); ranWith = null; for (const id of ['states', 'shotsTab', 'qasm']) $(id).textContent = ''; another(); showDiagnostics(); showStale(); };
+  const pick = (name) => { sel.value = name; src.value = examples.find(([n]) => n === name)?.[1] ?? ''; another(); run(); };
   const fromHash = () => {
     const shared = decodeShare(location.hash);
     if (shared) { open(shared); return true; }
@@ -449,7 +467,8 @@ for (const b of document.querySelectorAll('.tabs button')) {
   let timer;
   // From the first change it is the user's circuit: keep it, and drop the link to what it started from
   const edited = () => { saveDraft(); mine(); clearHash(); showStale(); };
-  src.addEventListener('input', () => { $('chipSaid').textContent = ''; clearTimeout(timer); timer = setTimeout(showDiagnostics, 200); paint(); edited(); });
+  const typed = () => { showDiagnostics(); builder.refresh(); };
+  src.addEventListener('input', () => { $('chipSaid').textContent = ''; selLine = null; clearTimeout(timer); timer = setTimeout(typed, 200); paint(); edited(); });
   for (const id of ['seed', 'shots']) $(id).addEventListener('input', edited);
   change = (text) => {
     if (text === src.value) return;
@@ -459,7 +478,59 @@ for (const b of document.querySelectorAll('.tabs button')) {
     if (fresh) ranWith = depends();
     showDiagnostics();
     edited();
+    builder.refresh();
   };
+
+  // Results follow the builder by themselves, unless the circuit is big
+  const live = () => {
+    const circuit = read(src.value);
+    if (!circuit.error && (cliq.qubits(circuit.code).qubits ?? 0) <= LIVE_QUBITS) run();
+    else { showDiagnostics(); showStale(); }
+  };
+  let stepTimer;
+  builder = createBuilder($('builder'), {
+    getText: () => src.value,
+    setText: (text, { line }) => {
+      clearTimeout(timer);
+      const { scrollTop, scrollLeft } = src;
+      src.value = text;
+      src.scrollTop = scrollTop; src.scrollLeft = scrollLeft;
+      selLine = line;
+      $('chipSaid').textContent = '';
+      edited();
+      live();
+    },
+    describe: cliq.diagram,
+    edit: cliq.diagramEdit,
+    palette: cliq.palette,
+    revealLine: (line) => {
+      selLine = line;
+      paint();
+      if (line === null) return;
+      // only the editor scrolls, never the page
+      const high = parseFloat(getComputedStyle(src).lineHeight);
+      const top = (line - 1) * high;
+      if (top < src.scrollTop || top + 2 * high > src.scrollTop + src.clientHeight) src.scrollTop = Math.max(0, top - src.clientHeight / 2);
+      hl.scrollTop = src.scrollTop;
+    },
+    showStep: (step) => {
+      stepAt = step;
+      clearTimeout(stepTimer);
+      stepTimer = setTimeout(live, 60);
+    },
+  });
+  // the line the cursor is on marks its gate
+  const cursorLine = () => builder.highlightLine(document.activeElement === src ? src.value.slice(0, src.selectionStart).split('\n').length : null);
+  for (const type of ['keyup', 'click', 'focus', 'blur', 'input']) src.addEventListener(type, cursorLine);
+  // the editor's own undo does not know the builder's edits
+  src.addEventListener('keydown', (e) => {
+    const key = e.key.toLowerCase();
+    if (!(e.ctrlKey || e.metaKey) || (key !== 'z' && key !== 'y')) return;
+    const by = key === 'y' || e.shiftKey ? 1 : -1;
+    if (!builder.ownsUndo(by)) return;
+    e.preventDefault();
+    builder[by < 0 ? 'undo' : 'redo']();
+  });
   for (const radio of document.querySelectorAll('input[name=minimize]')) {
     radio.onchange = () => {
       picked = null;

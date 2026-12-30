@@ -19,7 +19,7 @@ import json
 import operator
 import os
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Dict, Iterable, List, Optional, Sequence, Tuple, Union
 
 import numpy as np
@@ -371,6 +371,9 @@ def run(
     seed: Optional[int] = None,
     expect: Union[str, Iterable[str], None] = None,
     bit_order: str = "q0-left",
+    chip: Optional[str] = None,
+    map: MapLike = None,
+    minimize: str = "swaps",
 ) -> Result:
     """Runs ``circuit`` once from ``|0...0>`` (with its measurements and noise), and samples
     ``shots`` fresh runs for :attr:`Result.counts` when asked.
@@ -380,8 +383,14 @@ def run(
     ``CLIQ_SEED`` is used, and without that a fresh seed (reported as ``Result.seed``).
     ``expect`` is an observable or a list of them, reported in ``Result.expectations``.
     The results match ``cliq FILE --json --seed SEED --shots SHOTS``.
+
+    With ``NOISE SWAP`` or ``NOISE LINK`` lines the circuit runs routed on its chip, and
+    ``chip``, ``map`` and ``minimize`` (those of :func:`mapping`) change the result; without
+    those lines they change nothing and are refused.
     """
-    c = _circuit(circuit)
+    placed = chip is not None or map is not None
+    if not placed:
+        circuit = _circuit(circuit)
     if shots is not None:
         shots = int(shots)
         if shots <= 0:
@@ -398,8 +407,10 @@ def run(
     else:
         exps = list(expect)
     q = _qiskit_order(bit_order)
-    text, qasm = c._program()
-    raw = _call(_native.simulate, text, seed, shots, exps, q, qasm)
+    text, qasm = _source(circuit) if placed else circuit._program()
+    raw = _call(
+        _native.simulate, text, seed, shots, exps, q, qasm, chip, _map_text(map), minimize
+    )
     return Result(raw, shots, q, exps)
 
 
@@ -512,7 +523,9 @@ class Mapping:
     ``"yours"``, ``"suggested"`` or ``"mixed"``; ``map_line`` the ``MAP`` line that gives this mapping.
     ``minimize`` is what was asked for; ``exact`` says no routing with the gates in this order
     needs fewer SWAPs; ``link_swaps`` counts the SWAPs on each of ``links``; ``compare`` is empty
-    unless it was asked for.
+    unless it was asked for. With ``NOISE SWAP`` or ``LINK`` lines ``link_noise`` is the chance
+    of an error after a SWAP on each of ``links``, and ``no_swap_error`` the chance that no SWAP
+    goes wrong; without them they are empty and ``None``.
     """
 
     chip: str
@@ -533,6 +546,8 @@ class Mapping:
     exact: bool
     link_swaps: List[int]
     compare: List[CompareRow]
+    link_noise: List[float] = field(default_factory=list)
+    no_swap_error: Optional[float] = None
 
 
 def mapping(
@@ -697,6 +712,9 @@ def simulate(
     memory: bool = False,
     bond_dim: Optional[int] = None,
     cutoff: Optional[float] = None,
+    chip: Optional[str] = None,
+    map: MapLike = None,
+    minimize: str = "swaps",
 ) -> SimResult:
     """Runs ``circuit`` on one of CLIQ's simulators and returns a :class:`SimResult`.
 
@@ -705,7 +723,9 @@ def simulate(
     circuits with thousands of qubits, no ``NOISE``) or ``"mps"`` (matrix product state for low
     entanglement and many qubits; ``bond_dim`` and ``cutoff`` set the truncation, no ``NOISE``).
     Pass ``state=False`` to leave out the state vector and probabilities, which have ``2**n``
-    entries. The numbers match ``cliq FILE --json --seed SEED`` with the same options.
+    entries. ``chip``, ``map`` and ``minimize`` are those of :func:`run` (only with
+    ``NOISE SWAP`` or ``NOISE LINK``). The numbers match ``cliq FILE --json --seed SEED`` with
+    the same options.
     """
     b = backend.lower().replace("-", "_")
     if b in ("state_vector",):
@@ -727,7 +747,8 @@ def simulate(
         exps = [expect]
     else:
         exps = list(expect)
-    program, qasm = _program(circuit)
+    placed = chip is not None or map is not None
+    program, qasm = _source(circuit) if placed else _program(circuit)
     text, warnings = _call(
         _native.run_json,
         program,
@@ -742,6 +763,9 @@ def simulate(
         None if bond_dim is None else int(bond_dim),
         None if cutoff is None else float(cutoff),
         qasm,
+        chip,
+        _map_text(map),
+        minimize,
     )
     return SimResult(json.loads(text), warnings)
 

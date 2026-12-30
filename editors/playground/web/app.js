@@ -1,4 +1,4 @@
-import { load, lineOf, languageOf, chipOf, hasMap, setMapLine, setChipLine, moveQubit, mapArg, neighbourInDirection, closest, shapesFor, stepText, labelAt, busyLinks } from './cliq.js';
+import { load, lineOf, languageOf, chipOf, hasMap, setMapLine, setChipLine, moveQubit, mapArg, neighbourInDirection, closest, shapesFor, stepText, labelAt, busyLinks, hasSwapNoise, withoutSwapNoise } from './cliq.js';
 import { encodeShare, decodeShare } from './share.js';
 
 const $ = (id) => document.getElementById(id);
@@ -13,8 +13,11 @@ const fill = ({ code, seed, shots }) => { src.value = code; $('seed').value = se
 function saveDraft() { try { localStorage.setItem(DRAFT, encodeShare(input())); } catch { /* not remembered */ } }
 function readDraft() { try { return decodeShare(localStorage.getItem(DRAFT) ?? ''); } catch { return null; } }
 
+// What the results depend on: under SWAP noise the router's choice too
+const depends = () => JSON.stringify([input(), hasSwapNoise(src.value) ? minimize() : null]);
+
 function showStale() {
-  const old = ranWith !== null && JSON.stringify(input()) !== ranWith;
+  const old = ranWith !== null && depends() !== ranWith;
   const el = $('stale');
   el.hidden = ranWith !== null && !old;
   // Written only when it changes, so a screen reader does not repeat it at every key
@@ -123,7 +126,7 @@ function showChip({ lang, code }) {
   if (!qubits && lang === 'cliq') {
     // how many qubits the shapes must hold (parses, does not run)
     // (without the chip: one too small must not stop a bigger one being offered)
-    qubits = cliq.qubits(setChipLine(code, null)).qubits ?? 0;
+    qubits = cliq.qubits(setChipLine(withoutSwapNoise(code), null)).qubits ?? 0;
   }
   $('chipShape').disabled = lang !== 'cliq';
   $('chipShape').parentElement.title = lang === 'cliq' ? '' : 'Chips are picked for CLIQ circuits: this one is OpenQASM or Python';
@@ -139,9 +142,10 @@ function showChip({ lang, code }) {
   if (!chipMap) { picked = null; return; }
 
   const { swaps, two_qubit_gates: two, depth_before: before, depth_after: after, how, exact } = chipMap;
+  const clean = chipMap.no_swap_error; // only with NOISE SWAP or LINK
   $('chipCost').replaceChildren(
     make('strong', { textContent: `${swaps} SWAP${swaps === 1 ? '' : 's'}` }),
-    make('span', { textContent: `${how === 'yours' ? 'your mapping' : how === 'mixed' ? "your mapping, filled in by CLIQ" : "CLIQ's suggestion"} · ${two} two-qubit gate${two === 1 ? '' : 's'} · depth ${before} → ${after}${exact && swaps ? ' · fewest SWAPs possible' : ''}` }));
+    make('span', { textContent: `${how === 'yours' ? 'your mapping' : how === 'mixed' ? "your mapping, filled in by CLIQ" : "CLIQ's suggestion"} · ${two} two-qubit gate${two === 1 ? '' : 's'} · depth ${before} → ${after}${exact && swaps ? ' · fewest SWAPs possible' : ''}${clean === undefined ? '' : ` · ${(100 * clean).toFixed(1)}% chance of no SWAP error`}` }));
   $('mapLine').textContent = chipMap.map_line;
   $('chipNotes').replaceChildren(...chipMap.notes.map((n) => make('li', { textContent: n })));
   showSteps();
@@ -153,9 +157,14 @@ function showChip({ lang, code }) {
 // The SWAPs per link in words, for those who cannot use the picture
 function showHeat() {
   const busy = busyLinks(chipMap.links, chipMap.link_swaps);
+  // the error rate of a link, under SWAP noise
+  const rate = (a, b) => {
+    const p = chipMap.link_noise?.[chipMap.links.findIndex(([x, y]) => x === a && y === b)];
+    return p === undefined ? '' : ` (error ${Number(p.toFixed(6))} per SWAP)`;
+  };
   $('chipHeat').hidden = !busy.length;
   $('heatText').textContent = $('heatOn').checked && busy.length
-    ? `SWAPs on each link: ${busy.map(([a, b, n]) => `${a}↔${b}: ${n}`).join(', ')}. The other links have none.` : '';
+    ? `SWAPs on each link: ${busy.map(([a, b, n]) => `${a}↔${b}: ${n}${rate(a, b)}`).join(', ')}. The other links have none.` : '';
 }
 
 // The routers side by side. Asked for only while the table is open: it routes the circuit again.
@@ -285,7 +294,8 @@ function place(from, to) {
   spot(to)?.focus();
 }
 
-// An edit of CHIP or MAP made by the page. These lines do not change the results, so fresh results stay fresh.
+// An edit of CHIP or MAP made by the page. Without SWAP noise these lines do not change the results, so
+// fresh results stay fresh.
 let change = () => {};
 
 addEventListener('resize', () => { if (chipMap) drawBoard(); });
@@ -367,7 +377,7 @@ function run() {
   const states = $('states'), shotsTab = $('shotsTab');
   if (!error) {
     const t0 = performance.now();
-    const r = cliq.run(code, { seed, shots });
+    const r = cliq.run(code, { seed, shots, minimize: hasSwapNoise(code) ? minimize() : 'swaps' });
     const ms = performance.now() - t0;
     if (!r.ok) {
       states.innerHTML = `<p class="msg err">${esc(r.error)}</p>`; shotsTab.innerHTML = '';
@@ -390,7 +400,7 @@ function run() {
     states.innerHTML = '<p class="note">Fix the error above to run the circuit.</p>';
     shotsTab.innerHTML = states.innerHTML; $('qasm').textContent = '';
   }
-  ranWith = JSON.stringify(input());
+  ranWith = depends();
   showStale();
 }
 
@@ -443,10 +453,10 @@ for (const b of document.querySelectorAll('.tabs button')) {
   for (const id of ['seed', 'shots']) $(id).addEventListener('input', edited);
   change = (text) => {
     if (text === src.value) return;
-    const fresh = ranWith === JSON.stringify(input());
+    const fresh = ranWith === depends() && !hasSwapNoise(src.value);
     clearTimeout(timer);
     src.value = text;
-    if (fresh) ranWith = JSON.stringify(input());
+    if (fresh) ranWith = depends();
     showDiagnostics();
     edited();
   };
@@ -454,6 +464,7 @@ for (const b of document.querySelectorAll('.tabs button')) {
     radio.onchange = () => {
       picked = null;
       showDiagnostics();
+      showStale();
       $('chipSaid').textContent = chipMap ? `Minimising ${minimize() === 'depth' ? 'depth' : 'SWAPs'}: ${chipMap.swaps} SWAP${chipMap.swaps === 1 ? '' : 's'}, depth ${chipMap.depth_after}.` : '';
     };
   }

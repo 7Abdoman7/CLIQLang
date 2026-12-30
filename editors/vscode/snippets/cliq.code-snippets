@@ -64,8 +64,13 @@
   },
   "noise": {
     "prefix": "noise",
-    "body": "NOISE ${1|BITFLIP,PHASEFLIP,DEP,DAMP,FID,MEAS_ERROR|} = ${2:0.01}",
+    "body": "NOISE ${1|BITFLIP,PHASEFLIP,DEP,DAMP,FID,MEAS_ERROR,SWAP|} = ${2:0.01}",
     "description": "Set a noise probability"
+  },
+  "noise-link": {
+    "prefix": "noiselink",
+    "body": "NOISE LINK ${1:0}-${2:1} = ${3:0.02}",
+    "description": "SWAP noise on one link of the chip"
   },
   "matrix": {
     "prefix": "matrix",

@@ -750,13 +750,19 @@
    {
     "slug": "what-a-swap-is",
     "title": "What a SWAP is",
-    "body": "When a gate's two qubits are not neighbours, one of them has to move: a **SWAP** exchanges the\nstates of two linked qubits. On hardware each SWAP is three CNOTs, so it takes time and adds\nnoise. A SWAP here only changes where your qubit sits. The state and the counts are exactly\nwhat they would be without `CHIP` and `MAP`.",
+    "body": "When a gate's two qubits are not neighbours, one of them has to move: a **SWAP** exchanges the\nstates of two linked qubits. On hardware each SWAP is three CNOTs, so it takes time and adds\nnoise. A SWAP here only changes where your qubit sits. Unless you ask for noise on SWAPs (12.4),\nthe state and the counts are exactly what they would be without `CHIP` and `MAP`.",
     "exercises": []
    },
    {
     "slug": "where-you-start-matters",
     "title": "Where you start matters",
     "body": "In a line of three, two pairs are neighbours and one pair is not. The triangle circuit uses all\nthree pairs, so at least one SWAP is needed. Put the qubits in order instead:\n\n```cliq\nCHIP line 3\nMAP 0->0, 1->1, 2->2\nH [0]\nX [0] [1]\nX [1] [2]\nX [0] [2]\n```\n\nNow only the last gate needs a SWAP. A good starting place follows two ideas:\n\n* The qubit with the most partners goes where the chip has the most neighbours.\n* The gates that come first should need no move at all.\n\nWithout a `MAP` line CLIQ suggests one. The suggestion is quick and often good, but not always\nthe best, and some puzzles below ask you to beat it.\n\nIn the [playground](https://cliqlang.org/playground/) you can drag the qubits around the chip:\nthe `MAP` line is rewritten and the SWAP count follows.",
+    "exercises": []
+   },
+   {
+    "slug": "when-a-swap-goes-wrong",
+    "title": "When a SWAP goes wrong",
+    "body": "`NOISE SWAP = 0.05` says: after each SWAP the router adds, each of the two chip qubits gets a\nrandom error with a chance of 5%. Now a bad `MAP` does not only cost more, it gives worse\nresults.\n\n[`examples/12-chips/noisy-swaps.cliq`](examples/12-chips/noisy-swaps.cliq):\n\n```cliq\n# A GHZ state on a line, where every SWAP the router adds can go wrong\nCHIP line 4\nNOISE SWAP = 0.05\nH [0]\nX [0] [1]\nX [0] [2]\nX [0] [3]\n```\n\nIt should measure `0000` or `1111`. Compare two placements exactly, with the density matrix:\n\n```text\n$ cliq noisy-swaps.cliq --expect \"X0 X1 X2 X3\" --density --map \"0->0, 1->1, 2->2, 3->3\"\n<X0 X1 X2 X3> = 0.758834564671\n$ cliq noisy-swaps.cliq --expect \"X0 X1 X2 X3\" --density --map \"0->1, 1->0, 2->2, 3->3\"\n<X0 X1 X2 X3> = 0.871111109257\n```\n\nWithout noise the value is 1. The first placement needs 2 SWAPs, the second only 1, so less can go\nwrong. If one link is worse than the others, say so with `NOISE LINK 1-2 = 0.2` (chip qubit\nnumbers) and look for a `MAP` that stays off it. `cliq map` shows the rates it uses.",
     "exercises": []
    },
    {
@@ -793,7 +799,7 @@
    {
     "slug": "summary",
     "title": "Summary",
-    "body": "* A chip is qubits and links; a two-qubit gate needs a link.\n* `CHIP` names the chip, `MAP` places your qubits, `cliq map` counts the SWAPs.\n* A SWAP moves a qubit on the chip and changes no result. A better `MAP` means fewer of them.",
+    "body": "* A chip is qubits and links; a two-qubit gate needs a link.\n* `CHIP` names the chip, `MAP` places your qubits, `cliq map` counts the SWAPs.\n* A SWAP moves a qubit on the chip and changes no result by itself. A better `MAP` means fewer of them.\n* `NOISE SWAP` and `NOISE LINK` make SWAPs noisy, and then a better `MAP` gives better results.",
     "exercises": []
    }
   ]

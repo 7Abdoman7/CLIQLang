@@ -147,7 +147,7 @@ const KEYWORDS: &[(&str, &str)] = &[
     ),
     (
         "noise",
-        "`NOISE KIND = p`. Sets a noise probability for the gates that follow. Kinds: DEP, FID, DAMP, PHASEFLIP, BITFLIP, MEAS_ERROR.",
+        "`NOISE KIND = p`. Sets a noise probability for the gates that follow. Kinds: DEP, FID, DAMP, PHASEFLIP, BITFLIP, MEAS_ERROR. With a CHIP, `NOISE SWAP = p` and `NOISE LINK a-b = p` put noise on the routing SWAPs.",
     ),
     (
         "matrix",
@@ -206,6 +206,14 @@ const NOISE_KINDS: &[(&str, &str)] = &[
         "MEAS_ERROR",
         "readout error: a measurement reports the wrong bit",
     ),
+    (
+        "SWAP",
+        "depolarizing noise on both qubits after each routing SWAP (needs CHIP)",
+    ),
+    (
+        "LINK",
+        "NOISE LINK a-b = p: the SWAP noise of one link of the chip",
+    ),
 ];
 
 /// Completion snippets for statements (label, snippet, doc).
@@ -234,7 +242,7 @@ const SNIPPETS: &[(&str, &str, &str)] = &[
     ("define", "DEFINE ${1:NAME} = ${2:pi/2}", "named constant"),
     (
         "noise",
-        "NOISE ${1|BITFLIP,PHASEFLIP,DEP,DAMP,FID,MEAS_ERROR|} = ${2:0.01}",
+        "NOISE ${1|BITFLIP,PHASEFLIP,DEP,DAMP,FID,MEAS_ERROR,SWAP|} = ${2:0.01}",
         "noise probability",
     ),
     (

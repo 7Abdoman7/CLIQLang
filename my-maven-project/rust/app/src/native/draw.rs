@@ -595,6 +595,13 @@ pub(super) fn render(circuit: &Circuit, applied: usize, style: &Style) -> String
         items.extend(rest[1..].iter().cloned());
         out.push_str(&wrap_items(&items, "   ", style.width, 8));
     }
+    if let Some(line) = circuit.design.noise.describe() {
+        let items: Vec<(String, usize)> = line
+            .into_iter()
+            .map(|p| (paint(St::Noise, &p), p.chars().count()))
+            .collect();
+        out.push_str(&wrap_items(&items, " ", style.width, 2));
+    }
     if let Some(parts) = noise_parts(&circuit.noise) {
         let n = parts.len();
         let items: Vec<(String, usize)> = parts
@@ -639,7 +646,7 @@ fn wrap_items(items: &[(String, usize)], sep: &str, width: usize, indent: usize)
 }
 
 /// `0.10000000149011612` (a value read as f32) -> `0.1`: at most 6 decimals.
-fn short_number(v: f64) -> String {
+pub(super) fn short_number(v: f64) -> String {
     let s = format!("{v:.6}");
     let s = s.trim_end_matches('0').trim_end_matches('.');
     if s.is_empty() || s == "-" {
@@ -653,7 +660,7 @@ fn noise_parts(n: &Noise) -> Option<Vec<String>> {
     if !n.any() {
         return None;
     }
-    let mut parts = Vec::new();
+    let mut parts: Vec<String> = Vec::new();
     for (v, off, what) in [
         (n.dep, 0.0, "depolarizing"),
         (n.fid, 1.0, "gate fidelity"),
@@ -665,6 +672,9 @@ fn noise_parts(n: &Noise) -> Option<Vec<String>> {
         if v != off {
             parts.push(format!("{what} {}", short_number(v)));
         }
+    }
+    if parts.is_empty() {
+        return None; // only SWAP noise, listed on its own line
     }
     parts.insert(0, "Noise after every gate:".into());
     Some(parts)

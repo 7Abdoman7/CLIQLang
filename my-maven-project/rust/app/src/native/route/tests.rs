@@ -940,3 +940,183 @@ fn map_minimize_reaches_the_hardware_commands_of_the_prompt() {
 }
 
 const DEEPER: &str = "X [1] [4]\nX [4] [1]\nX [2] [4]\nX [3] [4]\nX [0] [4]\nX [0] [3]\nX [2] [4]\nX [1] [5]\nX [5] [3]\nX [4] [5]\nX [3] [5]\nX [5] [1]\n";
+
+// ---- NOISE SWAP and NOISE LINK (ADR-070) ------------------------------------------------------
+
+/// The circuit as the simulators run it.
+fn noisy(src: &str) -> Circuit {
+    with_swap_noise(parse_circuit(src).expect("parses"), &Ask::default()).unwrap()
+}
+
+/// The exact probability of each basis state.
+fn exact(c: &Circuit) -> Vec<f64> {
+    let rho = crate::native::density::run(c).unwrap();
+    crate::native::density::probabilities(&rho.amps, c.qubits)
+}
+
+/// The share of each basis state in `shots` sampled runs.
+fn sampled(src: &str, shots: usize) -> Vec<f64> {
+    let run = api::simulate(src, 7, Some(shots), &[], false).unwrap();
+    let mut p = vec![0.0; 1 << run.qubits];
+    for i in run.samples.unwrap() {
+        p[i] += 1.0 / shots as f64;
+    }
+    p
+}
+
+fn assert_probs(got: &[f64], want: &[f64], tol: f64, what: &str) {
+    assert_eq!(got.len(), want.len(), "{what}");
+    for (g, w) in got.iter().zip(want) {
+        assert!((g - w).abs() < tol, "{what}: {got:?} not {want:?}");
+    }
+}
+
+/// Two qubits at the ends of a line of three: one SWAP moves one of them to the empty middle.
+const APART: &str = "CHIP line 3\nMAP 0->0, 1->2\nX [] [0]\nX [0] [1]\n";
+
+#[test]
+fn a_routing_swap_depolarizes_the_qubit_it_moves() {
+    let p = 0.3;
+    let src = format!("NOISE SWAP = {p}\n{APART}");
+    let m = api::mapping(&src, None, None).unwrap();
+    assert_eq!(m.swaps, 1);
+    // an X or a Y (2 of the 3 Paulis) flips the moved qubit before the CNOT
+    let flip = 2.0 * f64::from(p as f32) / 3.0;
+    let moved_control = m.steps[0].swaps[0] == (0, 1);
+    let want = if moved_control {
+        [flip, 0.0, 0.0, 1.0 - flip]
+    } else {
+        [0.0, 0.0, flip, 1.0 - flip]
+    };
+    assert_probs(&exact(&noisy(&src)), &want, 1e-7, "density");
+    assert_probs(&sampled(&src, 20_000), &want, 0.02, "shots");
+    // one-shot runs, as --json without --shots and the prompt's steps
+    let c = noisy(&src);
+    let mut mean = vec![0.0; 4];
+    // spread seeds: the first draw of small ones is nearly the same (as in Java)
+    for seed in 0..4000 {
+        for (m, a) in mean.iter_mut().zip(state(&c, tools::splitmix(seed))) {
+            *m += a.mag2() / 4000.0;
+        }
+    }
+    assert_probs(&mean, &want, 0.03, "runs");
+}
+
+#[test]
+fn a_link_rate_wins_over_the_swap_rate() {
+    let ideal = [0.0, 0.0, 0.0, 1.0];
+    for head in [
+        "NOISE SWAP = 0\n",
+        "NOISE SWAP = 0.5\nNOISE LINK 0-1 = 0\nNOISE LINK 2 - 1 = 0\n",
+        "DEFINE mid = 1\nNOISE LINK mid-0 = 0\nNOISE LINK 1-2 = 0\n",
+    ] {
+        assert_probs(
+            &exact(&noisy(&format!("{head}{APART}"))),
+            &ideal,
+            1e-9,
+            head,
+        );
+    }
+    // and only the link named: with no NOISE SWAP the others have no error
+    let m = api::mapping(APART, None, None).unwrap();
+    let (a, b) = m.steps[0].swaps[0];
+    let used = exact(&noisy(&format!("NOISE LINK {b}-{a} = 0.3\n{APART}")));
+    assert!(used[3] < 0.81, "{used:?}");
+    let other = if (a, b) == (0, 1) { "1-2" } else { "0-1" };
+    let unused = exact(&noisy(&format!("NOISE LINK {other} = 0.3\n{APART}")));
+    assert_probs(&unused, &ideal, 1e-9, "unused link");
+}
+
+#[test]
+fn swap_noise_leaves_the_circuits_own_gates_alone() {
+    // a SWAP the user wrote on joined qubits is not a routing SWAP
+    let own = "CHIP line 2\nNOISE SWAP = 0.9\nX [] [0]\nSWAP [] [0,1]\n";
+    assert_probs(&exact(&noisy(own)), &[0.0, 1.0, 0.0, 0.0], 1e-9, "own SWAP");
+    // and NOISE DEP does not reach the routing SWAP: 2 gates, 3 qubit-noises, as without a chip
+    let src = format!("NOISE DEP = 0.2\n{APART}");
+    let plain = "NOISE DEP = 0.2\nX [] [0]\nX [0] [1]\n";
+    assert_probs(
+        &exact(&noisy(&src)),
+        &exact(&noisy(plain)),
+        1e-12,
+        "DEP only",
+    );
+}
+
+#[test]
+fn swap_noise_in_blocks_and_loops_agrees_between_shots_and_density() {
+    // the loop's SWAPs run every pass; readout error and a split line too
+    let src = "CHIP line 4\nNOISE SWAP = 0.15\nNOISE MEAS_ERROR = 0.05\nX [] [0]\nfor i [range(2)]:\nX [0] [1,3]\nendfor\n";
+    let c = noisy(src);
+    let probs = crate::native::density::with_readout_error(&exact(&c), 4, c.noise.meas);
+    assert_probs(&sampled(src, 40_000), &probs, 0.015, "loop");
+    // SWAPs inside an `if` happen only when it is taken (and are undone at its end)
+    let taken = "CHIP line 3\nMAP 0->0, 1->2\nNOISE SWAP = 0.3\nX [] [0]\nMEASURE [0]\nif [0] == 1:\nX [0] [1]\nend\n";
+    let skipped = taken.replace("X [] [0]\n", "");
+    assert!(sampled(&skipped, 2000)[0] > 0.999, "no SWAP runs");
+    assert!(sampled(taken, 4000)[3] < 0.95);
+}
+
+#[test]
+fn swap_noise_lines_need_a_chip_and_a_real_link() {
+    let err = |src: &str| api::simulate(src, 1, None, &[], false).err().unwrap();
+    let e = err("NOISE SWAP = 0.1\nH [] [0]\n");
+    assert!(e.contains("line 1") && e.contains("CHIP line 2"), "{e}");
+    let e = err("H [] [0]\nNOISE LINK 0-1 = 0.1\n");
+    assert!(e.contains("line 2") && e.contains("CHIP"), "{e}");
+    let e = err("CHIP line 3\nNOISE LINK 0-2 = 0.1\nH [] [0]\n");
+    assert!(e.contains("line 2") && e.contains("0-2"), "{e}");
+    let e = err("CHIP line 3\nNOISE LINK 1-7 = 0\nH [] [0]\n");
+    assert!(e.contains("line 2") && e.contains("1-7"), "{e}");
+    for bad in [
+        "NOISE LINK = 0.1",
+        "NOISE LINK 0 = 0.1",
+        "NOISE LINK 0-0 = 0.1",
+        "NOISE LINK a-b = 0.1",
+        "NOISE SWAP 0-1 = 0.1",
+    ] {
+        let e = err(&format!("CHIP line 3\n{bad}\nH [] [0]\n"));
+        assert!(
+            e.contains("line 2") && e.contains("NOISE LINK 0-1 ="),
+            "{bad}: {e}"
+        );
+    }
+    let e = err("CHIP line 3\nNOISE SWAP = 2\nH [] [0]\n");
+    assert!(e.contains("from 0 to 1"), "{e}");
+    // a chip given from outside is the one the link must be on
+    let ask = Ask {
+        chip: Some("line 4".into()),
+        ..Ask::default()
+    };
+    let src = "CHIP ring 4\nNOISE LINK 0-3 = 0.1\nX [0] [3]\n";
+    let c = outside(&ask, || parse_circuit(src)).unwrap();
+    let e = with_swap_noise(c, &ask).err().unwrap();
+    assert!(e.contains("0-3") && e.contains("line 4"), "{e}");
+}
+
+#[test]
+fn the_map_report_shows_the_swap_noise() {
+    let src = "CHIP line 3\nMAP 0->0, 1->2\nNOISE SWAP = 0.1\nNOISE LINK 1-2 = 0.25\nX [0] [1]\n";
+    let m = api::mapping(src, None, None).unwrap();
+    assert_eq!(m.link_noise, [f64::from(0.1f32), 0.25]);
+    // one circuit qubit is moved over the link used
+    let rate = if m.link_swaps[0] == 1 {
+        m.link_noise[0]
+    } else {
+        0.25
+    };
+    assert!((m.no_swap_error.unwrap() - (1.0 - rate)).abs() < 1e-9);
+    let on = resolve(&parse_circuit(src).unwrap(), &Ask::default())
+        .unwrap()
+        .unwrap();
+    let text = report(&m, &on);
+    assert!(
+        text.contains("SWAP noise:") && text.contains("no SWAP error"),
+        "{text}"
+    );
+    let json = api::mapping_json(&m);
+    assert!(json.contains("\"link_noise\"") && json.contains("\"no_swap_error\""));
+    let quiet = api::mapping(APART, None, None).unwrap();
+    assert!(quiet.link_noise.is_empty() && quiet.no_swap_error.is_none());
+    assert!(!api::mapping_json(&quiet).contains("noise"));
+}

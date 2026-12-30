@@ -176,7 +176,9 @@ cliq.mapping(star, minimize="depth").depth_after       # fewer time steps, maybe
 
 `cliq.mapping` returns what `cliq map --json` prints. `chip=` and `map=` override the circuit's
 `CHIP` and `MAP` lines, and are how an OpenQASM circuit gets a chip. Simulation results are the
-same with or without them.
+same with or without them, unless the circuit has `NOISE SWAP` or `NOISE LINK` lines: then the
+routing SWAPs are noisy, `cliq.run` and `cliq.simulate` take `chip=`, `map=` and `minimize=`, and
+`cliq.mapping` also gives `link_noise` and `no_swap_error`.
 
 The router looks ahead and, on small chips, finds the fewest SWAPs for your gate order
 (`m.exact`). `minimize="depth"` keeps the circuit short instead, at up to nearly twice the SWAPs;

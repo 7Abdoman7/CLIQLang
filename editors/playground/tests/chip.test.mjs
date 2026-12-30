@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { load, chipOf, hasMap, setMapLine, setChipLine, moveQubit, mapArg, neighbourInDirection, closest, shapesFor, stepText, labelAt, busyLinks } from '../web/cliq.js';
+import { load, chipOf, hasMap, setMapLine, setChipLine, moveQubit, mapArg, neighbourInDirection, closest, shapesFor, stepText, labelAt, busyLinks, hasSwapNoise, withoutSwapNoise } from '../web/cliq.js';
 
 const star = 'CHIP line 4\nH [0]\nX [0] [1]\nX [0] [2]\nX [0] [3]\n';
 const bad = 'MAP 0->0, 1->1, 2->2, 3->3';
@@ -58,6 +58,30 @@ if (!fs.existsSync(wasmPath)) {
     assert.equal(worse.how, 'yours');
     assert.equal(worse.map_line, bad);
     assert.deepEqual(cliq.run(setMapLine(star, bad), { seed: 3 }).states, cliq.run(star.replace('CHIP line 4\n', ''), { seed: 3 }).states);
+  });
+
+  test('under NOISE SWAP the map and the router choice reach the results', () => {
+    const noisy = 'CHIP line 3\nMAP 0->0, 1->2\nNOISE SWAP = 0.3\nX [] [0]\nX [0] [1]\n';
+    const p11 = (src, opts) => cliq.run(src, { seed: 3, shots: 4000, ...opts }).counts['11'] / 4000;
+    assert.ok(Math.abs(p11(noisy) - 0.8) < 0.03);
+    assert.ok(Math.abs(p11(noisy, { minimize: 'depth' }) - 0.8) < 0.03);
+    assert.equal(p11(setMapLine(noisy, 'MAP 0->0, 1->1')), 1);
+    const m = cliq.mapping(noisy);
+    assert.ok(Math.abs(m.no_swap_error - 0.7) < 1e-6);
+    assert.equal(m.link_noise.length, 2);
+    assert.equal(hasSwapNoise(noisy), true);
+    assert.equal(cliq.qubits(setChipLine(withoutSwapNoise(noisy), null)).qubits, 2);
+  });
+
+  test('a NOISE SWAP line without = is no noise: the router choice stays out of the run', () => {
+    for (const line of ['NOISE SWAP 0.1', 'NOISE SWAP 0.1 # p = 0.1']) {
+      const src = `CHIP line 2\n${line}\nH [0]\n`;
+      assert.equal(hasSwapNoise(src), false, line);
+      // what app.js passes with "depth" picked
+      const r = cliq.run(src, { minimize: hasSwapNoise(src) ? 'depth' : 'swaps' });
+      assert.equal(r.ok, true, r.error);
+    }
+    assert.equal(hasSwapNoise('noise link 0-1=0.2\n'), true);
   });
 
   test('a move, the way the page makes it', () => {

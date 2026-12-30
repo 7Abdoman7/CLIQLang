@@ -93,9 +93,10 @@ fn bits(index: usize, n: usize) -> String {
 }
 
 /// Runs the circuit once and `shots` more times; `{ok, qubits, seed, states, measured, counts,
-/// warnings}` or `{ok:false, error, warnings}`.
+/// warnings}` or `{ok:false, error, warnings}`. `depth` (0 or 1) is the router's choice, which
+/// changes results only under `NOISE SWAP` or `LINK` (and is refused without them).
 #[unsafe(no_mangle)]
-pub extern "C" fn run(ptr: *const u8, len: usize, seed: u32, shots: u32) -> *mut u8 {
+pub extern "C" fn run(ptr: *const u8, len: usize, seed: u32, shots: u32, depth: u32) -> *mut u8 {
     let src = input(ptr, len);
     let mut o = String::from("{");
     let fail = |o: &mut String, msg: &str, warnings: &[String]| {
@@ -134,12 +135,21 @@ pub extern "C" fn run(ptr: *const u8, len: usize, seed: u32, shots: u32) -> *mut
         return ret(o);
     }
     let shots = shots.min(100_000) as usize;
-    match cliq::api::simulate(
+    let on = cliq::api::Placement {
+        minimize: if depth != 0 {
+            cliq::api::Minimize::Depth
+        } else {
+            cliq::api::Minimize::Swaps
+        },
+        ..Default::default()
+    };
+    match cliq::api::simulate_on(
         src,
         u64::from(seed),
         (shots > 0).then_some(shots),
         &[],
         false,
+        &on,
     ) {
         Err(e) => fail(&mut o, &e, &warnings),
         Ok(run) => {

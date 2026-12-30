@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+
+- Highlighting and snippet for `NOISE SWAP` and `NOISE LINK`.
 - Highlighting for `CHIP` and `MAP` lines, and snippets for them. To see the mapping and SWAPs, type `map` at the `cliq>` prompt that Run File opens.
 
 ## 0.4.2

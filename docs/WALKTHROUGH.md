@@ -423,6 +423,7 @@ letters (`RUN` works like `run`).
 | `rrun` | | Reset, then `run` from the beginning. |
 | `show <qubits>` | | Show the chances for only some qubits, like `show 0` or `show 0,2`. |
 | `draw` | `draw 60` | Draw the whole circuit as a picture made of text (optionally this many characters wide). |
+| `map` | | For a circuit with a chip: the qubits on it and the SWAPs it costs (19.9). Also `map 0 3`, `map auto`, `map save`. |
 | `recompile` | | Re-read your file (after you edited it) and start over. |
 | `help` | | List the commands. |
 | `exit` / `quit` | | Leave CLIQ. |
@@ -3776,7 +3777,7 @@ no server. It also runs OpenQASM 2 and 3 you paste into it, and shows the circui
 
 ### 18.4 The guide book and `cliq check`
 
-The [guide book](../book/README.md) is a course from one qubit to VQE with 33 exercises. You
+The [guide book](../book/README.md) is a course from one qubit to VQE with 37 exercises. You
 write a circuit in a starter file and grade it:
 
 ```text
@@ -3789,7 +3790,7 @@ Hint 1 of 2: Put qubit 0 in a superposition, then copy its value onto qubit 1 wi
 $ cliq check 5.1-bell.cliq        # after you add H [0] and X [0] [1]
 Exercise 5.1: A Bell pair
 ✓ Passed
-$ cliq check --list               # all 33 exercises
+$ cliq check --list               # all 37 exercises
 $ cliq check 5.1-bell.cliq --hint 2   # the next hint when it does not pass
 ```
 
@@ -3846,6 +3847,8 @@ hardware.preflight(src, "ionq:simulator").summary()        # sends nothing
 hardware.run(src, "ionq:simulator", confirm=True).result.counts
 ```
 
+`cliq.mapping(circuit, chip=None, map=None)` places a circuit on a chip and counts the SWAPs, and `cliq.chips()` lists the chips.
+
 ---
 
 ## 19. Real quantum hardware
@@ -3889,8 +3892,11 @@ A dry run uses no network and no credentials. It checks the circuit against the 
 shots, gates the device cannot do, connectivity), rewrites it the way it would be sent, and shows
 exactly what would be sent: the HTTP method, the address, the body and the program text. It ends
 with "Nothing was sent". With `--json` the same report is machine-readable. A device CLIQ has
-never seen is checked against the circuit only, and the report says so; `cliq devices ibm:ibm_fez`
-(with credentials) saves the device's real size and connectivity for later offline checks.
+never seen is checked against the circuit only, and the report says so. For the IBM chips that
+`cliq map --chips` lists, CLIQ carries a dated copy of the coupling map, so a dry run already places
+the qubits and counts SWAPs; `cliq devices ibm:ibm_fez` (with credentials) saves the device's
+current size and connectivity, which then wins over the copy. A `MAP` line in a file whose `CHIP`
+is that same device is used, unless you give `--layout`.
 
 ### 19.3 Sign in
 
@@ -4017,6 +4023,131 @@ shots, and the output says so.
 * Braket's on-demand simulator `sv1` costs a few thousandths of a dollar for a small circuit.
 * Start with `--dry-run`, keep `--shots` small, and read the estimate before you answer `y`.
 
+### 19.9 Chips and SWAPs: `CHIP`, `MAP` and `cliq map`
+
+You need no hardware account for this. So far any qubit could take part in a gate with any other.
+On most real chips it cannot: the chip has its own qubits, some pairs of them joined by **links**,
+and a two-qubit gate works only across a link. If your two qubits are not linked, one has to move
+first, by a **SWAP**, which exchanges the states of two linked qubits. SWAPs take time and add
+noise on hardware, so fewer is better.
+
+Say which chip with a `CHIP` line, and where each of your qubits starts with a `MAP` line.
+`MAP 0->1` means "circuit qubit 0 sits on chip qubit 1". This is `docs/examples/32-chip.cliq`:
+
+```cliq
+CHIP line 4
+MAP 0->1, 1->0, 2->2, 3->3
+H [0]
+X [0] [1]
+X [0] [2]
+X [0] [3]
+```
+
+```text
+$ cliq map 32-chip.cliq
+Chip: line 4 (4 qubits, 3 links)
+Mapping (yours): q0 on 1, q1 on 0, q2 on 2, q3 on 3
+
+  0:q1──1:q0──2:q2──3:q3
+
+SWAPs: 1   Gates on 2+ qubits: 3   Depth: 4 -> 5
+  line 8: CX q0, q3 needs SWAP 1<->2
+
+MAP 0->1, 1->0, 2->2, 3->3
+```
+
+The picture shows `chip qubit:your qubit`. **Depth** is the number of time steps the circuit takes,
+without and with the SWAPs. The last line is the `MAP` line to copy.
+
+Try another placement without editing the file:
+
+```text
+$ cliq map 32-chip.cliq --map "0->0, 1->1, 2->2, 3->3"
+Chip: line 4 (4 qubits, 3 links)
+Mapping (yours): q0 on 0, q1 on 1, q2 on 2, q3 on 3
+
+  0:q0──1:q1──2:q2──3:q3
+
+SWAPs: 2   Gates on 2+ qubits: 3   Depth: 4 -> 6
+  line 7: CX q0, q2 needs SWAP 0<->1
+  line 8: CX q0, q3 needs SWAP 1<->2
+
+MAP 0->0, 1->1, 2->2, 3->3
+```
+
+**The chips.** `cliq map --chips` lists them:
+
+```text
+$ cliq map --chips
+  line N           N qubits in a row
+  ring N           N qubits in a circle
+  grid RxC         R rows of C qubits, joined to their neighbours
+  star N           N qubits, all joined to qubit 0 only
+  full N           N qubits, every pair joined (never needs a SWAP)
+  links 0-1, 1-2   your own chip, one a-b pair per joined pair
+  ibm_fez          156 qubits, Heron r2 (map bundled 2026-12-30)
+  ibm_marrakesh    156 qubits, Heron r2 (map bundled 2026-12-30)
+  ibm_kingston     156 qubits, Heron r2 (map bundled 2026-12-30)
+  ibm_pittsburgh   156 qubits, Heron r3 (map bundled 2026-12-30)
+  ibm_torino       133 qubits, Heron r1 (map bundled 2026-12-30)
+  ibm_brisbane     127 qubits, Eagle r3 (map bundled 2026-12-30)
+```
+
+The IBM maps are copies with a date, taken from the fake backends Qiskit publishes (Apache 2.0).
+
+**The rules.**
+
+* Without `MAP`, CLIQ suggests one (`Mapping (suggested)`). A `MAP` may name only some qubits; CLIQ
+  places the rest. The suggestion is not always the best possible.
+* `DEFINE` names work in `MAP`, and `draw` shows them beside `q0`, `q1`.
+* `CHIP` and `MAP` change no result: the state and the counts are numbered by your qubits, as
+  before. A file without `CHIP` behaves as it always did.
+* SWAPs made inside an `if` or `while` block are undone at its end, so the mapping after the block
+  is known.
+* A wrong line stops with an error that names it, for example a chip too small or a chip qubit
+  used twice.
+
+**At the prompt**, `map` shows the picture and cost, `map 0 3` moves circuit qubit 0 to chip qubit
+3 (exchanging if another qubit is there), `map auto` takes CLIQ's suggestion, and `map save` writes
+or replaces the `MAP` line in your file and touches nothing else. Moving a qubit changes the steps,
+so the circuit goes back to its start. `draw`, `f` and `b` show each SWAP as a step of its own:
+
+```text
+$ cliq 32-chip.cliq
+cliq> draw
+Circuit: 4 qubits, 5 steps (none applied yet, dotted)
+
+       1    2    3   4 swap 1-2 5
+q0 ┄┄┄┤H├┄┄┄●┄┄┄┄●┄┄┄⇄┄┄┄┄┄┄┄┄┄┄●┄┄┄┄
+            │    │              │
+q1 ┄┄┄┄┄┄┄┄┄⊕┄┄┄┄┼┄┄┄┄┄┄┄┄┄┄┄┄┄┄┼┄┄┄┄
+                 │              │
+q2 ┄┄┄┄┄┄┄┄┄┄┄┄┄┄⊕┄┄┄⇄┄┄┄┄┄┄┄┄┄┄┼┄┄┄┄
+                                │
+q3 ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄⊕┄┄┄┄
+
+Legend: ● control   ⊕ NOT target   ⇄ routing SWAP (numbers: chip qubits)   ┄ not applied yet
+```
+
+**For other tools.** `cliq map FILE --json` prints the mapping for programs. `--to-qasm --mapped`
+writes OpenQASM on the chip's qubits, SWAPs included. `--chip` and `--map` do the job of the two
+lines for any file, which is how you use this with OpenQASM:
+
+```text
+$ cliq 32-chip.cliq --to-qasm --mapped
+Warning: qubits are the chip's (line 4, starting from MAP 0->1, 1->0, 2->2, 3->3); bits stay numbered by circuit qubit
+OPENQASM 3.0;
+include "stdgates.inc";
+qubit[4] q;
+h q[1];
+cx q[1], q[0];
+cx q[1], q[2];
+swap q[1], q[2];
+cx q[2], q[3];
+```
+
+The [guide book's chapter 12](../book/12-chips.md) has four "fewest SWAPs" puzzles.
+
 ---
 
 ## 20. Tips, tricks and things to know
@@ -4132,6 +4263,10 @@ ORACLE [range(0,3)] [3] [5]   # inputs as a range
 ```
 
 ```cliq
+# ---------- chip and placement (change no result) ----------
+# CHIP line 5        # or ring 6, grid 2x3, star 5, full 4, links 0-1, 1-2, ibm_torino
+# MAP 0->2, 1->0     # circuit qubit 0 sits on chip qubit 2
+
 # ---------- noise (put at the top of a circuit) ----------
 NOISE BITFLIP = 0.01
 NOISE PHASEFLIP = 0.01
@@ -4146,7 +4281,7 @@ Rz(2*@+0.5) [1]
 ```
 
 **Prompt commands:** `f` `b` `state` `r` `run` `run <shots>` `frun` `rrun` `show <qubits>`
-`expect <observable>` `draw` `recompile` `help` `exit`
+`expect <observable>` `draw` `map` `recompile` `help` `exit`
 
 **Command line:** `cliq <file.cliq> [--vqe]`, with `CLIQ_SEED=<number>` for repeatable luck.
 `cliq file.qasm` opens OpenQASM; `--to-qasm`, `--to-qasm2` and `--to-cliq` convert;
@@ -4157,6 +4292,8 @@ results for other programs; `--expect "Z0 Z1 + 0.5*X0"` prints expectation value
 `--vqe [--optimizer bfgs|lbfgs|cobyla|spsa] [--init zero]` tunes `@` angles.
 Other commands: `cliq ansatz uccsd|qaoa`, `cliq hamiltonian --openfermion FILE|--maxcut EDGES`,
 `cliq check FILE` (guide book exercises), `cliq lsp` (editor server).
+Chips (19.9): `cliq map FILE [--chip SHAPE] [--map PAIRS] [--json]`, `cliq map --chips`,
+`cliq FILE --to-qasm --mapped`.
 Hardware (chapter 19): `cliq run FILE --device ibm:ibm_fez|ionq:qpu.forte-1|braket:sv1 [--dry-run]
 [--shots N] [--yes]`, `cliq devices`, `cliq job status|results|wait|cancel ID`, `cliq jobs`,
 `cliq login|logout`, and the helpers `cliq tokens|stats|estimate|explain FILE` and `cliq doctor`.

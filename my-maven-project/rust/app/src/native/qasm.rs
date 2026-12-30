@@ -1808,6 +1808,8 @@ struct Exporter {
     /// other circuit measures qubit `q` into bit `q`.
     last: Option<HashMap<usize, usize>>,
     warnings: Vec<String>,
+    /// See [`export_mapped`].
+    mapped: bool,
 }
 
 /// What an op is, for export.
@@ -1971,7 +1973,12 @@ impl Exporter {
                         None => last.remove(&t),
                     };
                 }
-                let text = match self.bit_of(t).map(|b| self.bit(b)) {
+                let kept = if self.mapped {
+                    op.into.get(k).copied()
+                } else {
+                    self.bit_of(t)
+                };
+                let text = match kept.map(|b| self.bit(b)) {
                     Some(bit) if self.v3 => format!("{prefix}{bit} = measure q[{t}];"),
                     Some(bit) => format!("{prefix}measure q[{t}] -> {bit};"),
                     None if self.v3 => format!("{prefix}measure q[{t}];"),
@@ -2247,6 +2254,26 @@ fn has_cond(ops: &[Op]) -> bool {
 
 /// A parsed CLIQ circuit as OpenQASM 3.0 (`v3`) or 2.0, and warnings for what was left out.
 pub(super) fn export(circuit: &Circuit, v3: bool) -> Result<(String, Vec<String>), String> {
+    export_as(circuit, v3, false, circuit.qubits)
+}
+
+/// `export` of a circuit rewritten for a chip (`route.rs`): its qubits are the chip's, every
+/// kept measurement names its bit in `Op::into`, and conditions name bits. A circuit without
+/// registers of its own has `bits` bits, one per circuit qubit.
+pub(super) fn export_mapped(
+    circuit: &Circuit,
+    v3: bool,
+    bits: usize,
+) -> Result<(String, Vec<String>), String> {
+    export_as(circuit, v3, true, bits)
+}
+
+fn export_as(
+    circuit: &Circuit,
+    v3: bool,
+    mapped: bool,
+    bits: usize,
+) -> Result<(String, Vec<String>), String> {
     let n = circuit.qubits;
     let own = &circuit.registers;
     let mut warnings = Vec::new();
@@ -2255,9 +2282,9 @@ pub(super) fn export(circuit: &Circuit, v3: bool) -> Result<(String, Vec<String>
     let one_each = |bits: usize| (0..bits).map(|b| (format!("c{b}"), b, 1)).collect();
     let cregs = if own.is_empty() {
         if split {
-            one_each(n)
+            one_each(bits)
         } else if has_measure(&circuit.ops) || has_cond(&circuit.ops) {
-            vec![("c".to_string(), 0, n)]
+            vec![("c".to_string(), 0, bits)]
         } else {
             Vec::new()
         }
@@ -2278,7 +2305,8 @@ pub(super) fn export(circuit: &Circuit, v3: bool) -> Result<(String, Vec<String>
         out: String::new(),
         needs: Vec::new(),
         cregs,
-        last: (!own.is_empty()).then(HashMap::new),
+        last: (!own.is_empty() && !mapped).then(HashMap::new),
+        mapped,
         warnings,
     };
     if circuit.noise.any() {

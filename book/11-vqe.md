@@ -1,6 +1,6 @@
 # 11. VQE: finding the lowest energy
 
-[Contents](README.md) · Previous: [10. Noise and error correction](10-noise.md)
+[Contents](README.md) · Previous: [10. Noise and error correction](10-noise.md) · Next: [12. Chips and SWAPs](12-chips.md)
 
 The **variational quantum eigensolver** (VQE) is one of the most promising uses of today's
 small, noisy quantum computers: finding the lowest energy of a molecule or a material. This

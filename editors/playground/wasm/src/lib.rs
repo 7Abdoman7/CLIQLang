@@ -270,6 +270,58 @@ pub extern "C" fn check(ptr: *const u8, len: usize) -> *mut u8 {
     ret(o)
 }
 
+/// `cliq map --json` for a CLIQ circuit (`mapping_json`), or `{error}`. An empty `chip` or `map`
+/// leaves that to the circuit's own `CHIP` and `MAP` lines.
+#[unsafe(no_mangle)]
+pub extern "C" fn mapping(
+    ptr: *const u8,
+    len: usize,
+    chip_ptr: *const u8,
+    chip_len: usize,
+    map_ptr: *const u8,
+    map_len: usize,
+) -> *mut u8 {
+    let chip = Some(input(chip_ptr, chip_len)).filter(|s| !s.is_empty());
+    let map = Some(input(map_ptr, map_len)).filter(|s| !s.is_empty());
+    match cliq::api::mapping(input(ptr, len), chip, map) {
+        Ok(m) => ret(cliq::api::mapping_json(&m)),
+        Err(e) => {
+            let mut o = String::from("{\"error\":");
+            esc(&e, &mut o);
+            o.push('}');
+            ret(o)
+        }
+    }
+}
+
+/// How many qubits the circuit has (it is only parsed): `{qubits}` or `{error}`.
+#[unsafe(no_mangle)]
+pub extern "C" fn qubits(ptr: *const u8, len: usize) -> *mut u8 {
+    match cliq::api::qubits(input(ptr, len)) {
+        Ok(n) => ret(format!("{{\"qubits\":{n}}}")),
+        Err(e) => {
+            let mut o = String::from("{\"error\":");
+            esc(&e, &mut o);
+            o.push('}');
+            ret(o)
+        }
+    }
+}
+
+/// The chip shapes and bundled chips: `[[name or pattern, description], ...]`.
+#[unsafe(no_mangle)]
+pub extern "C" fn chips() -> *mut u8 {
+    let mut o = String::from("[");
+    for (i, (name, about)) in cliq::api::chips().into_iter().enumerate() {
+        if i > 0 {
+            o.push(',');
+        }
+        list(&[name, about], &mut o);
+    }
+    o.push(']');
+    ret(o)
+}
+
 #[unsafe(no_mangle)]
 pub extern "C" fn version() -> *mut u8 {
     let mut o = String::new();

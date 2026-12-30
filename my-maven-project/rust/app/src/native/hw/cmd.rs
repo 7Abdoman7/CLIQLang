@@ -1142,7 +1142,7 @@ fn devices(args: &[String]) -> ExitCode {
                     paint(BOLD, p.title()),
                     super::missing_message(p)
                 );
-                println!("  built-in list (sizes only, may be out of date):");
+                println!("  built-in list (sizes, may be out of date):");
                 for c in cat {
                     println!(
                         "    {}:{}  {} qubits{}",

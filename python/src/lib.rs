@@ -98,6 +98,44 @@ fn cliq_to_qasm(src: &str, v3: bool, qasm: bool) -> PyResult<(String, Vec<String
     cliq::api::cliq_to_qasm(program(src, qasm), v3).map_err(err)
 }
 
+/// mapping_json(src, chip, map, qasm): the document `cliq map --json` prints.
+#[pyfunction]
+#[pyo3(signature = (src, chip=None, map=None, qasm=false))]
+fn mapping_json(
+    py: Python<'_>,
+    src: &str,
+    chip: Option<String>,
+    map: Option<String>,
+    qasm: bool,
+) -> PyResult<String> {
+    let src = src.to_owned();
+    py.detach(move || {
+        cliq::api::mapping(program(&src, qasm), chip.as_deref(), map.as_deref())
+            .map(|m| cliq::api::mapping_json(&m))
+    })
+    .map_err(err)
+}
+
+#[pyfunction]
+#[pyo3(signature = (src, chip=None, map=None, qasm=false))]
+fn mapped_qasm(
+    py: Python<'_>,
+    src: &str,
+    chip: Option<String>,
+    map: Option<String>,
+    qasm: bool,
+) -> PyResult<String> {
+    let src = src.to_owned();
+    py.detach(move || cliq::api::mapped_qasm(program(&src, qasm), chip.as_deref(), map.as_deref()))
+        .map_err(err)
+}
+
+/// chips() -> [(name or pattern, description)]
+#[pyfunction]
+fn chips() -> Vec<(String, String)> {
+    cliq::api::chips()
+}
+
 fn backend_from(name: &str) -> PyResult<cliq::api::Backend> {
     use cliq::api::Backend;
     match name.to_ascii_lowercase().as_str() {
@@ -231,6 +269,9 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(qasm_to_cliq, m)?)?;
     m.add_function(wrap_pyfunction!(cliq_to_qasm, m)?)?;
     m.add_function(wrap_pyfunction!(run_json, m)?)?;
+    m.add_function(wrap_pyfunction!(mapping_json, m)?)?;
+    m.add_function(wrap_pyfunction!(mapped_qasm, m)?)?;
+    m.add_function(wrap_pyfunction!(chips, m)?)?;
     m.add_function(wrap_pyfunction!(vqe, m)?)?;
     m.add_function(wrap_pyfunction!(uccsd, m)?)?;
     m.add_function(wrap_pyfunction!(maxcut, m)?)?;

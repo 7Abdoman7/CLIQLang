@@ -119,7 +119,7 @@ in the repository that others can check and reuse.
 * **Teaching material that is ready to use.** The repository includes an eleven-chapter course
   (`book/`) that goes from a single qubit through superposition, phase, measurement,
   entanglement, teleportation, oracles, Grover search, the quantum Fourier transform and noise
-  to VQE. It has 33 exercises in which the learner writes the circuit, and `cliq check` grades
+  to VQE. It has 37 exercises in which the learner writes the circuit, and `cliq check` grades
   each attempt automatically against the expected state or statistics, so an instructor can use
   it for a course or a lab without writing a grader.
 * **Reproducible, verified benchmarks.** `benchmarks/run.py` compares CLIQ with four widely used

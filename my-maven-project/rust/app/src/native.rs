@@ -17,6 +17,7 @@ mod draw;
 mod fusion;
 mod gates;
 mod hw;
+mod ibm_maps;
 mod json;
 mod kernels;
 mod lsp;
@@ -25,6 +26,7 @@ mod observe;
 mod optim;
 mod par;
 mod qasm;
+mod route;
 mod stabilizer;
 mod tools;
 mod vqe;
@@ -358,6 +360,7 @@ fn gate_matrix(name: &str) -> Option<Mat2> {
 
 // ---- Circuit ----------------------------------------------------------------------------------
 
+#[derive(Clone)]
 struct Op {
     gate: String,
     mat: Option<Mat2>,
@@ -437,6 +440,7 @@ fn registers_text(registers: &[Register], bits: &[u8]) -> String {
     text
 }
 
+#[derive(Clone)]
 enum Cond {
     /// A header the original accepts but can never satisfy (`[0] = 1`, one `=`).
     Never,
@@ -456,6 +460,7 @@ impl Cond {
     }
 }
 
+#[derive(Clone)]
 struct CondOp {
     /// `while` instead of `if`.
     is_while: bool,
@@ -682,6 +687,8 @@ struct Circuit {
     prelude: String,
     /// What it prints on stderr while reading (`Warning: Unrecognized syntax ...`).
     warnings: String,
+    /// The `CHIP` and `MAP` lines (`route.rs`); empty without them.
+    design: route::Design,
 }
 
 impl Circuit {
@@ -3781,6 +3788,7 @@ fn parse_inner(src: &str, origin: &[usize], prelude: &mut String) -> Option<Circ
         return None;
     }
     let mut noise = Noise::NONE;
+    let mut design = route::Raw::default();
     // Matrices first: the original resolves gate names only when it runs, so a definition
     // may follow its use. A repeated name keeps the first one there but not in its parser.
     let mut customs = std::collections::HashMap::new();
@@ -3948,6 +3956,13 @@ fn parse_inner(src: &str, origin: &[usize], prelude: &mut String) -> Option<Circ
             expand_macro(&scope, m, args, line_no, &[], &mut ops)?;
             continue;
         }
+        if let Some((word, rest)) = route::keyword(line) {
+            if let Err(e) = design.line(word, rest, line_no) {
+                set_fail(format!("{}\n", paint(RED, &format!("Error: {e}"))));
+                return None;
+            }
+            continue;
+        }
         let scope = Scope {
             defines: &defines,
             macros: &macros,
@@ -4110,6 +4125,14 @@ fn parse_inner(src: &str, origin: &[usize], prelude: &mut String) -> Option<Circ
         ));
         return None;
     }
+    let written: Vec<Line> = Lines::new(&src, origin).collect();
+    let design = match design.finish(&defines, qubits, written.iter().map(|l| l.text.as_str())) {
+        Ok(d) => d,
+        Err(e) => {
+            set_fail(format!("{}\n", paint(RED, &format!("Error: {e}"))));
+            return None;
+        }
+    };
     let warnings = PARSE_WARNINGS.with(|w| std::mem::take(&mut *w.borrow_mut()));
     Some(Circuit {
         noise,
@@ -4118,6 +4141,7 @@ fn parse_inner(src: &str, origin: &[usize], prelude: &mut String) -> Option<Circ
         registers: Vec::new(),
         prelude: std::mem::take(prelude),
         warnings,
+        design,
     })
 }
 
@@ -5176,6 +5200,10 @@ impl Session<'_> {
         }
         let mut f = fusion::Fuser::new(max);
         for op in rest {
+            // a routing SWAP changes nothing: it must not cut a fused run in two either
+            if op.gate == route::ROUTE {
+                continue;
+            }
             match fusion::gates(op) {
                 Some(gates) => {
                     for g in gates {
@@ -5509,6 +5537,26 @@ impl Session<'_> {
             let l = format!("{}{}", info(cmd), text);
             self.println(&l);
         }
+        if self.circuit.design.chip.is_some() {
+            for (cmd, text) in [
+                (
+                    "  map",
+                    "           - The qubits on the chip and the SWAPs it costs.",
+                ),
+                (
+                    "  map 0 3",
+                    "       - Move circuit qubit 0 to chip qubit 3 (exchanging if taken).",
+                ),
+                ("  map auto", "      - CLIQ's suggested mapping."),
+                (
+                    "  map save",
+                    "      - Write the MAP line into the circuit file.",
+                ),
+            ] {
+                let l = format!("{}{}", info(cmd), text);
+                self.println(&l);
+            }
+        }
         self.println("");
         self.println(&format!(
             "{BOLD}{}{RESET}",
@@ -5710,6 +5758,10 @@ pub fn run(args: &[OsString]) -> ExitCode {
     if args.first().is_some_and(|a| a == "check") {
         return check::run(&args[1..]);
     }
+    // `cliq map FILE`; a circuit file that happens to be called `map` still opens on its own
+    if args.first().is_some_and(|a| a == "map") && args.len() > 1 {
+        return route::run(&args[1..]);
+    }
     if hw::cmd::wanted(args) {
         return hw::cmd::run(args);
     }
@@ -5810,7 +5862,7 @@ pub fn run(args: &[OsString]) -> ExitCode {
         text: src,
         ..Source::default()
     };
-    session(src, &abs_path, false)
+    session(src, &abs_path, false, route::Ask::default())
 }
 
 /// `File.getAbsolutePath`: the working directory joined to the path as written. A path that
@@ -5825,9 +5877,9 @@ fn absolute_path(shown: &str) -> String {
 }
 
 /// The interactive session on a circuit's source; `qasm` when the file is OpenQASM (and
-/// `recompile` must convert it again).
-fn session(src: Source, abs_path: &str, qasm: bool) -> ExitCode {
-    let Some(circuit) = src.parse() else {
+/// `recompile` must convert it again); `ask` is the `--chip` and `--map` of the command line.
+fn session(src: Source, abs_path: &str, qasm: bool, ask: route::Ask) -> ExitCode {
+    let Some(circuit) = route::outside(&ask, || src.parse()) else {
         return report_parse_failure();
     };
     let interactive = std::io::stdin().is_terminal();
@@ -5841,27 +5893,41 @@ fn session(src: Source, abs_path: &str, qasm: bool) -> ExitCode {
         let _ = std::io::stdout().flush();
     }
     let mut input = StdinLines::new();
-    let mut circuit = circuit;
+    let mut base = circuit;
+    let (mut board, mut shown, mut problem) = route::Board::new(&base, ask.clone());
+    // the generators go on over a change of mapping
+    let mut generators: Option<(Rng, JavaRandom, JavaRandom)> = None;
     let mut out = String::new();
     let mut err = String::new();
     // hardware commands typed at the prompt (`login ionq`, `run 1000 hardware`): the chosen
     // device, and the text of the file as loaded, so a submit always matches what is shown
     let mut hardware = hw::prompt::State::default();
     let mut loaded = src.text;
+    let mut loading = true;
     loop {
-        out.push_str(&circuit.prelude);
-        err.push_str(&circuit.warnings);
+        if loading {
+            out.push_str(&base.prelude);
+            err.push_str(&base.warnings);
+            if let Some(e) = problem.take() {
+                let _ = writeln!(err, "{}", paint(RED, &format!("Error: {e}")));
+            }
+        }
         let mut restart: Option<Circuit> = None;
+        let mut moved: Option<(route::Board, Circuit)> = None;
         {
+            let circuit = shown.as_ref().unwrap_or(&base);
+            let (rng, java_rng, noise_rng) = generators
+                .take()
+                .unwrap_or_else(|| (Rng::new(), JavaRandom::new(42), JavaRandom::new(42)));
             let mut s = Session {
-                circuit: &circuit,
+                circuit,
                 state: State::zero(circuit.qubits),
                 step: 0,
                 history: std::collections::VecDeque::new(),
                 out: std::mem::take(&mut out),
-                rng: Rng::new(),
-                java_rng: JavaRandom::new(42),
-                noise_rng: JavaRandom::new(42),
+                rng,
+                java_rng,
+                noise_rng,
                 meas: Outcomes::default(),
                 passes: 0,
                 err: std::mem::take(&mut err),
@@ -5870,7 +5936,7 @@ fn session(src: Source, abs_path: &str, qasm: bool) -> ExitCode {
                 quiet: false,
                 replay: None,
             };
-            if !interactive {
+            if !interactive && loading {
                 s.err.push_str(&legacy_jline_warning());
             }
             loop {
@@ -5914,6 +5980,27 @@ fn session(src: Source, abs_path: &str, qasm: bool) -> ExitCode {
                     }
                     let _ = rest;
                 }
+                if command == "map" || command.starts_with("map ") {
+                    // DEFINE names keep their capitals
+                    let args = line.trim().get(3..).unwrap_or("");
+                    match board.command(&base, args, abs_path, qasm, &mut loaded) {
+                        route::Reply::Text(t) => s.println(t.trim_end()),
+                        route::Reply::Problem(e) => s.println(&warning(&e)),
+                        route::Reply::Moved(new, steps, t) => {
+                            s.println(t.trim_end());
+                            if s.step > 0 {
+                                s.println(&warning(
+                                    "The steps changed with the mapping: the circuit is back at its start.",
+                                ));
+                            }
+                            moved = Some((*new, *steps));
+                            generators =
+                                Some((s.rng.clone(), s.java_rng.clone(), s.noise_rng.clone()));
+                            break;
+                        }
+                    }
+                    continue;
+                }
                 if let Some(rest) = command.strip_prefix("show ") {
                     s.show(rest.trim());
                     continue;
@@ -5947,7 +6034,8 @@ fn session(src: Source, abs_path: &str, qasm: bool) -> ExitCode {
                             continue;
                         }
                         let fresh = match read_circuit(abs_path, qasm) {
-                            Ok(now) => now.parse().map(|circuit| (circuit, now.text)),
+                            Ok(now) => route::outside(&ask, || now.parse())
+                                .map(|circuit| (circuit, now.text)),
                             Err(e) => {
                                 set_fail(format!("{}\n", paint(RED, &e)));
                                 None
@@ -5987,9 +6075,17 @@ fn session(src: Source, abs_path: &str, qasm: bool) -> ExitCode {
             out = s.out;
             err = s.err;
         }
-        match restart {
-            Some(fresh) => circuit = fresh,
-            None => break,
+        loading = restart.is_some();
+        match (restart, moved) {
+            (Some(fresh), _) => {
+                base = fresh;
+                (board, shown, problem) = route::Board::new(&base, ask.clone());
+            }
+            (None, Some((new, steps))) => {
+                board = new;
+                shown = Some(steps);
+            }
+            (None, None) => break,
         }
     }
     flush_output(&mut out, &mut err);

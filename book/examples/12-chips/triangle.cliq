@@ -1,0 +1,7 @@
+# Three qubits that all talk to each other, on a line
+CHIP line 3
+MAP 0->1, 1->0, 2->2
+H [0]
+X [0] [1]
+X [1] [2]
+X [0] [2]

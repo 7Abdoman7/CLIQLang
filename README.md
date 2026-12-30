@@ -80,6 +80,7 @@ Final State Vector:
 | **Works with other tools** | Reads and writes OpenQASM 2.0 and 3.0, prints JSON, and uses Qiskit's gate matrices, so results can be compared with Qiskit. |
 | **Several backends** | State vector (default), density matrix, stabilizer (Clifford circuits, thousands of qubits) and matrix product state. |
 | **Fast** | Gate fusion and AVX2/FMA kernels, multi-threaded. Numbers against Qiskit Aer, Cirq, qsim and Qulacs are in [benchmarks/RESULTS.md](benchmarks/RESULTS.md). |
+| **Chips and SWAPs** | Give the circuit a chip shape or a bundled IBM coupling map, place the qubits, and see the SWAPs it costs with `cliq map`. Results stay the same. |
 | **Real hardware** | Send a circuit to IBM Quantum, IonQ or Amazon Braket. Nothing is submitted without your confirmation. |
 | **Python and Jupyter** | `pip install cliq-lang` runs CLIQ, OpenQASM, Qiskit and Cirq circuits on the same simulator. |
 | **Editor tools** | VS Code extension, a language server (`cliq lsp`) and a [playground](https://cliqlang.org/playground/) that runs in the browser. |
@@ -193,6 +194,9 @@ cliq <file.cliq | file.qasm> [options]
 | `cliq hamiltonian --openfermion FILE` / `--maxcut EDGES` | Print a Hamiltonian for the VQE prompt (`@FILE` also reads one there) |
 | `--qasm` | Read the file as OpenQASM whatever its name |
 | `--to-qasm`, `--to-qasm2` | Print the circuit as OpenQASM 3.0 / 2.0 |
+| `cliq map FILE [--json]` | Show the circuit on its chip: which chip qubit each qubit sits on, and the SWAPs that costs (`cliq map --chips` lists the chips) |
+| `--chip SHAPE`, `--map PAIRS` | The chip (`"line 5"`, `"grid 2x3"`, `ibm_torino`, ...) and placement (`"0->2,1->0"`), instead of the file's `CHIP` and `MAP` lines; for `cliq map`, the prompt and `--to-qasm --mapped` |
+| `--mapped` | With `--to-qasm` or `--to-qasm2`: write the circuit on the chip's qubits, routing SWAPs included |
 | `--to-cliq` | Print an OpenQASM file as CLIQ source |
 | `--json` | Run the circuit and print the state vector, probabilities, per-qubit marginals and measured bits as JSON |
 | `--expect OBS` | Print the exact expectation value of a Pauli sum, such as `"Z0 Z1 + 0.5*X0"` or `"ZZ"` (repeatable; added to the JSON with `--json`) |
@@ -238,6 +242,7 @@ Inside the `cliq>` prompt:
 | `state`, `show 0,2` | Show the state vector / marginal probabilities of some qubits |
 | `expect Z0 Z1 + 0.5*X0` | Expectation value of a Pauli sum in the current state |
 | `draw [width]` | Draw the whole circuit |
+| `map`, `map 0 3`, `map auto`, `map save` | With a chip: show the mapping and SWAPs; move circuit qubit 0 to chip qubit 3; take CLIQ's suggestion; write the `MAP` line into the file |
 | `recompile` | Reload the file after you edit it |
 | `reset`, `help`, `exit` | Start over, list commands, quit |
 
@@ -264,13 +269,37 @@ is unchanged. Numbers against Qiskit Aer, Cirq, qsim and Qulacs are in
 
 </details>
 
+## Put your circuit on a chip
+
+On real hardware a qubit talks only to its neighbours; to bring two others together, one has to
+be moved with a **SWAP**. Name a chip with `CHIP`, place your qubits with `MAP`, and `cliq map`
+counts the SWAPs:
+
+```text
+$ cliq map docs/examples/32-chip.cliq
+Chip: line 4 (4 qubits, 3 links)
+Mapping (yours): q0 on 1, q1 on 0, q2 on 2, q3 on 3
+
+  0:q1──1:q0──2:q2──3:q3
+
+SWAPs: 1   Gates on 2+ qubits: 3   Depth: 4 -> 5
+  line 8: CX q0, q3 needs SWAP 1<->2
+
+MAP 0->1, 1->0, 2->2, 3->3
+```
+
+`CHIP` can be `line N`, `ring N`, `grid RxC`, `star N`, `full N`, your own `links 0-1, 1-2`, or an
+IBM chip such as `ibm_torino` (`cliq map --chips` lists them). Without `MAP`, CLIQ suggests one.
+The state and counts are exactly the same with or without these lines.
+[Walkthrough 19.9](docs/WALKTHROUGH.md#199-chips-and-swaps-chip-map-and-cliq-map) has the rest.
+
 ## Real quantum hardware
 
 
 CLIQ can send a circuit to IBM Quantum, IonQ or Amazon Braket, through their REST APIs (it calls
 the `curl` program that Windows 10+, macOS and Linux ship with, so there is nothing extra to
 install). It writes the circuit as OpenQASM, translates it to the device's native gates and
-connectivity, checks it, and prints the result in the same table or `--json` the simulator uses.
+connectivity (IBM's coupling maps are bundled, so a dry run places the qubits and counts SWAPs offline), checks it, and prints the result in the same table or `--json` the simulator uses.
 
 ```bash
 cliq run bell.cliq --device ibm:ibm_fez --dry-run   # checks + exactly what would be sent; no network, no credentials
@@ -376,7 +405,7 @@ which needs Rust). It runs every simulator (`cliq.simulate(..., backend="density
 
 The **[guide book](book/README.md)** is a hands-on course from a single qubit to VQE:
 superposition, measurement, entanglement, teleportation, Deutsch-Jozsa, Grover, the quantum
-Fourier transform, error correction and the hydrogen molecule. Each chapter ends with
+Fourier transform, error correction, the hydrogen molecule, and chips and SWAPs. Each chapter ends with
 exercises where you write the circuit yourself, and `cliq check` grades it with hints.
 You can take it [on the website](https://cliqlang.org/#/learn), with nothing to install, or in your terminal:
 
@@ -393,7 +422,7 @@ Hint 1 of 2: Put qubit 0 in a superposition, then copy its value onto qubit 1 wi
 $ cliq check 5.1-bell.cliq        # after you add H [0] and X [0] [1]
 Exercise 5.1: A Bell pair
 ✓ Passed
-$ cliq check --list               # all 33 exercises
+$ cliq check --list               # all 37 exercises
 ```
 
 </details>

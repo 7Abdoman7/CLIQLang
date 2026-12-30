@@ -13,11 +13,14 @@ use std::process::ExitCode;
 use super::backend;
 use super::{
     Circuit, JavaRandom, Outcomes, RED, Records, Register, Rng, Session, Shots, State, YELLOW,
-    density, observe, paint, qasm, registers_text, report_parse_failure, session, tally,
+    density, observe, paint, qasm, registers_text, report_parse_failure, route, session, tally,
     unflagged_parameters,
 };
 
-const FLAGS: [&str; 20] = [
+const FLAGS: [&str; 23] = [
+    "--chip",
+    "--map",
+    "--mapped",
     "--backend",
     "--bond-dim",
     "--cutoff",
@@ -51,6 +54,9 @@ Usage: cliq <file.cliq | file.qasm> [options]
   --to-qasm        print the circuit as OpenQASM 3.0
   --to-qasm2       print the circuit as OpenQASM 2.0
   --to-cliq        print an OpenQASM file as CLIQ source
+  --chip SHAPE     the chip the qubits sit on, instead of a CHIP line (see cliq map)
+  --map PAIRS      where they sit, \"0->2,1->0\", instead of a MAP line
+  --mapped         with --to-qasm: on the chip's qubits, the routing SWAPs included
   --json           run the circuit and print the results as JSON
   --expect OBS     print the expectation value of a Pauli sum, for example
                    --expect 'Z0 Z1 + 0.5*X0' or --expect 'ZZ' (repeatable; with
@@ -82,6 +88,7 @@ Usage: cliq <file.cliq | file.qasm> [options]
 Without --seed, CLIQ_SEED is used, and without that a fresh seed.
 
 Other commands:
+  cliq map FILE           the circuit on its chip: mapping and SWAPs (cliq map --help)
   cliq check FILE         grade a guide-book exercise (cliq check --list)
   cliq ansatz uccsd|qaoa  print a UCCSD or QAOA circuit to run with --vqe
   cliq hamiltonian --openfermion FILE | --maxcut EDGES
@@ -137,6 +144,9 @@ struct Opts {
     cutoff: Option<f64>,
     qiskit: bool,
     bit_order_set: bool,
+    chip: Option<String>,
+    map: Option<String>,
+    mapped: bool,
 }
 
 fn parse_args(args: &[OsString]) -> Result<Opts, String> {
@@ -192,6 +202,18 @@ fn parse_args(args: &[OsString]) -> Result<Opts, String> {
             }
             "--expect" => o.expect.push(value("--expect")?),
             "--memory" => o.memory = true,
+            "--mapped" => o.mapped = true,
+            "--chip" | "--map" => {
+                let v = inline
+                    .clone()
+                    .or_else(|| it.next())
+                    .ok_or_else(|| format!("{key} needs a value (see cliq map --help)"))?;
+                if key == "--chip" {
+                    o.chip = Some(v);
+                } else {
+                    o.map = Some(v);
+                }
+            }
             "--no-state" => o.no_state = true,
             "--density" => o.density = true,
             "--backend" => {
@@ -320,6 +342,19 @@ pub(super) fn run(args: &[OsString]) -> ExitCode {
             }
         }
     }
+    let ask = route::Ask {
+        chip: o.chip.clone(),
+        map: o.map.clone().map(route::Pins::Text),
+    };
+    let to_qasm = matches!(out, Some("--to-qasm" | "--to-qasm2"));
+    if o.mapped && !to_qasm {
+        return error("--mapped goes with --to-qasm or --to-qasm2");
+    }
+    if ask.any() && !o.mapped && (out.is_some() || expect) {
+        return error(
+            "--chip and --map change no simulation result: use them with cliq map, at the prompt, or with --to-qasm --mapped",
+        );
+    }
     if o.memory && o.shots.is_none() {
         return error("--memory lists the shots: add --shots N");
     }
@@ -381,14 +416,18 @@ pub(super) fn run(args: &[OsString]) -> ExitCode {
         return ExitCode::SUCCESS;
     }
     if out.is_none() && !expect {
-        return session(src, &abs_path, is_qasm);
+        return session(src, &abs_path, is_qasm, ask);
     }
     if unflagged_parameters(&src.text) {
         return error(
             "The circuit has '@' parameters: they are VQE knobs with no value yet. Run it with --vqe, then write the angles in.",
         );
     }
-    let Some(circuit) = src.parse() else {
+    // a chip rewrite may be wider than the simulator holds: nothing is simulated
+    if o.mapped {
+        super::WIDE.with(|w| w.set(true));
+    }
+    let Some(circuit) = route::outside(&ask, || src.parse()) else {
         return report_parse_failure();
     };
     // lines CLIQ skipped ("Unrecognized syntax"): the prompt says so, and so must a one-shot run
@@ -399,7 +438,13 @@ pub(super) fn run(args: &[OsString]) -> ExitCode {
     }
     match out {
         Some(flag @ ("--to-qasm" | "--to-qasm2")) => {
-            match qasm::export(&circuit, flag == "--to-qasm") {
+            let v3 = flag == "--to-qasm";
+            let exported = if o.mapped {
+                route::qasm_of(&circuit, &ask, v3)
+            } else {
+                qasm::export(&circuit, v3)
+            };
+            match exported {
                 Ok((text, warnings)) => {
                     let mut e = std::io::stderr().lock();
                     for w in warnings {

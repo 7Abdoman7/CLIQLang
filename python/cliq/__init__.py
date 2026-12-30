@@ -19,7 +19,7 @@ import json
 import os
 import re
 from dataclasses import dataclass
-from typing import Dict, Iterable, List, Mapping, Optional, Sequence, Tuple, Union
+from typing import Dict, Iterable, List, Optional, Sequence, Tuple, Union
 
 import numpy as np
 
@@ -39,6 +39,10 @@ __all__ = [
     "load",
     "from_qasm",
     "to_qasm",
+    "mapping",
+    "Mapping",
+    "MapStep",
+    "chips",
     "from_qiskit",
     "from_cirq",
     "to_qiskit",
@@ -85,6 +89,10 @@ def _reverse_bits(i: int, n: int) -> int:
     return int(format(i, f"0{n}b")[::-1], 2) if n else 0
 
 
+# a MAP, as text ("0->2, 1->0") or {circuit qubit: chip qubit}
+MapLike = Union[str, Dict[int, int], None]
+
+
 class Circuit:
     """A CLIQ circuit, kept as CLIQ source text.
 
@@ -128,9 +136,19 @@ class Circuit:
         """A circuit from a ``.cliq`` or ``.qasm`` file (``format`` overrides the extension)."""
         return load(path, format=format)
 
-    def to_qasm(self, version: int = 3) -> str:
+    def to_qasm(
+        self,
+        version: int = 3,
+        mapped: bool = False,
+        chip: Optional[str] = None,
+        map: MapLike = None,
+    ) -> str:
         """The circuit as OpenQASM 3.0 (``version=3``) or 2.0. One that came from an OpenQASM
-        program keeps the program's classical registers."""
+        program keeps the program's classical registers. ``mapped=True``: see :func:`to_qasm`."""
+        if mapped:
+            return to_qasm(self, version=version, mapped=True, chip=chip, map=map)
+        if chip is not None or map is not None:
+            raise ValueError("chip and map are for mapped=True")
         if version not in (2, 3):
             raise ValueError("version is 2 or 3")
         program, qasm = self._program()
@@ -427,9 +445,103 @@ def from_qasm(text: str) -> Circuit:
     return Circuit.from_qasm(text)
 
 
-def to_qasm(circuit: CircuitLike, version: int = 3) -> str:
-    """The circuit as OpenQASM 3.0 or 2.0 text."""
-    return _circuit(circuit).to_qasm(version)
+def to_qasm(
+    circuit: CircuitLike,
+    version: int = 3,
+    mapped: bool = False,
+    chip: Optional[str] = None,
+    map: MapLike = None,
+) -> str:
+    """The circuit as OpenQASM 3.0 or 2.0 text.
+
+    ``mapped=True`` writes it on the chip's qubits with the routing SWAPs included, like
+    ``cliq FILE --to-qasm --mapped`` (OpenQASM 3 only). ``chip`` and ``map`` are those of
+    :func:`mapping`."""
+    if not mapped:
+        return _circuit(circuit).to_qasm(version, chip=chip, map=map)
+    if version != 3:
+        raise ValueError("mapped=True writes OpenQASM 3 only")
+    program, qasm = _source(circuit)
+    return _call(_native.mapped_qasm, program, chip, _map_text(map), qasm)
+
+
+# ---- placing a circuit on a chip ----
+
+
+@dataclass(frozen=True)
+class MapStep:
+    """One gate of :attr:`Mapping.steps`: its line, its circuit qubits (controls first) and the
+    pairs of chip qubits swapped for it, in order."""
+
+    line: int
+    gate: str
+    qubits: List[int]
+    swaps: List[Tuple[int, int]]
+
+
+@dataclass(frozen=True)
+class Mapping:
+    """Where a circuit sits on a chip and what that costs: the fields of ``cliq map --json``.
+
+    ``mapping[q]`` is the chip qubit of circuit qubit ``q``; ``links`` the coupled pairs of chip
+    qubits; ``positions`` where to draw each chip qubit (x and y in 0..1); ``how`` is
+    ``"yours"``, ``"suggested"`` or ``"mixed"``; ``map_line`` the ``MAP`` line that gives this mapping.
+    """
+
+    chip: str
+    chip_qubits: int
+    links: List[Tuple[int, int]]
+    positions: List[Tuple[float, float]]
+    names: List[str]
+    mapping: List[int]
+    how: str
+    swaps: int
+    two_qubit_gates: int
+    depth_before: int
+    depth_after: int
+    steps: List[MapStep]
+    map_line: str
+    notes: List[str]
+
+
+def mapping(circuit: CircuitLike, chip: Optional[str] = None, map: MapLike = None) -> Mapping:
+    """Places ``circuit`` on a chip and counts the SWAPs, like ``cliq map``.
+
+    ``chip`` (``"line 4"``, ``"grid 2x3"``, ``"ibm_torino"``, ...; see :func:`chips`) and ``map``
+    (``"0->2, 1->0"`` or ``{0: 2, 1: 0}``, circuit qubit to chip qubit) override the circuit's
+    ``CHIP`` and ``MAP`` lines. Qubits left out of ``map`` get CLIQ's suggestion."""
+    program, qasm = _source(circuit)
+    d = json.loads(_call(_native.mapping_json, program, chip, _map_text(map), qasm))
+    d["links"] = [tuple(p) for p in d["links"]]
+    d["positions"] = [tuple(p) for p in d["positions"]]
+    d["steps"] = [
+        MapStep(s["line"], s["gate"], s["qubits"], [tuple(p) for p in s["swaps"]]) for s in d["steps"]
+    ]
+    return Mapping(**d)
+
+
+def chips() -> List[Tuple[str, str]]:
+    """The chips ``CHIP`` takes, as ``(name or pattern, description)``: ``cliq map --chips``."""
+    return _native.chips()
+
+
+def _source(c) -> Tuple[str, bool]:
+    """:func:`_program`, but a file is not checked first: its ``MAP`` may need the ``chip=``
+    given here."""
+    if isinstance(c, os.PathLike) or (
+        isinstance(c, str) and "\n" not in c and c.lower().endswith((".cliq", ".qasm")) and os.path.isfile(c)
+    ):
+        path = os.fspath(c)
+        with open(path, "rb") as f:
+            text = f.read().decode("utf-8", errors="replace")
+        return text, path.lower().endswith(".qasm") or _OPENQASM.match(text) is not None
+    return _program(c)
+
+
+def _map_text(m: MapLike) -> Optional[str]:
+    if m is None or isinstance(m, str):
+        return m
+    return ", ".join(f"{int(q)}->{int(p)}" for q, p in m.items())
 
 
 # ---- other backends: density matrix, stabilizer, matrix product state ----

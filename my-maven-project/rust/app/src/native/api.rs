@@ -464,7 +464,7 @@ pub fn hamiltonian(text: &str) -> Result<String, String> {
 }
 
 /// The message for a circuit that did not parse (the parser recorded why).
-fn parse_failure() -> String {
+pub(super) fn parse_failure() -> String {
     let msg = PARSE_ERROR
         .with(|e| e.borrow_mut().take())
         .map_or_else(unreadable_line, |f| plain(&f.stderr));
@@ -528,6 +528,74 @@ pub use super::check::Report as ExerciseReport;
 /// with the same grader as `cliq check`.
 pub fn check(src: &str) -> Result<ExerciseReport, String> {
     super::check::report(src)
+}
+
+/// One gate on two or more qubits, in program order, and the SWAPs the router put before it.
+/// A `gate` of `"UNDO"` (no qubits) holds the SWAPs that put the qubits back at the end of an
+/// `if`/`while` body or a loop pass.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct MapStep {
+    pub line: usize,
+    pub gate: String,
+    /// Circuit qubits, controls first.
+    pub qubits: Vec<usize>,
+    /// Pairs of chip qubits, in the order they happen.
+    pub swaps: Vec<(usize, usize)>,
+}
+
+/// A circuit put on a chip (`cliq map`).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Mapping {
+    pub chip: String,
+    pub chip_qubits: usize,
+    /// Coupled pairs of chip qubits, each once, smaller number first.
+    pub links: Vec<(usize, usize)>,
+    /// The drawing place of each chip qubit, x and y in 0..=1.
+    pub positions: Vec<(f64, f64)>,
+    /// One per circuit qubit: `q0`, or `q0 alice` with a `DEFINE` name.
+    pub names: Vec<String>,
+    /// The chip qubit of each circuit qubit at the start.
+    pub mapping: Vec<usize>,
+    /// `yours`, `suggested` or `mixed`.
+    pub how: String,
+    pub swaps: usize,
+    /// Gates on two or more qubits (a block body counts once).
+    pub two_qubit_gates: usize,
+    pub depth_before: usize,
+    pub depth_after: usize,
+    pub steps: Vec<MapStep>,
+    /// The `MAP` line that gives this mapping.
+    pub map_line: String,
+    pub notes: Vec<String>,
+}
+
+/// Places the circuit `src` on its chip: `chip` and `map` (as after `CHIP` and `MAP`) win over
+/// the file's lines. Without `map` or a `MAP` line CLIQ suggests one.
+pub fn mapping<'a>(
+    src: impl Into<Program<'a>>,
+    chip: Option<&str>,
+    map: Option<&str>,
+) -> Result<Mapping, String> {
+    super::route::mapping(src.into(), chip, map)
+}
+
+/// `Mapping` as JSON, with the field names above; pairs are 2-element arrays.
+pub fn mapping_json(m: &Mapping) -> String {
+    super::route::json(m)
+}
+
+/// OpenQASM 3.0 on the chip's qubits, the routing SWAPs included.
+pub fn mapped_qasm<'a>(
+    src: impl Into<Program<'a>>,
+    chip: Option<&str>,
+    map: Option<&str>,
+) -> Result<String, String> {
+    super::route::mapped_qasm(src.into(), chip, map).map(|(text, _)| text)
+}
+
+/// The chips `CHIP` takes: `(name or pattern, description)`.
+pub fn chips() -> Vec<(String, String)> {
+    super::route::chips()
 }
 
 /// The crate version.

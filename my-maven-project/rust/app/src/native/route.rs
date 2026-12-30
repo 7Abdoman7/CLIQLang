@@ -1,0 +1,1902 @@
+//! `CHIP` and `MAP`: a circuit on a chip shape, the SWAPs that costs, and how to show them
+//! (ADR-068).
+//!
+//! A routing SWAP moves a qubit on the chip and changes nothing else: the simulators keep the
+//! circuit's own numbering, so the state and the counts are the same with or without a chip.
+//! The router is the simple one of `hw/lower.rs` (walk one qubit along a shortest path).
+//! Inside an `if`/`while` body, and in a `for` loop with `break`/`continue`, the SWAPs are
+//! undone at the end so that the mapping afterwards is the same whatever ran.
+
+use std::cell::Cell;
+use std::collections::{BTreeSet, HashMap};
+use std::fmt::Write as _;
+use std::rc::Rc;
+
+use super::api::{MapStep, Mapping, Program};
+use super::hw::{self, config::Provider, lower::Graph};
+use super::json::Json;
+use super::{Circuit, Cond, Op, Register, ibm_maps};
+
+/// The most chip qubits a shape may have.
+const MAX_CHIP: usize = 1024;
+/// `full N` has N(N-1)/2 links.
+const MAX_FULL: usize = 128;
+
+const SHAPES: [(&str, &str); 6] = [
+    ("line N", "N qubits in a row"),
+    ("ring N", "N qubits in a circle"),
+    ("grid RxC", "R rows of C qubits, joined to their neighbours"),
+    ("star N", "N qubits, all joined to qubit 0 only"),
+    ("full N", "N qubits, every pair joined (never needs a SWAP)"),
+    (
+        "links 0-1, 1-2",
+        "your own chip, one a-b pair per joined pair",
+    ),
+];
+
+thread_local! {
+    /// Set while a circuit is read with a chip or mapping given from outside: the file's own
+    /// lines are then not checked against the circuit, [`resolve`] does that.
+    static OUTSIDE: Cell<bool> = const { Cell::new(false) };
+}
+
+// ---- Chips ------------------------------------------------------------------------------------
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Shape {
+    Line,
+    Ring,
+    Grid(usize, usize),
+    Star,
+    Full,
+    Links,
+    Ibm,
+}
+
+#[derive(Debug)]
+pub(super) struct Chip {
+    pub name: String,
+    pub n: usize,
+    /// Each joined pair once, smaller number first, sorted.
+    pub links: Vec<(usize, usize)>,
+    shape: Shape,
+}
+
+fn known() -> String {
+    let shapes: Vec<&str> = SHAPES.iter().map(|s| s.0).collect();
+    let ibm: Vec<&str> = ibm_maps::IBM.iter().map(|m| m.0).collect();
+    format!(
+        "Use {}, or one of {} (cliq map --chips)",
+        shapes.join(", "),
+        ibm.join(", ")
+    )
+}
+
+fn tidy(edges: impl IntoIterator<Item = (usize, usize)>) -> Vec<(usize, usize)> {
+    let set: BTreeSet<(usize, usize)> = edges
+        .into_iter()
+        .filter(|(a, b)| a != b)
+        .map(|(a, b)| (a.min(b), a.max(b)))
+        .collect();
+    set.into_iter().collect()
+}
+
+impl Chip {
+    /// A chip from the words after `CHIP`.
+    pub(super) fn parse(text: &str) -> Result<Chip, String> {
+        let text = text.trim();
+        let (word, rest) = text
+            .split_once(char::is_whitespace)
+            .map_or((text, ""), |(a, b)| (a, b.trim()));
+        let word = word.to_ascii_lowercase();
+        let number = |s: &str, most: usize| -> Result<usize, String> {
+            s.trim()
+                .parse::<usize>()
+                .ok()
+                .filter(|&n| (1..=most).contains(&n))
+                .ok_or_else(|| {
+                    format!("{word} needs a number of qubits from 1 to {most}, not '{s}'")
+                })
+        };
+        let make = |name: String, n: usize, links: Vec<(usize, usize)>, shape: Shape| Chip {
+            name,
+            n,
+            links: tidy(links),
+            shape,
+        };
+        Ok(match word.as_str() {
+            "line" => {
+                let n = number(rest, MAX_CHIP)?;
+                let links = (1..n).map(|i| (i - 1, i)).collect();
+                make(format!("line {n}"), n, links, Shape::Line)
+            }
+            "ring" => {
+                let n = number(rest, MAX_CHIP)?;
+                let links = (0..n).map(|i| (i, (i + 1) % n)).collect();
+                make(format!("ring {n}"), n, links, Shape::Ring)
+            }
+            "star" => {
+                let n = number(rest, MAX_CHIP)?;
+                let links = (1..n).map(|i| (0, i)).collect();
+                make(format!("star {n}"), n, links, Shape::Star)
+            }
+            "full" => {
+                let n = number(rest, MAX_FULL)?;
+                let links = (0..n)
+                    .flat_map(|a| (a + 1..n).map(move |b| (a, b)))
+                    .collect();
+                make(format!("full {n}"), n, links, Shape::Full)
+            }
+            "grid" => {
+                let parts: Vec<&str> = rest.split(['x', 'X']).map(str::trim).collect();
+                let size = match parts.as_slice() {
+                    [r, c] => r.parse::<usize>().ok().zip(c.parse::<usize>().ok()),
+                    _ => None,
+                };
+                let Some((r, c)) = size.filter(|&(r, c)| {
+                    r > 0 && c > 0 && r.checked_mul(c).is_some_and(|n| n <= MAX_CHIP)
+                }) else {
+                    return Err(format!(
+                        "grid is written RxC with at most {MAX_CHIP} qubits, for example grid 2x3, not '{rest}'"
+                    ));
+                };
+                let mut links = Vec::new();
+                for i in 0..r * c {
+                    if i % c + 1 < c {
+                        links.push((i, i + 1));
+                    }
+                    if i + c < r * c {
+                        links.push((i, i + c));
+                    }
+                }
+                make(format!("grid {r}x{c}"), r * c, links, Shape::Grid(r, c))
+            }
+            "links" => {
+                let mut links = Vec::new();
+                for pair in rest.split(',').map(str::trim).filter(|p| !p.is_empty()) {
+                    let ends = pair.split_once('-').and_then(|(a, b)| {
+                        a.trim()
+                            .parse::<usize>()
+                            .ok()
+                            .zip(b.trim().parse::<usize>().ok())
+                    });
+                    match ends {
+                        Some((a, b)) if a != b && a < MAX_CHIP && b < MAX_CHIP => {
+                            links.push((a, b));
+                        }
+                        _ => {
+                            return Err(format!(
+                                "links are pairs of two different chip qubits below {MAX_CHIP}, like links 0-1, 1-2, not '{pair}'"
+                            ));
+                        }
+                    }
+                }
+                let Some(n) = links.iter().map(|&(a, b)| a.max(b) + 1).max() else {
+                    return Err("links needs pairs, for example links 0-1, 1-2".to_string());
+                };
+                let links = tidy(links);
+                let list: Vec<String> = links.iter().map(|(a, b)| format!("{a}-{b}")).collect();
+                make(format!("links {}", list.join(", ")), n, links, Shape::Links)
+            }
+            _ if word.starts_with("ibm") && rest.is_empty() => Chip::ibm(&word)?,
+            _ => return Err(format!("unknown chip '{text}'. {}", known())),
+        })
+    }
+
+    /// The map saved by `cliq devices`, else the bundled one.
+    fn ibm(name: &str) -> Result<Chip, String> {
+        let saved = hw::cached_spec(Provider::Ibm, name).and_then(|s| s.edges.zip(s.qubits));
+        let found = saved.or_else(|| hw::bundled_map(name));
+        let Some((edges, n)) = found else {
+            return Err(format!(
+                "no map of '{name}' is bundled or saved (cliq devices ibm:{name} saves it). {}",
+                known()
+            ));
+        };
+        let n = n.min(MAX_CHIP);
+        Ok(Chip {
+            name: name.to_string(),
+            n,
+            links: tidy(edges.into_iter().filter(|&(a, b)| a < n && b < n)),
+            shape: Shape::Ibm,
+        })
+    }
+
+    pub(super) fn graph(&self) -> Graph {
+        Graph::new(self.n, &self.links)
+    }
+
+    /// Integer drawing places (column, row) of the shapes that lie on a text grid.
+    fn cells(&self) -> Option<Vec<(usize, usize)>> {
+        match self.shape {
+            Shape::Line => Some((0..self.n).map(|i| (i, 0)).collect()),
+            Shape::Grid(_, c) => Some((0..self.n).map(|i| (i % c, i / c)).collect()),
+            Shape::Ibm => heavy_hex(&self.graph()),
+            _ => None,
+        }
+    }
+
+    /// Where to draw each qubit, x and y in 0..=1.
+    pub(super) fn positions(&self) -> Vec<(f64, f64)> {
+        if let Some(cells) = self.cells() {
+            let wide = cells.iter().map(|c| c.0).max().unwrap_or(0);
+            let high = cells.iter().map(|c| c.1).max().unwrap_or(0);
+            let at = |v: usize, most: usize| {
+                if most == 0 {
+                    0.5
+                } else {
+                    v as f64 / most as f64
+                }
+            };
+            return cells
+                .iter()
+                .map(|&(x, y)| (at(x, wide), at(y, high)))
+                .collect();
+        }
+        let circle = |i: usize, of: usize| {
+            let a = std::f64::consts::TAU * i as f64 / of.max(1) as f64;
+            let round = |v: f64| (v * 1e6).round() / 1e6;
+            (round(0.5 + 0.5 * a.sin()), round(0.5 - 0.5 * a.cos()))
+        };
+        match self.shape {
+            Shape::Star => (0..self.n)
+                .map(|i| {
+                    if i == 0 {
+                        (0.5, 0.5)
+                    } else {
+                        circle(i - 1, self.n - 1)
+                    }
+                })
+                .collect(),
+            _ => (0..self.n).map(|i| circle(i, self.n)).collect(),
+        }
+    }
+}
+
+/// The rows of a heavy-hex chip: runs of consecutive numbers are rows, the single qubits
+/// between them join a row to the next, and fix where that one starts. `None` when the map
+/// does not look like that.
+fn heavy_hex(g: &Graph) -> Option<Vec<(usize, usize)>> {
+    let mut runs: Vec<(usize, usize)> = Vec::new();
+    let mut start = 0;
+    for i in 1..=g.n {
+        if i == g.n || !g.linked(i - 1, i) {
+            runs.push((start, i));
+            start = i;
+        }
+    }
+    let mut at: Vec<Option<(i64, usize)>> = vec![None; g.n];
+    let mut row = 0;
+    let mut last_was_row = false;
+    for &(a, b) in &runs {
+        if b - a > 2 {
+            // a row: placed under the connector above it, the first one at 0
+            let offset = (a..b)
+                .find_map(|q| {
+                    g.adj[q]
+                        .iter()
+                        .filter(|&&c| c < a)
+                        .find_map(|&c| at[c].map(|(x, _)| x - (q - a) as i64))
+                })
+                .unwrap_or(0);
+            if a > 0 {
+                row += 1;
+            }
+            for q in a..b {
+                at[q] = Some((offset + (q - a) as i64, row));
+            }
+            last_was_row = true;
+        } else {
+            if last_was_row {
+                row += 1;
+            }
+            last_was_row = false;
+            for q in a..b {
+                let x = g.adj[q].iter().filter(|&&c| c < a).find_map(|&c| at[c])?.0;
+                at[q] = Some((x, row));
+            }
+        }
+    }
+    let min = at.iter().flatten().map(|p| p.0).min()?;
+    at.into_iter()
+        .map(|p| p.map(|(x, y)| ((x - min) as usize, y)))
+        .collect()
+}
+
+pub(super) fn chips() -> Vec<(String, String)> {
+    let shapes = SHAPES.iter().map(|&(a, b)| (a.to_string(), b.to_string()));
+    let ibm = ibm_maps::IBM.iter().map(|&(name, processor, n, _)| {
+        (
+            name.to_string(),
+            format!(
+                "{n} qubits, {processor} (map bundled {})",
+                ibm_maps::SNAPSHOT
+            ),
+        )
+    });
+    shapes.chain(ibm).collect()
+}
+
+// ---- The file's lines -------------------------------------------------------------------------
+
+/// What a circuit file says about its chip.
+#[derive(Clone, Default)]
+pub(super) struct Design {
+    pub chip: Option<Rc<Chip>>,
+    /// `MAP` pairs `(circuit qubit, chip qubit)`.
+    pub pins: Option<Vec<(usize, usize)>>,
+    /// The line of `MAP`.
+    pub map_line: usize,
+    /// The line of `CHIP`.
+    pub chip_line: usize,
+    /// `DEFINE` names whose value is a whole number.
+    pub defines: Vec<(String, usize)>,
+    /// The names among them that the circuit uses as qubits: `(qubit, name)`.
+    pub labels: Vec<(usize, String)>,
+}
+
+/// `CHIP` and `MAP` lines as the parser collects them.
+#[derive(Default)]
+pub(super) struct Raw {
+    chip: Option<(Chip, usize)>,
+    map: Option<(String, usize)>,
+}
+
+/// The word and the rest of a `CHIP` or `MAP` line; `None` for every other line (a gate line
+/// has its brackets right after the name).
+pub(super) fn keyword(line: &str) -> Option<(&'static str, &str)> {
+    let (word, rest) = line
+        .split_once(char::is_whitespace)
+        .map_or((line, ""), |(a, b)| (a, b.trim()));
+    let word = match word {
+        "CHIP" => "CHIP",
+        "MAP" => "MAP",
+        _ => return None,
+    };
+    (!rest.starts_with(['[', '('])).then_some((word, rest))
+}
+
+impl Raw {
+    pub(super) fn line(&mut self, word: &str, rest: &str, no: usize) -> Result<(), String> {
+        if word == "CHIP" {
+            if let Some((_, first)) = self.chip {
+                return Err(format!(
+                    "line {no}: a second CHIP line (the first is line {first})"
+                ));
+            }
+            let chip = Chip::parse(rest).map_err(|e| format!("CHIP on line {no}: {e}"))?;
+            self.chip = Some((chip, no));
+        } else {
+            if let Some((_, first)) = self.map {
+                return Err(format!(
+                    "line {no}: a second MAP line (the first is line {first}): write all pairs on one"
+                ));
+            }
+            self.map = Some((rest.to_string(), no));
+        }
+        Ok(())
+    }
+
+    /// The design, once the whole file is read and the circuit has `qubits` qubits.
+    pub(super) fn finish<'a>(
+        self,
+        defines: &[(String, String)],
+        qubits: usize,
+        lines: impl Iterator<Item = &'a str>,
+    ) -> Result<Design, String> {
+        if self.chip.is_none() && self.map.is_none() {
+            return Ok(Design::default());
+        }
+        let defines: Vec<(String, usize)> = defines
+            .iter()
+            .filter_map(|(k, v)| v.trim().parse().ok().map(|v| (k.clone(), v)))
+            .collect();
+        let outside = OUTSIDE.with(Cell::get);
+        let mut design = Design {
+            defines,
+            ..Design::default()
+        };
+        if let Some((text, no)) = &self.map {
+            let pins =
+                parse_pins(text, &design.defines).map_err(|e| format!("MAP on line {no}: {e}"))?;
+            design.pins = Some(pins);
+            design.map_line = *no;
+            if self.chip.is_none() && !outside {
+                return Err(format!(
+                    "MAP on line {no} needs a CHIP line: add one, for example 'CHIP line {}', or remove the MAP line",
+                    qubits.max(2)
+                ));
+            }
+        }
+        if let Some((chip, no)) = self.chip {
+            design.chip_line = no;
+            if !outside {
+                check_fits(&chip, qubits).map_err(|e| format!("CHIP on line {no}: {e}"))?;
+                if let Some(pins) = &design.pins {
+                    check_pins(&chip, qubits, pins)
+                        .map_err(|e| format!("MAP on line {}: {e}", design.map_line))?;
+                }
+            }
+            design.chip = Some(Rc::new(chip));
+        }
+        design.labels = labels(&design.defines, lines);
+        Ok(design)
+    }
+}
+
+/// `0->2, alice->0`: circuit qubit to chip qubit.
+fn parse_pins(text: &str, defines: &[(String, usize)]) -> Result<Vec<(usize, usize)>, String> {
+    let value = |s: &str| -> Option<usize> {
+        let s = s.trim();
+        s.parse()
+            .ok()
+            .or_else(|| defines.iter().find(|d| d.0 == s).map(|d| d.1))
+    };
+    let mut pins: Vec<(usize, usize)> = Vec::new();
+    for pair in text.split(',').map(str::trim).filter(|p| !p.is_empty()) {
+        let ends = pair
+            .split_once("->")
+            .and_then(|(a, b)| value(a).zip(value(b)));
+        let Some((q, p)) = ends else {
+            return Err(format!(
+                "'{pair}' is not a pair: write circuit qubit -> chip qubit, for example 0->2 (numbers or DEFINE names)"
+            ));
+        };
+        if pins.iter().any(|x| x.0 == q) {
+            return Err(format!("circuit qubit {q} is placed twice"));
+        }
+        if pins.iter().any(|x| x.1 == p) {
+            return Err(format!("chip qubit {p} is used twice"));
+        }
+        pins.push((q, p));
+    }
+    if pins.is_empty() {
+        return Err("it needs pairs like 0->2, 1->0".to_string());
+    }
+    Ok(pins)
+}
+
+fn check_fits(chip: &Chip, qubits: usize) -> Result<(), String> {
+    if qubits > chip.n {
+        return Err(format!(
+            "the chip is too small: {} has {} qubits and the circuit uses {qubits}",
+            chip.name, chip.n
+        ));
+    }
+    Ok(())
+}
+
+fn check_pins(chip: &Chip, qubits: usize, pins: &[(usize, usize)]) -> Result<(), String> {
+    for &(q, p) in pins {
+        if q >= qubits {
+            return Err(format!(
+                "there is no circuit qubit {q}: the circuit has qubits 0 to {}",
+                qubits.saturating_sub(1)
+            ));
+        }
+        if p >= chip.n {
+            return Err(format!(
+                "there is no chip qubit {p}: {} has qubits 0 to {}",
+                chip.name,
+                chip.n - 1
+            ));
+        }
+    }
+    Ok(())
+}
+
+/// The `DEFINE` names written alone inside a qubit list.
+fn labels<'a>(
+    defines: &[(String, usize)],
+    lines: impl Iterator<Item = &'a str>,
+) -> Vec<(usize, String)> {
+    let mut out: Vec<(usize, String)> = Vec::new();
+    for line in lines {
+        // a `for` header and `range(..)` hold counts, not qubits
+        let first = line.split_whitespace().next().unwrap_or("");
+        if first.eq_ignore_ascii_case("for") || line.contains("range") {
+            continue;
+        }
+        let mut lists: Vec<&str> = line
+            .split('[')
+            .skip(1)
+            .filter_map(|s| s.split_once(']').map(|p| p.0))
+            .collect();
+        let pairs;
+        if let Some(("MAP", rest)) = keyword(line) {
+            pairs = rest.replace("->", ",");
+            lists.push(&pairs);
+        }
+        for item in lists.iter().flat_map(|l| l.split(',')) {
+            if let Some((name, q)) = defines.iter().find(|d| d.0 == item.trim())
+                && !out.iter().any(|x| x.0 == *q)
+            {
+                out.push((*q, name.clone()));
+            }
+        }
+    }
+    out
+}
+
+/// `q0`, or `q0 alice`.
+pub(super) fn names(design: &Design, qubits: usize) -> Vec<String> {
+    (0..qubits)
+        .map(|q| match design.labels.iter().find(|l| l.0 == q) {
+            Some((_, name)) => format!("q{q} {name}"),
+            None => format!("q{q}"),
+        })
+        .collect()
+}
+
+// ---- Gates on the chip ------------------------------------------------------------------------
+
+fn is_gate(op: &Op) -> bool {
+    op.info.is_none() && op.cond.is_none() && !super::is_loop_control_gate(&op.gate)
+}
+
+/// The sets of qubits one gate line acts on together: a controlled gate on several targets is
+/// one gate per target, and `H [] [0,1]` is two one-qubit gates.
+fn groups(op: &Op) -> Vec<Vec<usize>> {
+    if !is_gate(op) {
+        return Vec::new();
+    }
+    if !op.measure && (op.big.is_some() || op.gate == "SWAP") {
+        return vec![op.controls.iter().chain(&op.targets).copied().collect()];
+    }
+    op.targets
+        .iter()
+        .map(|&t| op.controls.iter().copied().chain([t]).collect())
+        .collect()
+}
+
+fn for_each_group(ops: &[Op], f: &mut impl FnMut(&Op, Vec<usize>)) {
+    for op in ops {
+        if let Some(c) = &op.cond {
+            for_each_group(&c.body, f);
+        }
+        for g in groups(op) {
+            f(op, g);
+        }
+    }
+}
+
+/// Pairs of circuit qubits that should be coupled, with how many gates need each.
+fn interactions(circuit: &Circuit) -> Vec<(usize, usize, usize)> {
+    let mut seen: std::collections::BTreeMap<(usize, usize), usize> = Default::default();
+    for_each_group(&circuit.ops, &mut |_, g| {
+        // for three or more, joining every other qubit to the target keeps them connected
+        if let Some((&t, rest)) = g.split_last() {
+            for &c in rest {
+                *seen.entry((c.min(t), c.max(t))).or_default() += 1;
+            }
+        }
+    });
+    seen.into_iter().map(|((a, b), w)| (a, b, w)).collect()
+}
+
+/// Chip distances from `from` (`usize::MAX` where there is no way).
+fn distances(g: &Graph, from: usize) -> Vec<usize> {
+    let mut d = vec![usize::MAX; g.n];
+    d[from] = 0;
+    let mut queue = std::collections::VecDeque::from([from]);
+    while let Some(x) = queue.pop_front() {
+        for &y in &g.adj[x] {
+            if d[y] == usize::MAX {
+                d[y] = d[x] + 1;
+                queue.push_back(y);
+            }
+        }
+    }
+    d
+}
+
+/// A chip qubit for every circuit qubit, the pinned ones where `pins` says: an exact fit (no
+/// SWAPs) when one is found, else greedy.
+fn place(circuit: &Circuit, g: &Graph, pins: &[(usize, usize)]) -> Result<Vec<usize>, String> {
+    let n = circuit.qubits;
+    let weighted = interactions(circuit);
+    let edges: Vec<(usize, usize)> = weighted.iter().map(|&(a, b, _)| (a, b)).collect();
+    let mut at = vec![usize::MAX; n];
+    for &(q, p) in pins {
+        at[q] = p;
+    }
+    let linked: Vec<usize> = (0..n)
+        .filter(|q| edges.iter().any(|e| e.0 == *q || e.1 == *q))
+        .collect();
+    // keeping every qubit on its own number reads best, when that already fits
+    let identity = pins.iter().all(|&(q, p)| q == p) && edges.iter().all(|&(a, b)| g.linked(a, b));
+    if identity {
+        return Ok((0..n).collect());
+    }
+    if !linked.is_empty() {
+        let mut budget = 200_000u64;
+        if let Some(found) = hw::lower::embed(&linked, &edges, g, pins, &mut budget) {
+            for (q, &p) in found.iter().enumerate() {
+                if p != usize::MAX {
+                    at[q] = p;
+                }
+            }
+        } else if pins.is_empty() {
+            hw::lower::greedy(&linked, &edges, g, &mut at)?;
+        } else {
+            fill_near(&weighted, &linked, g, &mut at);
+        }
+    }
+    let mut taken = vec![false; g.n];
+    for &p in at.iter().filter(|&&p| p != usize::MAX) {
+        taken[p] = true;
+    }
+    for a in at.iter_mut().filter(|a| **a == usize::MAX) {
+        let p = (0..g.n).find(|&p| !taken[p]).ok_or("no free chip qubit")?;
+        taken[p] = true;
+        *a = p;
+    }
+    Ok(at)
+}
+
+/// Greedy placement around pinned qubits: the qubit most tied to the placed ones goes to the
+/// free chip qubit nearest to them.
+fn fill_near(weighted: &[(usize, usize, usize)], linked: &[usize], g: &Graph, at: &mut [usize]) {
+    let dist: Vec<Vec<usize>> = (0..g.n).map(|p| distances(g, p)).collect();
+    loop {
+        let ties = |q: usize, at: &[usize]| -> Vec<(usize, usize)> {
+            weighted
+                .iter()
+                .filter_map(|&(a, b, w)| {
+                    let other = if a == q {
+                        b
+                    } else if b == q {
+                        a
+                    } else {
+                        return None;
+                    };
+                    (at[other] != usize::MAX).then_some((at[other], w))
+                })
+                .collect()
+        };
+        let next = linked
+            .iter()
+            .copied()
+            .filter(|&q| at[q] == usize::MAX)
+            .max_by_key(|&q| {
+                (
+                    ties(q, at).iter().map(|t| t.1).sum::<usize>(),
+                    std::cmp::Reverse(q),
+                )
+            });
+        let Some(q) = next else {
+            return;
+        };
+        let near = ties(q, at);
+        let best = (0..g.n).filter(|p| !at.contains(p)).min_by_key(|&p| {
+            let cost = near.iter().fold(0usize, |s, &(o, w)| {
+                s.saturating_add(dist[o][p].saturating_mul(w))
+            });
+            (cost, std::cmp::Reverse(g.adj[p].len()), p)
+        });
+        match best {
+            Some(p) => at[q] = p,
+            None => return,
+        }
+    }
+}
+
+// ---- Routing ----------------------------------------------------------------------------------
+
+struct Router<'a> {
+    g: Graph,
+    chip: &'a str,
+    names: &'a [String],
+    /// Chip qubit of each circuit qubit now.
+    at: Vec<usize>,
+    /// Circuit qubit on each chip qubit now.
+    who: Vec<Option<usize>>,
+    /// Rewrite for the chip (real SWAP gates on chip qubits) instead of marked steps.
+    physical: bool,
+    /// The SWAPs made and not undone, oldest first.
+    done: Vec<(usize, usize)>,
+    /// `(loop id, length of done)` for the loops being run.
+    loops: Vec<(u32, usize)>,
+    /// Loops that hold a `break` or `continue`.
+    leaves: BTreeSet<u32>,
+    steps: Vec<MapStep>,
+    swaps: usize,
+    /// For the chip rewrite of a program with its own bits: the bit holding each qubit's last
+    /// result, and whether there are such bits.
+    last: HashMap<usize, usize>,
+    registers: bool,
+}
+
+fn leaving_loops(ops: &[Op], out: &mut BTreeSet<u32>) {
+    for op in ops {
+        if let Some(c) = &op.cond {
+            leaving_loops(&c.body, out);
+        }
+        if super::is_loop_control_gate(&op.gate)
+            && let Some(id) = op.loop_id
+        {
+            out.insert(id);
+        }
+    }
+}
+
+fn blank_op(gate: &str, line: usize, targets: Vec<usize>, loops: Vec<(u32, u32)>) -> Op {
+    Op {
+        gate: gate.to_string(),
+        mat: None,
+        measure: false,
+        controls_raw: "[]".into(),
+        targets_raw: "[]".into(),
+        controls: Vec::new(),
+        targets,
+        into: Vec::new(),
+        line,
+        info: None,
+        cond: None,
+        big: None,
+        loop_id: None,
+        loops,
+        params: Vec::new(),
+    }
+}
+
+/// The step `[route] ...` that the prompt and `draw` show.
+pub(super) const ROUTE: &str = "ROUTE";
+
+impl Router<'_> {
+    /// Swaps what is on chip qubits `x` and `y`, without writing anything.
+    fn exchange(&mut self, x: usize, y: usize) {
+        let (a, b) = (self.who[x], self.who[y]);
+        self.who[x] = b;
+        self.who[y] = a;
+        if let Some(a) = a {
+            self.at[a] = y;
+        }
+        if let Some(b) = b {
+            self.at[b] = x;
+        }
+    }
+
+    /// One SWAP as an op.
+    fn swap_op(&self, x: usize, y: usize, back: bool, line: usize, loops: &[(u32, u32)]) -> Op {
+        if self.physical {
+            let mut op = blank_op("SWAP", line, vec![x, y], loops.to_vec());
+            op.targets_raw = format!("[{x},{y}]");
+            return op;
+        }
+        let moved: Vec<usize> = [self.who[x], self.who[y]].into_iter().flatten().collect();
+        let mut text = format!("[route] SWAP chip qubits {x} and {y}");
+        for (k, &q) in moved.iter().enumerate() {
+            let to = if self.who[x] == Some(q) { y } else { x };
+            let sep = if k == 0 { ": " } else { ", " };
+            let _ = write!(text, "{sep}{} moves to {to}", self.names[q]);
+        }
+        if back {
+            text.push_str(" (putting it back)");
+        }
+        let mut op = blank_op(ROUTE, line, moved, loops.to_vec());
+        // the chip pair, for the picture
+        op.targets_raw = format!("{x}-{y}");
+        op.info = Some(text);
+        op
+    }
+
+    /// Writes the SWAPs that take the mapping back to where `done` had `keep` of them, and
+    /// forgets them when `forget` is set.
+    fn undo(
+        &mut self,
+        keep: usize,
+        forget: bool,
+        line: usize,
+        loops: &[(u32, u32)],
+        out: &mut Vec<Op>,
+    ) {
+        let back: Vec<(usize, usize)> = self.done[keep..].iter().rev().copied().collect();
+        if back.is_empty() {
+            return;
+        }
+        let saved = (!forget).then(|| (self.at.clone(), self.who.clone()));
+        for &(x, y) in &back {
+            out.push(self.swap_op(x, y, true, line, loops));
+            self.exchange(x, y);
+        }
+        self.swaps += back.len();
+        self.steps.push(MapStep {
+            line,
+            gate: "UNDO".into(),
+            qubits: Vec::new(),
+            swaps: back,
+        });
+        match saved {
+            Some((at, who)) => (self.at, self.who) = (at, who),
+            None => self.done.truncate(keep),
+        }
+    }
+
+    fn swap(&mut self, x: usize, y: usize, line: usize, loops: &[(u32, u32)], out: &mut Vec<Op>) {
+        out.push(self.swap_op(x, y, false, line, loops));
+        self.exchange(x, y);
+        self.done.push((x, y));
+        self.swaps += 1;
+    }
+
+    /// Whether the chip qubits of `group` form one connected piece.
+    fn joined(&self, group: &[usize]) -> bool {
+        let at: Vec<usize> = group.iter().map(|&q| self.at[q]).collect();
+        let mut seen = vec![at[0]];
+        let mut i = 0;
+        while i < seen.len() {
+            for &p in &at {
+                if !seen.contains(&p) && self.g.linked(seen[i], p) {
+                    seen.push(p);
+                }
+            }
+            i += 1;
+        }
+        seen.len() == at.len()
+    }
+
+    fn apart(&self, a: usize, b: usize, line: usize) -> String {
+        format!(
+            "line {line}: {} and {} sit on chip qubits {} and {}, which are not connected on {}",
+            self.names[a], self.names[b], self.at[a], self.at[b], self.chip
+        )
+    }
+
+    /// Moves the qubits of `group` until they are connected on the chip.
+    fn connect(
+        &mut self,
+        group: &[usize],
+        line: usize,
+        loops: &[(u32, u32)],
+        out: &mut Vec<Op>,
+    ) -> Result<(), String> {
+        if group.len() < 2 || self.joined(group) {
+            return Ok(());
+        }
+        if let [a, b] = group[..] {
+            // the first qubit (the control) walks until it is next to the other
+            let path = self
+                .g
+                .path(self.at[a], self.at[b])
+                .ok_or_else(|| self.apart(a, b, line))?;
+            for w in path[..path.len() - 1].windows(2) {
+                self.swap(w[0], w[1], line, loops, out);
+            }
+            return Ok(());
+        }
+        // three or more: gather them round the one that is nearest to the others
+        let dist: Vec<Vec<usize>> = group
+            .iter()
+            .map(|&q| distances(&self.g, self.at[q]))
+            .collect();
+        for (i, &q) in group.iter().enumerate() {
+            if let Some(&o) = group.iter().find(|&&o| dist[i][self.at[o]] == usize::MAX) {
+                return Err(self.apart(q, o, line));
+            }
+        }
+        let centre = (0..group.len())
+            .rev()
+            .min_by_key(|&i| group.iter().map(|&o| dist[i][self.at[o]]).sum::<usize>())
+            .map_or(group[0], |i| group[i]);
+        let mut cluster = vec![centre];
+        while cluster.len() < group.len() {
+            // the shortest way from a qubit outside to any qubit of the cluster
+            let mut best: Option<(usize, Vec<usize>)> = None;
+            for &q in group.iter().filter(|q| !cluster.contains(q)) {
+                for &c in &cluster {
+                    let path = self
+                        .g
+                        .path(self.at[q], self.at[c])
+                        .ok_or_else(|| self.apart(q, c, line))?;
+                    if best.as_ref().is_none_or(|b| path.len() < b.1.len()) {
+                        best = Some((q, path));
+                    }
+                }
+            }
+            let Some((q, path)) = best else { break };
+            for w in path[..path.len() - 1].windows(2) {
+                self.swap(w[0], w[1], line, loops, out);
+            }
+            cluster.push(q);
+        }
+        Ok(())
+    }
+
+    /// A condition of a program with its own bits, rewritten to name bits instead of qubits.
+    fn on_bits(&self, c: &Cond, line: usize) -> Result<Cond, String> {
+        Ok(match c {
+            Cond::Never => Cond::Never,
+            Cond::Term(q, eq, v) => {
+                let bit = self.last.get(q).ok_or_else(|| {
+                    format!("line {line}: the condition reads a qubit that was not measured")
+                })?;
+                Cond::Term(*bit, *eq, *v)
+            }
+            Cond::And(a, b) => Cond::And(
+                Box::new(self.on_bits(a, line)?),
+                Box::new(self.on_bits(b, line)?),
+            ),
+            Cond::Or(a, b) => Cond::Or(
+                Box::new(self.on_bits(a, line)?),
+                Box::new(self.on_bits(b, line)?),
+            ),
+        })
+    }
+
+    /// The gate on the chip's qubit numbers, one op per target of a controlled gate.
+    fn moved(&mut self, op: &Op, line_ops: &mut Vec<Op>) -> Result<(), String> {
+        let joint = !op.measure && (op.big.is_some() || op.gate == "SWAP");
+        let each: Vec<Vec<usize>> = if joint {
+            vec![op.targets.clone()]
+        } else {
+            op.targets.iter().map(|&t| vec![t]).collect()
+        };
+        for (k, targets) in each.iter().enumerate() {
+            if !op.measure {
+                let group: Vec<usize> = op.controls.iter().chain(targets).copied().collect();
+                self.one(op, group, line_ops)?;
+            }
+            let mut new = op.clone();
+            new.controls = op.controls.iter().map(|&q| self.at[q]).collect();
+            new.targets = targets.iter().map(|&q| self.at[q]).collect();
+            new.controls_raw = list(&new.controls);
+            new.targets_raw = list(&new.targets);
+            if op.measure {
+                let q = targets[0];
+                if self.registers {
+                    new.into = op.into.get(k).copied().into_iter().collect();
+                    match op.into.get(k) {
+                        Some(&b) => self.last.insert(q, b),
+                        None => self.last.remove(&q),
+                    };
+                } else {
+                    new.into = vec![q];
+                }
+            }
+            line_ops.push(new);
+        }
+        Ok(())
+    }
+
+    /// Connects one group and notes the step.
+    fn one(&mut self, op: &Op, group: Vec<usize>, out: &mut Vec<Op>) -> Result<(), String> {
+        if group.len() < 2 {
+            return Ok(());
+        }
+        let before = self.done.len();
+        self.connect(&group, op.line, &op.loops, out)?;
+        self.steps.push(MapStep {
+            line: op.line,
+            gate: format!("{}{}", "C".repeat(op.controls.len()), op.gate),
+            qubits: group,
+            swaps: self.done[before..].to_vec(),
+        });
+        Ok(())
+    }
+
+    fn list(&mut self, ops: &[Op]) -> Result<Vec<Op>, String> {
+        let mut out = Vec::new();
+        // the unrolled iterations we are in: (tag, loops of its ops, length of done, line)
+        let mut open: Vec<((u32, u32), usize)> = Vec::new();
+        let mut last: (Vec<(u32, u32)>, usize) = (Vec::new(), 0);
+        let loops_before = self.loops.len();
+        for op in ops {
+            while let Some(&(tag, keep)) = open.last() {
+                if op.loops.contains(&tag) {
+                    break;
+                }
+                open.pop();
+                self.loops.pop();
+                self.undo(keep, true, last.1, &upto(&last.0, tag), &mut out);
+            }
+            for &tag in &op.loops {
+                if self.leaves.contains(&tag.0) && !open.iter().any(|o| o.0 == tag) {
+                    open.push((tag, self.done.len()));
+                    self.loops.push((tag.0, self.done.len()));
+                }
+            }
+            last = (op.loops.clone(), op.line);
+            if let Some(c) = &op.cond {
+                let mut new = op.clone();
+                let rewritten = if self.physical && self.registers {
+                    Some(self.on_bits(&c.cond, op.line)?)
+                } else {
+                    None
+                };
+                let keep = self.done.len();
+                if let Some(id) = c.loop_id {
+                    self.loops.push((id, keep));
+                }
+                let mut body = self.list(&c.body)?;
+                self.undo(keep, true, op.line, &[], &mut body);
+                if c.loop_id.is_some() {
+                    self.loops.pop();
+                }
+                if let Some(nc) = &mut new.cond {
+                    nc.body = body;
+                    if let Some(cond) = rewritten {
+                        nc.cond = cond;
+                    }
+                }
+                out.push(new);
+            } else if super::is_loop_control_gate(&op.gate) {
+                let target = op
+                    .loop_id
+                    .and_then(|id| self.loops.iter().rev().find(|l| l.0 == id));
+                if let Some(&(_, keep)) = target {
+                    self.undo(keep, false, op.line, &op.loops, &mut out);
+                }
+                out.push(op.clone());
+            } else if !is_gate(op) {
+                out.push(op.clone());
+            } else if self.physical {
+                self.moved(op, &mut out)?;
+            } else {
+                if !op.measure {
+                    for group in groups(op) {
+                        self.one(op, group, &mut out)?;
+                    }
+                }
+                out.push(op.clone());
+            }
+        }
+        while let Some((tag, keep)) = open.pop() {
+            self.loops.pop();
+            self.undo(keep, true, last.1, &upto(&last.0, tag), &mut out);
+        }
+        self.loops.truncate(loops_before);
+        Ok(out)
+    }
+}
+
+/// `loops` down to the loop of `tag`: an inner loop's `break` must not skip the outer undo.
+fn upto(loops: &[(u32, u32)], tag: (u32, u32)) -> Vec<(u32, u32)> {
+    let end = loops.iter().position(|&t| t == tag).map_or(0, |i| i + 1);
+    loops[..end].to_vec()
+}
+
+fn list(qs: &[usize]) -> String {
+    let parts: Vec<String> = qs.iter().map(ToString::to_string).collect();
+    format!("[{}]", parts.join(","))
+}
+
+struct Routed {
+    ops: Vec<Op>,
+    steps: Vec<MapStep>,
+    swaps: usize,
+    /// Chip qubit of each circuit qubit after the last op.
+    #[cfg_attr(not(test), allow(dead_code))]
+    end: Vec<usize>,
+}
+
+fn route(circuit: &Circuit, on: &Resolved, physical: bool) -> Result<Routed, String> {
+    let g = on.chip.graph();
+    let mut who = vec![None; g.n];
+    for (q, &p) in on.at.iter().enumerate() {
+        who[p] = Some(q);
+    }
+    let names = names(&circuit.design, circuit.qubits);
+    let mut leaves = BTreeSet::new();
+    leaving_loops(&circuit.ops, &mut leaves);
+    let mut r = Router {
+        g,
+        chip: &on.chip.name,
+        names: &names,
+        at: on.at.clone(),
+        who,
+        physical,
+        done: Vec::new(),
+        loops: Vec::new(),
+        leaves,
+        steps: Vec::new(),
+        swaps: 0,
+        last: HashMap::new(),
+        registers: !circuit.registers.is_empty(),
+    };
+    let ops = r.list(&circuit.ops)?;
+    Ok(Routed {
+        ops,
+        steps: r.steps,
+        swaps: r.swaps,
+        end: r.at,
+    })
+}
+
+// ---- Putting it together ----------------------------------------------------------------------
+
+/// Where the circuit sits.
+#[derive(Clone)]
+pub(super) struct Resolved {
+    pub chip: Rc<Chip>,
+    pub at: Vec<usize>,
+    /// `yours`, `suggested` or `mixed`.
+    pub how: &'static str,
+}
+
+/// What is asked for besides the file's lines.
+#[derive(Clone, Default)]
+pub(super) struct Ask {
+    pub chip: Option<String>,
+    pub map: Option<Pins>,
+}
+
+#[derive(Clone)]
+pub(super) enum Pins {
+    /// `--map "0->2"`.
+    Text(String),
+    /// Every circuit qubit (`map 0 3` at the prompt).
+    All(Vec<usize>),
+    /// Ignore the file's `MAP` (`map auto`).
+    Auto,
+}
+
+impl Ask {
+    pub(super) fn any(&self) -> bool {
+        self.chip.is_some() || self.map.is_some()
+    }
+}
+
+/// The chip and the mapping of `circuit`; `None` when there is no chip.
+pub(super) fn resolve(circuit: &Circuit, ask: &Ask) -> Result<Option<Resolved>, String> {
+    let design = &circuit.design;
+    let chip = match &ask.chip {
+        Some(text) => Rc::new(Chip::parse(text).map_err(|e| format!("chip: {e}"))?),
+        None => match &design.chip {
+            Some(c) => c.clone(),
+            None if ask.map.is_some() || design.pins.is_some() => {
+                return Err(
+                    "a mapping needs a chip: add a CHIP line, for example 'CHIP line 5', or give --chip"
+                        .to_string(),
+                );
+            }
+            None => return Ok(None),
+        },
+    };
+    let n = circuit.qubits;
+    check_fits(&chip, n)?;
+    let (pins, from) = match &ask.map {
+        Some(Pins::Text(t)) => (
+            parse_pins(t, &design.defines).map_err(|e| format!("map: {e}"))?,
+            "map".to_string(),
+        ),
+        Some(Pins::All(at)) => (at.iter().copied().enumerate().collect(), "map".to_string()),
+        Some(Pins::Auto) => (Vec::new(), String::new()),
+        None => (
+            design.pins.clone().unwrap_or_default(),
+            format!("MAP on line {}", design.map_line),
+        ),
+    };
+    check_pins(&chip, n, &pins).map_err(|e| format!("{from}: {e}"))?;
+    let at = place(circuit, &chip.graph(), &pins)?;
+    let how = if pins.is_empty() {
+        "suggested"
+    } else if pins.len() == n {
+        "yours"
+    } else {
+        "mixed"
+    };
+    Ok(Some(Resolved { chip, at, how }))
+}
+
+/// The circuit with its routing SWAPs as marked steps, for the prompt and `draw`; the
+/// simulators skip them.
+pub(super) fn marked(circuit: &Circuit, on: &Resolved) -> Result<Circuit, String> {
+    let routed = route(circuit, on, false)?;
+    let mut out = circuit.with_ops(routed.ops);
+    out.design.chip = Some(on.chip.clone());
+    Ok(out)
+}
+
+/// The depth of `ops`, one layer per gate, a block's body counted once.
+fn depth(ops: &[Op], level: &mut HashMap<usize, usize>) {
+    for op in ops {
+        if let Some(c) = &op.cond {
+            depth(&c.body, level);
+        }
+        for g in groups(op) {
+            let d = g.iter().filter_map(|q| level.get(q)).max().unwrap_or(&0) + 1;
+            for q in g {
+                level.insert(q, d);
+            }
+        }
+    }
+}
+
+fn deepest(ops: &[Op]) -> usize {
+    let mut level = HashMap::new();
+    depth(ops, &mut level);
+    level.into_values().max().unwrap_or(0)
+}
+
+pub(super) fn map_text(at: &[usize]) -> String {
+    let pairs: Vec<String> = at
+        .iter()
+        .enumerate()
+        .map(|(q, p)| format!("{q}->{p}"))
+        .collect();
+    format!("MAP {}", pairs.join(", "))
+}
+
+/// The numbers of `cliq map` for a circuit that is placed.
+pub(super) fn measure(circuit: &Circuit, on: &Resolved) -> Result<Mapping, String> {
+    let marks = route(circuit, on, false)?;
+    let physical = route(circuit, on, true)?;
+    let mut two = 0;
+    let mut many = false;
+    for_each_group(&circuit.ops, &mut |_, g| {
+        two += usize::from(g.len() > 1);
+        many |= g.len() > 2;
+    });
+    let mut notes = Vec::new();
+    if many {
+        notes.push(
+            "gates on 3 or more qubits only need their qubits connected here; hardware splits them into two-qubit gates, which can cost more SWAPs"
+                .to_string(),
+        );
+    }
+    if marks.steps.iter().any(|s| s.gate == "UNDO") {
+        notes.push(
+            "SWAPs inside an if/while block (or a loop with break/continue) are undone at its end, and both ways are counted"
+                .to_string(),
+        );
+    }
+    Ok(Mapping {
+        chip: on.chip.name.clone(),
+        chip_qubits: on.chip.n,
+        links: on.chip.links.clone(),
+        positions: on.chip.positions(),
+        names: names(&circuit.design, circuit.qubits),
+        mapping: on.at.clone(),
+        how: on.how.to_string(),
+        swaps: marks.swaps,
+        two_qubit_gates: two,
+        depth_before: deepest(&circuit.ops),
+        depth_after: deepest(&physical.ops),
+        steps: marks.steps,
+        map_line: map_text(&on.at),
+        notes,
+    })
+}
+
+/// Reads a circuit for mapping: any number of qubits, `@` knobs allowed.
+fn read(src: Program, ask: &Ask) -> Result<Circuit, String> {
+    let source = super::Source::new(src.text.to_string(), src.qasm)?;
+    read_source(&source, ask)
+}
+
+pub(super) fn read_source(source: &super::Source, ask: &Ask) -> Result<Circuit, String> {
+    outside(ask, || {
+        let knobs = source.text.contains('@');
+        super::WIDE.with(|w| w.set(true));
+        super::VQE_MODE.with(|m| m.set(knobs));
+        let parsed = source.parse();
+        super::VQE_MODE.with(|m| m.set(false));
+        super::WIDE.with(|w| w.set(false));
+        parsed.ok_or_else(super::api::parse_failure)
+    })
+}
+
+/// Runs a parse with `ask`'s chip and mapping standing in for the file's own.
+pub(super) fn outside<T>(ask: &Ask, parse: impl FnOnce() -> T) -> T {
+    OUTSIDE.with(|o| o.set(ask.any()));
+    let result = parse();
+    OUTSIDE.with(|o| o.set(false));
+    result
+}
+
+fn ask(chip: Option<&str>, map: Option<&str>) -> Ask {
+    Ask {
+        chip: chip.map(String::from),
+        map: map.map(|m| Pins::Text(m.to_string())),
+    }
+}
+
+fn placed(circuit: &Circuit, ask: &Ask) -> Result<Resolved, String> {
+    resolve(circuit, ask)?.ok_or_else(|| {
+        "this circuit has no CHIP line: add one, for example 'CHIP line 5', or give --chip"
+            .to_string()
+    })
+}
+
+pub(super) fn mapping(
+    src: Program,
+    chip: Option<&str>,
+    map: Option<&str>,
+) -> Result<Mapping, String> {
+    let ask = ask(chip, map);
+    let circuit = read(src, &ask)?;
+    measure(&circuit, &placed(&circuit, &ask)?)
+}
+
+/// OpenQASM 3.0 (or 2.0) of `circuit` on the chip's qubits.
+pub(super) fn qasm_of(
+    circuit: &Circuit,
+    ask: &Ask,
+    v3: bool,
+) -> Result<(String, Vec<String>), String> {
+    let on = placed(circuit, ask)?;
+    let routed = route(circuit, &on, true)?;
+    let mut physical = circuit.with_ops(routed.ops);
+    physical.qubits = on.chip.n;
+    let (text, mut warnings) = super::qasm::export_mapped(&physical, v3, circuit.qubits)?;
+    let pairs = map_text(&on.at);
+    warnings.push(format!(
+        "qubits are the chip's ({}, starting from {pairs}); bits stay numbered by circuit qubit",
+        on.chip.name
+    ));
+    Ok((text, warnings))
+}
+
+pub(super) fn mapped_qasm(
+    src: Program,
+    chip: Option<&str>,
+    map: Option<&str>,
+) -> Result<(String, Vec<String>), String> {
+    let ask = ask(chip, map);
+    let circuit = read(src, &ask)?;
+    qasm_of(&circuit, &ask, true)
+}
+
+impl Circuit {
+    fn with_ops(&self, ops: Vec<Op>) -> Circuit {
+        Circuit {
+            noise: self.noise,
+            ops,
+            qubits: self.qubits,
+            registers: self
+                .registers
+                .iter()
+                .map(|r| Register {
+                    name: r.name.clone(),
+                    size: r.size,
+                })
+                .collect(),
+            prelude: self.prelude.clone(),
+            warnings: self.warnings.clone(),
+            design: self.design.clone(),
+        }
+    }
+}
+
+/// The start of each qubit for a hardware run on `device`, when the file's `CHIP` is that
+/// chip and it has a `MAP`.
+pub(super) fn layout_for(circuit: &Circuit, device: &str) -> Result<Option<Vec<usize>>, String> {
+    let design = &circuit.design;
+    let same = design.chip.as_ref().is_some_and(|c| c.name == device);
+    if !same || design.pins.is_none() {
+        return Ok(None);
+    }
+    Ok(resolve(circuit, &Ask::default())?.map(|r| r.at))
+}
+
+// ---- The `cliq>` prompt -------------------------------------------------------------------------
+
+const PROMPT_USAGE: &str = "Usage: map (picture and SWAPs), map 0 3 (move circuit qubit 0 to chip qubit 3), map auto (CLIQ's suggestion), map save (write the MAP line into the file)";
+
+/// The chip of a prompt session: where the qubits sit, and the circuit with its SWAPs marked.
+pub(super) struct Board {
+    ask: Ask,
+    on: Option<Resolved>,
+    /// The file's `MAP` line, 0 without one (`map save` adds one).
+    map_line: usize,
+}
+
+/// What `map ...` at the prompt did.
+pub(super) enum Reply {
+    Text(String),
+    Problem(String),
+    /// The mapping changed: go on with this board and these steps.
+    Moved(Box<Board>, Box<Circuit>, String),
+}
+
+impl Board {
+    /// The board of a loaded circuit, the circuit the session steps through when there is a
+    /// chip, and why it has no SWAPs to show if it should have.
+    pub(super) fn new(base: &Circuit, ask: Ask) -> (Board, Option<Circuit>, Option<String>) {
+        let found = resolve(base, &ask).and_then(|on| {
+            on.map(|on| marked(base, &on).map(|shown| (on, shown)))
+                .transpose()
+        });
+        let map_line = base.design.map_line;
+        let (on, shown, problem) = match found {
+            Ok(Some((on, shown))) => (Some(on), Some(shown), None),
+            other => (None, None, other.err()),
+        };
+        (Board { ask, on, map_line }, shown, problem)
+    }
+
+    /// `map`, `map Q P`, `map auto`, `map save`; `args` is what follows `map`. `loaded` is the
+    /// file's text as the session read it, and `map save` changes both.
+    pub(super) fn command(
+        &mut self,
+        base: &Circuit,
+        args: &str,
+        path: &str,
+        qasm: bool,
+        loaded: &mut String,
+    ) -> Reply {
+        let words: Vec<&str> = args.split_whitespace().collect();
+        let has_chip = self.ask.chip.is_some() || base.design.chip.is_some();
+        if !has_chip {
+            return Reply::Problem(
+                "This circuit has no CHIP line: add one, for example 'CHIP line 5', and type 'recompile' (or start with --chip)."
+                    .to_string(),
+            );
+        }
+        match words.as_slice() {
+            [] => match self.report(base) {
+                Ok(t) => Reply::Text(t),
+                Err(e) => Reply::Problem(e),
+            },
+            [w] if w.eq_ignore_ascii_case("auto") => {
+                let mut ask = self.ask.clone();
+                ask.map = Some(Pins::Auto);
+                self.moved(base, ask)
+            }
+            [w] if w.eq_ignore_ascii_case("save") => match self.save(base, path, qasm, loaded) {
+                Ok(t) => Reply::Text(t),
+                Err(e) => Reply::Problem(e),
+            },
+            [q, p] => {
+                let Some(on) = &self.on else {
+                    return Reply::Problem(
+                        "There is no mapping to change yet: type 'map auto' first.".to_string(),
+                    );
+                };
+                let q = q.parse().ok().or_else(|| {
+                    let named = base.design.defines.iter().find(|d| d.0 == *q);
+                    named.map(|d| d.1)
+                });
+                let (Some(q), Ok(p)) = (q, p.parse::<usize>()) else {
+                    return Reply::Problem(PROMPT_USAGE.to_string());
+                };
+                let mut at = on.at.clone();
+                if let Err(e) = check_pins(&on.chip, at.len(), &[(q, p)]) {
+                    return Reply::Problem(e);
+                }
+                if let Some(other) = at.iter().position(|&x| x == p) {
+                    at[other] = at[q];
+                }
+                at[q] = p;
+                let mut ask = self.ask.clone();
+                ask.map = Some(Pins::All(at));
+                self.moved(base, ask)
+            }
+            _ => Reply::Problem(PROMPT_USAGE.to_string()),
+        }
+    }
+
+    fn report(&self, base: &Circuit) -> Result<String, String> {
+        // with no board the reason is worth saying again
+        let on = match &self.on {
+            Some(on) => on.clone(),
+            None => placed(base, &self.ask)?,
+        };
+        Ok(report(&measure(base, &on)?, &on))
+    }
+
+    fn moved(&self, base: &Circuit, ask: Ask) -> Reply {
+        let (mut board, shown, problem) = Board::new(base, ask);
+        // `map save` may have added the line since the file was read
+        board.map_line = self.map_line;
+        match (shown, problem) {
+            (_, Some(e)) => Reply::Problem(e),
+            (Some(shown), None) => match board.report(base) {
+                Ok(t) => Reply::Moved(Box::new(board), Box::new(shown), t),
+                Err(e) => Reply::Problem(e),
+            },
+            (None, None) => Reply::Problem("This circuit has no chip.".to_string()),
+        }
+    }
+
+    fn save(
+        &mut self,
+        base: &Circuit,
+        path: &str,
+        qasm: bool,
+        loaded: &mut String,
+    ) -> Result<String, String> {
+        let Some(on) = &self.on else {
+            return Err("There is no mapping to save.".to_string());
+        };
+        let line = map_text(&on.at);
+        if qasm {
+            return Err(format!(
+                "An OpenQASM file has no MAP line: run it with --map \"{}\".",
+                line.trim_start_matches("MAP ")
+            ));
+        }
+        match &base.design.chip {
+            None => {
+                return Err(format!(
+                    "The file has no CHIP line, so a MAP line would be an error there: add 'CHIP {}' to it first.",
+                    on.chip.name
+                ));
+            }
+            Some(c) if c.name != on.chip.name => {
+                return Err(format!(
+                    "The file says CHIP {} but this mapping is for {}: change the CHIP line first.",
+                    c.name, on.chip.name
+                ));
+            }
+            Some(_) => {}
+        }
+        let bytes = std::fs::read(path).map_err(|e| format!("Cannot read {path}: {e}"))?;
+        let text = String::from_utf8(bytes)
+            .map_err(|_| "The file is not UTF-8 text, so CLIQ will not rewrite it.".to_string())?;
+        if text != *loaded {
+            return Err(
+                "The file changed since it was loaded: type 'recompile' first.".to_string(),
+            );
+        }
+        let (new, no) = with_map_line(&text, self.map_line, base.design.chip_line, &line).ok_or(
+            "CLIQ cannot find the line to change (the file has unusual line endings): write the MAP line by hand.",
+        )?;
+        std::fs::write(path, &new).map_err(|e| format!("Cannot write {path}: {e}"))?;
+        *loaded = new;
+        let added = self.map_line == 0;
+        self.map_line = no;
+        self.ask.map = Some(Pins::All(on.at.clone()));
+        let hint = if added {
+            " (a new line: 'recompile' renumbers the steps' line numbers)"
+        } else {
+            ""
+        };
+        Ok(format!("Saved line {no}: {line}{hint}"))
+    }
+}
+
+/// `text` with its `MAP` line replaced by `map` (indentation and comment kept), or `map` added
+/// under the `CHIP` line; and the number of that line.
+pub(super) fn with_map_line(
+    text: &str,
+    map_line: usize,
+    chip_line: usize,
+    map: &str,
+) -> Option<(String, usize)> {
+    let mut lines: Vec<String> = text.split_inclusive('\n').map(String::from).collect();
+    let starts =
+        |line: &str, word: &str| keyword(super::strip_comment(line)).is_some_and(|k| k.0 == word);
+    let ending = |line: &str| {
+        if line.ends_with("\r\n") {
+            "\r\n"
+        } else if line.ends_with('\n') {
+            "\n"
+        } else {
+            ""
+        }
+    };
+    let no = if map_line > 0 {
+        let i = map_line - 1;
+        let old = lines.get(i)?.clone();
+        if !starts(&old, "MAP") {
+            return None;
+        }
+        let end = ending(&old);
+        let body = &old[..old.len() - end.len()];
+        let indent = &body[..body.len() - body.trim_start().len()];
+        let comment = body.find('#').map_or_else(String::new, |h| {
+            let before = &body[..h];
+            format!("{}{}", &before[before.trim_end().len()..], &body[h..])
+        });
+        lines[i] = format!("{indent}{map}{comment}{end}");
+        map_line
+    } else {
+        let i = chip_line.checked_sub(1)?;
+        let chip = lines.get(i)?;
+        if !starts(chip, "CHIP") {
+            return None;
+        }
+        let end = ending(chip);
+        if end.is_empty() {
+            lines[i].push('\n');
+            lines.insert(i + 1, map.to_string());
+        } else {
+            lines.insert(i + 1, format!("{map}{end}"));
+        }
+        i + 2
+    };
+    Some((lines.concat(), no))
+}
+
+// ---- `cliq map` ---------------------------------------------------------------------------------
+
+const USAGE: &str = "\
+Usage: cliq map <file.cliq | file.qasm> [--chip SHAPE] [--map \"0->2,1->0\"] [--json]
+       cliq map --chips
+
+Puts the circuit's qubits on a chip and counts the SWAPs that costs. The file's CHIP and MAP
+lines are used; --chip and --map win over them. Without a MAP, CLIQ suggests one.
+
+  --chip SHAPE   line 5, ring 6, grid 2x3, star 5, full 4, \"links 0-1, 1-2\" or ibm_torino
+  --map PAIRS    circuit qubit -> chip qubit; qubits left out get CLIQ's suggestion
+  --qasm         read the file as OpenQASM (automatic for .qasm files)
+  --json         the same numbers as JSON
+  --chips        list the shapes and the bundled IBM chips
+";
+
+/// `cliq map ...`
+pub(super) fn run(args: &[std::ffi::OsString]) -> std::process::ExitCode {
+    use std::io::Write as _;
+    use std::process::ExitCode;
+    let mut file = None;
+    let (mut chip, mut map) = (None, None);
+    let (mut json_out, mut qasm, mut list) = (false, false, false);
+    let mut it = args.iter().map(|a| a.to_string_lossy().into_owned());
+    while let Some(a) = it.next() {
+        let (key, inline) = match a.split_once('=') {
+            Some((k, v)) if k.starts_with("--") => (k.to_string(), Some(v.to_string())),
+            _ => (a.clone(), None),
+        };
+        match key.as_str() {
+            "--help" | "-h" => {
+                print!("{USAGE}");
+                return ExitCode::SUCCESS;
+            }
+            "--chips" => list = true,
+            "--json" => json_out = true,
+            "--qasm" => qasm = true,
+            "--chip" | "--map" => {
+                let Some(v) = inline.or_else(|| it.next()) else {
+                    return super::fail(&format!("Error: {key} needs a value (cliq map --help)"));
+                };
+                if key == "--chip" {
+                    chip = Some(v);
+                } else {
+                    map = Some(v);
+                }
+            }
+            k if k.starts_with('-') && k.len() > 1 => {
+                return super::fail(&format!(
+                    "Error: Unknown option '{a}' (see cliq map --help)"
+                ));
+            }
+            _ if file.is_some() => {
+                return super::fail("Error: cliq map takes one circuit file");
+            }
+            _ => file = Some(a),
+        }
+    }
+    let mut out = std::io::stdout().lock();
+    if list {
+        for (name, what) in chips() {
+            // a reader that stops early (`| head`) is not an error
+            if writeln!(out, "  {name:<16} {what}").is_err() {
+                break;
+            }
+        }
+        return ExitCode::SUCCESS;
+    }
+    let Some(file) = file else {
+        let _ = write!(std::io::stderr().lock(), "{USAGE}");
+        return ExitCode::from(1);
+    };
+    let text = match std::fs::read(&file) {
+        Ok(b) => String::from_utf8_lossy(&b).into_owned(),
+        Err(e) => return super::fail(&format!("Error: cannot read {file}: {e}")),
+    };
+    let qasm = qasm || file.to_ascii_lowercase().ends_with(".qasm");
+    let ask = ask(chip.as_deref(), map.as_deref());
+    let result = read(Program { text: &text, qasm }, &ask).and_then(|circuit| {
+        if !circuit.warnings.is_empty() {
+            eprint!("{}", circuit.warnings);
+        }
+        let on = placed(&circuit, &ask)?;
+        let m = measure(&circuit, &on)?;
+        Ok(if json_out {
+            format!("{}\n", json(&m))
+        } else {
+            report(&m, &on)
+        })
+    });
+    match result {
+        Ok(text) => {
+            let _ = out.write_all(text.as_bytes());
+            ExitCode::SUCCESS
+        }
+        Err(e) => super::fail(&format!("Error: {e}")),
+    }
+}
+
+// ---- Text -------------------------------------------------------------------------------------
+
+/// Text grids wider than this are replaced by the list.
+const PICTURE_WIDTH: usize = 110;
+
+/// The chip with the circuit qubit on each of its qubits.
+fn picture(chip: &Chip, at: &[usize]) -> String {
+    let mut who: Vec<Option<usize>> = vec![None; chip.n];
+    for (q, &p) in at.iter().enumerate() {
+        who[p] = Some(q);
+    }
+    let label = |p: usize| who[p].map_or_else(|| "\u{b7}".to_string(), |q| format!("q{q}"));
+    // small chips show the chip's numbers too
+    let numbers = chip.n <= 36;
+    let node = |p: usize| {
+        if numbers {
+            format!("{p}:{}", label(p))
+        } else {
+            label(p)
+        }
+    };
+    let width = (0..chip.n)
+        .map(|p| node(p).chars().count())
+        .max()
+        .unwrap_or(1);
+    if let Some(cells) = chip.cells() {
+        let cols = cells.iter().map(|c| c.0 + 1).max().unwrap_or(1);
+        let rows = cells.iter().map(|c| c.1 + 1).max().unwrap_or(1);
+        let step = width + 2;
+        if cols * step <= PICTURE_WIDTH {
+            let mut nodes = vec![vec![' '; cols * step]; rows];
+            let mut down = vec![vec![' '; cols * step]; rows];
+            for (p, &(x, y)) in cells.iter().enumerate() {
+                for (k, ch) in node(p).chars().enumerate() {
+                    nodes[y][x * step + k] = ch;
+                }
+            }
+            for &(a, b) in &chip.links {
+                let (from, to) = (cells[a], cells[b]);
+                if from.1 == to.1 {
+                    let (l, r) = if from.0 < to.0 { (a, b) } else { (b, a) };
+                    let (x, y) = cells[l];
+                    let start = x * step + node(l).chars().count();
+                    for c in &mut nodes[y][start..cells[r].0 * step] {
+                        *c = '\u{2500}';
+                    }
+                } else {
+                    down[from.1.min(to.1)][from.0 * step] = '\u{2502}';
+                }
+            }
+            let mut out = String::new();
+            for (y, row) in nodes.iter().enumerate() {
+                let line: String = row.iter().collect();
+                let _ = writeln!(out, "  {}", line.trim_end());
+                if y + 1 < rows {
+                    let line: String = down[y].iter().collect();
+                    let _ = writeln!(out, "  {}", line.trim_end());
+                }
+            }
+            return out;
+        }
+    }
+    let mut out = String::new();
+    if chip.shape == Shape::Ring && chip.n <= 16 {
+        let parts: Vec<String> = (0..chip.n).map(node).collect();
+        let _ = writeln!(out, "  {} \u{2500} (back to 0)", parts.join(" \u{2500} "));
+        return out;
+    }
+    // no flat drawing: each qubit in use, and what it is joined to
+    let g = chip.graph();
+    if chip.shape == Shape::Full {
+        let parts: Vec<String> = (0..chip.n).map(node).collect();
+        let _ = writeln!(out, "  {}   (every pair is joined)", parts.join("  "));
+        return out;
+    }
+    let shown: Vec<usize> = (0..chip.n)
+        .filter(|&p| chip.n <= 36 || who[p].is_some())
+        .collect();
+    for p in shown {
+        let joined: Vec<String> = g.adj[p].iter().map(|&o| node_name(o, &who)).collect();
+        let _ = writeln!(
+            out,
+            "  {:<8} joined to {}",
+            node_name(p, &who),
+            joined.join(", ")
+        );
+    }
+    out
+}
+
+fn node_name(p: usize, who: &[Option<usize>]) -> String {
+    match who[p] {
+        Some(q) => format!("{p}:q{q}"),
+        None => format!("{p}:\u{b7}"),
+    }
+}
+
+/// What `cliq map` and the prompt's `map` print.
+pub(super) fn report(m: &Mapping, on: &Resolved) -> String {
+    const SHOWN: usize = 20;
+    let mut s = String::new();
+    let plural = |n: usize, w: &str| format!("{n} {w}{}", if n == 1 { "" } else { "s" });
+    let _ = writeln!(
+        s,
+        "Chip: {} ({}, {})",
+        m.chip,
+        plural(m.chip_qubits, "qubit"),
+        plural(m.links.len(), "link")
+    );
+    let pairs: Vec<String> = m
+        .mapping
+        .iter()
+        .enumerate()
+        .map(|(q, p)| format!("{} on {p}", m.names[q]))
+        .collect();
+    let _ = writeln!(s, "Mapping ({}): {}\n", m.how, pairs.join(", "));
+    s.push_str(&picture(&on.chip, &m.mapping));
+    let _ = writeln!(
+        s,
+        "\nSWAPs: {}   Gates on 2+ qubits: {}   Depth: {} -> {}",
+        m.swaps, m.two_qubit_gates, m.depth_before, m.depth_after
+    );
+    let costly: Vec<&MapStep> = m.steps.iter().filter(|x| !x.swaps.is_empty()).collect();
+    for step in costly.iter().take(SHOWN) {
+        let qs: Vec<String> = step.qubits.iter().map(|q| format!("q{q}")).collect();
+        let swaps: Vec<String> = step
+            .swaps
+            .iter()
+            .map(|(a, b)| format!("{a}<->{b}"))
+            .collect();
+        let what = if step.gate == "UNDO" {
+            "putting qubits back".to_string()
+        } else {
+            format!("{} {}", step.gate, qs.join(", "))
+        };
+        let _ = writeln!(
+            s,
+            "  line {}: {what} needs SWAP {}",
+            step.line,
+            swaps.join(", ")
+        );
+    }
+    if costly.len() > SHOWN {
+        let _ = writeln!(s, "  ... and {} more", costly.len() - SHOWN);
+    }
+    for note in &m.notes {
+        let _ = writeln!(s, "Note: {note}");
+    }
+    let _ = writeln!(s, "\n{}", m.map_line);
+    s
+}
+
+pub(super) fn json(m: &Mapping) -> String {
+    let num = |n: usize| Json::Num(n as f64);
+    let pairs = |v: &[(usize, usize)]| {
+        Json::Arr(
+            v.iter()
+                .map(|&(a, b)| Json::Arr(vec![num(a), num(b)]))
+                .collect(),
+        )
+    };
+    let nums = |v: &[usize]| Json::Arr(v.iter().map(|&n| num(n)).collect());
+    let strings = |v: &[String]| Json::Arr(v.iter().map(Json::s).collect());
+    let steps = m
+        .steps
+        .iter()
+        .map(|s| {
+            Json::obj([
+                ("line", num(s.line)),
+                ("gate", Json::s(&s.gate)),
+                ("qubits", nums(&s.qubits)),
+                ("swaps", pairs(&s.swaps)),
+            ])
+        })
+        .collect();
+    let positions = m
+        .positions
+        .iter()
+        .map(|&(x, y)| Json::Arr(vec![Json::Num(x), Json::Num(y)]))
+        .collect();
+    Json::obj([
+        ("chip", Json::s(&m.chip)),
+        ("chip_qubits", num(m.chip_qubits)),
+        ("links", pairs(&m.links)),
+        ("positions", Json::Arr(positions)),
+        ("names", strings(&m.names)),
+        ("mapping", nums(&m.mapping)),
+        ("how", Json::s(&m.how)),
+        ("swaps", num(m.swaps)),
+        ("two_qubit_gates", num(m.two_qubit_gates)),
+        ("depth_before", num(m.depth_before)),
+        ("depth_after", num(m.depth_after)),
+        ("steps", Json::Arr(steps)),
+        ("map_line", Json::s(&m.map_line)),
+        ("notes", strings(&m.notes)),
+    ])
+    .to_string_compact()
+}
+
+#[cfg(test)]
+mod tests;

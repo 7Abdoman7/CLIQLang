@@ -29,6 +29,11 @@ export async function load(source) {
     }
   };
 
+  // several texts at once, as (ptr, len) pairs
+  const withTexts = (texts, fn, args = []) => (texts.length
+    ? withText(texts[0], (p, n) => withTexts(texts.slice(1), fn, [...args, p, n]))
+    : fn(...args));
+
   const take = (ptr) => {
     const len = new DataView(x.memory.buffer).getUint32(ptr, true);
     const text = dec.decode(new Uint8Array(x.memory.buffer, ptr + 4, len));
@@ -48,6 +53,12 @@ export async function load(source) {
     fromQasm: (src) => take(withText(src, (p, n) => x.from_qasm(p, n))),
     /** Grades a guide-book exercise: `{ id, title, passed, message, hints }` or `{ error }`. */
     check: (src) => take(withText(src, (p, n) => x.check(p, n))),
+    /** CLIQ's placing and routing on the chip (`cliq map --json`), or `{ error }`. `chip` and `map` override the file. */
+    mapping: (src, { chip = '', map = '' } = {}) => take(withTexts([src, chip, map], (...a) => x.mapping(...a))),
+    /** How many qubits the circuit has, without running it: `{ qubits }` or `{ error }`. */
+    qubits: (src) => take(withText(src, (p, n) => x.qubits(p, n))),
+    /** `[[name or pattern, description], ...]`: the chip shapes and bundled chips. */
+    chips: () => take(x.chips()),
     version: () => take(x.version()),
   };
 }
@@ -64,4 +75,96 @@ export function languageOf(src) {
   if (/^\s*(OPENQASM\b|include\s*"|(qreg|creg)\s+\w+\s*\[|(qubit|bit)(\s*\[\s*\d+\s*\])?\s+\w+\s*;)/m.test(code)) return 'qasm';
   if (/^\s*(from\s+[\w.]+\s+import\b|import\s+\w+)|\bQuantumCircuit\s*\(/m.test(src)) return 'python';
   return 'cliq';
+}
+
+// ---- CHIP and MAP lines, and the chip picture ----
+// The circuit is only edited here; what it means (which chip, where each qubit sits, the SWAPs) is CLIQ's answer.
+
+// `CHIP ...` and `MAP ...` (capitals, as CLIQ reads them) are statements; `MAP [0]` is somebody's own gate
+const statement = (word) => new RegExp(`^(\\s*)${word}(?=\\s+[^\\s\\[(#])`);
+
+const findLine = (lines, word) => lines.findIndex((l) => statement(word).test(l));
+
+/** What the file's CHIP line says ("line 4"), or null. */
+export function chipOf(src) {
+  const lines = src.split('\n');
+  const i = findLine(lines, 'CHIP');
+  return i < 0 ? null : lines[i].replace(statement('CHIP'), '').split('#')[0].trim();
+}
+
+export const hasMap = (src) => findLine(src.split('\n'), 'MAP') >= 0;
+
+// Replaces one line, keeping its indent and its trailing comment
+function rewrite(line, text) {
+  const indent = /^\s*/.exec(line)[0];
+  const hash = line.indexOf('#');
+  return indent + text + (hash < 0 ? '' : `${/\s*$/.exec(line.slice(0, hash))[0] || ' '}${line.slice(hash)}`);
+}
+
+/** The circuit with its MAP line replaced by `text` (added after CHIP if there is none); null removes it. Nothing else changes. */
+export function setMapLine(src, text) {
+  const lines = src.split('\n');
+  const i = findLine(lines, 'MAP');
+  if (text === null) return i < 0 ? src : lines.filter((l) => !statement('MAP').test(l)).join('\n');
+  if (i >= 0) lines[i] = rewrite(lines[i], text);
+  else {
+    const chip = findLine(lines, 'CHIP');
+    // Without a CHIP line, before the first statement
+    const first = lines.findIndex((l) => !/^\s*(#|$)/.test(l));
+    lines.splice(chip >= 0 ? chip + 1 : Math.max(first, 0), 0, text);
+  }
+  return lines.join('\n');
+}
+
+/** The circuit with the chip `spec`; null takes CHIP and MAP out (MAP means nothing without a chip). */
+export function setChipLine(src, spec) {
+  const lines = src.split('\n');
+  const i = findLine(lines, 'CHIP');
+  if (spec === null) return lines.filter((l) => !statement('CHIP').test(l) && !statement('MAP').test(l)).join('\n');
+  if (i >= 0) lines[i] = rewrite(lines[i], `CHIP ${spec}`);
+  else {
+    const first = lines.findIndex((l) => !/^\s*(#|$)/.test(l));
+    lines.splice(first < 0 ? lines.length : first, 0, `CHIP ${spec}`);
+  }
+  return lines.join('\n');
+}
+
+/** The mapping after moving what sits on chip qubit `from` to `to`; a qubit already there takes `from`. */
+export function moveQubit(mapping, from, to) {
+  return mapping.map((at) => (at === from ? to : at === to ? from : at));
+}
+
+/** The mapping as the `map` argument of `mapping()`. */
+export const mapArg = (mapping) => mapping.map((at, q) => `${q}->${at}`).join(', ');
+
+/** The chip qubit nearest to `at` in the direction of an arrow key, or `at` when there is none. */
+export function neighbourInDirection(positions, at, key) {
+  const [dx, dy] = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[key];
+  let best = at, score = Infinity;
+  positions.forEach(([x, y], i) => {
+    const along = (x - positions[at][0]) * dx + (y - positions[at][1]) * dy;
+    const across = Math.abs((x - positions[at][0]) * dy) + Math.abs((y - positions[at][1]) * dx);
+    // ahead of us, preferring what is straight ahead
+    if (i !== at && along > 1e-9 && along + 2 * across < score) { best = i; score = along + 2 * across; }
+  });
+  return best;
+}
+
+/** The smallest distance between two chip qubits of the drawing (1 when there is only one). */
+export function closest(positions) {
+  let min = Infinity;
+  for (let i = 0; i < positions.length; i++) {
+    for (let j = i + 1; j < positions.length; j++) {
+      const d = Math.hypot(positions[i][0] - positions[j][0], positions[i][1] - positions[j][1]);
+      if (d > 1e-9 && d < min) min = d;
+    }
+  }
+  return Number.isFinite(min) ? min : 1;
+}
+
+/** Chip shapes to offer for a circuit of `n` qubits. */
+export function shapesFor(n) {
+  const two = Math.max(n, 2);
+  const cols = Math.ceil(Math.sqrt(two));
+  return [`line ${two}`, `ring ${Math.max(n, 3)}`, `grid ${Math.ceil(two / cols)}x${cols}`, `star ${two}`, `full ${two}`];
 }

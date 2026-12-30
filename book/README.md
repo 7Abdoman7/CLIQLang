@@ -57,6 +57,7 @@ underlines mistakes, runs the file with a click and has a **CLIQ: Check Exercise
 | [9. The quantum Fourier transform](09-qft.md) | the QFT, phase estimation | 9.1 to 9.3 |
 | [10. Noise and error correction](10-noise.md) | noise models, bit- and phase-flip codes | 10.1, 10.2 |
 | [11. VQE: finding the lowest energy](11-vqe.md) | Hamiltonians, ansatz circuits, H₂ | 11.1 to 11.3 |
+| [12. Chips and SWAPs](12-chips.md) | chip shapes, `MAP`, routing SWAPs | 12.1 to 12.4 |
 
 The examples shown in each chapter are in [`examples/`](examples/), and all the output in the
 book is what CLIQ really prints (measurements are random, so yours may differ).

@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { quote, shellKind, plain, commandLine, BACKENDS, backendArgs, DEVICES, reportArgs } = require('../src/commands');
+const { quote, shellKind, plain, commandLine, BACKENDS, backendArgs, DEVICES, reportArgs, terminalArgs } = require('../src/commands');
 
 test('plain words and paths stay unquoted', () => {
   assert.equal(quote('bell.cliq'), 'bell.cliq');
@@ -94,3 +94,11 @@ test('report commands are read-only and name the file and device', () => {
   }
   for (const d of DEVICES) assert.match(d.id, /^(ibm|ionq|braket):\S+$/);
 });
+
+test('the settings cannot answer a submission question for the user', () => {
+  assert.deepEqual(terminalArgs(['--device', '--seed', '--device', 'ionq:qpu.forte-1', '--yes']),
+    ['--device', '--seed', '--device', 'ionq:qpu.forte-1']);
+  assert.deepEqual(terminalArgs(['-y', '--yes', '--yes=no', '--seed', '7']), ['--seed', '7']);
+  assert.deepEqual(terminalArgs('--yes'), []);
+});
+

@@ -64,3 +64,18 @@ test('every run of the panel has the same seed, unless the settings give one', (
   assert.deepEqual(runArgs('f', []), ['f', '--json', '--seed', '1']);
   assert.deepEqual(runArgs('f', ['--seed', '7']), ['f', '--json', '--seed', '7']);
 });
+
+test('the panel passes only simulator options of the settings', () => {
+  const passed = (extra) => runArgs('f', extra).slice(2);
+  const seeded = ['--seed', '1'];
+  assert.deepEqual(passed(['--device', '--seed', '--device', 'ionq:qpu.forte-1', '--yes']), seeded);
+  assert.deepEqual(passed(['--seed', '--device=ionq:qpu.forte-1', '-y', '--yes=1']), seeded);
+  assert.deepEqual(passed(['--backend', 'hardware:ibm:ibm_fez', '--backend=hardware:ionq:simulator']), seeded);
+  assert.deepEqual(passed(['run', '--shots', '5', '--qasm', '--vqe', 'other.cliq']), seeded);
+  assert.deepEqual(passed(['--bond-dim', '--yes', '--cutoff', '2', '--bit-order', '--device', '--seed']), seeded);
+  assert.deepEqual(passed('--yes'), seeded);
+  assert.deepEqual(passed([7, null]), seeded);
+  const good = ['--bit-order', 'q0-right', '--qiskit-order', '--backend=mps', '--bond-dim', '16', '--cutoff', '1e-9', '--density'];
+  assert.deepEqual(passed(good), [...seeded, ...good]);
+  assert.deepEqual(passed(['--seed=7']), ['--seed=7']);
+});

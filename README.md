@@ -285,6 +285,7 @@ Mapping (yours): q0 on 1, q1 on 0, q2 on 2, q3 on 3
 
 SWAPs: 1   Gates on 2+ qubits: 3   Depth: 4 -> 5
   line 8: CX q0, q3 needs SWAP 1<->2
+Note: exact: no routing from your mapping needs fewer SWAPs with the gates in this order
 
 MAP 0->1, 1->0, 2->2, 3->3
 ```
@@ -304,8 +305,9 @@ wrong, so a better `MAP` gives better results in shots, the prompt and `--densit
 
 In the [playground](https://cliqlang.org/playground/), the guide book and VS Code (`CLIQ: Open Circuit Builder`)
 you can pick a gate and click a wire, or drag it there. Your CLIQ text stays the source: each edit
-changes only the lines it needs, so comments survive. Gates that come from loops, `if`, `while` or
-macros show as locked boxes.
+changes only the lines it needs, so comments survive. You can also move, delete and undo, make your
+own gate from a matrix, and step through with a slider. Gates that come from loops, `if`, `while`,
+`WITH`, `ORACLE` or macros show as locked boxes.
 
 ## Real quantum hardware
 

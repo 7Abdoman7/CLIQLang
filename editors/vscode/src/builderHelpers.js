@@ -39,10 +39,48 @@ function stepOf(at, diagram) {
 /** The seed of the panel's runs, so that a measurement does not jump between two edits. */
 const SEED = 1;
 
+/**
+ * The options of `cliq.run.extraArgs` the panel passes on. It runs `cliq` out of sight, so only options of
+ * the simulators are listed; a value option maps to the test its value must pass, a plain one to null.
+ */
+const SIMULATOR_OPTIONS = new Map([
+  ['--seed', (v) => /^\d+$/.test(v)],
+  ['--bit-order', (v) => /^q0-(left|right)$/.test(v)],
+  ['--backend', (v) => /^(statevector|sv|stabilizer|clifford|mps)$/.test(v)],
+  ['--bond-dim', (v) => /^[1-9]\d*$/.test(v)],
+  ['--cutoff', (v) => /^(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$/.test(v) && Number(v) < 1],
+  ['--qiskit-order', null],
+  ['--density', null],
+]);
+
+/**
+ * The listed options of `extra`, everything else dropped. A value option takes the next word only when
+ * that word is a valid value, so it can neither swallow another option nor let one hide behind it.
+ */
+function simulatorArgs(extra) {
+  const words = Array.isArray(extra) ? extra.filter((w) => typeof w === 'string') : [];
+  const kept = [];
+  for (let i = 0; i < words.length; i++) {
+    const eq = words[i].indexOf('=');
+    const name = eq < 0 ? words[i] : words[i].slice(0, eq);
+    if (!SIMULATOR_OPTIONS.has(name)) continue;
+    const valid = SIMULATOR_OPTIONS.get(name);
+    if (!valid) {
+      if (eq < 0) kept.push(name);
+    } else if (eq >= 0) {
+      if (valid(words[i].slice(eq + 1))) kept.push(words[i]);
+    } else if (i + 1 < words.length && valid(words[i + 1])) {
+      kept.push(name, words[++i]);
+    }
+  }
+  return kept;
+}
+
 /** The arguments of a run; a `--seed` in `cliq.run.extraArgs` wins. */
 function runArgs(file, extra) {
-  const own = extra.some((a) => a === '--seed' || a.startsWith('--seed='));
-  return [file, '--json', ...(own ? [] : ['--seed', String(SEED)]), ...extra];
+  const passed = simulatorArgs(extra);
+  const own = passed.some((a) => a === '--seed' || a.startsWith('--seed='));
+  return [file, '--json', ...(own ? [] : ['--seed', String(SEED)]), ...passed];
 }
 
 /** What the panel lists from the output of `cliq <file> --json`: the likeliest outcomes. */

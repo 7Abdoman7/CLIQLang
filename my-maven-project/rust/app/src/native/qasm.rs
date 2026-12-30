@@ -14,6 +14,10 @@
 //! The text has no place for `c[j]`: `Source::into` says which bits each `MEASURE` writes, and
 //! the shots of the program are counted over them (ADR-067).
 
+use super::limits::{
+    MAX_BLOCK_DEPTH, MAX_EXPR_DEPTH, join_all, too_deep_message, too_nested_message,
+};
+use std::collections::BTreeMap;
 use std::collections::HashMap;
 use std::fmt::Write as _;
 
@@ -351,6 +355,30 @@ enum BitCond {
     Not(Box<BitCond>),
 }
 
+impl BitCond {
+    /// The classical bits the condition reads.
+    fn bits(&self, out: &mut Vec<usize>) {
+        match self {
+            BitCond::Const(_) => {}
+            BitCond::Eq(bits, ..) => out.extend(bits),
+            BitCond::Not(a) => a.bits(out),
+            BitCond::And(a, b) | BitCond::Or(a, b) => {
+                a.bits(out);
+                b.bits(out);
+            }
+        }
+    }
+}
+
+/// One `if` or `else if` of a chain, its condition resolved to qubits.
+struct Arm {
+    line: usize,
+    /// The line of the `else` that follows it.
+    else_line: usize,
+    cond: Cnd,
+    then: Vec<Line>,
+}
+
 // ---- Importer ----------------------------------------------------------------------------------
 
 /// Gates the importer knows without a definition. `ctrl` leading operands are controls.
@@ -477,6 +505,8 @@ struct Importer {
     depth: usize,
     /// How deep inside gate definitions the expansion is (a guard against recursion).
     expand: usize,
+    /// How deep the expression or condition being read is.
+    nesting: usize,
 }
 
 type R<T> = Result<T, String>;
@@ -515,6 +545,7 @@ impl Importer {
             serial: Vec::new(),
             depth: 0,
             expand: 0,
+            nesting: 0,
         }
     }
 
@@ -602,7 +633,19 @@ impl Importer {
         self.expr_bp(0)
     }
 
+    /// One more level of an expression that has not been finished.
+    fn deeper(&mut self) -> R<()> {
+        self.nesting += 1;
+        if self.nesting > MAX_EXPR_DEPTH {
+            return self.err(too_deep_message());
+        }
+        Ok(())
+    }
+
     fn expr_bp(&mut self, min: u8) -> R<E> {
+        // brackets and signs recurse, and each operator of a chain makes the tree one higher
+        let outer = self.nesting;
+        self.deeper()?;
         let mut lhs = if self.eat("-") {
             E::Neg(Box::new(self.expr_bp(5)?))
         } else if self.eat("+") {
@@ -647,9 +690,11 @@ impl Importer {
                 break;
             }
             self.pos += 1;
+            self.deeper()?;
             let rhs = self.expr_bp(right)?;
             lhs = E::Bin(op, Box::new(lhs), Box::new(rhs));
         }
+        self.nesting = outer;
         Ok(lhs)
     }
 
@@ -1111,28 +1156,35 @@ impl Importer {
     // -- conditions
 
     fn bit_cond(&mut self) -> R<BitCond> {
-        let mut lhs = self.bit_and()?;
+        let mut terms = vec![self.bit_and()?];
         while self.eat("||") {
-            lhs = BitCond::Or(Box::new(lhs), Box::new(self.bit_and()?));
+            terms.push(self.bit_and()?);
         }
-        Ok(lhs)
+        let or = |a, b| BitCond::Or(Box::new(a), Box::new(b));
+        Ok(join_all(terms, &or).expect("one term at least"))
     }
 
     fn bit_and(&mut self) -> R<BitCond> {
-        let mut lhs = self.bit_unary()?;
+        let mut terms = vec![self.bit_unary()?];
         while self.eat("&&") {
-            lhs = BitCond::And(Box::new(lhs), Box::new(self.bit_unary()?));
+            terms.push(self.bit_unary()?);
         }
-        Ok(lhs)
+        let and = |a, b| BitCond::And(Box::new(a), Box::new(b));
+        Ok(join_all(terms, &and).expect("one term at least"))
     }
 
     fn bit_unary(&mut self) -> R<BitCond> {
         if self.eat("!") {
-            return Ok(BitCond::Not(Box::new(self.bit_unary()?)));
+            self.deeper()?;
+            let c = self.bit_unary()?;
+            self.nesting -= 1;
+            return Ok(BitCond::Not(Box::new(c)));
         }
         if self.eat("(") {
+            self.deeper()?;
             let c = self.bit_cond()?;
             self.expect(")")?;
+            self.nesting -= 1;
             return Ok(c);
         }
         let line = self.line();
@@ -1187,7 +1239,7 @@ impl Importer {
                     // a register can never hold this value
                     return Ok(Cnd::Const(!*eq));
                 }
-                let mut all = Cnd::Const(true);
+                let mut all = Vec::with_capacity(bits.len());
                 for (k, &b) in bits.iter().enumerate() {
                     // a value has 64 bits, and a register can have more
                     let want = u32::from(v.checked_shr(k as u32).unwrap_or(0) & 1 == 1);
@@ -1205,8 +1257,9 @@ impl Importer {
                             ));
                         }
                     };
-                    all = Cnd::and(all, term);
+                    all.push(term);
                 }
+                let all = join_all(all, &Cnd::and).unwrap_or(Cnd::Const(true));
                 if *eq { all } else { all.not() }
             }
         })
@@ -1214,6 +1267,9 @@ impl Importer {
 
     /// A body: one statement, or a `{ }` block.
     fn body(&mut self) -> R<Vec<Line>> {
+        if self.depth >= MAX_BLOCK_DEPTH {
+            return self.err(too_nested_message());
+        }
         let mut lines = Vec::new();
         self.depth += 1;
         let r = if self.eat("{") {
@@ -1235,7 +1291,95 @@ impl Importer {
         r.map(|()| lines)
     }
 
+    /// `if (..) .. [else if (..) ..]* [else ..]`. The `else if` arms are read in this loop, so
+    /// a long chain nests no deeper than a short one.
     fn if_stmt(&mut self, out: &mut Vec<Line>) -> R<()> {
+        let start = (self.bits.clone(), self.serial.clone());
+        // the state when the last arm that has something after it was done
+        let mut settled = start.clone();
+        // the state to go back to once an arm that always runs has ended the chain
+        let mut kept = None;
+        let mut read = Vec::new();
+        let mut arms: Vec<Arm> = Vec::new();
+        let mut rest = Vec::new();
+        loop {
+            let line = self.line();
+            let cond = self.if_header(&mut read)?;
+            let before = self.resolve(&cond, line)?;
+            let saved = (self.bits.clone(), self.serial.clone());
+            let then = self.body()?;
+            if !matches!(self.peek(), Some(T::Id(w)) if w == "else") {
+                if matches!(before, Cnd::Const(false)) {
+                    (self.bits, self.serial) = saved;
+                }
+                arms.push(Arm {
+                    line,
+                    else_line: line,
+                    cond: before,
+                    then,
+                });
+                break;
+            }
+            let else_line = self.line();
+            self.pos += 1;
+            let after_then = self.resolve(&cond, line).ok().map(|c| c.cliq_or_const());
+            if after_then.as_deref() != Some(before.cliq_or_const().as_str()) {
+                return Err(format!(
+                    "line {line}: an 'else' after an 'if' body that measures the bits of its own condition is not supported"
+                ));
+            }
+            match before {
+                // the rest of the chain never runs: read it for errors, then forget it
+                Cnd::Const(true) if kept.is_none() => {
+                    kept = Some((self.bits.clone(), self.serial.clone()));
+                }
+                Cnd::Const(false) => (self.bits, self.serial) = saved,
+                _ => {}
+            }
+            settled = (self.bits.clone(), self.serial.clone());
+            arms.push(Arm {
+                line,
+                else_line,
+                cond: before,
+                then,
+            });
+            if !matches!(self.peek(), Some(T::Id(w)) if w == "if") {
+                rest = self.body()?;
+                break;
+            }
+        }
+        if let Some(state) = kept {
+            (self.bits, self.serial) = state;
+        }
+        // nested, each arm is one level further in than the one before it
+        let inside = arms
+            .iter()
+            .map(|a| block_nesting(&a.then))
+            .max()
+            .unwrap_or(0)
+            .max(block_nesting(&rest));
+        if self.depth + arms.len() + inside <= MAX_BLOCK_DEPTH {
+            nested_chain(out, arms, rest);
+            return Ok(());
+        }
+        // Side by side, each arm asks again that the earlier ones did not hold, which is the
+        // same only if no arm changes what a condition reads.
+        let line = arms[0].line;
+        let changed = read.iter().any(|&b| {
+            start.0[b] != settled.0[b]
+                || matches!(start.0[b], Bit::Fresh(q, _) if start.1[q] != settled.1[q])
+        });
+        if changed {
+            return err_on(
+                line,
+                "this 'else if' chain is too long to nest, and its arms measure bits its conditions read; split it up",
+            );
+        }
+        flat_chain(out, line, arms, rest)
+    }
+
+    /// `if (..)`, up to the body; the bits it reads are added to `read`.
+    fn if_header(&mut self, read: &mut Vec<usize>) -> R<BitCond> {
         let line = self.line();
         self.pos += 1;
         self.expect("(")?;
@@ -1255,46 +1399,10 @@ impl Importer {
             self.bit_cond()?
         };
         self.expect(")")?;
-        let before = self.resolve(&cond, line)?;
-        let saved = (self.bits.clone(), self.serial.clone());
-        let then = self.body()?;
-        let has_else = matches!(self.peek(), Some(T::Id(w)) if w == "else");
-        if !has_else {
-            match before {
-                Cnd::Const(true) => out.extend(then),
-                Cnd::Const(false) => (self.bits, self.serial) = saved,
-                c => push_block(out, line, format!("if {}:", c.cliq()), then, "endif"),
-            }
-            return Ok(());
-        }
-        let else_line = self.line();
-        self.pos += 1;
-        let after_then = self.resolve(&cond, line).ok().map(|c| c.cliq_or_const());
-        if after_then.as_deref() != Some(before.cliq_or_const().as_str()) {
-            return Err(format!(
-                "line {line}: an 'else' after an 'if' body that measures the bits of its own condition is not supported"
-            ));
-        }
-        match before {
-            Cnd::Const(true) => {
-                // the else branch never runs: read it for errors, then forget it
-                let kept = (self.bits.clone(), self.serial.clone());
-                self.body()?;
-                (self.bits, self.serial) = kept;
-                out.extend(then);
-            }
-            Cnd::Const(false) => {
-                (self.bits, self.serial) = saved;
-                out.extend(self.body()?);
-            }
-            c => {
-                let els = self.body()?;
-                push_block(out, line, format!("if {}:", c.cliq()), then, "endif");
-                let otherwise = format!("if {}:", c.not().cliq());
-                push_block(out, else_line, otherwise, els, "endif");
-            }
-        }
-        Ok(())
+        cond.bits(read);
+        read.sort_unstable();
+        read.dedup();
+        Ok(cond)
     }
 
     fn while_stmt(&mut self, out: &mut Vec<Line>) -> R<()> {
@@ -1624,6 +1732,142 @@ fn push(out: &mut Vec<Line>, no: usize, text: String) {
     });
 }
 
+/// How many blocks deep the converted lines go.
+fn block_nesting(lines: &[Line]) -> usize {
+    let (mut depth, mut deepest) = (0usize, 0);
+    for l in lines {
+        let text = l.text.trim_start();
+        if text.starts_with("if ") || text.starts_with("while ") {
+            depth += 1;
+            deepest = deepest.max(depth);
+        } else if text == "endif" || text == "endwhile" {
+            depth = depth.saturating_sub(1);
+        }
+    }
+    deepest
+}
+
+/// A chain as blocks within blocks: `if a`, then `if not a` around the rest.
+fn nested_chain(out: &mut Vec<Line>, arms: Vec<Arm>, mut inner: Vec<Line>) {
+    for arm in arms.into_iter().rev() {
+        match arm.cond {
+            Cnd::Const(true) => inner = arm.then,
+            Cnd::Const(false) => {}
+            c => {
+                let mut here = Vec::new();
+                push_block(
+                    &mut here,
+                    arm.line,
+                    format!("if {}:", c.cliq()),
+                    arm.then,
+                    "endif",
+                );
+                let otherwise = format!("if {}:", c.not().cliq());
+                push_block(&mut here, arm.else_line, otherwise, inner, "endif");
+                inner = here;
+            }
+        }
+    }
+    out.extend(inner);
+}
+
+/// Most arms, and most one-bit tests in all their conditions, of a chain written side by side.
+const MAX_CHAIN_ARMS: usize = 4096;
+const MAX_CHAIN_TESTS: usize = 200_000;
+
+/// The qubit values a condition asks for, when it is a plain `a and b and ...`.
+fn asked(c: &Cnd, out: &mut BTreeMap<usize, u32>) -> bool {
+    match c {
+        Cnd::Term(q, eq, v) => {
+            let want = if *eq { *v } else { 1 - *v };
+            *out.entry(*q).or_insert(want) == want
+        }
+        Cnd::And(a, b) => asked(a, out) && asked(b, out),
+        _ => false,
+    }
+}
+
+fn tests_in(c: &Cnd) -> usize {
+    match c {
+        Cnd::And(a, b) | Cnd::Or(a, b) => tests_in(a) + tests_in(b),
+        _ => 1,
+    }
+}
+
+/// A chain as blocks one after the other: each arm runs when its condition holds and none of
+/// the earlier ones did. An earlier condition that cannot hold together with this one (other
+/// values of the same register) needs no test.
+fn flat_chain(out: &mut Vec<Line>, line: usize, arms: Vec<Arm>, rest: Vec<Line>) -> R<()> {
+    let too_long = || {
+        err_on(
+            line,
+            "this 'else if' chain is too long for CLIQ; split it up",
+        )
+    };
+    if arms.len() > MAX_CHAIN_ARMS {
+        return too_long();
+    }
+    let mut earlier: Vec<(Option<BTreeMap<usize, u32>>, Cnd)> = Vec::new();
+    let mut seen = std::collections::HashSet::new();
+    let mut tests = 0;
+    let mut else_line = line;
+    for arm in arms {
+        else_line = arm.else_line;
+        if matches!(arm.cond, Cnd::Const(false)) {
+            continue;
+        }
+        let mut mine = BTreeMap::new();
+        let mine = asked(&arm.cond, &mut mine).then_some(mine);
+        let mut unless = Vec::new();
+        let mut dead = false;
+        for (theirs, c) in &earlier {
+            if let (Some(m), Some(t)) = (&mine, theirs) {
+                if t.iter().any(|(q, v)| m.get(q).is_some_and(|w| w != v)) {
+                    continue;
+                }
+                // whenever this arm's condition holds, that earlier one does too
+                if t.iter().all(|(q, v)| m.get(q) == Some(v)) {
+                    dead = true;
+                    break;
+                }
+            }
+            unless.push(c.clone().not());
+        }
+        let always = matches!(arm.cond, Cnd::Const(true));
+        if !dead {
+            unless.insert(0, arm.cond.clone());
+            let guard = join_all(unless, &Cnd::and).unwrap_or(Cnd::Const(true));
+            tests += tests_in(&guard);
+            if tests > MAX_CHAIN_TESTS {
+                return too_long();
+            }
+            guarded(out, arm.line, &guard, arm.then);
+        }
+        if always {
+            return Ok(());
+        }
+        if seen.insert(arm.cond.cliq()) {
+            earlier.push((mine, arm.cond));
+        }
+    }
+    let none = earlier.into_iter().map(|(_, c)| c.not()).collect();
+    let guard = join_all(none, &Cnd::and).unwrap_or(Cnd::Const(true));
+    if tests + tests_in(&guard) > MAX_CHAIN_TESTS {
+        return too_long();
+    }
+    guarded(out, else_line, &guard, rest);
+    Ok(())
+}
+
+/// `body` under `guard`, or as it is or not at all when the guard is constant.
+fn guarded(out: &mut Vec<Line>, no: usize, guard: &Cnd, body: Vec<Line>) {
+    match guard {
+        Cnd::Const(true) => out.extend(body),
+        Cnd::Const(false) => {}
+        c => push_block(out, no, format!("if {}:", c.cliq()), body, "endif"),
+    }
+}
+
 fn push_block(out: &mut Vec<Line>, no: usize, head: String, body: Vec<Line>, end: &str) {
     if body.is_empty() {
         return;
@@ -1689,7 +1933,7 @@ pub(super) fn to_cliq(src: &str) -> Result<String, String> {
 /// OpenQASM 2.0 or 3.0 source as CLIQ source that knows the program's own line numbers and the
 /// bits it measures into.
 pub(super) fn import(src: &str) -> Result<Source, String> {
-    let wrap = |e: String| format!("OpenQASM {e}");
+    let wrap = |e: String| format!("OpenQASM {}", super::limits::visible(&e));
     let mut imp = Importer::new(lex(PRELUDE).map_err(wrap)?);
     while imp.pos < imp.toks.len() {
         imp.gate_def().map_err(wrap)?;

@@ -35,7 +35,7 @@ export function Guide() {
           <div data-reveal>
             <h2 id="guide-h" className="display-lg">Learn quantum by doing it wrong first.</h2>
             <p className="mt-5 max-w-lg text-lg">
-              The guide book goes from one qubit to VQE in {facts.chapters} chapters and {facts.exercises} exercises. You write the circuit. CLIQ grades it here, in your browser, and gives hints. No physics degree is checked at the door.
+              The guide book goes from one qubit to VQE in {facts.chapters} chapters and {facts.exercises} exercises. You write the circuit, or click and drag its gates into place. CLIQ grades it here, in your browser, and gives hints. No physics degree is checked at the door.
             </p>
             <a href={go.href} onPointerEnter={() => preload('learn')} data-magnetic className="btn-shine mt-7 inline-flex items-center gap-2 rounded-lg bg-white px-5 py-3 font-medium text-brand">
               {go.label} <ArrowRight size={16} aria-hidden />

@@ -13,3 +13,6 @@ MEASURE [0, 1]
 Other snippets: `ghz`, `for`, `while`, `if`, `macro`, `noise`, `matrix`, `oracle`, `vqe`.
 
 Hover a gate to read its documentation. Mistakes are underlined as you type.
+
+Rather click than type? `CLIQ: Open Circuit Builder` opens the diagram beside the file: pick a gate and
+click a wire, or drag it there, and the text is written for you.

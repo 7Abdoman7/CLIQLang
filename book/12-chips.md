@@ -32,9 +32,9 @@ Mapping (yours): q0 on 1, q1 on 0, q2 on 2
 
   0:q1──1:q0──2:q2
 
-SWAPs: 2   Gates on 2+ qubits: 3   Depth: 4 -> 6
-  line 6: CX q1, q2 needs SWAP 0<->1
-  line 7: CX q0, q2 needs SWAP 0<->1
+SWAPs: 1   Gates on 2+ qubits: 3   Depth: 4 -> 5
+  line 6: CX q1, q2 needs SWAP 1<->2
+Note: exact: no routing from your mapping needs fewer SWAPs with the gates in this order
 
 MAP 0->1, 1->0, 2->2
 ```
@@ -51,19 +51,22 @@ the state and the counts are exactly what they would be without `CHIP` and `MAP`
 
 ## 12.3 Where you start matters
 
-In a line of three, two pairs are neighbours and one pair is not. The triangle circuit uses all
-three pairs, so at least one SWAP is needed. Put the qubits in order instead:
+In a line of three, the middle place has two neighbours and each end has one. Here qubit 0 talks
+to both of the others. Put the qubits in order and qubit 0 sits at an end:
 
 ```cliq
 CHIP line 3
 MAP 0->0, 1->1, 2->2
 H [0]
 X [0] [1]
-X [1] [2]
 X [0] [2]
 ```
 
-Now only the last gate needs a SWAP. A good starting place follows two ideas:
+`cliq map` shows that the second CNOT needs a SWAP. Now put qubit 0 in the middle, by changing
+the second line to `MAP 0->1, 1->0, 2->2`: both gates are between neighbours, and no SWAP is
+needed. (The triangle above uses all three pairs, so wherever it starts, it needs one SWAP.)
+
+A good starting place follows two ideas:
 
 * The qubit with the most partners goes where the chip has the most neighbours.
 * The gates that come first should need no move at all.

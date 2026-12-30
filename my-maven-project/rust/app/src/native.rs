@@ -21,6 +21,7 @@ mod hw;
 mod ibm_maps;
 mod json;
 mod kernels;
+mod limits;
 mod lsp;
 mod mps;
 mod observe;
@@ -522,18 +523,18 @@ impl CondParser<'_> {
             .ok()
     }
     fn or(&mut self) -> Option<Cond> {
-        let mut node = self.and()?;
+        let mut terms = vec![self.and()?];
         while self.lit("||") || self.word("or") {
-            node = Cond::Or(Box::new(node), Box::new(self.and()?));
+            terms.push(self.and()?);
         }
-        Some(node)
+        limits::join_all(terms, &|a, b| Cond::Or(Box::new(a), Box::new(b)))
     }
     fn and(&mut self) -> Option<Cond> {
-        let mut node = self.primary()?;
+        let mut terms = vec![self.primary()?];
         while self.lit("&&") || self.word("and") {
-            node = Cond::And(Box::new(node), Box::new(self.primary()?));
+            terms.push(self.primary()?);
         }
-        Some(node)
+        limits::join_all(terms, &|a, b| Cond::And(Box::new(a), Box::new(b)))
     }
     fn primary(&mut self) -> Option<Cond> {
         self.ws();
@@ -2068,7 +2069,7 @@ impl Iterator for Lines<'_> {
             let text = strip_comment(raw);
             (!text.is_empty()).then(|| Line {
                 no: own_line(self.origin, k + 1),
-                text: text.to_string(),
+                text: limits::visible(text).into_owned(),
             })
         })
     }
@@ -2334,6 +2335,8 @@ impl Scope<'_> {
     /// `applyDefinitions`: up to ten passes of DEFINE arithmetic (`NAME+1`, `NAME[-1]`),
     /// substitution and bracket arithmetic, until the line stops changing.
     fn apply(&self, text: &str) -> Option<String> {
+        let line = READING.with(|r| r.borrow().0);
+        check_depth(text, line)?;
         if self.defines.is_empty() {
             return eval_brackets(text);
         }
@@ -2349,6 +2352,7 @@ impl Scope<'_> {
                     current.replace(k.as_str(), v)
                 };
             }
+            check_depth(&current, line)?;
             current = eval_brackets(&current)?;
             passes += 1;
             if current == before {
@@ -2637,6 +2641,7 @@ fn expand_for(
 ) -> Option<()> {
     reading(header);
     let header_line = header.no;
+    let _nest = Nest::enter(header_line)?;
     // `for i [n]:` counts like `for [n]:` (0 to n-1); the original ran it once with i = n
     let counted = var.is_none() || (!spec.is_empty() && spec.bytes().all(|b| b.is_ascii_digit()));
     let values: Vec<String> = match var.filter(|_| !counted) {
@@ -2956,7 +2961,9 @@ fn expand_body(
                     None => inner_locals.push((k, v)),
                 }
             }
+            let nest = Nest::enter(line_no)?;
             expand_body(scope, &body[i + 1..end], &inner_locals, ops)?;
+            drop(nest);
             i = end + 1;
             continue;
         }
@@ -3135,6 +3142,48 @@ fn set_fail(stderr: String) {
             stdout: String::new(),
         });
     });
+}
+
+/// Refuses a line whose expressions nest too deeply to be read.
+fn check_depth(text: &str, line_no: usize) -> Option<()> {
+    if limits::too_deep(text) {
+        refuse_line(line_no, &limits::too_deep_message());
+        return None;
+    }
+    Some(())
+}
+
+fn refuse_line(line_no: usize, why: &str) {
+    set_fail(format!(
+        "{}\n",
+        paint(RED, &format!("Error: Line {line_no}: {why}"))
+    ));
+}
+
+thread_local! {
+    /// How many `for`, `if`, `while` and `WITH` blocks are being read around the current line.
+    static BLOCK_DEPTH: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// One level of block nesting, held while the block's body is read.
+struct Nest;
+
+impl Nest {
+    fn enter(line_no: usize) -> Option<Nest> {
+        let depth = BLOCK_DEPTH.with(std::cell::Cell::get);
+        if depth >= limits::MAX_BLOCK_DEPTH {
+            refuse_line(line_no, &limits::too_nested_message());
+            return None;
+        }
+        BLOCK_DEPTH.with(|d| d.set(depth + 1));
+        Some(Nest)
+    }
+}
+
+impl Drop for Nest {
+    fn drop(&mut self) {
+        BLOCK_DEPTH.with(|d| d.set(d.get() - 1));
+    }
 }
 
 /// The original's `An error occurred: <message>` (red).
@@ -3522,6 +3571,7 @@ fn block_end(body: &[Line], from: usize) -> Option<usize> {
 /// An `if`/`while` op on `line` whose body is `lines`; a `while` is a loop that
 /// `break`/`continue` in its body refer to.
 fn block_op(is_while: bool, text: &str, cond: Cond, lines: &[Line], line: usize) -> Option<Op> {
+    let _nest = Nest::enter(line)?;
     let id = is_while.then(next_loop_id);
     if let Some(id) = id {
         LOOP_STACK.with(|s| s.borrow_mut().push(id));
@@ -3818,6 +3868,9 @@ fn parse_inner(src: &str, origin: &[usize], prelude: &mut String) -> Option<Circ
         ));
         return None;
     }
+    for l in Lines::new(&src, origin) {
+        check_depth(&l.text, l.no)?;
+    }
     let mut noise = Noise::NONE;
     let mut design = route::Raw::default();
     // Matrices first: the original resolves gate names only when it runs, so a definition
@@ -4065,6 +4118,7 @@ fn parse_inner(src: &str, origin: &[usize], prelude: &mut String) -> Option<Circ
                 }
                 body.push(inner);
             }
+            let _nest = Nest::enter(line_no)?;
             expand_body(&scope, &body, &locals, &mut ops)?;
             continue;
         }
@@ -5738,7 +5792,8 @@ impl Iterator for StdinLines {
 
 /// Prints an error in red on stderr and gives exit code 1.
 fn fail(msg: &str) -> ExitCode {
-    let _ = writeln!(std::io::stderr().lock(), "{}", paint(RED, msg));
+    let msg = limits::visible(msg);
+    let _ = writeln!(std::io::stderr().lock(), "{}", paint(RED, &msg));
     ExitCode::from(1)
 }
 

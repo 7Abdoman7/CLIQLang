@@ -10,7 +10,9 @@ For the CLIQ language itself (every gate, loop and command), see the
 [Walkthrough](../docs/WALKTHROUGH.md); this book links to the parts it uses.
 
 You can also take the whole course in your browser, with nothing to install, at
-[cliqlang.org](https://cliqlang.org/#/learn).
+[cliqlang.org](https://cliqlang.org/#/learn). There you can type a circuit, or press
+**Build by clicking** above any editor to pick gates and drag them onto the wires; the text is
+written for you.
 
 ## Getting started
 

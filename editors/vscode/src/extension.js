@@ -5,7 +5,7 @@ const vscode = require('vscode');
 const { LanguageClient, TransportKind } = require('vscode-languageclient/node');
 const { serverCommand } = require('./server');
 const { openBuilder } = require('./builder');
-const { commandLine, shellKind, plain, BACKENDS, backendArgs, DEVICES, reportArgs } = require('./commands');
+const { commandLine, shellKind, plain, BACKENDS, backendArgs, DEVICES, reportArgs, terminalArgs } = require('./commands');
 
 let client;
 let terminal;
@@ -75,9 +75,9 @@ function typeInTerminal(file, args) {
   terminal.sendText(line);
 }
 
-/** Type `cliq <file> <args>`, with the arguments from the settings after them. */
+/** Type `cliq <file> <args>`, with the arguments from the settings after them (never `--yes`). */
 function runInTerminal(file, args) {
-  typeInTerminal(file, [file, ...args, ...vscode.workspace.getConfiguration('cliq.run').get('extraArgs', [])]);
+  typeInTerminal(file, [file, ...args, ...terminalArgs(vscode.workspace.getConfiguration('cliq.run').get('extraArgs', []))]);
 }
 
 async function runWithBackend() {

@@ -52,6 +52,15 @@ function commandLine({ cliq = 'cliq', args = [], shell = 'posix' } = {}) {
   return [call, ...args.map((a) => quote(a, shell))].join(' ');
 }
 
+/**
+ * `cliq.run.extraArgs` for a run in the terminal: without `--yes` and `-y` (or anything with a quote, which old PowerShell can split into
+ * one of them), so that a submission to a
+ * device is always confirmed by typing in the terminal.
+ */
+function terminalArgs(extra) {
+  return Array.isArray(extra) ? extra.map(String).filter((a) => !/^(-y|--yes(=.*)?)$|["']/s.test(a)) : [];
+}
+
 /** The ways "CLIQ: Run with Backend" can run a circuit. */
 const BACKENDS = [
   { id: 'statevector', label: 'State vector', detail: 'The default simulator, up to 24 qubits. Prints JSON.', needsShots: true },
@@ -100,4 +109,4 @@ function reportArgs(kind, file, { device, shots } = {}) {
   }
 }
 
-module.exports = { quote, shellKind, plain, commandLine, BACKENDS, backendArgs, DEVICES, reportArgs };
+module.exports = { quote, shellKind, plain, commandLine, BACKENDS, backendArgs, DEVICES, reportArgs, terminalArgs };

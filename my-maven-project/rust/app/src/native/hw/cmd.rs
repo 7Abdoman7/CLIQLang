@@ -10,7 +10,7 @@ use std::process::ExitCode;
 use std::time::{Duration, Instant};
 
 use super::super::json::Json;
-use super::super::route::Minimize;
+use super::super::route::{self, Minimize};
 use super::super::{BOLD, CYAN, GREEN, RED, RESET, WHITE, YELLOW};
 use super::config::{self, Entry, Provider};
 use super::io::{self, eprint, eprintln, print, println};
@@ -117,7 +117,7 @@ pub(crate) struct Opts {
     pub no_wait: bool,
     pub timeout: Option<u64>,
     pub layout: Option<Vec<usize>>,
-    pub minimize: Minimize,
+    pub minimize: Option<Minimize>,
     pub online: bool,
     pub json: bool,
     pub qasm: bool,
@@ -174,7 +174,7 @@ pub(crate) fn parse_opts(args: &[String]) -> Result<Opts, String> {
                     format!("--layout needs physical qubit numbers separated by commas, not '{v}'")
                 })?);
             }
-            "--minimize" => o.minimize = Minimize::parse(&value("swaps or depth")?)?,
+            "--minimize" => o.minimize = Some(Minimize::parse(&value("swaps or depth")?)?),
             "--dry-run" => o.dry_run = true,
             "--yes" | "-y" => o.yes = true,
             "--no-wait" => o.no_wait = true,
@@ -550,7 +550,7 @@ fn run_flow(args: &[String], force_dry: bool) -> ExitCode {
         &spec,
         shots,
         o.layout.as_deref(),
-        o.minimize,
+        o.minimize.unwrap_or_else(route::screen_minimize),
     );
     let est = estimate_for(&p, network);
     if dry {

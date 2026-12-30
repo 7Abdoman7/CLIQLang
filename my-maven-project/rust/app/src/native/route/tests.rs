@@ -1,5 +1,5 @@
 use super::*;
-use crate::native::{C, api, parse_circuit, tools};
+use crate::native::{C, api, hw, parse_circuit, tools};
 
 const STAR: &str = "H [0]\nX [0] [1]\nX [0] [2]\nX [0] [3]\n";
 
@@ -766,3 +766,177 @@ fn the_largest_chips_and_long_circuits_stay_bounded() {
     let m = api::mapping("CHIP full 128\nX [0] [99]\n", None, None).unwrap();
     assert_eq!((m.swaps, m.exact), (0, true));
 }
+
+#[test]
+fn a_longer_way_with_fewer_gates_done_is_not_dropped() {
+    let src = "CHIP grid 2x3\nX [4] [1]\nX [0] [2]\nX [0] [2]\nX [3] [0]\nX [3] [1]\nX [0] [3]\n";
+    let m = api::mapping(src, None, Some("1->0, 2->1, 0->2")).unwrap();
+    assert_eq!((m.swaps, m.exact), (1, true));
+}
+
+#[test]
+fn exact_matches_brute_force_from_any_start() {
+    let mut pick = numbers(41);
+    for chip in ["grid 2x3", "line 5", "links 0-1, 1-2, 1-3, 3-4"] {
+        let c = Chip::parse(chip).unwrap();
+        let (g, n) = (c.graph(), c.n as u64);
+        for _ in 0..150 {
+            let gates: Vec<(usize, usize)> = (0..6)
+                .map(|_| {
+                    let a = pick(5) as usize;
+                    (a, (a + 1 + pick(4) as usize) % 5)
+                })
+                .collect();
+            // some qubits pinned, the others wherever is best
+            let mut pins: Vec<(usize, usize)> = Vec::new();
+            for q in 0..3 {
+                let p = pick(n) as usize;
+                if !pins.iter().any(|x| x.1 == p) {
+                    pins.push((q, p));
+                }
+            }
+            let mut want = usize::MAX;
+            let mut starts = vec![Vec::new()];
+            for q in 0..5 {
+                starts = starts
+                    .into_iter()
+                    .flat_map(|s: Vec<usize>| {
+                        let pin = pins.iter().find(|x| x.0 == q).map(|x| x.1);
+                        (0..c.n)
+                            .filter(|p| pin.is_none_or(|x| x == *p))
+                            .filter(|p| !s.contains(p))
+                            .map(|p| [s.clone(), vec![p]].concat())
+                            .collect::<Vec<_>>()
+                    })
+                    .collect();
+            }
+            for s in &starts {
+                want = want.min(brute(&c.links, &gates, s));
+                if want == 0 {
+                    break;
+                }
+            }
+            let lists: Vec<Vec<usize>> = gates.iter().map(|&(a, b)| vec![a, b]).collect();
+            let got = fewest(&g, &lists, &starts[0], &pins).unwrap().1.swaps;
+            assert_eq!(got, want, "{chip} {pins:?} {gates:?}");
+        }
+    }
+}
+
+/// `if`/`while` circuits on which looking ahead did worse than walking.
+#[test]
+fn the_used_routing_is_never_worse_than_the_walk() {
+    let repro = "CHIP grid 2x2\nMAP 0->1, 1->2\nfor [3]:\nX [0] [1]\nMEASURE [1]\nMEASURE [1]\nendfor\nif [0] == 0:\nend\n";
+    let both = |src: &str, minimize| {
+        api::mapping_with(
+            src,
+            None,
+            None,
+            api::MapOptions {
+                minimize,
+                compare: true,
+            },
+        )
+        .unwrap()
+    };
+    assert_eq!(both(repro, Minimize::Swaps).swaps, 1);
+    let mut pick = numbers(9);
+    for _ in 0..40 {
+        let body = random_circuit(&mut pick, 4, 8);
+        let src = format!("CHIP line 4\nMEASURE [0]\nif [0] == 0:\n{body}end\n{body}MEASURE [1]\n");
+        for minimize in [Minimize::Swaps, Minimize::Depth] {
+            let m = both(&src, minimize);
+            let walk = &m.compare[0];
+            assert!(
+                minimize.cost(m.swaps, m.depth_after) <= minimize.cost(walk.swaps, walk.depth),
+                "{src}"
+            );
+        }
+        let (s, d) = (both(&src, Minimize::Swaps), both(&src, Minimize::Depth));
+        assert!(d.depth_after <= s.depth_after, "{src}");
+    }
+}
+
+#[test]
+fn a_gate_with_very_many_controls_does_not_hang() {
+    let controls: Vec<String> = (0..300).map(|q| q.to_string()).collect();
+    let gate = format!("X [{}] [300]\n", controls.join(","));
+    let started = std::time::Instant::now();
+    for head in [
+        "CHIP line 1024",
+        // spread out: the gate does not fit and is gathered
+        "CHIP line 1024\nMAP 0->1000, 300->500",
+    ] {
+        let options = api::MapOptions {
+            minimize: Minimize::Depth,
+            compare: true,
+        };
+        let m = api::mapping_with(&format!("{head}\n{gate}"), None, None, options);
+        assert!(m.is_ok() || m.unwrap_err().contains("SWAPs"));
+    }
+    // generous: it took 23 s for 100 controls
+    assert!(started.elapsed().as_secs() < 20);
+}
+
+#[test]
+fn a_partial_map_is_not_called_the_best_of_all_mappings() {
+    let src = star("CHIP line 4\nMAP 0->0");
+    let m = api::mapping(&src, None, None).unwrap();
+    assert!(m.exact && m.swaps > 0 && m.how == "mixed");
+    assert!(
+        m.notes.iter().any(|n| n.contains("from your mapping")),
+        "{:?}",
+        m.notes
+    );
+}
+
+#[test]
+fn the_exact_row_is_no_deeper_than_another_with_as_few_swaps() {
+    let puzzle = "CHIP line 5\nMAP 0->0, 1->1, 2->2, 3->3, 4->4\nH [0,2]\nX [0] [4]\nX [2] [1]\nX [4] [3]\nX [0] [2]\nX [3] [1]\n";
+    let options = api::MapOptions {
+        compare: true,
+        ..Default::default()
+    };
+    let m = api::mapping_with(puzzle, None, None, options).unwrap();
+    let exact = m.compare.iter().find(|r| r.router == "exact").unwrap();
+    for row in &m.compare {
+        assert!(
+            (exact.swaps, exact.depth) <= (row.swaps, row.depth),
+            "{:?}",
+            m.compare
+        );
+    }
+    assert_eq!((m.swaps, m.depth_after), (exact.swaps, exact.depth));
+}
+
+#[test]
+fn map_minimize_reaches_the_hardware_commands_of_the_prompt() {
+    let file = std::env::temp_dir().join(format!("cliq-screen-{}.cliq", std::process::id()));
+    std::fs::write(&file, DEEPER).unwrap();
+    let path = file.to_str().unwrap().to_string();
+    let run = |extra: &[&str]| {
+        let mut args: Vec<String> = ["run", &path, "--device", "ibm:ibm_torino", "--dry-run"]
+            .map(String::from)
+            .to_vec();
+        args.extend(extra.iter().map(|s| (*s).to_string()));
+        api::hardware(&args, "").unwrap().stdout
+    };
+    let flagged = run(&["--minimize", "depth"]);
+    let typed = on_screen(None, Minimize::Depth, || run(&[]));
+    assert_eq!(typed, flagged);
+    assert_ne!(typed, run(&[]));
+    // at the prompt itself the option takes its value
+    let mut state = hw::prompt::State::default();
+    let (_, out, _) = hw::io::capture("", || {
+        let line = "run 100 on ibm:ibm_torino --dry-run --minimize depth";
+        assert!(hw::prompt::command(&mut state, line, &path, &|| true));
+        std::process::ExitCode::SUCCESS
+    });
+    std::fs::remove_file(file).unwrap();
+    assert!(
+        out.contains("as sent") && !out.contains("Did not understand"),
+        "{out}"
+    );
+}
+
+const DEEPER: &str = "X [1] [4]\nX [4] [1]\nX [2] [4]\nX [3] [4]\nX [0] [4]\nX [0] [3]\nX [2] [4]\nX [1] [5]\nX [5] [3]\nX [4] [5]\nX [3] [5]\nX [5] [1]\n";

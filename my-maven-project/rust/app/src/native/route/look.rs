@@ -113,7 +113,11 @@ impl Distances {
         Distances { n, d }
     }
 
-    fn get(&self, a: usize, b: usize) -> usize {
+    pub(crate) fn reaches(&self, a: usize, b: usize) -> bool {
+        self.d[a * self.n + b] != FAR
+    }
+
+    pub(crate) fn get(&self, a: usize, b: usize) -> usize {
         usize::from(self.d[a * self.n + b])
     }
 

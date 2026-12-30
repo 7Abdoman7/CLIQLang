@@ -185,11 +185,8 @@ pub(crate) fn solve(
     let mut i = 0;
     while i < nodes.len() {
         let (code, done) = (nodes[i].code, nodes[i].done);
-        // a better layout for this place has been found since
-        if best.get(&code).is_some_and(|&d| d > done) {
-            i += 1;
-            continue;
-        }
+        // (a later node with the same layout and more gates done costs more SWAPs: this one
+        // is still searched from)
         for &(x, y) in &links {
             let mut next = code;
             let mut moved = false;

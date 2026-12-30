@@ -639,7 +639,10 @@ fn estimate(c: &Circuit, file: &str, o: &Opts) -> ExitCode {
     if !o.sim_only() {
         for (p, d) in devices {
             let spec: Spec = super::find_spec(p, &d, o.online);
-            let prep = super::prepare(c, p, &d, &spec, shots, None);
+            let minimize = o
+                .minimize
+                .unwrap_or_else(crate::native::route::screen_minimize);
+            let prep = super::prepare_with(c, p, &d, &spec, shots, None, minimize);
             if prep.ok() {
                 let mut e = price::offline(p, &d, shots, &prep.after);
                 if o.online && config::missing(p).is_empty() {

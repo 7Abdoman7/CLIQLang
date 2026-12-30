@@ -7,7 +7,7 @@
 
 use std::f64::consts::PI;
 
-use super::super::route::{Minimize, route_pairs};
+use super::super::route::{Minimize, Routing, route_pairs};
 
 use super::super::qasm::{Kind, classify};
 use super::super::{Circuit, Mat2, Op, gates};
@@ -965,16 +965,18 @@ pub fn place(
     g: &Graph,
     explicit: Option<&[usize]>,
 ) -> Result<(Vec<HOp>, Placement), String> {
-    place_with(ops, n, g, explicit, Minimize::default())
+    place_with(ops, n, g, explicit, Minimize::default(), false)
 }
 
-/// [`place`] with what the router keeps small.
+/// [`place`] with what the router keeps small. With `Depth`, the routing whose written program
+/// is the shallowest wins (`cz`: the device's two-qubit gate is CZ).
 pub fn place_with(
     ops: &[HOp],
     n: usize,
     g: &Graph,
     explicit: Option<&[usize]>,
     minimize: Minimize,
+    cz: bool,
 ) -> Result<(Vec<HOp>, Placement), String> {
     let mut used: Vec<usize> = Vec::new();
     for o in ops {
@@ -1066,7 +1068,7 @@ pub fn place_with(
         .collect();
     let base: Vec<usize> = used.iter().map(|&q| layout[q]).collect();
     let fixed = explicit.is_some();
-    let Some((start, script)) = route_pairs(g, &pairs, &base, fixed, minimize) else {
+    let Some(mut routings) = route_pairs(g, &pairs, &base, fixed, minimize) else {
         let (pa, pb) = pairs
             .iter()
             .map(|&(a, b)| (base[a], base[b]))
@@ -1076,47 +1078,69 @@ pub fn place_with(
             "physical qubits {pa} and {pb} are not connected on this device"
         ));
     };
-    if start != base && edges.iter().any(|&(a, b)| !g.linked(layout[a], layout[b])) {
-        how = "searched placement with swaps";
-    }
-    for (i, &q) in used.iter().enumerate() {
-        layout[q] = start[i];
-    }
-    let mut l2p = layout.clone();
-    let mut p2l: Vec<usize> = vec![usize::MAX; g.n];
-    for (l, &p) in l2p.iter().enumerate() {
-        if p != usize::MAX {
-            p2l[p] = l;
+    let apart = edges.iter().any(|&(a, b)| !g.linked(layout[a], layout[b]));
+    let written = |routing: Routing| -> Result<(Vec<HOp>, Placement), String> {
+        let (start, script) = routing;
+        let mut layout = layout.clone();
+        let mut how = how;
+        if start != base && apart {
+            how = "searched placement with swaps";
         }
-    }
-    let mut out = Emitted::new(g.n);
-    let mut swaps = 0usize;
-    let mut script = script.into_iter();
-    for o in ops {
-        match o {
-            HOp::G1(q, m) => out.push(HOp::G1(l2p[*q], *m)),
-            HOp::Measure(q, b) => out.push(HOp::Measure(l2p[*q], *b)),
-            HOp::Cz(..) => return Err("internal error: place expects CNOT circuits".to_string()),
-            HOp::Cx(a, b) => {
-                for (x, y) in script.next().unwrap_or_default() {
-                    out.swap(x, y);
-                    swaps += 1;
-                    let (lx, ly) = (p2l[x], p2l[y]);
-                    p2l[x] = ly;
-                    p2l[y] = lx;
-                    if lx != usize::MAX {
-                        l2p[lx] = y;
-                    }
-                    if ly != usize::MAX {
-                        l2p[ly] = x;
-                    }
-                }
-                out.cx(l2p[*a], l2p[*b]);
+        for (i, &q) in used.iter().enumerate() {
+            layout[q] = start[i];
+        }
+        let mut l2p = layout.clone();
+        let mut p2l: Vec<usize> = vec![usize::MAX; g.n];
+        for (l, &p) in l2p.iter().enumerate() {
+            if p != usize::MAX {
+                p2l[p] = l;
             }
         }
+        let mut out = Emitted::new(g.n);
+        let mut swaps = 0usize;
+        let mut script = script.into_iter();
+        for o in ops {
+            match o {
+                HOp::G1(q, m) => out.push(HOp::G1(l2p[*q], *m)),
+                HOp::Measure(q, b) => out.push(HOp::Measure(l2p[*q], *b)),
+                HOp::Cz(..) => {
+                    return Err("internal error: place expects CNOT circuits".to_string());
+                }
+                HOp::Cx(a, b) => {
+                    for (x, y) in script.next().unwrap_or_default() {
+                        out.swap(x, y);
+                        swaps += 1;
+                        let (lx, ly) = (p2l[x], p2l[y]);
+                        p2l[x] = ly;
+                        p2l[y] = lx;
+                        if lx != usize::MAX {
+                            l2p[lx] = y;
+                        }
+                        if ly != usize::MAX {
+                            l2p[ly] = x;
+                        }
+                    }
+                    out.cx(l2p[*a], l2p[*b]);
+                }
+            }
+        }
+        // the measurements were placed where each qubit was at the time: that is where it is read
+        Ok((out.finish(), Placement { layout, swaps, how }))
+    };
+    if routings.len() == 1 {
+        return written(routings.remove(0));
     }
-    // the measurements were placed where each qubit was at the time: that is where it is read
-    Ok((out.finish(), Placement { layout, swaps, how }))
+    let mut best: Option<((usize, usize), (Vec<HOp>, Placement))> = None;
+    for routing in routings {
+        let (out, placement) = written(routing)?;
+        let native = if cz { cx_to_cz(&out) } else { out.clone() };
+        let cost = (count(&merge(&native), true).depth, placement.swaps);
+        if best.as_ref().is_none_or(|b| cost < b.0) {
+            best = Some((cost, (out, placement)));
+        }
+    }
+    best.map(|b| b.1)
+        .ok_or_else(|| "internal error: no routing".to_string())
 }
 
 /// The routed circuit as it is written: a CNOT that meets a routing SWAP's CNOT on the same

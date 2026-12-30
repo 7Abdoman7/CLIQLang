@@ -289,7 +289,7 @@ fn run_on_hardware(
             _ if w.starts_with('-') => {
                 extra.push(w.clone());
                 // options that take a value
-                if matches!(w.as_str(), "--layout" | "--timeout")
+                if matches!(w.as_str(), "--layout" | "--timeout" | "--minimize")
                     && let Some(v) = rest.get(i + 1)
                 {
                     extra.push(v.clone());

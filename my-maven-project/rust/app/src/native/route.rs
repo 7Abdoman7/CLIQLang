@@ -51,6 +51,8 @@ thread_local! {
     /// The chip and start of each qubit that a prompt session shows, while one of its hardware
     /// commands runs.
     static SCREEN: RefCell<Option<(String, Vec<usize>)>> = const { RefCell::new(None) };
+    /// What `map minimize` set in that session.
+    static SCREEN_MINIMIZE: Cell<Minimize> = const { Cell::new(Minimize::Swaps) };
     /// Set while a circuit is read with a chip or mapping given from outside: the file's own
     /// lines are then not checked against the circuit, [`resolve`] does that.
     static OUTSIDE: Cell<bool> = const { Cell::new(false) };
@@ -953,18 +955,7 @@ impl Router<'_> {
 
     /// Whether the chip qubits of `group` form one connected piece.
     fn joined(&self, group: &[usize]) -> bool {
-        let at: Vec<usize> = group.iter().map(|&q| self.at[q]).collect();
-        let mut seen = vec![at[0]];
-        let mut i = 0;
-        while i < seen.len() {
-            for &p in &at {
-                if !seen.contains(&p) && self.g.linked(seen[i], p) {
-                    seen.push(p);
-                }
-            }
-            i += 1;
-        }
-        seen.len() == at.len()
+        connected(&self.g, group.iter().map(|&q| self.at[q]))
     }
 
     fn apart(&self, a: usize, b: usize, line: usize) -> String {
@@ -1033,35 +1024,41 @@ impl Router<'_> {
             return Ok(());
         }
         // three or more: gather them round the one that is nearest to the others
-        let dist: Vec<Vec<usize>> = group
-            .iter()
-            .map(|&q| distances(&self.g, self.at[q]))
-            .collect();
-        for (i, &q) in group.iter().enumerate() {
-            if let Some(&o) = group.iter().find(|&&o| dist[i][self.at[o]] == usize::MAX) {
+        for &q in group {
+            if let Some(&o) = group
+                .iter()
+                .find(|&&o| !self.dist.reaches(self.at[q], self.at[o]))
+            {
                 return Err(self.apart(q, o, line));
             }
         }
         let centre = (0..group.len())
             .rev()
-            .min_by_key(|&i| group.iter().map(|&o| dist[i][self.at[o]]).sum::<usize>())
+            .min_by_key(|&i| {
+                let from = self.at[group[i]];
+                group
+                    .iter()
+                    .map(|&o| self.dist.get(from, self.at[o]))
+                    .sum::<usize>()
+            })
             .map_or(group[0], |i| group[i]);
         let mut cluster = vec![centre];
         while cluster.len() < group.len() {
             // the shortest way from a qubit outside to any qubit of the cluster
-            let mut best: Option<(usize, Vec<usize>)> = None;
+            let mut best: Option<(usize, usize, usize)> = None;
             for &q in group.iter().filter(|q| !cluster.contains(q)) {
                 for &c in &cluster {
-                    let path = self
-                        .g
-                        .path(self.at[q], self.at[c])
-                        .ok_or_else(|| self.apart(q, c, line))?;
-                    if best.as_ref().is_none_or(|b| path.len() < b.1.len()) {
-                        best = Some((q, path));
+                    let d = self.dist.get(self.at[q], self.at[c]);
+                    if best.is_none_or(|b| d < b.0) {
+                        best = Some((d, q, c));
                     }
                 }
             }
-            let Some((q, path)) = best else { break };
+            let Some((_, q, c)) = best else { break };
+            let path = self
+                .g
+                .path(self.at[q], self.at[c])
+                .ok_or_else(|| self.apart(q, c, line))?;
             for w in path[..path.len() - 1].windows(2) {
                 self.swap(w[0], w[1], line, loops, out);
             }
@@ -1518,7 +1515,8 @@ fn looked_ahead(
         pins,
         &shared.ahead.pairs,
     ));
-    let found = look::best(&starts, minimize, circuit.ops.len(), |start, params| {
+    let size = size(&circuit.ops, shared);
+    let found = look::best(&starts, minimize, size, |start, params| {
         let plan = Plan::Look(params);
         let run = run_router(circuit, chip, shared, start, &plan, Mode::Quiet).ok()?;
         Some((minimize.cost(run.swaps, run.depth), run.swaps))
@@ -1530,21 +1528,74 @@ fn looked_ahead(
     }
 }
 
+/// Whether these chip qubits form one connected piece; linear in the links.
+fn connected(g: &Graph, places: impl Iterator<Item = usize>) -> bool {
+    let places: Vec<usize> = places.collect();
+    if let [a, b] = places[..] {
+        return g.linked(a, b);
+    }
+    let Some(&first) = places.first() else {
+        return true;
+    };
+    let mut waiting = vec![false; g.n];
+    for &p in &places {
+        waiting[p] = true;
+    }
+    waiting[first] = false;
+    let mut queue = vec![first];
+    let mut i = 0;
+    while i < queue.len() {
+        for &p in &g.adj[queue[i]] {
+            if std::mem::take(&mut waiting[p]) {
+                queue.push(p);
+            }
+        }
+        i += 1;
+    }
+    queue.len() == places.len()
+}
+
 /// Whether every gate can run where the qubits are.
 fn fits(g: &Graph, gates: &[Vec<usize>], at: &[usize]) -> bool {
-    gates.iter().all(|gate| {
-        let mut seen = vec![at[gate[0]]];
-        let mut i = 0;
-        while i < seen.len() {
-            for &q in gate {
-                if !seen.contains(&at[q]) && g.linked(seen[i], at[q]) {
-                    seen.push(at[q]);
-                }
-            }
-            i += 1;
-        }
-        seen.len() == gate.len()
-    })
+    gates
+        .iter()
+        .all(|gate| connected(g, gate.iter().map(|&q| at[q])))
+}
+
+/// What one round of trials costs besides its SWAPs: every gate, blocks' included, and the
+/// work of gathering the qubits of a wide gate.
+fn size(ops: &[Op], shared: &Shared) -> usize {
+    fn count(ops: &[Op]) -> usize {
+        ops.iter()
+            .map(|op| 1 + op.cond.as_ref().map_or(0, |c| count(&c.body)))
+            .sum()
+    }
+    let wide: usize = shared
+        .ahead
+        .gates
+        .iter()
+        .filter(|g| g.len() > 2)
+        .map(|g| g.len().pow(3) / 32)
+        .sum();
+    count(ops) + wide
+}
+
+/// The plan that routes with the least `minimize` cost; the first wins a tie.
+fn cheapest(
+    circuit: &Circuit,
+    chip: &str,
+    shared: &Shared,
+    mut plans: Vec<(Vec<usize>, Plan)>,
+    minimize: Minimize,
+) -> (Vec<usize>, Plan) {
+    let costs = plans.iter().map(|(at, plan)| {
+        run_router(circuit, chip, shared, at, plan, Mode::Quiet)
+            .map_or((usize::MAX, usize::MAX), |r| {
+                minimize.cost(r.swaps, r.depth)
+            })
+    });
+    let best = costs.enumerate().min_by_key(|c| c.1).map_or(0, |c| c.0);
+    plans.swap_remove(best)
 }
 
 struct Choice {
@@ -1578,38 +1629,36 @@ fn choose(
         .then(|| fewest(&shared.g, &shared.ahead.gates, &base, pins))
         .flatten();
     let floor = exact.as_ref().map(|e| e.1.swaps);
-    let exact = exact.map(|(at, a)| (at, Plan::Script(Rc::new(a.script))));
-    let (at, plan) = match (exact, minimize) {
-        (Some(e), Minimize::Swaps) => e,
-        (exact, _) => {
-            let found = looked_ahead(circuit, &chip.name, &shared, &base, pins, minimize);
-            let cost = |c: &(Vec<usize>, Plan)| {
-                run_router(circuit, &chip.name, &shared, &c.0, &c.1, Mode::Quiet)
-                    .map_or((usize::MAX, usize::MAX), |r| {
-                        minimize.cost(r.swaps, r.depth)
-                    })
-            };
-            match exact {
-                Some(e) if cost(&e) < cost(&found) => e,
-                _ => found,
-            }
-        }
-    };
+    // The exact script has the fewest SWAPs but any depth; the look-ahead router can be
+    // shallower at as many; and with if/while the walk can beat it.
+    let mut plans: Vec<(Vec<usize>, Plan)> = exact
+        .map(|(at, a)| (at, Plan::Script(Rc::new(a.script))))
+        .into_iter()
+        .collect();
+    plans.push(looked_ahead(
+        circuit, &chip.name, &shared, &base, pins, minimize,
+    ));
+    plans.push((base, Plan::Walk));
+    let (at, plan) = cheapest(circuit, &chip.name, &shared, plans, minimize);
     Choice { at, plan, floor }
 }
 
-/// Start and SWAPs for a list of two-qubit gates on a device (the hardware path): the start of
-/// each qubit and the SWAPs before each gate. With `fixed` the start stays `base`. `None` when
-/// two qubits that share a gate have no path.
+/// A start for each qubit and the SWAPs before each two-qubit gate.
+pub(super) type Routing = (Vec<usize>, Vec<Vec<(usize, usize)>>);
+
+/// Routings for a list of two-qubit gates on a device (the hardware path). With `fixed` the
+/// start stays `base`. The first is the one for few SWAPs; for `Depth` others follow, and the
+/// caller picks by the depth of the program it writes. `None` when two qubits that share a
+/// gate have no path.
 pub(super) fn route_pairs(
     g: &Graph,
     pairs: &[(usize, usize)],
     base: &[usize],
     fixed: bool,
     minimize: Minimize,
-) -> Option<(Vec<usize>, Vec<Vec<(usize, usize)>>)> {
+) -> Option<Vec<Routing>> {
     if pairs.iter().all(|&(a, b)| g.linked(base[a], base[b])) {
-        return Some((base.to_vec(), vec![Vec::new(); pairs.len()]));
+        return Some(vec![(base.to_vec(), vec![Vec::new(); pairs.len()])]);
     }
     let pins: Vec<(usize, usize)> = if fixed {
         base.iter().copied().enumerate().collect()
@@ -1617,21 +1666,29 @@ pub(super) fn route_pairs(
         Vec::new()
     };
     let gates: Vec<Vec<usize>> = pairs.iter().map(|&(a, b)| vec![a, b]).collect();
-    let exact = fewest(g, &gates, base, &pins);
-    if minimize == Minimize::Swaps
-        && let Some((at, a)) = exact
-    {
-        return Some((at, a.script));
-    }
+    let exact = fewest(g, &gates, base, &pins).map(|(at, a)| (at, a.script));
     let dist = Distances::new(g);
     let mut starts = vec![base.to_vec()];
     starts.extend(look::starts(g, &dist, base, &pins, pairs));
-    let (i, params) = look::best(&starts, minimize, pairs.len(), |start, params| {
-        let run = look::flat(g, &dist, start, pairs, params, usize::MAX)?;
-        Some((minimize.cost(run.swaps, run.depth), run.swaps))
-    })?;
-    let run = look::flat(g, &dist, &starts[i], pairs, params, usize::MAX)?;
-    Some((starts.swap_remove(i), run.script))
+    let looked = |minimize: Minimize| -> Option<Routing> {
+        let (i, params) = look::best(&starts, minimize, pairs.len(), |start, params| {
+            let run = look::flat(g, &dist, start, pairs, params, usize::MAX)?;
+            Some((minimize.cost(run.swaps, run.depth), run.swaps))
+        })?;
+        let run = look::flat(g, &dist, &starts[i], pairs, params, usize::MAX)?;
+        Some((starts[i].clone(), run.script))
+    };
+    let mut out: Vec<Routing> = match &exact {
+        Some(e) => vec![e.clone()],
+        None => vec![looked(Minimize::Swaps)?],
+    };
+    if minimize == Minimize::Depth {
+        if exact.is_some() {
+            out.extend(looked(Minimize::Swaps));
+        }
+        out.extend(looked(Minimize::Depth));
+    }
+    Some(out)
 }
 
 // ---- Putting it together ----------------------------------------------------------------------
@@ -1794,9 +1851,9 @@ pub(super) fn measure(circuit: &Circuit, on: &Resolved) -> Result<Mapping, Strin
     let exact = on.floor == Some(marks.swaps) || marks.swaps == 0;
     if marks.swaps > 0 {
         notes.push(match (exact, on.how) {
-            (true, "yours") => "exact: no routing from your mapping needs fewer SWAPs with the gates in this order",
-            (true, _) => "exact: no mapping and routing needs fewer SWAPs with the gates in this order",
-            _ => "found by looking ahead: there may be a routing with fewer SWAPs",
+            (true, "suggested") => "exact: no mapping and routing needs fewer SWAPs with the gates in this order",
+            (true, _) => "exact: no routing from your mapping needs fewer SWAPs with the gates in this order",
+            _ => "not proven the fewest: there may be a routing with fewer SWAPs",
         }
         .to_string());
     }
@@ -1844,7 +1901,12 @@ fn compare(
     };
     let base = place(circuit, &on.chip.graph(), &pins)?;
     let shared = Shared::new(circuit, &on.chip);
-    let (at, plan) = looked_ahead(circuit, &on.chip.name, &shared, &base, &pins, ask.minimize);
+    // nothing to search for when every gate already fits, as in `choose`
+    let (at_look_ahead, plan) = if fits(&shared.g, &shared.ahead.gates, &base) {
+        (base.clone(), Plan::Walk)
+    } else {
+        looked_ahead(circuit, &on.chip.name, &shared, &base, &pins, ask.minimize)
+    };
     let mut rows = Vec::new();
     let mut notes = Vec::new();
     let mut add = |router: &str, at: Vec<usize>, plan: Plan, floor: Option<usize>| {
@@ -1873,10 +1935,24 @@ fn compare(
         None
     };
     let floor = exact.as_ref().map(|e| e.1.swaps);
+    // the fewest SWAPs, at the smallest depth of the three routings that have as few
+    let exact = exact.map(|(at, a)| {
+        let mut plans = vec![(at, Plan::Script(Rc::new(a.script)))];
+        for (at, plan) in [
+            (at_look_ahead.clone(), plan.clone()),
+            (base.clone(), Plan::Walk),
+        ] {
+            let run = run_router(circuit, &on.chip.name, &shared, &at, &plan, Mode::Quiet);
+            if run.is_ok_and(|r| Some(r.swaps) == floor) {
+                plans.push((at, plan));
+            }
+        }
+        cheapest(circuit, &on.chip.name, &shared, plans, Minimize::Swaps)
+    });
     add("walk", base, Plan::Walk, floor);
-    add("look-ahead", at, plan, floor);
+    add("look-ahead", at_look_ahead, plan, floor);
     match exact {
-        Some((at, a)) => add("exact", at, Plan::Script(Rc::new(a.script)), floor),
+        Some((at, plan)) => add("exact", at, plan, floor),
         None if straight(circuit, &shared) => notes.push(
             "no exact row: the chip or the circuit is too large for the exact search".to_string(),
         ),
@@ -1925,12 +2001,20 @@ pub(super) fn take_outside() -> bool {
 /// qubit).
 pub(super) fn on_screen<T>(
     placement: Option<(String, Vec<usize>)>,
+    minimize: Minimize,
     command: impl FnOnce() -> T,
 ) -> T {
     SCREEN.with(|s| *s.borrow_mut() = placement);
+    SCREEN_MINIMIZE.set(minimize);
     let result = command();
     SCREEN.with(|s| s.borrow_mut().take());
+    SCREEN_MINIMIZE.take();
     result
+}
+
+/// What a hardware command keeps small without `--minimize`.
+pub(super) fn screen_minimize() -> Minimize {
+    SCREEN_MINIMIZE.get()
 }
 
 /// Runs a parse with `ask`'s chip and mapping standing in for the file's own.
@@ -2152,6 +2236,10 @@ impl Board {
             other => (None, None, other.err()),
         };
         (Board { ask, on, map_line }, shown, problem)
+    }
+
+    pub(super) fn minimize(&self) -> Minimize {
+        self.ask.minimize
     }
 
     /// The chip and start of each qubit shown, when there is a chip.

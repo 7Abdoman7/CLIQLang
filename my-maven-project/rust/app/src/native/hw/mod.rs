@@ -423,6 +423,7 @@ pub struct Prepared {
 }
 
 /// Lowers `circuit` for the device and writes the program text, collecting every problem.
+#[cfg(test)]
 pub fn prepare(
     circuit: &Circuit,
     provider: Provider,
@@ -564,7 +565,14 @@ pub fn prepare_with(
             } else {
                 explicit_layout
             };
-            match lower::place_with(&merged, lowered.n, &graph, explicit_layout, minimize) {
+            match lower::place_with(
+                &merged,
+                lowered.n,
+                &graph,
+                explicit_layout,
+                minimize,
+                spec.cz,
+            ) {
                 Ok((placed, pl)) => {
                     p.swaps = pl.swaps;
                     p.placement = if mapped.is_some() {

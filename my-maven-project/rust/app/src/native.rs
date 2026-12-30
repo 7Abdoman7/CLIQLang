@@ -5992,7 +5992,7 @@ fn session(src: Source, abs_path: &str, qasm: bool, ask: route::Ask) -> ExitCode
                     s.flush();
                     // `preflight`, `estimate`, `run .. hardware` start the qubits where the
                     // prompt shows them
-                    let done = route::on_screen(board.placement(), || {
+                    let done = route::on_screen(board.placement(), board.minimize(), || {
                         hw::prompt::command(&mut hardware, line.trim(), abs_path, &current)
                     });
                     if done {

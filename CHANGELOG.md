@@ -9,6 +9,7 @@ The VS Code extension has its own [changelog](editors/vscode/CHANGELOG.md).
 - Maintenance: a release no longer waits for an Apple Silicon machine at GitHub, which often did not come. The macOS
   packages for Python and the program for Apple Silicon are now built on Linux (`scripts/build_mac.sh`), and the checks
   run those builds on a real Mac.
+- Maintenance: the project's agent team has a workflow for making short videos (`.claude/skills/video-shorts`).
 
 ## 2.5.0 (2026-12-25)
 

@@ -46,6 +46,7 @@ two good ones beat six that wait for each other. A job you can finish in a few s
 | A release | `release-manager` and `supply-chain-auditor`; after the user's merge `ci-cd-engineer` watches, then `publish-checker` |
 | A security check | `security-engineer` and `supply-chain-auditor` together |
 | A launch, a post, more users | `marketing-strategist`, then `content-creator` and `community-manager` together |
+| A short or vertical video | `content-creator` with the `video-shorts` skill; you publish it, after the user's yes |
 | A Dependabot pull request | `supply-chain-auditor`, and `code-reviewer` if code changes |
 
 ## The feature path

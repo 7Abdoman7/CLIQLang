@@ -634,3 +634,14 @@ A step says what damping did when it changed the state: `Applied amplitude dampi
 **Checked.** `native/diagram/tests.rs`: hand-written edits, and 300 random circuits with up to 25 random edits each (comments all kept, the `TextEdit` gives the returned text, the new text parses).
 
 **Not done.** Selecting several gates, turning a selection into a `MACRO`, reordering wires.
+
+## ADR-072: limits on nesting and gate width
+
+**Decision.**
+- Brackets, prefix signs and `^` on one line nest at most 200 deep, and `for`/`if`/`while`/`WITH` blocks at most 64 (macro bodies included). Past either, a plain error names the line. The readers are recursive, so without a limit the depth of the stack was set by the file. No example or recorded case comes near (brackets 4, blocks 3).
+- The expression check is one scan of each line, before and after `DEFINE` and macro substitution (`native/limits.rs`), not a counter inside every reader. OpenQASM counts in its own parser, where a chain such as `1+1+…` also counts, since it makes the tree that is evaluated that much higher.
+- Long `&&`/`||` chains are not refused: past 64 terms they are joined as a balanced tree (also the bits of a wide OpenQASM register compared with a value).
+- The chip router refuses a gate that acts on more than 64 qubits at once; its search grows too fast with a gate's width. A one-qubit gate on many targets is many gates and is not affected.
+- Control characters from a file are written out (`\x1b`) where a line or a message repeats it.
+- A closed output pipe (`| head`) ends the command with status 141 and no panic report.
+

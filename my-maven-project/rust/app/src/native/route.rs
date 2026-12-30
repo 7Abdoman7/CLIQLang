@@ -9,6 +9,7 @@
 //! Inside an `if`/`while` body, and in a `for` loop with `break`/`continue`, the SWAPs are
 //! undone at the end so that the mapping afterwards is the same whatever ran.
 
+use super::limits::MAX_ROUTED_QUBITS;
 use std::cell::{Cell, RefCell};
 use std::collections::{BTreeSet, HashMap};
 use std::fmt::Write as _;
@@ -703,6 +704,22 @@ fn for_each_group(ops: &[Op], f: &mut impl FnMut(&Op, Vec<usize>)) {
         for g in groups(op) {
             f(op, g);
         }
+    }
+}
+
+/// Refuses a gate too wide to route: the search grows too fast with the qubits of one gate.
+fn check_width(ops: &[Op]) -> Result<(), String> {
+    let mut wide = None;
+    for_each_group(ops, &mut |op, g| {
+        if g.len() > MAX_ROUTED_QUBITS && wide.is_none() {
+            wide = Some((op.line, g.len()));
+        }
+    });
+    match wide {
+        Some((line, k)) => Err(format!(
+            "line {line}: this gate acts on {k} qubits and the router takes at most {MAX_ROUTED_QUBITS} in one gate; write it as smaller gates, or remove the CHIP line"
+        )),
+        None => Ok(()),
     }
 }
 
@@ -1884,6 +1901,7 @@ pub(super) fn resolve(circuit: &Circuit, ask: &Ask) -> Result<Option<Resolved>, 
         },
     };
     let n = circuit.qubits;
+    check_width(&circuit.ops)?;
     check_fits(&chip, n)?;
     design.noise.check(&chip)?;
     let (pins, from) = match &ask.map {
@@ -3007,7 +3025,13 @@ pub(super) fn json(m: &Mapping) -> String {
     ];
     // only with NOISE SWAP or LINK lines
     if let Some(clean) = m.no_swap_error {
-        let rates = m.link_noise.iter().map(|&p| Json::Num(p)).collect();
+        // the rates are read as f32: print the digits of that, not of its f64 widening
+        let written = |p: f64| (p as f32).to_string().parse().unwrap_or(p);
+        let rates = m
+            .link_noise
+            .iter()
+            .map(|&p| Json::Num(written(p)))
+            .collect();
         fields.push(("link_noise", Json::Arr(rates)));
         fields.push(("no_swap_error", Json::Num(clean)));
     }

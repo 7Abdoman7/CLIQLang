@@ -80,7 +80,7 @@
             "type": "string"
           },
           "default": [],
-          "description": "Extra arguments added to every `cliq` run from the editor, for example [\"--seed\", \"7\"] or [\"--bit-order\", \"q0-right\"]."
+          "description": "Extra arguments added to `cliq` runs from the editor, for example [\"--seed\", \"7\"] or [\"--bit-order\", \"q0-right\"]. The builder and Run File pass only simulator options: --yes is never added, and the builder ignores all other options."
         }
       }
     },

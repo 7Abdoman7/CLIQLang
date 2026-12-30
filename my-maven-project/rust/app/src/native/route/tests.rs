@@ -872,7 +872,8 @@ fn a_gate_with_very_many_controls_does_not_hang() {
             compare: true,
         };
         let m = api::mapping_with(&format!("{head}\n{gate}"), None, None, options);
-        assert!(m.is_ok() || m.unwrap_err().contains("SWAPs"));
+        // past the width limit (ADR-103): refused, not searched
+        assert!(m.unwrap_err().contains("at most 64"));
     }
     // generous: it took 23 s for 100 controls
     assert!(started.elapsed().as_secs() < 20);

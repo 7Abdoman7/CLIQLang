@@ -38,7 +38,9 @@ fn eprint_line(text: &str) {
 }
 
 pub(crate) fn error(msg: &str) -> ExitCode {
-    eprint_line(&paint(RED, &format!("Error: {}", config::redact(msg))));
+    let msg = config::redact(msg);
+    let msg = crate::native::limits::visible(&msg);
+    eprint_line(&paint(RED, &format!("Error: {msg}")));
     ExitCode::from(1)
 }
 

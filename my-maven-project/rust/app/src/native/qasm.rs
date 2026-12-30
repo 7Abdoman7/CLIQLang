@@ -14,6 +14,9 @@
 //! The text has no place for `c[j]`: `Source::into` says which bits each `MEASURE` writes, and
 //! the shots of the program are counted over them (ADR-067).
 
+use super::limits::{
+    MAX_BLOCK_DEPTH, MAX_EXPR_DEPTH, join_all, too_deep_message, too_nested_message,
+};
 use std::collections::HashMap;
 use std::fmt::Write as _;
 
@@ -477,6 +480,8 @@ struct Importer {
     depth: usize,
     /// How deep inside gate definitions the expansion is (a guard against recursion).
     expand: usize,
+    /// How deep the expression or condition being read is.
+    nesting: usize,
 }
 
 type R<T> = Result<T, String>;
@@ -515,6 +520,7 @@ impl Importer {
             serial: Vec::new(),
             depth: 0,
             expand: 0,
+            nesting: 0,
         }
     }
 
@@ -602,7 +608,19 @@ impl Importer {
         self.expr_bp(0)
     }
 
+    /// One more level of an expression that has not been finished.
+    fn deeper(&mut self) -> R<()> {
+        self.nesting += 1;
+        if self.nesting > MAX_EXPR_DEPTH {
+            return self.err(too_deep_message());
+        }
+        Ok(())
+    }
+
     fn expr_bp(&mut self, min: u8) -> R<E> {
+        // brackets and signs recurse, and each operator of a chain makes the tree one higher
+        let outer = self.nesting;
+        self.deeper()?;
         let mut lhs = if self.eat("-") {
             E::Neg(Box::new(self.expr_bp(5)?))
         } else if self.eat("+") {
@@ -647,9 +665,11 @@ impl Importer {
                 break;
             }
             self.pos += 1;
+            self.deeper()?;
             let rhs = self.expr_bp(right)?;
             lhs = E::Bin(op, Box::new(lhs), Box::new(rhs));
         }
+        self.nesting = outer;
         Ok(lhs)
     }
 
@@ -1111,28 +1131,35 @@ impl Importer {
     // -- conditions
 
     fn bit_cond(&mut self) -> R<BitCond> {
-        let mut lhs = self.bit_and()?;
+        let mut terms = vec![self.bit_and()?];
         while self.eat("||") {
-            lhs = BitCond::Or(Box::new(lhs), Box::new(self.bit_and()?));
+            terms.push(self.bit_and()?);
         }
-        Ok(lhs)
+        let or = |a, b| BitCond::Or(Box::new(a), Box::new(b));
+        Ok(join_all(terms, &or).expect("one term at least"))
     }
 
     fn bit_and(&mut self) -> R<BitCond> {
-        let mut lhs = self.bit_unary()?;
+        let mut terms = vec![self.bit_unary()?];
         while self.eat("&&") {
-            lhs = BitCond::And(Box::new(lhs), Box::new(self.bit_unary()?));
+            terms.push(self.bit_unary()?);
         }
-        Ok(lhs)
+        let and = |a, b| BitCond::And(Box::new(a), Box::new(b));
+        Ok(join_all(terms, &and).expect("one term at least"))
     }
 
     fn bit_unary(&mut self) -> R<BitCond> {
         if self.eat("!") {
-            return Ok(BitCond::Not(Box::new(self.bit_unary()?)));
+            self.deeper()?;
+            let c = self.bit_unary()?;
+            self.nesting -= 1;
+            return Ok(BitCond::Not(Box::new(c)));
         }
         if self.eat("(") {
+            self.deeper()?;
             let c = self.bit_cond()?;
             self.expect(")")?;
+            self.nesting -= 1;
             return Ok(c);
         }
         let line = self.line();
@@ -1187,7 +1214,7 @@ impl Importer {
                     // a register can never hold this value
                     return Ok(Cnd::Const(!*eq));
                 }
-                let mut all = Cnd::Const(true);
+                let mut all = Vec::with_capacity(bits.len());
                 for (k, &b) in bits.iter().enumerate() {
                     // a value has 64 bits, and a register can have more
                     let want = u32::from(v.checked_shr(k as u32).unwrap_or(0) & 1 == 1);
@@ -1205,8 +1232,9 @@ impl Importer {
                             ));
                         }
                     };
-                    all = Cnd::and(all, term);
+                    all.push(term);
                 }
+                let all = join_all(all, &Cnd::and).unwrap_or(Cnd::Const(true));
                 if *eq { all } else { all.not() }
             }
         })
@@ -1214,6 +1242,9 @@ impl Importer {
 
     /// A body: one statement, or a `{ }` block.
     fn body(&mut self) -> R<Vec<Line>> {
+        if self.depth >= MAX_BLOCK_DEPTH {
+            return self.err(too_nested_message());
+        }
         let mut lines = Vec::new();
         self.depth += 1;
         let r = if self.eat("{") {
@@ -1689,7 +1720,7 @@ pub(super) fn to_cliq(src: &str) -> Result<String, String> {
 /// OpenQASM 2.0 or 3.0 source as CLIQ source that knows the program's own line numbers and the
 /// bits it measures into.
 pub(super) fn import(src: &str) -> Result<Source, String> {
-    let wrap = |e: String| format!("OpenQASM {e}");
+    let wrap = |e: String| format!("OpenQASM {}", super::limits::visible(&e));
     let mut imp = Importer::new(lex(PRELUDE).map_err(wrap)?);
     while imp.pos < imp.toks.len() {
         imp.gate_def().map_err(wrap)?;

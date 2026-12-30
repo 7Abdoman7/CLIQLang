@@ -69,7 +69,7 @@ or set `cliq.server.path`. Without it the extension shows one warning and keeps 
 |---|---|---|
 | `cliq.server.enabled` | `true` | Run `cliq lsp` for diagnostics, hover and completion |
 | `cliq.server.path` | `cliq` | Path to the `cliq` executable (used for the server and for runs) |
-| `cliq.run.extraArgs` | `[]` | Extra arguments for every run, such as `["--seed", "7"]` |
+| `cliq.run.extraArgs` | `[]` | Extra arguments for runs, such as `["--seed", "7"]`. The builder takes only simulator options; Run File never adds `--yes` |
 
 ## Install
 

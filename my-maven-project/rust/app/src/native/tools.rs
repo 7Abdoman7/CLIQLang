@@ -125,7 +125,7 @@ fn error(msg: &str) -> ExitCode {
     let _ = writeln!(
         std::io::stderr().lock(),
         "{}",
-        paint(RED, &format!("Error: {msg}"))
+        paint(RED, &format!("Error: {}", super::limits::visible(msg)))
     );
     ExitCode::from(1)
 }

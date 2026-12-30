@@ -8,7 +8,8 @@ declare module '@builder/builder.js' {
     highlightLine(line: number | null): void
     undo(): Promise<void>
     redo(): Promise<void>
-    ownsUndo(by?: -1 | 1): boolean
+    ownsUndo(): boolean
+    rerun(): boolean
     destroy(): void
   }
   export function createBuilder(root: HTMLElement, host: {

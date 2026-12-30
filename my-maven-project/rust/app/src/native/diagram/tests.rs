@@ -272,10 +272,10 @@ fn refuses_what_it_cannot_do_safely() {
         r#"{"op":"delete","step":0,"line":3}"#,
         "file changed",
     );
-    refused(
+    gives(
         "CHIP line 2\nMAP 1->0\nH [1]\n",
         r#"{"op":"delete","step":0}"#,
-        "break the file",
+        "CHIP line 2\n",
     );
     refused(
         &"H [0]\n".repeat(3000),
@@ -639,5 +639,46 @@ fn cuts_the_text_after_n_steps() {
     assert_eq!(
         state(&first("H [0]\nX [0] [1]\nZ [1]\n", 2)),
         state("H [0]\nX [0] [1]\n")
+    );
+}
+
+#[test]
+fn the_highest_mapped_qubit_can_be_emptied() {
+    let text =
+        "CHIP line 4\nMAP 0->1, 1->0, 2->2, 3->3  # mine\nH [0]\nX [0] [1]\nX [0] [2]\nX [0] [3]\n";
+    gives(
+        text,
+        r#"{"op":"delete","step":3,"line":6}"#,
+        "CHIP line 4\nMAP 0->1, 1->0, 2->2  # mine\nH [0]\nX [0] [1]\nX [0] [2]\n",
+    );
+    gives(
+        text,
+        r#"{"op":"move","step":3,"line":6,"targets":[1]}"#,
+        "CHIP line 4\nMAP 0->1, 1->0, 2->2  # mine\nH [0]\nX [0] [1]\nX [0] [2]\nX [0] [1]\n",
+    );
+    // the last pair goes with its line
+    gives(
+        "CHIP line 2\nMAP 1->0\nH [1]\nH [0]\n",
+        r#"{"op":"delete","step":0}"#,
+        "CHIP line 2\nH [0]\n",
+    );
+}
+
+#[test]
+fn a_knob_is_not_slipped_into_a_plain_circuit() {
+    refused(
+        "H [0]\n",
+        r#"{"op":"insert","gate":"Ry","targets":[0],"angle":"@k"}"#,
+        "--vqe",
+    );
+    refused(
+        "Ry(pi) [0]\n",
+        r#"{"op":"angle","step":0,"angle":"@"}"#,
+        "--vqe",
+    );
+    gives(
+        "Ry(@) [0]\n",
+        r#"{"op":"insert","gate":"Rz","targets":[0],"angle":"@"}"#,
+        "Ry(@) [0]\nRz(@) [0]\n",
     );
 }

@@ -133,7 +133,7 @@ export function Circuit({ id, code, label, solution, onPass }: {
         <div className="border-b border-hairline p-3 animate-in fade-in slide-in-from-top-2 duration-500 motion-reduce:animate-none">
           <Suspense fallback={<p className="text-sm text-ink-subtle">Fetching the gates…</p>}>
             <Builder handleRef={builder} value={src} onLine={setPicked}
-              onEdit={(text) => { edit(text); void go('run', text, true) }}
+              onEdit={(text, stepped) => { edit(text); if (!stepped) void go('run', text, true) }}
               onStep={(text, note) => void go('run', text, true, note)} />
           </Suspense>
         </div>
@@ -153,11 +153,11 @@ export function Circuit({ id, code, label, solution, onPass }: {
         onBlur={() => builder.current?.highlightLine(null)}
         onKeyDown={(e) => {
           const key = e.key.toLowerCase()
-          if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); void go(solution ? 'check' : 'run') }
+          if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); if (solution || !builder.current?.rerun()) void go(solution ? 'check' : 'run') }
           // the text's own undo does not know the builder's edits
           else if ((e.ctrlKey || e.metaKey) && (key === 'z' || key === 'y')) {
             const by = key === 'y' || e.shiftKey ? 1 : -1
-            if (!builder.current?.ownsUndo(by)) return
+            if (!builder.current?.ownsUndo()) return
             e.preventDefault()
             void builder.current[by < 0 ? 'undo' : 'redo']()
           }
@@ -173,7 +173,7 @@ export function Circuit({ id, code, label, solution, onPass }: {
       </div>
       <div className="flex flex-wrap items-center gap-2 border-t border-hairline px-3 py-2">
         {solution !== undefined && <button type="button" className={primary} disabled={busy} onClick={() => go('check')}><Check size={14} aria-hidden /> Check</button>}
-        <button type="button" className={solution === undefined ? primary : button} disabled={busy} onClick={() => go('run')}><Play size={14} aria-hidden /> Run</button>
+        <button type="button" className={solution === undefined ? primary : button} disabled={busy} onClick={() => { if (!builder.current?.rerun()) void go('run') }}><Play size={14} aria-hidden /> Run</button>
         {busy && <button type="button" className={button} onClick={() => { job.current?.stop() }}><Square size={14} aria-hidden /> Stop</button>}
         {src !== initial && <button type="button" className={button} onClick={() => { edit(initial); setOut(null) }}><RotateCcw size={14} aria-hidden /> Reset</button>}
         {solution !== undefined && (

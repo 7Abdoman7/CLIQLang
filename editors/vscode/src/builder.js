@@ -7,7 +7,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { execFile } = require('node:child_process');
 const vscode = require('vscode');
-const { LIVE_QUBITS, pageHtml, tooOld, TOO_OLD, stepOf, outcomes } = require('./builderHelpers');
+const { LIVE_QUBITS, pageHtml, tooOld, TOO_OLD, stepOf, outcomes, runArgs } = require('./builderHelpers');
 const { plain } = require('./commands');
 
 /** Open panels by document. */
@@ -125,7 +125,7 @@ function createPanel(context, client, cliqPath, first) {
       await fs.promises.writeFile(file, text);
       const extra = vscode.workspace.getConfiguration('cliq.run').get('extraArgs', []);
       const out = await new Promise((resolve, reject) => {
-        child = execFile(cliqPath(), [file, '--json', ...extra], { env: { ...process.env, CLIQ_COLOR: 'never' }, maxBuffer: 1 << 26, timeout: 20000 },
+        child = execFile(cliqPath(), runArgs(file, extra), { env: { ...process.env, CLIQ_COLOR: 'never' }, maxBuffer: 1 << 26, timeout: 20000 },
           (err, stdout, stderr) => (err ? reject(new Error((stderr || err.message).trim().split('\n')[0])) : resolve(stdout)));
       });
       if (current()) post({ type: 'results', step: at, steps: d.steps, ...outcomes(JSON.parse(out)) });

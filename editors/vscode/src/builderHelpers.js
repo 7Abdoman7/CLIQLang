@@ -36,6 +36,15 @@ function stepOf(at, diagram) {
   return step >= diagram.steps ? null : step;
 }
 
+/** The seed of the panel's runs, so that a measurement does not jump between two edits. */
+const SEED = 1;
+
+/** The arguments of a run; a `--seed` in `cliq.run.extraArgs` wins. */
+function runArgs(file, extra) {
+  const own = extra.some((a) => a === '--seed' || a.startsWith('--seed='));
+  return [file, '--json', ...(own ? [] : ['--seed', String(SEED)]), ...extra];
+}
+
 /** What the panel lists from the output of `cliq <file> --json`: the likeliest outcomes. */
 function outcomes(run) {
   const likely = run.probabilities.map((p, i) => [i, p]).filter(([, p]) => p > 1e-9).sort((a, b) => b[1] - a[1] || a[0] - b[0]);
@@ -44,8 +53,8 @@ function outcomes(run) {
     total: likely.length,
     rows: likely.slice(0, ROWS).map(([i, p]) => ({ bits: i.toString(2).padStart(run.qubits, '0'), p })),
     measured: Object.entries(run.measured ?? {}).map(([q, v]) => `q${q} = ${v}`),
-    order: run.bit_order === 'q0_rightmost' ? 'q0 is the rightmost bit' : 'q0 is the leftmost bit',
+    order: run.bit_order === 'q0_leftmost' ? 'q0 is the leftmost bit' : 'q0 is the rightmost bit',
   };
 }
 
-module.exports = { LIVE_QUBITS, pageHtml, tooOld, TOO_OLD, stepOf, outcomes };
+module.exports = { LIVE_QUBITS, pageHtml, tooOld, TOO_OLD, stepOf, outcomes, runArgs };

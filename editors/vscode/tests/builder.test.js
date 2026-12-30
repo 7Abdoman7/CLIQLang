@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { root } = require('./helper');
-const { pageHtml, tooOld, stepOf, outcomes } = require('../src/builderHelpers');
+const { pageHtml, tooOld, stepOf, outcomes, runArgs } = require('../src/builderHelpers');
 
 const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
 
@@ -52,4 +52,15 @@ test('the outcomes list the likeliest basis states', () => {
   assert.equal(r.total, 2);
   assert.deepEqual(r.measured, ['q0 = 1']);
   assert.equal(outcomes({ qubits: 5, probabilities: Array(32).fill(1 / 32) }).rows.length, 16);
+});
+
+test('the bit order is named from what cliq --json prints', () => {
+  const order = (bit_order) => outcomes({ qubits: 1, probabilities: [1, 0], bit_order }).order;
+  assert.equal(order('q0_leftmost'), 'q0 is the leftmost bit');
+  assert.equal(order('qiskit'), 'q0 is the rightmost bit');
+});
+
+test('every run of the panel has the same seed, unless the settings give one', () => {
+  assert.deepEqual(runArgs('f', []), ['f', '--json', '--seed', '1']);
+  assert.deepEqual(runArgs('f', ['--seed', '7']), ['f', '--json', '--seed', '7']);
 });

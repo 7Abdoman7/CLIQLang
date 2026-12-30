@@ -108,6 +108,7 @@ export function createBuilder(root, host, options = {}) {
   let at = null;             // the slider: steps run, or null for all
   let drag = null, justDragged = false;
   let seq = 0, busy = false, dead = false;
+  let wrote = false;         // the text was set from here, so the editor's own undo is no longer whole
   let keys = false;          // the keyboard is in use: show where it is
   let history = [], pos = -1, typedAt = 0;
 
@@ -319,6 +320,7 @@ export function createBuilder(root, host, options = {}) {
   const stops = () => model?.insert_at ?? [0];
   function sliderShow() {
     const list = stops();
+    const was = at;
     if (at !== null) {
       at = list.filter((s) => s <= at).at(-1) ?? 0;
       if (at >= (model?.steps ?? 0)) at = null;
@@ -329,6 +331,8 @@ export function createBuilder(root, host, options = {}) {
     const total = model?.steps ?? 0;
     sliderText.textContent = at === null ? `all ${total}` : `${at} of ${total}`;
     slider.setAttribute('aria-valuetext', at === null ? `the whole circuit, ${total} steps` : `after step ${at} of ${total}`);
+    // the slider moved by itself (its step is gone): the host's results must follow
+    if (at !== was) host.showStep?.(at);
   }
   slider.oninput = () => {
     const s = stops()[Number(slider.value)];
@@ -345,6 +349,13 @@ export function createBuilder(root, host, options = {}) {
     remember(text, origin);
     const d = await host.describe(text);
     if (dead || mine !== seq) return;
+    // typed since the last drawing: what was selected or picked up may now be another gate
+    if (origin === 'typed' && modelText !== null && text !== modelText) {
+      if (selected) host.revealLine?.(null);
+      selected = moving = null;
+      if (armed) armed = { entry: armed.entry, wires: [], gap: null };
+      endDrag();
+    }
     if (d.ok) {
       model = d;
       modelText = text;
@@ -362,7 +373,10 @@ export function createBuilder(root, host, options = {}) {
     if (moving && model.columns[moving.col]?.line !== moving.column.line) moving = null;
     problem.hidden = !broken;
     problem.textContent = broken ? `${broken}${model ? ' (showing the last diagram that worked)' : ''}` : '';
+    const stood = at;
     show();
+    // after an edit of the diagram, the results are still those of the slider's step
+    if ((origin === 'diagram' || origin === 'history') && at !== null && at === stood) host.showStep?.(at);
   }
 
   // ---- history ----------------------------------------------------------------------------------
@@ -389,6 +403,7 @@ export function createBuilder(root, host, options = {}) {
     if (!next) return say(by < 0 ? 'Nothing to undo.' : 'Nothing to redo.');
     pos += by;
     typedAt = 0;
+    wrote = true;
     armed = moving = selected = null;
     host.revealLine?.(null);
     await host.setText(next.text, { message: by < 0 ? 'Undone.' : 'Redone.', line: null, textEdit: null });
@@ -401,13 +416,18 @@ export function createBuilder(root, host, options = {}) {
     if (busy) return false;
     busy = true;
     try {
-      if (host.getText() !== modelText) await refresh();
+      if (host.getText() !== modelText) {
+        await refresh();
+        // a matrix definition means the same anywhere; a place or a gate chosen before does not
+        if (edit.op !== 'matrix') { say(broken ?? 'The text changed: choose again.', true); return false; }
+      }
       if (!editable()) { say(broken ?? 'Nothing to edit yet.', true); return false; }
       const before = host.getText();
       const r = await host.edit(before, edit);
       if (!r.ok) { say(r.error, true); return false; }
       if (host.getText() !== before) { say('The text changed meanwhile: try again.', true); return false; }
       selected = null;
+      wrote = true;
       await host.setText(r.text, { message: r.message, line: r.line, textEdit: r.edit });
       await refresh('diagram');
       if (keep !== undefined && r.line !== null) choose(model.columns.findIndex((c) => c.line === r.line && c.targets?.concat(c.controls).includes(keep)), keep);
@@ -805,7 +825,7 @@ export function createBuilder(root, host, options = {}) {
     refresh: () => refresh('typed'),
     /** Another circuit altogether: forget the history, the selection and the slider. */
     reset() {
-      history = []; pos = -1; extra = 0; at = null; selected = armed = moving = null; model = null; broken = null; cursor = { x: 0, w: 0 };
+      history = []; pos = -1; wrote = false; modelText = null; extra = 0; at = null; selected = armed = moving = null; model = null; broken = null; cursor = { x: 0, w: 0 };
       endDrag();
       view.scrollLeft = view.scrollTop = 0;
       return refresh('load');
@@ -819,8 +839,14 @@ export function createBuilder(root, host, options = {}) {
     },
     undo: () => travel(-1),
     redo: () => travel(1),
-    /** Whether the newest change came from the diagram: the editor's own undo does not know it. */
-    ownsUndo: (by = -1) => history[pos]?.text === host.getText() && history[by < 0 ? pos : pos + 1]?.origin === 'diagram',
+    /** Whether the editor's own undo can no longer be trusted: the text has been set from here. */
+    ownsUndo: () => wrote,
+    /** With the slider short of the end, asks the host for those results again. */
+    rerun() {
+      if (at === null) return false;
+      host.showStep?.(at);
+      return true;
+    },
     destroy() {
       dead = true;
       endDrag();

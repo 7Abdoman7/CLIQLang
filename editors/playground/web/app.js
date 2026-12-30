@@ -498,7 +498,8 @@ for (const b of document.querySelectorAll('.tabs button')) {
       selLine = line;
       $('chipSaid').textContent = '';
       edited();
-      live();
+      // short of the end, the builder asks for that step itself (showStep)
+      if (stepAt === null) live(); else showDiagnostics();
     },
     describe: cliq.diagram,
     edit: cliq.diagramEdit,
@@ -527,7 +528,7 @@ for (const b of document.querySelectorAll('.tabs button')) {
     const key = e.key.toLowerCase();
     if (!(e.ctrlKey || e.metaKey) || (key !== 'z' && key !== 'y')) return;
     const by = key === 'y' || e.shiftKey ? 1 : -1;
-    if (!builder.ownsUndo(by)) return;
+    if (!builder.ownsUndo()) return;
     e.preventDefault();
     builder[by < 0 ? 'undo' : 'redo']();
   });

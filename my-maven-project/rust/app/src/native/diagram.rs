@@ -704,6 +704,16 @@ fn checked_angle(text: &str) -> Result<&str, String> {
         .ok_or_else(|| format!("'{t}' is not an angle: write for example pi/4 or 0.5"))
 }
 
+/// A `@` knob is a VQE parameter: put into a circuit without one, it would stop Run.
+fn knob_allowed(m: &Model, angle: &str) -> Result<(), String> {
+    if angle.contains('@') && !(0..m.segs.len()).any(|l| m.code(l).contains('@')) {
+        return Err(format!(
+            "'{angle}' is a VQE parameter: a circuit with one only runs with --vqe. Write an angle such as pi/4, or type the '@' in the text"
+        ));
+    }
+    Ok(())
+}
+
 /// The step an edit names, checked against the line the caller saw.
 fn step_of(m: &Model, edit: &Json) -> Result<(usize, Written), String> {
     let step = field(edit, "step")?;
@@ -920,6 +930,7 @@ fn set_angle(m: &Model, edit: &Json) -> Result<Change, String> {
     let (step, written) = step_of(m, edit)?;
     let op = &m.ops()[step];
     let angle = checked_angle(edit.get("angle").and_then(Json::str).unwrap_or(""))?;
+    knob_allowed(m, angle)?;
     if written.angle.is_none() {
         return Err(format!("{} takes no angle", base(&op.gate)));
     }
@@ -966,6 +977,9 @@ fn insert(m: &Model, edit: &Json) -> Result<Change, String> {
         Some(a) if !a.trim().is_empty() => Some(checked_angle(a)?),
         _ => None,
     };
+    if let Some(a) = angle {
+        knob_allowed(m, a)?;
+    }
     let at = opt(edit, "at")?.unwrap_or(m.ops().len());
     if at > m.ops().len() || !m.boundary(at) {
         return Err("a gate cannot go there: that is inside a loop, block or macro".into());
@@ -1213,7 +1227,7 @@ fn apply(text: &str, edit: &Json) -> Result<Json, String> {
         return Err(OPENQASM.into());
     }
     let m = Model::new(text).map_err(|e| format!("fix the text first: {e}"))?;
-    let change = match edit.get("op").and_then(Json::str).unwrap_or("") {
+    let mut change = match edit.get("op").and_then(Json::str).unwrap_or("") {
         "insert" => insert(&m, edit),
         "move" => place(&m, edit, false),
         "duplicate" => place(&m, edit, true),
@@ -1222,6 +1236,7 @@ fn apply(text: &str, edit: &Json) -> Result<Json, String> {
         "matrix" => add_matrix(&m, edit),
         other => Err(format!("'{other}' is not an edit")),
     }?;
+    trim_map(&m, &mut change);
     let new = verified(&m, &change)?;
     Ok(Json::obj([
         ("ok", Json::Bool(true)),
@@ -1254,6 +1269,54 @@ fn trimmed_map(code: &str, defines: &[(String, String)], qubits: usize) -> Optio
         })
         .collect();
     (!kept.is_empty()).then(|| format!("MAP {}", kept.join(", ")))
+}
+
+/// Takes out of `MAP` the circuit qubits a change has done away with: CLIQ refuses a pair for a
+/// qubit the circuit does not have, so the highest mapped qubit could never be emptied.
+fn trim_map(m: &Model, c: &mut Change) {
+    let is_map =
+        |s: &Seg| super::route::keyword(strip_comment(&s.text)).is_some_and(|k| k.0 == "MAP");
+    if !c.segs.iter().any(is_map) {
+        return;
+    }
+    // how many qubits the gates need now, asked without the MAP
+    let mut bare = c.segs.clone();
+    for s in bare.iter_mut().filter(|s| is_map(s)) {
+        s.text.clear();
+    }
+    let Ok(parsed) = parse(&join(&bare)) else {
+        return;
+    };
+    let qubits = parsed.circuit.qubits;
+    if qubits >= m.parsed.circuit.qubits {
+        return;
+    }
+    let defines = m.defines(m.segs.len());
+    let pairs = |code: &str| code.split(',').filter(|p| p.contains("->")).count();
+    for l in (0..c.segs.len()).rev() {
+        if !is_map(&c.segs[l]) {
+            continue;
+        }
+        let raw = c.segs[l].text.clone();
+        let code = strip_comment(&raw);
+        let kept = trimmed_map(code, &defines, qubits);
+        if kept.as_deref().map_or(0, pairs) == pairs(code) {
+            continue;
+        }
+        c.said.push_str(", and dropped unused qubits from MAP");
+        match (kept, raw.find('#')) {
+            (Some(kept), _) => c.segs[l].text = with_code(&raw, &kept),
+            (None, Some(h)) => c.segs[l].text = raw[h..].to_string(),
+            (None, None) => {
+                c.segs.remove(l);
+                if let Some(line) = &mut c.line
+                    && *line > l + 1
+                {
+                    *line -= 1;
+                }
+            }
+        }
+    }
 }
 
 fn cut(text: &str, at: usize) -> Result<String, String> {

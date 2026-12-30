@@ -10,7 +10,8 @@ export type BuilderHandle = Handle
 export default function Builder({ value, handleRef, onEdit, onLine, onStep }: {
   value: string
   handleRef: RefObject<Handle | null>
-  onEdit: (text: string) => void
+  /** `stepped`: the slider is short of the end, so `onStep` follows with what to run */
+  onEdit: (text: string, stepped: boolean) => void
   onLine: (line: number | null) => void
   onStep: (text: string, note?: string) => void
 }) {
@@ -22,16 +23,18 @@ export default function Builder({ value, handleRef, onEdit, onLine, onStep }: {
   useEffect(() => {
     const core = openCore()
     let timer = 0
+    let step: number | null = null
     const failed = (e: Error) => ({ ok: false as const, line: null, error: e.message })
     const builder = createBuilder(root.current!, {
       getText: () => text.current,
-      setText: (next) => { text.current = next; host.current.onEdit(next) },
+      setText: (next) => { text.current = next; host.current.onEdit(next, step !== null) },
       describe: (src) => core.call<Diagram>('diagram', src).catch(failed),
       edit: (src, edit: DiagramEdit) => core.call<Diagram>('diagramEdit', src, edit).catch(failed),
       palette: () => core.call<Palette>('palette').catch(() => []),
       revealLine: (line) => host.current.onLine(line),
       // the slider: the same run, on the text cut after that step
       showStep: (at) => {
+        step = at
         clearTimeout(timer)
         timer = window.setTimeout(async () => {
           const src = text.current

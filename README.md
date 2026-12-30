@@ -243,7 +243,7 @@ Inside the `cliq>` prompt:
 | `state`, `show 0,2` | Show the state vector / marginal probabilities of some qubits |
 | `expect Z0 Z1 + 0.5*X0` | Expectation value of a Pauli sum in the current state |
 | `draw [width]` | Draw the whole circuit |
-| `map`, `map 0 3`, `map auto`, `map save` | With a chip: show the mapping and SWAPs; move circuit qubit 0 to chip qubit 3; take CLIQ's suggestion; write the `MAP` line into the file |
+| `map`, `map 0 3`, `map auto`, `map save`, `map minimize depth` | With a chip: show the mapping and SWAPs; move circuit qubit 0 to chip qubit 3; take CLIQ's suggestion; write the `MAP` line into the file; keep the depth small instead of the SWAPs (`map minimize swaps` to go back) |
 | `recompile` | Reload the file after you edit it |
 | `reset`, `help`, `exit` | Start over, list commands, quit |
 
@@ -288,6 +288,10 @@ SWAPs: 1   Gates on 2+ qubits: 3   Depth: 4 -> 5
 
 MAP 0->1, 1->0, 2->2, 3->3
 ```
+
+The router looks ahead, and on small chips finds the fewest SWAPs for your gate order.
+`--minimize depth` keeps the circuit short instead (it can need nearly twice the SWAPs), and
+`cliq map FILE --compare` shows the old walk, the look-ahead and the exact router side by side.
 
 `CHIP` can be `line N`, `ring N`, `grid RxC`, `star N`, `full N`, your own `links 0-1, 1-2`, or an
 IBM chip such as `ibm_torino` (`cliq map --chips` lists them). Without `MAP`, CLIQ suggests one.

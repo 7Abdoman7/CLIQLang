@@ -293,3 +293,10 @@ def test_tokens_explain_estimate_doctor(env):
     e = hardware.estimate(BELL, shots=100, sim_only=True)
     assert isinstance(e, dict) and e
     assert hardware.doctor()
+
+
+def test_preflight_takes_what_the_router_keeps_small(env):
+    src = "H [0]\nX [0] [1]\nX [0] [2]\n"
+    assert hardware.preflight(src, "ibm:ibm_fez", minimize="depth").valid
+    with pytest.raises(hardware.HardwareError, match="swaps or depth"):
+        hardware.preflight(src, "ibm:ibm_fez", minimize="speed")

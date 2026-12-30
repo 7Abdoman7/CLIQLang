@@ -30,7 +30,7 @@ def test_fields():
     assert m.links == [(0, 1), (1, 2), (2, 3)]
     assert len(m.positions) == 4 and m.names[0] == "q0 hub"
     assert sum(len(s.swaps) for s in m.steps) == m.swaps
-    assert m.depth_after > m.depth_before
+    assert m.depth_after >= m.depth_before
 
 
 def test_results_do_not_depend_on_the_chip():
@@ -45,7 +45,9 @@ def test_chip_argument_and_openqasm():
     m = cliq.mapping(qasm, chip="ring 4", map=IN_ORDER)
     assert m.chip == "ring 4"
     out = cliq.to_qasm(qasm, mapped=True, chip="line 4", map=IN_ORDER)
-    assert out.startswith("OPENQASM 3") and "swap" in out
+    # the SWAP is written as CNOTs where one of them cancels a CNOT of the circuit
+    assert out.startswith("OPENQASM 3") and out != cliq.to_qasm(STAR, mapped=True, map=IN_ORDER, chip="full 4")
+    assert out.count("cx ") > 3
     assert cliq.to_qasm(STAR, mapped=True) == cliq.Circuit(STAR).to_qasm(mapped=True)
 
 
@@ -91,6 +93,50 @@ def test_a_chip_argument_serves_a_file_that_only_has_a_map(tmp_path):
 
 def test_version_2_and_names():
     out = cliq.to_qasm(STAR, version=2, mapped=True, map=IN_ORDER)
-    assert out.startswith("OPENQASM 2.0") and "swap" in out
+    assert out.startswith("OPENQASM 2.0") and out.count("cx ") > 3
     named = "DEFINE alice = 0\n" + STAR.replace("[0] ", "[alice] ")
     assert cliq.mapping(named, map={"alice": 2}).mapping[0] == 2
+
+
+MANY = "CHIP line 6\nH [0]\n" + "".join(
+    f"X [{a}] [{b}]\n" for a, b in [(0, 5), (1, 4), (2, 3), (0, 3), (5, 1), (4, 2), (0, 4), (5, 2), (1, 3)]
+)
+
+
+def test_minimize_and_compare():
+    plain = cliq.mapping(MANY)
+    assert (plain.minimize, plain.compare) == ("swaps", [])
+    assert sum(plain.link_swaps) == plain.swaps and len(plain.link_swaps) == len(plain.links)
+    deep = cliq.mapping(MANY, minimize="depth", compare=True)
+    assert deep.minimize == "depth" and deep.depth_after <= plain.depth_after
+    rows = cliq.mapping(MANY, compare=True).compare
+    assert [r.router for r in rows] == ["walk", "look-ahead", "exact"]
+    assert rows[2].exact and rows[2].used and rows[2].swaps == plain.swaps < rows[0].swaps
+    assert all(isinstance(r, cliq.CompareRow) and sum(r.link_swaps) == r.swaps for r in rows)
+
+
+def test_minimize_in_qasm_and_mistakes():
+    assert cliq.to_qasm(MANY, mapped=True, minimize="depth").startswith("OPENQASM 3")
+    assert cliq.Circuit(MANY).to_qasm(mapped=True, minimize="depth") == cliq.to_qasm(
+        MANY, mapped=True, minimize="depth"
+    )
+    with pytest.raises(cliq.CliqError, match="swaps or depth"):
+        cliq.mapping(MANY, minimize="speed")
+    with pytest.raises(cliq.CliqError, match="swaps or depth"):
+        cliq.to_qasm(MANY, mapped=True, minimize="speed")
+    with pytest.raises(ValueError, match="mapped=True"):
+        cliq.to_qasm(MANY, minimize="depth")
+
+
+@pytest.mark.parametrize("minimize", ["swaps", "depth"])
+def test_compare_is_the_same_as_the_command_line(tmp_path, minimize):
+    cli = os.environ.get("CLIQ_BIN") or shutil.which("cliq")
+    if not cli:
+        pytest.skip("no cliq binary")
+    f = tmp_path / "many.cliq"
+    f.write_text(MANY)
+    args = [cli, "map", str(f), "--json", "--compare", "--minimize", minimize]
+    d = json.loads(subprocess.run(args, capture_output=True, text=True, check=True).stdout)
+    m = cliq.mapping(f, minimize=minimize, compare=True)
+    assert (d["swaps"], d["link_swaps"], d["exact"]) == (m.swaps, m.link_swaps, m.exact)
+    assert [(r["router"], r["swaps"], r["depth"]) for r in d["compare"]] == [(r.router, r.swaps, r.depth) for r in m.compare]

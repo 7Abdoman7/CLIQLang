@@ -170,11 +170,18 @@ m.swaps, m.map_line
 cliq.mapping(star).swaps                               # CLIQ's suggestion
 cliq.to_qasm(star, mapped=True)                        # on chip qubits, SWAPs included
 cliq.chips()                                           # the chip shapes and bundled IBM chips
+cliq.mapping(star, minimize="depth").depth_after       # fewer time steps, maybe more SWAPs
+[(r.router, r.swaps, r.depth) for r in cliq.mapping(star, compare=True).compare]
 ```
 
 `cliq.mapping` returns what `cliq map --json` prints. `chip=` and `map=` override the circuit's
 `CHIP` and `MAP` lines, and are how an OpenQASM circuit gets a chip. Simulation results are the
 same with or without them.
+
+The router looks ahead and, on small chips, finds the fewest SWAPs for your gate order
+(`m.exact`). `minimize="depth"` keeps the circuit short instead, at up to nearly twice the SWAPs;
+`m.link_swaps` counts the SWAPs on each of `m.links`. `to_qasm(..., mapped=True)` and
+`hardware.run` / `hardware.preflight` take `minimize=` too.
 
 ## Quantum hardware and the helper commands
 

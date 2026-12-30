@@ -6,6 +6,14 @@ The VS Code extension has its own [changelog](editors/vscode/CHANGELOG.md).
 
 ## Unreleased
 
+- **A better SWAP router** (ADR-069). The router now looks ahead at the next gates, and on small chips finds the
+  fewest SWAPs for the circuit's gate order. **It replaces the first router everywhere, the IBM dry run and submission
+  included, so SWAP counts, suggested `MAP` lines and mapped circuits change**; simulation results do not. Choose what
+  stays small with `--minimize swaps|depth` (`map minimize depth` at the prompt; depth can nearly double the SWAPs), and
+  see the old walk, the look-ahead and the exact router side by side with `cliq map --compare`. Exported OpenQASM and
+  IBM circuits drop CNOTs that cancel next to a SWAP. Python has `minimize=` and `compare=` (`cliq.mapping`,
+  `to_qasm`, `hardware.run` and `hardware.preflight`); the playground has the swaps or depth choice, a comparison table
+  and the SWAPs per link drawn on the chip. No change to the VS Code extension: use the command line or its terminal.
 - **Chips, qubit mapping and SWAPs** (ADR-068). A circuit can name a chip with `CHIP` (`line`, `ring`, `grid`, `star`,
   `full`, your own `links`, or a bundled IBM coupling map) and place its qubits with `MAP`; `cliq map` draws it and
   counts the SWAPs, `--chip`, `--map` and `--to-qasm --mapped` work with any file, and the prompt has `map`, with

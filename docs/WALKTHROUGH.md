@@ -3847,7 +3847,7 @@ hardware.preflight(src, "ionq:simulator").summary()        # sends nothing
 hardware.run(src, "ionq:simulator", confirm=True).result.counts
 ```
 
-`cliq.mapping(circuit, chip=None, map=None)` places a circuit on a chip and counts the SWAPs, and `cliq.chips()` lists the chips.
+`cliq.mapping(circuit, chip=None, map=None, minimize="swaps", compare=False)` places a circuit on a chip and counts the SWAPs, and `cliq.chips()` lists the chips. `to_qasm(..., mapped=True)` and `hardware.run` / `hardware.preflight` take `minimize=` too.
 
 ---
 
@@ -4006,8 +4006,11 @@ against the simulator in its tests:
 * For IBM, the CNOTs become the chip's `cz`, the one-qubit gates become `rz`, `sx` and `x`, and
   the qubits are placed on the device's coupling map: CLIQ looks for a placement where every
   two-qubit gate lands on a coupled pair, and if there is none it inserts SWAPs (the report says
-  how many). This router is basic; for a deep circuit export with `--to-qasm` and use Qiskit's
-  transpiler. IonQ and Braket accept any pair of qubits and compile for their device themselves.
+  how many). The router looks ahead at the gates to come,
+  and on small chips searches for the fewest SWAPs; `--minimize depth` keeps the circuit shorter
+  instead, and a CNOT next to a SWAP on the same pair is cancelled. It keeps your gates in their
+  order, so a router that reorders them (Qiskit's transpiler, on an export from `--to-qasm`) can
+  need fewer SWAPs on a deep circuit. IonQ and Braket accept any pair of qubits and compile for their device themselves.
 * A circuit with no `MEASURE` has every qubit measured at the end, as a simulator's shots do.
 * Bitstrings come back in CLIQ's order: qubit 0 is the leftmost character.
 
@@ -4075,6 +4078,45 @@ SWAPs: 2   Gates on 2+ qubits: 3   Depth: 4 -> 6
 MAP 0->0, 1->1, 2->2, 3->3
 ```
 
+**How CLIQ routes.** For each gate on two qubits that are not linked, the router picks SWAPs that
+also help the next gates. On a small chip (about 8 or 9 qubits, without `if`, `while` or `break`) it
+also tries every routing, and then says `exact: ...`: no routing with your gates in this order needs
+fewer SWAPs. Otherwise it says `found by looking ahead: ...`, and there may be a better one.
+
+**Swaps or depth.** `--minimize swaps` (the default) keeps the number of SWAPs small.
+`--minimize depth` keeps the number of time steps small: it is never deeper, but SWAPs that run side
+by side are still SWAPs, and it can need many more of them, up to nearly twice as many. On hardware
+every SWAP adds noise, so ask for depth only when time is what limits you. At the prompt this is
+`map minimize depth` and `map minimize swaps`.
+
+**Compare the routers** with `--compare`:
+
+```text
+$ cliq map 32-chip.cliq --map "0->3, 1->1, 2->0, 3->2" --compare
+Chip: line 4 (4 qubits, 3 links)
+Mapping (yours): q0 on 3, q1 on 1, q2 on 0, q3 on 2
+
+  0:q2──1:q1──2:q3──3:q0
+
+SWAPs: 2   Gates on 2+ qubits: 3   Depth: 4 -> 6
+  line 6: CX q0, q1 needs SWAP 2<->3
+  line 7: CX q0, q2 needs SWAP 0<->1
+
+Router        SWAPs  Depth  Start (circuit qubit -> chip qubit)
+walk              3      7  0->3, 1->1, 2->0, 3->2
+look-ahead        2      6  0->3, 1->1, 2->0, 3->2  (used)
+exact             2      6  0->3, 1->1, 2->0, 3->2  (used)
+Note: exact: no routing from your mapping needs fewer SWAPs with the gates in this order
+
+MAP 0->3, 1->1, 2->0, 3->2
+```
+
+`walk` is CLIQ's first router, which moved one qubit along the shortest path; it is kept only for
+this comparison. `(used)` marks the rows that match what CLIQ does with your circuit. The `exact`
+row is missing on big chips, with a note that says why. With `--json`, the rows are in `compare` and
+`link_swaps` counts the SWAPs made on each link; the [playground](https://cliqlang.org/playground/)
+draws those counts on the chip.
+
 **The chips.** `cliq map --chips` lists them:
 
 ```text
@@ -4098,7 +4140,7 @@ The IBM maps are copies with a date, taken from the fake backends Qiskit publish
 **The rules.**
 
 * Without `MAP`, CLIQ suggests one (`Mapping (suggested)`). A `MAP` may name only some qubits; CLIQ
-  places the rest. The suggestion is not always the best possible.
+  places the rest. The suggestion is not always the best possible on big chips.
 * `DEFINE` names work in `MAP`, and `draw` shows them beside `q0`, `q1`.
 * `CHIP` and `MAP` change no result: the state and the counts are numbered by your qubits, as
   before. A file without `CHIP` behaves as it always did.
@@ -4107,7 +4149,7 @@ The IBM maps are copies with a date, taken from the fake backends Qiskit publish
 * A wrong line stops with an error that names it, for example a chip too small or a chip qubit
   used twice.
 
-**At the prompt**, `map` shows the picture and cost, `map 0 3` moves circuit qubit 0 to chip qubit
+**At the prompt**, `map` shows the picture and cost, `map minimize depth` changes what the router keeps small, `map 0 3` moves circuit qubit 0 to chip qubit
 3 (exchanging if another qubit is there), `map auto` takes CLIQ's suggestion, and `map save` writes
 or replaces the `MAP` line in your file and touches nothing else. Moving a qubit changes the steps,
 so the circuit goes back to its start. `draw`, `f` and `b` show each SWAP as a step of its own:

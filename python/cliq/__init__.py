@@ -44,6 +44,7 @@ __all__ = [
     "Mapping",
     "MapStep",
     "chips",
+    "CompareRow",
     "from_qiskit",
     "from_cirq",
     "to_qiskit",
@@ -143,13 +144,14 @@ class Circuit:
         mapped: bool = False,
         chip: Optional[str] = None,
         map: MapLike = None,
+        minimize: Optional[str] = None,
     ) -> str:
         """The circuit as OpenQASM 3.0 (``version=3``) or 2.0. One that came from an OpenQASM
         program keeps the program's classical registers. ``mapped=True``: see :func:`to_qasm`."""
         if mapped:
-            return to_qasm(self, version=version, mapped=True, chip=chip, map=map)
-        if chip is not None or map is not None:
-            raise ValueError("chip and map are for mapped=True")
+            return to_qasm(self, version=version, mapped=True, chip=chip, map=map, minimize=minimize)
+        if chip is not None or map is not None or minimize is not None:
+            raise ValueError("chip, map and minimize are for mapped=True")
         if version not in (2, 3):
             raise ValueError("version is 2 or 3")
         program, qasm = self._program()
@@ -452,18 +454,21 @@ def to_qasm(
     mapped: bool = False,
     chip: Optional[str] = None,
     map: MapLike = None,
+    minimize: Optional[str] = None,
 ) -> str:
     """The circuit as OpenQASM 3.0 or 2.0 text.
 
     ``mapped=True`` writes it on the chip's qubits with the routing SWAPs included, like
-    ``cliq FILE --to-qasm --mapped`` (``--to-qasm2`` with ``version=2``). ``chip`` and ``map`` are those of
-    :func:`mapping`."""
+    ``cliq FILE --to-qasm --mapped`` (``--to-qasm2`` with ``version=2``). ``chip``, ``map`` and
+    ``minimize`` are those of :func:`mapping`."""
     if not mapped:
-        return _circuit(circuit).to_qasm(version, chip=chip, map=map)
+        return _circuit(circuit).to_qasm(version, chip=chip, map=map, minimize=minimize)
     if version not in (2, 3):
         raise ValueError("version is 2 or 3")
     program, qasm = _source(circuit)
-    text, _warnings = _call(_native.mapped_qasm, program, chip, _map_text(map), version == 3, qasm)
+    text, _warnings = _call(
+        _native.mapped_qasm, program, chip, _map_text(map), version == 3, qasm, minimize or "swaps"
+    )
     return text
 
 
@@ -482,12 +487,32 @@ class MapStep:
 
 
 @dataclass(frozen=True)
+class CompareRow:
+    """One router's result on the same circuit and chip, in :attr:`Mapping.compare`.
+
+    ``router`` is ``"walk"`` (CLIQ's first router), ``"look-ahead"`` or ``"exact"``; ``exact``
+    says no routing needs fewer SWAPs; ``used`` marks the routing the :class:`Mapping` shows;
+    ``mapping`` is this router's start and ``link_swaps`` its SWAPs on each of ``links``."""
+
+    router: str
+    swaps: int
+    depth: int
+    exact: bool
+    used: bool
+    mapping: List[int]
+    link_swaps: List[int]
+
+
+@dataclass(frozen=True)
 class Mapping:
     """Where a circuit sits on a chip and what that costs: the fields of ``cliq map --json``.
 
     ``mapping[q]`` is the chip qubit of circuit qubit ``q``; ``links`` the coupled pairs of chip
     qubits; ``positions`` where to draw each chip qubit (x and y in 0..1); ``how`` is
     ``"yours"``, ``"suggested"`` or ``"mixed"``; ``map_line`` the ``MAP`` line that gives this mapping.
+    ``minimize`` is what was asked for; ``exact`` says no routing with the gates in this order
+    needs fewer SWAPs; ``link_swaps`` counts the SWAPs on each of ``links``; ``compare`` is empty
+    unless it was asked for.
     """
 
     chip: str
@@ -504,21 +529,38 @@ class Mapping:
     steps: List[MapStep]
     map_line: str
     notes: List[str]
+    minimize: str
+    exact: bool
+    link_swaps: List[int]
+    compare: List[CompareRow]
 
 
-def mapping(circuit: CircuitLike, chip: Optional[str] = None, map: MapLike = None) -> Mapping:
+def mapping(
+    circuit: CircuitLike,
+    chip: Optional[str] = None,
+    map: MapLike = None,
+    minimize: str = "swaps",
+    compare: bool = False,
+) -> Mapping:
     """Places ``circuit`` on a chip and counts the SWAPs, like ``cliq map``.
 
     ``chip`` (``"line 4"``, ``"grid 2x3"``, ``"ibm_torino"``, ...; see :func:`chips`) and ``map``
     (``"0->2, 1->0"`` or ``{0: 2, "alice": 0}``, circuit qubit, by number or ``DEFINE`` name, to chip qubit) override the circuit's
-    ``CHIP`` and ``MAP`` lines. Qubits left out of ``map`` get CLIQ's suggestion."""
+    ``CHIP`` and ``MAP`` lines. Qubits left out of ``map`` get CLIQ's suggestion.
+
+    ``minimize`` is what the router keeps small: ``"swaps"`` or ``"depth"`` (never deeper, but it
+    can need many more SWAPs). ``compare=True`` also fills :attr:`Mapping.compare` with the old
+    walk, the look-ahead and, on small chips, the exact router (``cliq map --compare``)."""
     program, qasm = _source(circuit)
-    d = json.loads(_call(_native.mapping_json, program, chip, _map_text(map), qasm))
+    d = json.loads(
+        _call(_native.mapping_json, program, chip, _map_text(map), qasm, minimize, compare)
+    )
     d["links"] = [tuple(p) for p in d["links"]]
     d["positions"] = [tuple(p) for p in d["positions"]]
     d["steps"] = [
         MapStep(s["line"], s["gate"], s["qubits"], [tuple(p) for p in s["swaps"]]) for s in d["steps"]
     ]
+    d["compare"] = [CompareRow(**row) for row in d["compare"]]
     return Mapping(**d)
 
 

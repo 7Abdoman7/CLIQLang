@@ -135,8 +135,15 @@ class _File:
             self._dir.cleanup()
 
 
-def _device_args(device: Optional[str], shots: Optional[int], layout: Optional[Sequence[int]]) -> List[str]:
+def _device_args(
+    device: Optional[str],
+    shots: Optional[int],
+    layout: Optional[Sequence[int]],
+    minimize: Optional[str] = None,
+) -> List[str]:
     a: List[str] = []
+    if minimize is not None:
+        a += ["--minimize", str(minimize)]
     if device:
         a += ["--device", device]
     if shots is not None:
@@ -359,6 +366,7 @@ def preflight(
     shots: int = 1000,
     layout: Optional[Sequence[int]] = None,
     online: bool = False,
+    minimize: Optional[str] = None,
 ) -> Preflight:
     """Checks a circuit against a device and estimates the run. Sends nothing, needs no
     credentials (``online=True`` asks the provider for the device's real facts and its own
@@ -366,9 +374,10 @@ def preflight(
 
     ``device`` is ``ibm:ibm_fez``, ``ionq:simulator``, ``braket:sv1`` and so on (see
     :func:`devices`). ``circuit`` is a ``cliq.Circuit``, CLIQ source, or a ``.cliq`` / ``.qasm``
-    path. ``layout`` (IBM) gives the physical qubit for each circuit qubit."""
+    path. ``layout`` (IBM) gives the physical qubit for each circuit qubit, and ``minimize`` (IBM)
+    what the router keeps small: ``"swaps"`` (default) or ``"depth"``."""
     with _File(circuit) as path:
-        args = ["run", path, "--dry-run", "--json", *_device_args(device, shots, layout)]
+        args = ["run", path, "--dry-run", "--json", *_device_args(device, shots, layout, minimize)]
         if online:
             args.append("--online")
         ok, out, err = _cli(args, allow_failure=True)
@@ -386,6 +395,7 @@ def run(
     timeout: Optional[float] = 3600,
     layout: Optional[Sequence[int]] = None,
     name: str = "circuit.cliq",
+    minimize: Optional[str] = None,
 ) -> Job:
     """Submits a circuit to a device and, with ``wait=True`` (the default), waits for the counts.
 
@@ -399,14 +409,14 @@ def run(
     ``timeout`` (seconds, None for no limit) only stops the waiting, never the job. ``name`` is
     how the temporary file (shown in the job's name) is called when ``circuit`` is source text."""
     with _File(circuit, name=name) as path:
-        pre = preflight(path, device, shots, layout)
+        pre = preflight(path, device, shots, layout, minimize=minimize)
         if not pre.valid:
             raise HardwareError("the device cannot run this circuit: " + "; ".join(pre.errors))
         if confirm is not True:
             raise ConfirmationRequired(
                 f"not submitted: {pre.summary()}. Pass confirm=True to submit this job.", pre
             )
-        args = ["run", path, "--no-wait", "--json", "--yes", *_device_args(device, shots, layout)]
+        args = ["run", path, "--no-wait", "--json", "--yes", *_device_args(device, shots, layout, minimize)]
         _, out, _ = _cli(args)
     d = _json(out)
     j = Job(d["job_id"], d.get("device", pre.device))

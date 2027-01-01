@@ -163,12 +163,20 @@ pub fn default_seed() -> u64 {
 }
 
 /// Runs `call` with `path` as the file the circuit text came from, so that `CHIP file NAME` and
-/// `NOISE FROM` lines are looked up in its folder (as `cliq` does). Without it a `CHIP file` line
-/// gives no chip, and `NOISE FROM` starts at the working directory.
+/// `NOISE FROM` lines are looked up in its folder (as `cliq` does), and neither may leave it. Without
+/// it a `CHIP file` line gives no chip, and `NOISE FROM` starts at (and stays below) the working
+/// directory.
 /// Everything `call` does must be on this thread.
 pub fn in_folder_of<T>(path: impl AsRef<std::path::Path>, call: impl FnOnce() -> T) -> T {
     let _folder = super::route::Folder::of(path);
     call()
+}
+
+/// Runs `call` on a copy of a circuit whose own file is in `folder`: its `CHIP file` and
+/// `NOISE FROM` lines are looked up there, wherever the copy is. For the program that made the copy;
+/// the binary takes the same from `CLIQ_CIRCUIT_DIR`. Everything `call` does must be on this thread.
+pub fn in_copy_of<T>(folder: impl Into<PathBuf>, call: impl FnOnce() -> T) -> T {
+    super::route::copy_of(folder.into(), call)
 }
 
 /// The number of qubits of the circuit `src` (up to 1024: nothing is simulated).

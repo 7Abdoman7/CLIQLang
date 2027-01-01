@@ -23,6 +23,26 @@ const MAX_ALL_PAIRS: usize = 128;
 thread_local! {
     /// The folder of the circuit file being run: what a `CHIP file` line starts from.
     static FOLDER: RefCell<Option<PathBuf>> = const { RefCell::new(None) };
+    /// The folder the circuit really came from, while a copy of it elsewhere is read.
+    static ORIGINAL: RefCell<Option<PathBuf>> = const { RefCell::new(None) };
+}
+
+/// Runs `call` on a copy of a circuit whose file is in `folder`.
+pub(in crate::native) fn copy_of<T>(folder: PathBuf, call: impl FnOnce() -> T) -> T {
+    let before = ORIGINAL.with(|f| f.borrow_mut().replace(folder));
+    let out = call();
+    ORIGINAL.with(|f| *f.borrow_mut() = before);
+    out
+}
+
+/// Where the circuit being read was copied from, as the program that made the copy says
+/// (`copy_of`, or `CLIQ_CIRCUIT_DIR`). The circuit itself cannot set it.
+pub(in crate::native) fn original() -> Option<PathBuf> {
+    ORIGINAL.with(|f| f.borrow().clone()).or_else(|| {
+        std::env::var_os("CLIQ_CIRCUIT_DIR")
+            .filter(|d| !d.is_empty())
+            .map(PathBuf::from)
+    })
 }
 
 /// While it lives, `CHIP file NAME` and `NOISE FROM` are looked up beside the circuit file.
@@ -46,12 +66,12 @@ impl Drop for Folder {
 
 /// The folder of the circuit file being read, if it came from one.
 pub(in crate::native) fn folder() -> Option<PathBuf> {
-    FOLDER.with(|f| f.borrow().clone())
+    original().or_else(|| FOLDER.with(|f| f.borrow().clone()))
 }
 
 /// Whether the text being read came from a file, so that `CHIP file` can be followed.
 pub(super) fn has_folder() -> bool {
-    FOLDER.with(|f| f.borrow().is_some())
+    folder().is_some()
 }
 
 /// `NAME` of `file NAME`.
@@ -91,7 +111,7 @@ fn read(path: &Path, shown: &str) -> Result<String, String> {
 
 /// Where a `CHIP file NAME` line points.
 pub(super) fn beside(name: &str) -> Option<PathBuf> {
-    FOLDER.with(|f| f.borrow().as_ref().map(|f| f.join(name)))
+    folder().map(|f| f.join(name))
 }
 
 /// A chip's name as a message shows it: a long list of pairs is counted, not printed.
@@ -110,29 +130,39 @@ pub(super) fn device_item(item: &str) -> String {
     )
 }
 
+/// Whether the name in a circuit's line points out of its folder by its own words.
+pub(in crate::native) fn leaves(name: &str) -> bool {
+    let absolute = name.starts_with(['/', '\\']) || name.contains(':');
+    absolute || name.split(['/', '\\']).any(|part| part == "..")
+}
+
+/// The file `name` of `folder`, links followed; `None` when a link leads outside the folder.
+/// What cannot be followed to its end cannot be checked, so it is an error and is not read.
+pub(in crate::native) fn below(folder: &Path, name: &str) -> std::io::Result<Option<PathBuf>> {
+    let real = std::fs::canonicalize(folder.join(name))?;
+    let inside = std::fs::canonicalize(folder).is_ok_and(|f| real.starts_with(f));
+    Ok(inside.then_some(real))
+}
+
 /// The chip of a `CHIP file NAME` line: `NAME` stays inside the circuit's folder.
 pub(super) fn in_circuit(name: &str) -> Result<Chip, String> {
-    let absolute = name.starts_with(['/', '\\']) || name.contains(':');
-    if absolute || name.split(['/', '\\']).any(|part| part == "..") {
+    if leaves(name) {
         return Err(format!(
             "'{name}' is not allowed: a CHIP file line takes a path below the circuit's folder, without '..' (copy the chip file next to the circuit, or give it with --chip)"
         ));
     }
-    let folder = FOLDER.with(|f| f.borrow().clone()).ok_or_else(|| {
+    let folder = folder().ok_or_else(|| {
         format!(
             "CHIP file {name} is looked up beside the circuit file, and this text came without one: give the chip file with --chip (chip=\"path\" in Python), or write the pairs as CHIP links 0-1, 1-2"
         )
     })?;
-    let path = folder.join(name);
-    // a link inside the folder may point anywhere: follow it and look where it ends
-    // what cannot be followed to its end cannot be checked, so it is not read
-    let real = std::fs::canonicalize(&path)
-        .map_err(|e| format!("cannot read the file {name}: {}", e.kind()))?;
-    if !std::fs::canonicalize(&folder).is_ok_and(|f| real.starts_with(f)) {
-        return Err(format!(
-            "'{name}' is not allowed: it is a link to a file outside the circuit's folder (copy the chip file next to the circuit, or give it with --chip)"
-        ));
-    }
+    let real = below(&folder, name)
+        .map_err(|e| format!("cannot read the file {name}: {}", e.kind()))?
+        .ok_or_else(|| {
+            format!(
+                "'{name}' is not allowed: it is a link to a file outside the circuit's folder (copy the chip file next to the circuit, or give it with --chip)"
+            )
+        })?;
     load(&real, name)
 }
 

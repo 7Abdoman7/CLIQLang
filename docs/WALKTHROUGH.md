@@ -2450,7 +2450,8 @@ NOISE {
 ```
 
 A circuit reads it with `NOISE FROM`. The file name is in quotes, and it is looked for beside the
-circuit file ([`16d-noise-file.cliq`](examples/16d-noise-file.cliq)):
+circuit file ([`16d-noise-file.cliq`](examples/16d-noise-file.cliq)). As with `CHIP file`, it must be
+in that folder or below it (no full path, no `..`); a file from elsewhere you give with `--noise`:
 
 ```text
 # A Bell pair with the noise rates of a file

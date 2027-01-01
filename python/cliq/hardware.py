@@ -28,6 +28,7 @@ in an error message.
 from __future__ import annotations
 
 import json
+import threading
 import os
 import tempfile
 import time
@@ -80,11 +81,14 @@ class ConfirmationRequired(HardwareError):
 
 # ---- plumbing -----------------------------------------------------------------------------------
 
+# the folder of the circuit whose temporary copy this thread's command reads
+_copied = threading.local()
+
 
 def _cli(args: Sequence[str], stdin: str = "", allow_failure: bool = False):
     """Runs one command; returns (ok, stdout, stderr). A failure raises unless allowed."""
     try:
-        ok, out, err = _native.hardware([str(a) for a in args], stdin)
+        ok, out, err = _native.hardware([str(a) for a in args], stdin, getattr(_copied, "folder", None))
     except ValueError as e:
         raise HardwareError(str(e)) from None
     if not ok and not allow_failure:
@@ -124,6 +128,7 @@ class _File:
 
     def __init__(self, circuit, name: str = "circuit.cliq"):
         self.path: str
+        self._folder: Optional[str] = None
         self._dir: Optional[tempfile.TemporaryDirectory] = None
         if isinstance(circuit, os.PathLike):
             self.path = os.fspath(circuit)
@@ -133,13 +138,11 @@ class _File:
             # the file itself, so that a CHIP file line is found beside it
             self.path = circuit._path
         else:
-            from . import _NOISE_FROM, _folder, _program
+            from . import _folder, _program
 
             src, qasm = _program(circuit)
-            folder = _folder(circuit)
-            if folder is not None:
-                # this copy is elsewhere: its noise files are named in full
-                src = _NOISE_FROM.sub(lambda m: m[1] + os.path.join(folder, m[2]) + m[3], src)
+            # this copy is elsewhere: its CHIP file and NOISE FROM lines still start at the original
+            self._folder = _folder(circuit)
             if qasm and not name.endswith(".qasm"):
                 name = name.removesuffix(".cliq") + ".qasm"
             self._dir = tempfile.TemporaryDirectory(prefix="cliq-")
@@ -149,9 +152,12 @@ class _File:
                 f.write(src)
 
     def __enter__(self) -> str:
+        # a loaded file named without a folder is in the working one
+        _copied.folder = "." if self._folder == "" else self._folder
         return self.path
 
     def __exit__(self, *exc) -> None:
+        _copied.folder = None
         if self._dir is not None:
             self._dir.cleanup()
 

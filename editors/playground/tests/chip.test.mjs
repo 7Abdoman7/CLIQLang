@@ -90,6 +90,13 @@ if (!fs.existsSync(wasmPath)) {
     assert.equal(hasSwapNoise('noise link 0-1=0.2\n'), true);
   });
 
+  test('SWAP noise written inside a NOISE block counts too', () => {
+    const src = 'CHIP line 3\nNOISE {\n  SWAP = 0.3\n}\nX [] [0]\n';
+    assert.equal(hasSwapNoise(src), true);
+    assert.equal(cliq.qubits(setChipLine(withoutSwapNoise(src), null)).ok !== false, true);
+    assert.equal(hasSwapNoise(withoutSwapNoise(src)), false);
+  });
+
   test('a move, the way the page makes it', () => {
     const before = cliq.mapping(setMapLine(star, bad));
     const next = cliq.mapping(star, { map: mapArg(moveQubit(before.mapping, 0, 1)) });

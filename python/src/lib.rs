@@ -391,12 +391,21 @@ fn hamiltonian(text: &str) -> PyResult<String> {
 /// hardware(args, stdin) -> (ok, stdout, stderr): one of the hardware or helper commands
 /// (`run`, `preflight`, `devices`, `job`, `jobs`, `login`, `logout`, `tokens`, `stats`,
 /// `estimate`, `explain`, `doctor`) with the command line's arguments. It never asks a question
-/// and never submits a job unless `--yes` is among the arguments.
+/// and never submits a job unless `--yes` is among the arguments. `folder` is that of the circuit
+/// file, when the one in `args` is a copy of it.
 #[pyfunction]
-#[pyo3(signature = (args, stdin=String::new()))]
-fn hardware(py: Python<'_>, args: Vec<String>, stdin: String) -> PyResult<(bool, String, String)> {
+#[pyo3(signature = (args, stdin=String::new(), folder=None))]
+fn hardware(
+    py: Python<'_>,
+    args: Vec<String>,
+    stdin: String,
+    folder: Option<String>,
+) -> PyResult<(bool, String, String)> {
     let r = py
-        .detach(move || cliq::api::hardware(&args, &stdin))
+        .detach(move || match folder {
+            Some(f) => cliq::api::in_copy_of(f, || cliq::api::hardware(&args, &stdin)),
+            None => cliq::api::hardware(&args, &stdin),
+        })
         .map_err(err)?;
     Ok((r.ok, r.stdout, r.stderr))
 }

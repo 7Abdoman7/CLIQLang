@@ -6,6 +6,9 @@ The VS Code extension has its own [changelog](editors/vscode/CHANGELOG.md).
 
 ## Unreleased
 
+- Docs: the guide book (chapter 12), the website's feature list and the extension README now show wide circuits,
+  chip files and mapping import; the team skills require this of every feature in its own pull request.
+
 - **Wide circuits** (ADR-073). Above 24 qubits, up to 1024, `cliq FILE` now opens the prompt without simulating: `draw`,
   `f`, `b`, `map` and the hardware commands work, and `--json`, `--expect` and `--shots` refuse as before. New command
   `cliq draw FILE [width]`. The VS Code extension no longer marks such a circuit as an error and its builder draws it;
@@ -45,7 +48,8 @@ The VS Code extension has its own [changelog](editors/vscode/CHANGELOG.md).
   `NOISE FROM "device.noise"` and `--noise FILE` read them from a file. Python: `noise=` on `cliq.run` and
   `cliq.simulate`. The VS Code extension highlights and completes the new lines. A noise line with a misspelled gate
   is now an error, no longer a skipped line, and so is a kind with no `=` (`NOISE DEP: 0.5`). `draw` lists the
-  narrower rates. `NOISE FROM` does not open network paths.
+  narrower rates. `NOISE FROM` reads only files below the
+  circuit's folder, as `CHIP file` does (no `..`, absolute paths or links leading out); `--noise` takes any path.
   The playground and the website read rates written in the circuit, but have no files, so `NOISE FROM` does not work
   there. `--noise` does not go with `--vqe`, `--to-qasm` or `cliq map`, and rates are not sent to hardware.
 - **Fixed: `--seed` gave the same noise for small seeds** (ADR-074). `NOISE BITFLIP = 0.3` on `X [0]` never flipped

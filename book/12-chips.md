@@ -108,6 +108,57 @@ Without noise the value is 1. The first placement needs 2 SWAPs, the second only
 wrong. If one link is worse than the others, say so with `NOISE LINK 1-2 = 0.2` (chip qubit
 numbers) and look for a `MAP` that stays off it. `cliq map` shows the rates it uses.
 
+## 12.5 Big chips, and other tools
+
+The simulator holds at most 24 qubits, but mapping needs no state. A circuit with more qubits,
+up to 1024, still opens at the `cliq>` prompt: `draw`, `f`, `b` and `map` work, and CLIQ says
+once that the state is not simulated.
+
+A chip can also come from a file. `CHIP file NAME` reads a file beside the circuit: plain pairs,
+or the chip description of Qiskit, pytket or Amazon Braket. CLIQ reads only the wiring, not the
+error rates. A five-qubit chip as plain pairs:
+
+```text
+# The wiring of a 5-qubit device: one pair per link
+0-1, 1-2, 2-3
+3-4
+```
+
+Save it as `lab.txt`, write `CHIP file lab.txt` at the top of your circuit, and `cliq map` works
+as with any other chip. `--chip lab.txt` does the same for a circuit without the line.
+
+Mappings travel too:
+
+* `--map layout.json` takes a list such as `[1, 0, 2]`: circuit qubit 0 sits on chip qubit 1,
+  and so on. This is the list Qiskit calls a layout.
+* `cliq map FILE --save-layout layout.json` writes CLIQ's own mapping in the same form.
+* `cliq map FILE --routed --chip CHIP` checks a circuit that another tool has already placed on
+  chip qubits. Nothing is moved. It counts the gates and SWAPs and lists every gate on qubits
+  that are not joined.
+
+For example, this OpenQASM circuit on a line of three qubits:
+
+```text
+OPENQASM 3.0;
+include "stdgates.inc";
+h $0;
+cx $0, $1;
+cx $0, $2;
+```
+
+```text
+$ cliq map routed.qasm --routed --chip "line 3"
+Chip: line 3 (3 qubits)
+Qubits used: 3
+Gates on 2+ qubits: 2   SWAP gates: 0   Depth: 3
+1 gate on qubits that are not joined:
+  line 5: cx on 0, 2
+```
+
+Chip files and `--routed` need files, so use them in the terminal or from Python. The
+[playground](https://cliqlang.org/playground/) maps and draws large circuits on the built-in
+chips, but reads no files.
+
 ## Exercises
 
 In each file, change **only the `MAP` line** until the circuit needs as few SWAPs as possible.
@@ -128,3 +179,4 @@ gates or `CHIP` line changed.
 * `CHIP` names the chip, `MAP` places your qubits, `cliq map` counts the SWAPs.
 * A SWAP moves a qubit on the chip and changes no result by itself. A better `MAP` means fewer of them.
 * `NOISE SWAP` and `NOISE LINK` make SWAPs noisy, and then a better `MAP` gives better results.
+* Mapping works past the simulator's 24 qubits, and chips and mappings can come from other tools.

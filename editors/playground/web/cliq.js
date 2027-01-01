@@ -128,10 +128,30 @@ export const NO_CHIP_FILES = 'Chip files are not read in the browser: write the 
 export const hasMap = (src) => findLine(src.split('\n'), 'MAP') >= 0;
 
 // only lines CLIQ reads as settings: one without `=` is skipped with a warning
-const SWAP_NOISE = /^[ \t]*NOISE[ \t]+(SWAP|LINK)\b[^#\n]*=.*$/gim;
+const SWAP_NOISE = /^[ \t]*NOISE[ \t]+(SWAP|LINK)\b[^#\n]*=/i;
+// the same inside a `NOISE { ... }` block, where the word NOISE is left out
+const SWAP_ENTRY = /^[ \t]*(SWAP|LINK)\b[^#\n]*=/i;
+
+/** Which lines put noise on the routing SWAPs. */
+function swapNoiseLines(src) {
+  let block = false;
+  return src.split('\n').map((line) => {
+    const code = line.split('#')[0].trim();
+    if (block) {
+      if (code === '}') block = false;
+      return SWAP_ENTRY.test(line);
+    }
+    if (/^NOISE\s*\{$/i.test(code)) block = true;
+    return SWAP_NOISE.test(line);
+  });
+}
+
 /** Whether the chip changes the results: the file puts noise on the routing SWAPs. */
-export const hasSwapNoise = (src) => src.search(SWAP_NOISE) >= 0;
-export const withoutSwapNoise = (src) => src.replace(SWAP_NOISE, '');
+export const hasSwapNoise = (src) => swapNoiseLines(src).includes(true);
+export const withoutSwapNoise = (src) => {
+  const swap = swapNoiseLines(src);
+  return src.split('\n').map((l, i) => (swap[i] ? '' : l)).join('\n');
+};
 
 // Replaces one line, keeping its indent and its trailing comment
 function rewrite(line, text) {

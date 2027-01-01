@@ -415,8 +415,8 @@ impl Circuit {
                 Some((2 * u8::from(t.qubits.is_some()) + rank, t.ns))
             })
             .max_by_key(|t| t.0);
-        found.map_or_else(
-            || match (gate, size) {
+        found.map_or(
+            match (gate, size) {
                 (None, _) => channels::TIME_MEAS,
                 (_, 1) => channels::TIME_1Q,
                 (_, 2) => channels::TIME_2Q,
@@ -1015,20 +1015,38 @@ impl Reader {
             });
             return None;
         };
-        // `\\host\share`: opening it would sign in to that server, and the circuit may be a stranger's
-        let mut first = name.chars().take(2).map(|c| c == '\\' || c == '/');
-        if name.starts_with(r"\??") || (first.next(), first.next()) == (Some(true), Some(true)) {
+        // the circuit may be a stranger's: confined as a `CHIP file` line is (a network path is
+        // absolute, and opening one would make Windows sign in to that server)
+        if super::route::leaves(name) {
             At::Circuit(no).fail(|on| {
-                format!("NOISE FROM{on} names a network path: copy the file beside the circuit, or give it with --noise")
+                format!("NOISE FROM{on} '{name}' is not allowed: it takes a path below the circuit's folder, without '..' (copy the noise file next to the circuit, or give it with --noise)")
             });
             return None;
         }
-        // without a folder of its own, the one a `CHIP file` line starts from
-        let dir = FILES
-            .with(|f| f.borrow().dir.clone())
-            .or_else(super::route::folder);
-        let path = dir.map_or_else(|| PathBuf::from(name), |d| d.join(name));
-        self.file(&path, name, Some(no), sink)
+        // without a folder of its own, the one a `CHIP file` line starts from, or the working one
+        let dir = super::route::original()
+            .or_else(|| FILES.with(|f| f.borrow().dir.clone()))
+            .or_else(super::route::folder)
+            .filter(|d| !d.as_os_str().is_empty())
+            .unwrap_or_else(|| PathBuf::from("."));
+        match super::route::below(&dir, name) {
+            Ok(Some(path)) => self.file(&path, name, Some(no), sink),
+            Ok(None) => {
+                At::Circuit(no).fail(|on| {
+                    format!("NOISE FROM{on} '{name}' is not allowed: it is a link to a file outside the circuit's folder (copy the noise file next to the circuit, or give it with --noise)")
+                });
+                None
+            }
+            Err(e) => {
+                let path = dir.join(name);
+                let msg = format!(
+                    "Error: Line {no}: cannot read noise file '{name}' ({}): {e}",
+                    path.display()
+                );
+                set_fail(format!("{}\n", paint(RED, &msg)));
+                None
+            }
+        }
     }
 
     /// The `--noise` file, if one is given: its rates come after the circuit's.

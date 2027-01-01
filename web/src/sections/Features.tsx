@@ -1,5 +1,5 @@
 import { useRef, type ReactNode } from 'react'
-import { Boxes, Cpu, GraduationCap, Network, PlugZap, ShieldCheck, SquareTerminal, Waypoints } from 'lucide-react'
+import { Boxes, Cpu, GraduationCap, Network, PlugZap, ShieldCheck, SquareTerminal, Waves, Waypoints } from 'lucide-react'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useGSAP } from '@gsap/react'
@@ -85,6 +85,27 @@ X [0] [2]
           </Tile>
           <Tile className="md:col-span-3" icon={<ShieldCheck size={20} aria-hidden />} title="Trustworthy" art={<CasesArt />}>
             <p>{facts.cases.toLocaleString('en-US')} recorded end-to-end cases pin the behaviour and are replayed in CI. A <a className="text-ink underline decoration-hairline-strong underline-offset-4 hover:decoration-cyan" href={LINKS.doi}>DOI on Zenodo</a> and a <code className="font-mono">CITATION.cff</code> make it citable.</p>
+          </Tile>
+        </div>
+        {/* outside the pile: on a phone its height would become the height of every card */}
+        <div data-stagger className="mt-4">
+          <Tile icon={<Waves size={20} aria-hidden />} title="Noise, down to the qubit" foot={<Chip tone="cyan">The playground has no files. There, write the rates into the circuit.</Chip>}>
+            <p className="mb-4">Real machines are unfair: one gate is worse, one qubit reads badly. Say which, with <code className="whitespace-nowrap font-mono text-cyan">NOISE DEP CNOT = 0.02</code> or <code className="whitespace-nowrap font-mono text-cyan">NOISE DEP [0] = 0.01</code>. Group rates in a <code className="whitespace-nowrap font-mono text-cyan">{'NOISE { }'}</code> block, or keep them in a file that many circuits share, named in the circuit or with <code className="whitespace-nowrap font-mono text-cyan">--noise FILE</code>.</p>
+            <div className="grid gap-3 md:grid-cols-2">
+              <Terminal title="device.noise">
+<C># a made-up device</C>{`
+DEP = 0.001
+NOISE {
+  DEP CNOT = 0.02
+  MEAS_ERROR [1] = 0.03
+}`}
+              </Terminal>
+              <Terminal title="bell.cliq">
+<Q>{`NOISE FROM "device.noise"`}</Q>{`
+H [0]
+X [0] [1]`}
+              </Terminal>
+            </div>
           </Tile>
         </div>
       </Section>

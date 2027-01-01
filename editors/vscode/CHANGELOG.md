@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Highlighting for `CHIP file NAME`, the line that reads a chip's wiring from a file.
+- Circuits of more than 24 qubits (up to 1024) are no longer marked as errors, and `CLIQ: Open Circuit Builder` draws all their wires. Needs a `cliq` of the same release.
+
 ## 0.5.0
 
 - VS Code: the builder and Run File pass only simulator options from `cliq.run.extraArgs`; the builder keeps a fixed list and Run File drops `--yes`, `-y` and any argument that contains a quote.

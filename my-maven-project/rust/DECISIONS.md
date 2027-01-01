@@ -646,3 +646,17 @@ A step says what damping did when it changed the state: `Applied amplitude dampi
 - Control characters from a file are written out (`\x1b`) where a line or a message repeats it.
 - A closed output pipe (`| head`) ends the command with status 141 and no panic report.
 
+
+## ADR-073: design mode above 24 qubits, chip files, imported mappings
+
+**Decision.**
+- The prompt and the new `cliq draw FILE [width]` take up to 1024 qubits. Above 24 the session holds no amplitudes, and only commands that never read the state get through (an allow list, so a command added later is refused there until someone lets it in). `--json`, `--expect` and `--shots` refuse as before. The circuit is read narrow first and read again wide only if that fails, so nothing changes at 24 qubits or fewer. `draw` was not a command before (any other word was ignored and the last one was the file).
+- pytket nodes of one register with one index keep their number; others are numbered in sorted order, as the Python package does.
+- The api's parse-only calls (`qubits`, `diagnose`, the diagram calls, `cliq_to_qasm`) read up to 1024 qubits; the builder takes edits on qubits past 23 only in a circuit already that wide. `in_folder_of` gives a call the circuit's folder, rather than a field on `Program`, which would change how every caller builds one.
+- A chip file keeps the device's qubit numbers. Unpinned circuit qubits are moved off numbers with no link onto joined ones; only when those run out do they go to qubits the file names without a link (`n_qubits`, pytket `nodes`), and never to a number that is no qubit. The same chip as text is `device 0-1, 1-2, 3` (a number alone is a qubit without a link), a new shape so that `links` circuits route as before.
+- A `CHIP file NAME` line comes with the circuit, which may be someone else's: relative path only, no `..`, no drive or root, regular files up to 16 MB, and no message repeats anything read from a file. `--chip` and `--map` paths are typed by the user and not restricted. A symbolic link is followed and refused when it ends outside the folder.
+- A text with no file behind it (the api, WebAssembly) keeps the reason a chip file was not read and says it only when a chip is needed, so such a circuit still simulates and draws.
+- `cliq map --routed` moves nothing. An OpenQASM program is counted as it is written, not through its CLIQ translation: a call on one or two qubits is one gate under the program's name, defined or not (as Qiskit counts `ecr` or `rzz`), a wider defined gate is opened up with the call's line, and the translation's `I` for unused qubits does not exist there. A one-qubit gate or measurement is listed when its number is no qubit of the chip.
+- A picture holds at most 1.5 million gate-by-wire-row cells, and above 24 qubits at most 2000 gates. Below that size nothing changes at 24 qubits or fewer.
+
+**Not done.** Error rates in chip files are ignored.

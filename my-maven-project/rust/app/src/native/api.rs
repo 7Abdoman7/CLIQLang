@@ -100,6 +100,21 @@ pub(super) fn parse<'a>(
 }
 
 pub(super) fn parse_source(src: &super::Source) -> Result<(super::Circuit, Vec<String>), String> {
+    parse_as(src, super::Source::parse)
+}
+
+/// [`parse`] for a call that only reads the circuit: up to 1024 qubits.
+fn parse_only<'a>(src: impl Into<Program<'a>>) -> Result<(super::Circuit, Vec<String>), String> {
+    let Program { text, qasm } = src.into();
+    parse_as(&super::Source::new(text.to_string(), qasm)?, |s| {
+        super::parse_for_design(s, &super::route::Ask::default())
+    })
+}
+
+fn parse_as(
+    src: &super::Source,
+    read: impl FnOnce(&super::Source) -> Option<super::Circuit>,
+) -> Result<(super::Circuit, Vec<String>), String> {
     PARSE_WARNINGS.with(|w| w.borrow_mut().clear());
     let _ = PARSE_ERROR.with(|e| e.borrow_mut().take());
     if unflagged_parameters(&src.text) {
@@ -108,7 +123,7 @@ pub(super) fn parse_source(src: &super::Source) -> Result<(super::Circuit, Vec<S
                 .into(),
         );
     }
-    match src.parse() {
+    match read(src) {
         Some(c) => {
             let warnings = lines(&c.warnings);
             Ok((c, warnings))
@@ -145,10 +160,18 @@ pub fn default_seed() -> u64 {
     tools::default_seed()
 }
 
-/// The number of qubits of the circuit `src`.
+/// Runs `call` with `path` as the file the circuit text came from, so that a `CHIP file NAME`
+/// line is looked up in its folder (as `cliq` does). Without it such a line gives no chip.
+/// Everything `call` does must be on this thread.
+pub fn in_folder_of<T>(path: impl AsRef<std::path::Path>, call: impl FnOnce() -> T) -> T {
+    let _folder = super::route::Folder::of(path);
+    call()
+}
+
+/// The number of qubits of the circuit `src` (up to 1024: nothing is simulated).
 pub fn qubits<'a>(src: impl Into<Program<'a>>) -> Result<usize, String> {
     narrow();
-    parse(src).map(|(c, _)| c.qubits)
+    parse_only(src).map(|(c, _)| c.qubits)
 }
 
 /// The `--chip`, `--map` and `--minimize` of a run. They change a result only when the circuit
@@ -255,7 +278,7 @@ pub fn cliq_to_qasm<'a>(
     v3: bool,
 ) -> Result<(String, Vec<String>), String> {
     narrow();
-    let (circuit, mut warnings) = parse(src)?;
+    let (circuit, mut warnings) = parse_only(src)?;
     let (text, dropped) = qasm::export(&circuit, v3)?;
     warnings.extend(dropped);
     Ok((text, warnings))
@@ -272,7 +295,11 @@ pub fn diagnose(src: &str) -> (Option<String>, Vec<String>) {
     if knobs {
         VQE_MODE.with(|m| m.set(true));
     }
-    let circuit = parse_circuit(src);
+    let text = super::Source {
+        text: src.to_string(),
+        ..Default::default()
+    };
+    let circuit = super::parse_for_design(&text, &super::route::Ask::default());
     if knobs {
         VQE_MODE.with(|m| m.set(false));
     }
@@ -708,6 +735,41 @@ pub fn mapped_qasm<'a>(
     map: Option<&str>,
 ) -> Result<String, String> {
     cliq_to_mapped_qasm(src, chip, map, true).map(|(text, _)| text)
+}
+
+/// A gate on qubits the chip does not join ([`routed`]).
+pub struct OffLink {
+    /// The line of the source.
+    pub line: usize,
+    pub gate: String,
+    pub qubits: Vec<usize>,
+}
+
+/// A circuit that is already on chip qubits, checked against the chip (`cliq map --routed`).
+pub struct RoutedReport {
+    pub chip: String,
+    pub chip_qubits: usize,
+    /// The chip qubits some gate or measurement acts on, in order.
+    pub qubits_used: Vec<usize>,
+    /// Gates on two or more qubits.
+    pub two_qubit_gates: usize,
+    /// `SWAP` gates.
+    pub swaps: usize,
+    pub depth: usize,
+    pub off_link: Vec<OffLink>,
+    /// Whether every gate is on joined qubits.
+    pub ok: bool,
+}
+
+/// Checks `src`, whose qubit numbers are the chip's (for example Qiskit-transpiled OpenQASM),
+/// against `chip`: a shape, a bundled chip or a chip file, as after `--chip`.
+pub fn routed<'a>(src: impl Into<Program<'a>>, chip: &str) -> Result<RoutedReport, String> {
+    super::route::routed_report(src.into(), chip)
+}
+
+/// [`RoutedReport`] as `cliq map --routed --json` prints it.
+pub fn routed_json(r: &RoutedReport) -> String {
+    super::route::routed_json(r)
 }
 
 /// The chips `CHIP` takes: `(name or pattern, description)`.

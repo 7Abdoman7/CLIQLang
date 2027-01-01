@@ -49,7 +49,7 @@ async function open(text) {
   const named = (label) => root.all().find((n) => n.tagName === 'button' && n.textContent === label);
   const track = root.querySelector('.cb-track');
   return {
-    b, state,
+    b, state, root,
     press: async (label) => { named(label).onclick(); await settle(); },
     pick: async (col) => {
       const part = track.querySelectorAll('.cb-part').find((p) => p.dataset.col === col);
@@ -107,4 +107,16 @@ test('after a diagram edit, undo still reaches earlier typing', async () => {
   assert.equal(p.b.ownsUndo(), true);
   await p.b.undo();
   assert.equal(p.state.text, 'H [0]\n');
+});
+
+test('a circuit past the simulator size shows every wire, also after a wider one', async () => {
+  const wires = (p) => p.root.all().filter((n) => /\bcb-wire\b/.test(n.attrs.class ?? '')).length;
+  const p = await open('H [0]\nX [0] [30]\n');
+  assert.equal(wires(p), 31);
+  await p.type('H [0]\nX [0] [199]\n');
+  assert.equal(wires(p), 200);
+  await p.type('H [0]\nX [0] [30]\n');
+  assert.equal(wires(p), 31);
+  await p.type('H [0]\nX [0] [2]\n');
+  assert.equal(wires(p), 3);
 });

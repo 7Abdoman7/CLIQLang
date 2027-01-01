@@ -4454,6 +4454,10 @@ impl Session<'_> {
             self.println("No operations in circuit.");
             return;
         }
+        if let Some(why) = draw::too_big(circuit) {
+            self.println(&warning(&why));
+            return;
+        }
         let style = draw::Style {
             width: draw::width(width),
             color: draw::color(),
@@ -5625,6 +5629,8 @@ impl Session<'_> {
     fn help(&mut self) {
         let b = format!("{BOLD}{}{RESET}", info("Available commands:"));
         self.println(&b);
+        // with no amplitudes, only what never reads the state is offered
+        let design = self.state.amps.is_empty();
         for (cmd, text) in [
             (
                 "  forward (f)",
@@ -5675,6 +5681,18 @@ impl Session<'_> {
                 "  - Draw the whole circuit, wrapped to the width.",
             ),
         ] {
+            let text = match cmd.trim() {
+                "forward (f)" if design => "   - Go to the next gate.",
+                "backward (b)" if design => "  - Go back over the last gate.",
+                "reset (r)" if design => "     - Go back to the start of the circuit.",
+                "state" | "run" | "run <shots>" | "show <qubits>" | "expect <obs>" | "frun"
+                | "rrun"
+                    if design =>
+                {
+                    continue;
+                }
+                _ => text,
+            };
             let l = format!("{}{}", info(cmd), text);
             self.println(&l);
         }
@@ -5908,6 +5926,10 @@ pub fn run(args: &[OsString]) -> ExitCode {
     if args.first().is_some_and(|a| a == "map") && args.len() > 1 {
         return route::run(&args[1..]);
     }
+    // `cliq draw FILE`, by the same rule as `map`
+    if args.first().is_some_and(|a| a == "draw") && args.len() > 1 {
+        return draw_file(&args[1..]);
+    }
     if hw::cmd::wanted(args) {
         return hw::cmd::run(args);
     }
@@ -5984,6 +6006,7 @@ pub fn run(args: &[OsString]) -> ExitCode {
         Ok(bytes) => String::from_utf8_lossy(&bytes).into_owned(),
         Err(err) => return fail(&format!("Error reading circuit file: {err}")),
     };
+    let _folder = route::Folder::of(path);
     if vqe_mode {
         return vqe::run(&src, &mut StdinLines::new(), vqe_options);
     }
@@ -6025,7 +6048,7 @@ fn absolute_path(shown: &str) -> String {
 /// The interactive session on a circuit's source; `qasm` when the file is OpenQASM (and
 /// `recompile` must convert it again); `ask` is the `--chip` and `--map` of the command line.
 fn session(src: Source, abs_path: &str, qasm: bool, ask: route::Ask) -> ExitCode {
-    let Some(circuit) = route::outside(&ask, || src.parse()) else {
+    let Some(circuit) = parse_for_design(&src, &ask) else {
         return report_parse_failure();
     };
     let interactive = std::io::stdin().is_terminal();
@@ -6074,9 +6097,18 @@ fn session(src: Source, abs_path: &str, qasm: bool, ask: route::Ask) -> ExitCode
             let (rng, java_rng, noise_rng) = generators
                 .take()
                 .unwrap_or_else(|| (Rng::new(), JavaRandom::new(42), JavaRandom::new(42)));
+            // above the simulator's size no state is ever made
+            let design = circuit.qubits > MAX_QUBITS;
             let mut s = Session {
                 circuit,
-                state: State::zero(circuit.qubits),
+                state: if design {
+                    State {
+                        n: circuit.qubits,
+                        amps: Vec::new(),
+                    }
+                } else {
+                    State::zero(circuit.qubits)
+                },
                 step: 0,
                 history: std::collections::VecDeque::new(),
                 out: std::mem::take(&mut out),
@@ -6093,6 +6125,12 @@ fn session(src: Source, abs_path: &str, qasm: bool, ask: route::Ask) -> ExitCode
             };
             if !interactive && loading {
                 s.err.push_str(&legacy_jline_warning());
+            }
+            if design && loading {
+                s.println(&warning(&format!(
+                    "This circuit uses {} qubits: above {MAX_QUBITS} the state is not simulated. draw, f, b, map and the hardware commands work; for results run cliq FILE --backend stabilizer --json (Clifford gates) or --backend mps --json.",
+                    circuit.qubits
+                )));
             }
             loop {
                 s.out.push_str("\ncliq> ");
@@ -6125,6 +6163,10 @@ fn session(src: Source, abs_path: &str, qasm: bool, ask: route::Ask) -> ExitCode
                     if done {
                         continue;
                     }
+                }
+                // everything below that reads the state stays out of reach
+                if design && s.design_command(&command) {
+                    continue;
                 }
                 if let Some(rest) = command.strip_prefix("run ") {
                     let parts: Vec<&str> = command.split_whitespace().collect();
@@ -6194,8 +6236,9 @@ fn session(src: Source, abs_path: &str, qasm: bool, ask: route::Ask) -> ExitCode
                             continue;
                         }
                         let fresh = match read_circuit(abs_path, qasm) {
-                            Ok(now) => route::outside(&ask, || now.parse())
-                                .map(|circuit| (circuit, now.text)),
+                            Ok(now) => {
+                                parse_for_design(&now, &ask).map(|circuit| (circuit, now.text))
+                            }
                             Err(e) => {
                                 set_fail(format!("{}\n", paint(RED, &e)));
                                 None
@@ -6251,6 +6294,203 @@ fn session(src: Source, abs_path: &str, qasm: bool, ask: route::Ask) -> ExitCode
     }
     flush_output(&mut out, &mut err);
     ExitCode::SUCCESS
+}
+
+/// The most qubits of a circuit that is read without being simulated: the prompt, `cliq draw`
+/// and the api calls that only parse.
+const DESIGN_MAX_QUBITS: usize = 1024;
+
+/// A circuit nothing will simulate (the prompt, `cliq draw`, the api's parse-only calls): read as for a run, and when only its size is
+/// the trouble, read again as a wide one, which is drawn and mapped but never simulated.
+fn parse_for_design(src: &Source, ask: &route::Ask) -> Option<Circuit> {
+    let narrow = route::outside(ask, || src.parse());
+    if narrow.is_some() {
+        return narrow;
+    }
+    let failure = PARSE_ERROR.with(|e| e.borrow_mut().take());
+    let warnings = PARSE_WARNINGS.with(|w| std::mem::take(&mut *w.borrow_mut()));
+    WIDE.with(|w| w.set(true));
+    let wide = route::outside(ask, || src.parse());
+    WIDE.with(|w| w.set(false));
+    match wide {
+        Some(c) if (MAX_QUBITS + 1..=DESIGN_MAX_QUBITS).contains(&c.qubits) => Some(c),
+        wide => {
+            // the first reading says what is wrong, unless the size is past this limit too
+            let failure = match wide {
+                Some(c) if c.qubits > DESIGN_MAX_QUBITS => Some(ParseFail {
+                    stderr: format!(
+                        "{}\n",
+                        paint(
+                            RED,
+                            &format!(
+                                "Error: The circuit uses {} qubits; at most {DESIGN_MAX_QUBITS} can be drawn or mapped without simulating",
+                                c.qubits
+                            )
+                        )
+                    ),
+                    stdout: String::new(),
+                }),
+                // past the count check, a wide reading says what `cliq map` would say
+                None => {
+                    let wide = PARSE_ERROR.with(|e| e.borrow_mut().take());
+                    let said = |f: &Option<ParseFail>, words: &[&str]| {
+                        f.as_ref()
+                            .is_some_and(|f| words.iter().any(|w| f.stderr.contains(w)))
+                    };
+                    let size = format!("qubits; at most {MAX_QUBITS} are supported");
+                    if said(&failure, &[&size])
+                        || said(&wide, &["CHIP on line", "MAP on line", "NOISE "])
+                    {
+                        wide
+                    } else {
+                        failure
+                    }
+                }
+                _ => failure,
+            };
+            PARSE_ERROR.with(|e| *e.borrow_mut() = failure);
+            PARSE_WARNINGS.with(|w| *w.borrow_mut() = warnings);
+            None
+        }
+    }
+}
+
+const DRAW_USAGE: &str =
+    "Usage: cliq draw <file.cliq | file.qasm> [width] [--chip CHIP] [--map PAIRS]";
+
+/// `cliq draw FILE`: the picture `draw` at the prompt prints, with every step solid.
+fn draw_file(args: &[OsString]) -> ExitCode {
+    let mut file = None;
+    let mut width = None;
+    let (mut chip, mut map) = (None, None);
+    let mut it = args.iter().map(|a| a.to_string_lossy().into_owned());
+    while let Some(a) = it.next() {
+        match a.as_str() {
+            "--help" | "-h" => {
+                println!("{DRAW_USAGE}");
+                return ExitCode::SUCCESS;
+            }
+            "--chip" | "--map" => {
+                let Some(v) = it.next() else {
+                    return fail(&format!("Error: {a} needs a value. {DRAW_USAGE}"));
+                };
+                if a == "--chip" {
+                    chip = Some(v);
+                } else {
+                    map = Some(v);
+                }
+            }
+            _ if a.starts_with('-') => {
+                return fail(&format!("Error: Unknown option '{a}'. {DRAW_USAGE}"));
+            }
+            _ if file.is_none() => file = Some(a),
+            _ => match a.parse::<usize>() {
+                Ok(w) if w > 0 && width.is_none() => width = Some(w),
+                _ => return fail(&format!("Error: '{a}' is not a width. {DRAW_USAGE}")),
+            },
+        }
+    }
+    let Some(file) = file else {
+        return fail(&format!("Error: {DRAW_USAGE}"));
+    };
+    let _folder = route::Folder::of(&file);
+    let qasm = file.to_ascii_lowercase().ends_with(".qasm");
+    let src = match read_circuit(&file, qasm) {
+        Ok(s) => s,
+        Err(e) => return fail(&e),
+    };
+    let ask = route::Ask {
+        chip,
+        map: map.map(route::Pins::Text),
+        ..route::Ask::default()
+    };
+    // `@` knobs have no value yet, but they have a place in the picture
+    VQE_MODE.with(|m| m.set(src.text.contains('@')));
+    let parsed = parse_for_design(&src, &ask);
+    VQE_MODE.with(|m| m.set(false));
+    let Some(base) = parsed else {
+        return report_parse_failure();
+    };
+    let _ = std::io::stderr().lock().write_all(base.warnings.as_bytes());
+    let (_, shown, problem) = route::Board::new(&base, ask);
+    if let Some(e) = problem {
+        return fail(&format!("Error: {e}"));
+    }
+    let circuit = shown.as_ref().unwrap_or(&base);
+    if circuit.ops.is_empty() {
+        println!("No operations in circuit.");
+        return ExitCode::SUCCESS;
+    }
+    if let Some(why) = draw::too_big(circuit) {
+        return fail(&format!("Error: {why}"));
+    }
+    let style = draw::Style {
+        width: draw::width(width),
+        color: draw::color(),
+    };
+    let _ = std::io::stdout()
+        .lock()
+        .write_all(draw::render(circuit, circuit.ops.len(), &style).as_bytes());
+    ExitCode::SUCCESS
+}
+
+impl Session<'_> {
+    /// A command at the prompt of a circuit too wide to simulate (the session holds no
+    /// amplitudes). True when it is dealt with; only the commands that never look at the
+    /// state are let through.
+    fn design_command(&mut self, command: &str) -> bool {
+        let word = command.split_whitespace().next().unwrap_or("");
+        match command {
+            "f" | "forward" => {
+                if self.step >= self.total() {
+                    self.println(&warning("End of circuit reached."));
+                } else {
+                    let op = &self.circuit.ops[self.step];
+                    let line = format!(
+                        "{}{}",
+                        success(&format!("--> Step {}/{}: ", self.step + 1, self.total())),
+                        info(&op.label())
+                    );
+                    self.println(&line);
+                    self.step += 1;
+                }
+            }
+            "b" | "backward" => {
+                if self.step == 0 {
+                    self.println(&warning("Already at the start of the circuit."));
+                } else {
+                    self.step -= 1;
+                    let op = &self.circuit.ops[self.step];
+                    let line = format!(
+                        "{}{}",
+                        paint(YELLOW, &format!("<-- Back over Step {}: ", self.step + 1)),
+                        info(&op.label())
+                    );
+                    self.println(&line);
+                }
+            }
+            "r" | "reset" => {
+                self.step = 0;
+                self.println(&success("Back to the start of the circuit."));
+            }
+            _ if matches!(word, "state" | "run" | "frun" | "rrun" | "show" | "expect") => {
+                self.println(&warning(&format!(
+                    "'{word}' needs the state, which is not simulated above {MAX_QUBITS} qubits: use cliq FILE --backend stabilizer --json or --backend mps --json."
+                )));
+            }
+            _ if matches!(
+                word,
+                "map" | "draw" | "help" | "exit" | "quit" | "recompile"
+            ) =>
+            {
+                return false;
+            }
+            _ => self.println(&warning(
+                "Unknown command. Type 'help' for a list of commands.",
+            )),
+        }
+        true
+    }
 }
 
 /// The circuit file as the prompt loads it (OpenQASM converted).

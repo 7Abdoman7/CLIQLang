@@ -1,4 +1,4 @@
-import { load, lineOf, languageOf, chipOf, hasMap, setMapLine, setChipLine, moveQubit, mapArg, neighbourInDirection, closest, shapesFor, stepText, labelAt, busyLinks, hasSwapNoise, withoutSwapNoise } from './cliq.js';
+import { load, lineOf, languageOf, chipOf, hasMap, setMapLine, setChipLine, moveQubit, mapArg, neighbourInDirection, closest, shapesFor, stepText, labelAt, busyLinks, hasSwapNoise, withoutSwapNoise, isChipFile, NO_CHIP_FILES } from './cliq.js';
 import { encodeShare, decodeShare } from './share.js';
 import { createBuilder } from './builder.js';
 
@@ -127,7 +127,7 @@ function showChip({ lang, code }) {
   chipMap = null;
   let answer = null;
   if (spec !== null) {
-    answer = cliq.mapping(code, { minimize: minimize() });
+    answer = isChipFile(spec) ? { error: NO_CHIP_FILES } : cliq.mapping(code, { minimize: minimize() });
     if (!answer.error) chipMap = answer;
   }
   let qubits = chipMap?.mapping.length ?? 0;

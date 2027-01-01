@@ -20,7 +20,7 @@ import operator
 import os
 import re
 from dataclasses import dataclass, field
-from typing import Dict, Iterable, List, Optional, Sequence, Tuple, Union
+from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple, Union
 
 import numpy as np
 
@@ -45,6 +45,9 @@ __all__ = [
     "MapStep",
     "chips",
     "CompareRow",
+    "check_routed",
+    "RoutedReport",
+    "OffLink",
     "from_qiskit",
     "from_cirq",
     "to_qiskit",
@@ -91,8 +94,12 @@ def _reverse_bits(i: int, n: int) -> int:
     return int(format(i, f"0{n}b")[::-1], 2) if n else 0
 
 
-# a MAP, as text ("0->2, 1->0") or {circuit qubit: chip qubit}
-MapLike = Union[str, Dict[Union[int, str], int], None]
+# a MAP: text ("0->2, 1->0"), {circuit qubit: chip qubit}, a list whose entry i is the chip qubit
+# of circuit qubit i (Qiskit's initial_index_layout()), or the path of a .json layout file
+MapLike = Union[str, Dict[Union[int, str], int], Sequence[int], os.PathLike, None]
+# a chip: its CHIP words ("line 5", "ibm_torino"), a chip file, a list of coupled pairs, a Qiskit
+# CouplingMap or backend, or a pytket Architecture
+ChipLike = Any
 
 
 class Circuit:
@@ -104,9 +111,14 @@ class Circuit:
     here and in :func:`run` and :func:`simulate`. The source is checked when the circuit is made.
     """
 
-    def __init__(self, source: str, _qasm: Optional[Tuple[str, str]] = None):
+    def __init__(
+        self,
+        source: str,
+        _qasm: Optional[Tuple[str, str]] = None,
+        _path: Optional[str] = None,
+    ):
         if isinstance(source, Circuit):
-            source, _qasm = source.source, source._qasm
+            source, _qasm, _path = source.source, source._qasm, source._path
         if not isinstance(source, str):
             raise TypeError(f"Circuit takes CLIQ source text, not {type(source).__name__}")
         if _qasm is None and _OPENQASM.match(source):
@@ -115,7 +127,9 @@ class Circuit:
         self.source = source
         # an OpenQASM program and its translation, when `source` is one
         self._qasm = _qasm
-        self.qubits: int = _call(_native.qubits, *self._program())
+        # the file it was loaded from: a CHIP file line is looked up beside it
+        self._path = _path
+        self.qubits: int = _call(_native.qubits, *self._program(), path=_path)
 
     def _program(self) -> Tuple[str, bool]:
         """What to run, and whether it is OpenQASM: the program the circuit came from has the bits
@@ -142,7 +156,7 @@ class Circuit:
         self,
         version: int = 3,
         mapped: bool = False,
-        chip: Optional[str] = None,
+        chip: ChipLike = None,
         map: MapLike = None,
         minimize: Optional[str] = None,
     ) -> str:
@@ -155,7 +169,9 @@ class Circuit:
         if version not in (2, 3):
             raise ValueError("version is 2 or 3")
         program, qasm = self._program()
-        text, _warnings = _call(_native.cliq_to_qasm, program, version == 3, qasm)
+        text, _warnings = _call(
+            _native.cliq_to_qasm, program, version == 3, qasm, path=self._path
+        )
         return text
 
     def run(
@@ -164,7 +180,7 @@ class Circuit:
         seed: Optional[int] = None,
         expect: Union[str, Iterable[str], None] = None,
         bit_order: str = "q0-left",
-        chip: Optional[str] = None,
+        chip: ChipLike = None,
         map: MapLike = None,
         minimize: str = "swaps",
     ) -> "Result":
@@ -377,7 +393,7 @@ def run(
     seed: Optional[int] = None,
     expect: Union[str, Iterable[str], None] = None,
     bit_order: str = "q0-left",
-    chip: Optional[str] = None,
+    chip: ChipLike = None,
     map: MapLike = None,
     minimize: str = "swaps",
 ) -> Result:
@@ -415,7 +431,9 @@ def run(
     q = _qiskit_order(bit_order)
     text, qasm = _source(circuit) if placed else circuit._program()
     raw = _call(
-        _native.simulate, text, seed, shots, exps, q, qasm, chip, _map_text(map), minimize
+        _native.simulate, text, seed, shots, exps, q, qasm,
+        _chip_text(chip), _map_text(map, text, qasm, _file_of(circuit)), minimize,
+        path=_file_of(circuit),
     )
     return Result(raw, shots, q, exps)
 
@@ -456,7 +474,7 @@ def load(path: Union[str, os.PathLike], format: Optional[str] = None) -> Circuit
     if fmt in ("qasm", "openqasm"):
         return Circuit.from_qasm(text)
     if fmt == "cliq":
-        return Circuit(text)
+        return Circuit(text, _path=os.path.abspath(p))
     raise ValueError(f"format is 'cliq' or 'qasm', not {format!r}")
 
 
@@ -469,7 +487,7 @@ def to_qasm(
     circuit: CircuitLike,
     version: int = 3,
     mapped: bool = False,
-    chip: Optional[str] = None,
+    chip: ChipLike = None,
     map: MapLike = None,
     minimize: Optional[str] = None,
 ) -> str:
@@ -484,7 +502,9 @@ def to_qasm(
         raise ValueError("version is 2 or 3")
     program, qasm = _source(circuit)
     text, _warnings = _call(
-        _native.mapped_qasm, program, chip, _map_text(map), version == 3, qasm, minimize or "swaps"
+        _native.mapped_qasm, program, _chip_text(chip),
+        _map_text(map, program, qasm, _file_of(circuit)),
+        version == 3, qasm, minimize or "swaps", path=_file_of(circuit),
     )
     return text
 
@@ -558,23 +578,36 @@ class Mapping:
 
 def mapping(
     circuit: CircuitLike,
-    chip: Optional[str] = None,
+    chip: ChipLike = None,
     map: MapLike = None,
     minimize: str = "swaps",
     compare: bool = False,
 ) -> Mapping:
     """Places ``circuit`` on a chip and counts the SWAPs, like ``cliq map``.
 
-    ``chip`` (``"line 4"``, ``"grid 2x3"``, ``"ibm_torino"``, ...; see :func:`chips`) and ``map``
-    (``"0->2, 1->0"`` or ``{0: 2, "alice": 0}``, circuit qubit, by number or ``DEFINE`` name, to chip qubit) override the circuit's
-    ``CHIP`` and ``MAP`` lines. Qubits left out of ``map`` get CLIQ's suggestion.
+    ``chip`` and ``map`` override the circuit's ``CHIP`` and ``MAP`` lines.
+
+    ``chip`` is the words after ``CHIP`` (``"line 4"``, ``"grid 2x3"``, ``"ibm_torino"``, ...; see
+    :func:`chips`), the path of a chip file (Qiskit, pytket or Braket JSON, or ``0-1, 1-2``
+    text), coupled pairs ``[(0, 1), (1, 2)]`` (a list, set or numpy array), a Qiskit
+    ``CouplingMap`` or backend, or a pytket ``Architecture``. Device qubit numbers are kept.
+
+    ``map`` is ``"0->2, 1->0"``, ``{0: 2, "alice": 0}`` (circuit qubit, by number or ``DEFINE``
+    name, to chip qubit), a list whose entry ``i`` is the chip qubit of circuit qubit ``i`` (as
+    Qiskit's ``initial_index_layout()`` gives; entries for extra ancillas are ignored) or the
+    path of a ``.json`` file holding either. Qubits left out get CLIQ's suggestion.
+    :attr:`Mapping.mapping` is such a list, ready to be Qiskit's ``initial_layout``.
 
     ``minimize`` is what the router keeps small: ``"swaps"`` or ``"depth"`` (never deeper, but it
     can need many more SWAPs). ``compare=True`` also fills :attr:`Mapping.compare` with the old
     walk, the look-ahead and, on small chips, the exact router (``cliq map --compare``)."""
     program, qasm = _source(circuit)
     d = json.loads(
-        _call(_native.mapping_json, program, chip, _map_text(map), qasm, minimize, compare)
+        _call(
+            _native.mapping_json, program, _chip_text(chip),
+            _map_text(map, program, qasm, _file_of(circuit)),
+            qasm, minimize, compare, path=_file_of(circuit),
+        )
     )
     d["links"] = [tuple(p) for p in d["links"]]
     d["positions"] = [tuple(p) for p in d["positions"]]
@@ -590,6 +623,17 @@ def chips() -> List[Tuple[str, str]]:
     return _native.chips()
 
 
+def _file_of(c) -> Optional[str]:
+    """The file the circuit comes from, if any: CLIQ looks a ``CHIP file`` line up beside it."""
+    if isinstance(c, Circuit):
+        return c._path
+    if isinstance(c, os.PathLike) or (
+        isinstance(c, str) and "\n" not in c and c.lower().endswith((".cliq", ".qasm")) and os.path.isfile(c)
+    ):
+        return os.path.abspath(c)
+    return None
+
+
 def _source(c) -> Tuple[str, bool]:
     """:func:`_program`, but a file is not checked first: its ``MAP`` may need the ``chip=``
     given here."""
@@ -603,9 +647,87 @@ def _source(c) -> Tuple[str, bool]:
     return _program(c)
 
 
-def _map_text(m: MapLike) -> Optional[str]:
+def _file_text(path: os.PathLike) -> str:
+    """``path`` as the command line would take it for a file, not for a chip's name."""
+    p = os.fspath(path)
+    if p.lower().endswith((".json", ".txt")) or os.sep in p or "/" in p:
+        return p
+    return os.path.join(os.curdir, p)
+
+
+def _chip_text(chip: ChipLike) -> Optional[str]:
+    """``chip`` as the words ``--chip`` takes. Objects become their pairs and qubits, so that
+    CLIQ needs neither Qiskit nor pytket."""
+    if chip is None or isinstance(chip, str):
+        return chip
+    if isinstance(chip, os.PathLike):
+        return _file_text(chip)
+    if type(chip).__module__.split(".")[0] == "pytket":
+        return _pytket_text(chip)
+    # Qiskit: a BackendV2 has .coupling_map and .num_qubits, an older one configuration()
+    if hasattr(chip, "coupling_map"):
+        if chip.coupling_map is None:  # every pair is joined
+            return f"full {chip.num_qubits}"
+        cm = chip.coupling_map
+        return _device(cm.get_edges(), {*range(chip.num_qubits), *cm.physical_qubits})
+    if hasattr(chip, "configuration"):
+        config = chip.configuration()
+        if config.coupling_map is None:
+            return f"full {config.n_qubits}"
+        return _device(config.coupling_map, range(config.n_qubits))
+    if hasattr(chip, "get_edges"):  # CouplingMap
+        return _device(chip.get_edges(), chip.physical_qubits)
+    if isinstance(chip, (list, tuple, set, frozenset, np.ndarray)):
+        return _device(sorted(chip, key=repr) if isinstance(chip, (set, frozenset)) else chip)
+    raise TypeError(
+        "chip is a CHIP description, a file path, pairs of qubits, a Qiskit CouplingMap or "
+        f"backend, or a pytket Architecture, not {type(chip).__name__}"
+    )
+
+
+def _device(pairs, qubits=()) -> str:
+    """``device 0-1, 1-2, 3``: the coupled pairs, then each of ``qubits`` that has no pair. A
+    number that appears in neither is no qubit of the device."""
+    out, paired = [], set()
+    for pair in pairs:
+        try:
+            a, b = (operator.index(x) for x in pair)
+        except (TypeError, ValueError):
+            raise CliqError(f"chip: {pair!r} is not a pair of qubit numbers") from None
+        paired.update((a, b))
+        out.append(f"{a}-{b}")
+    out.extend(str(q) for q in sorted(set(qubits) - paired))
+    if not out:
+        raise CliqError("chip: no coupled pairs")
+    return "device " + ", ".join(out)
+
+
+def _pytket_text(arch) -> str:
+    """A pytket ``Architecture``. Nodes keep their number when each has one index in the same
+    register (``node[5]`` is chip qubit 5); otherwise (a grid, say) they are numbered in order."""
+    if type(arch).__name__ == "FullyConnected":
+        return f"full {len(arch.nodes)}"
+    nodes = sorted(arch.nodes)
+    if all(len(n.index) == 1 for n in nodes) and len({n.reg_name for n in nodes}) <= 1:
+        number = {n: n.index[0] for n in nodes}
+    else:
+        number = {n: i for i, n in enumerate(nodes)}
+    return _device(((number[a], number[b]) for a, b in arch.coupling), number.values())
+
+
+def _map_text(m: MapLike, program: str, qasm: bool, path: Optional[str]) -> Optional[str]:
     if m is None or isinstance(m, str):
         return m
+    if isinstance(m, os.PathLike):
+        return _file_text(m)
+    if not isinstance(m, dict):
+        # a list: entry i is circuit qubit i's; a transpiler lists its ancillas after them
+        entries = list(m)
+        try:
+            n = _native.qubits(program, qasm, path=path)
+        except ValueError:
+            n = len(entries)  # the run reports what is wrong with the program
+        m = dict(enumerate(entries[:n]))
     pairs = []
     for q, p in m.items():
         # a circuit qubit is its number or its DEFINE name; CLIQ looks the name up
@@ -618,6 +740,65 @@ def _map_text(m: MapLike) -> Optional[str]:
                 "and a value is a chip qubit number"
             ) from None
     return ", ".join(pairs)
+
+
+# ---- checking a circuit that is already on chip qubits ----
+
+
+@dataclass(frozen=True)
+class OffLink:
+    """A gate on chip qubits the chip does not join: its line, name and qubits."""
+
+    line: int
+    gate: str
+    qubits: List[int]
+
+
+@dataclass(frozen=True)
+class RoutedReport:
+    """What :func:`check_routed` found: the fields of ``cliq map FILE --routed --json``.
+
+    ``ok`` is true when every gate sits on coupled qubits; ``off_link`` lists the ones that do
+    not. ``swaps`` counts the SWAP gates and ``qubits_used`` the chip qubits the circuit touches.
+    """
+
+    chip: str
+    chip_qubits: int
+    qubits_used: List[int]
+    two_qubit_gates: int
+    swaps: int
+    depth: int
+    off_link: List[OffLink]
+    ok: bool
+
+
+def check_routed(circuit: CircuitLike, chip: ChipLike) -> RoutedReport:
+    """Checks a circuit that is already written on chip qubits, such as one Qiskit transpiled:
+    qubit ``i`` of the circuit is chip qubit ``i``, and nothing is moved or routed. Like
+    ``cliq map FILE --routed``.
+
+    ``chip`` is as in :func:`mapping`."""
+    if chip is None:
+        raise TypeError("check_routed needs a chip to check against")
+    program, qasm = _routed_source(circuit)
+    d = json.loads(
+        _call(_native.routed_json, program, _chip_text(chip), qasm, path=_file_of(circuit))
+    )
+    d["off_link"] = [OffLink(**g) for g in d["off_link"]]
+    return RoutedReport(**d)
+
+
+def _routed_source(c) -> Tuple[str, bool]:
+    """:func:`_source`, but a Qiskit circuit goes straight to OpenQASM: a transpiled one has every
+    qubit of the chip, more than a :class:`Circuit` may."""
+    if type(c).__module__.split(".")[0] == "qiskit":
+        from qiskit import qasm2, qasm3
+
+        try:
+            return qasm2.dumps(c), True
+        except Exception:
+            return qasm3.dumps(c), True
+    return _source(c)
 
 
 # ---- other backends: density matrix, stabilizer, matrix product state ----
@@ -718,7 +899,7 @@ def simulate(
     memory: bool = False,
     bond_dim: Optional[int] = None,
     cutoff: Optional[float] = None,
-    chip: Optional[str] = None,
+    chip: ChipLike = None,
     map: MapLike = None,
     minimize: str = "swaps",
 ) -> SimResult:
@@ -769,9 +950,10 @@ def simulate(
         None if bond_dim is None else int(bond_dim),
         None if cutoff is None else float(cutoff),
         qasm,
-        chip,
-        _map_text(map),
+        _chip_text(chip),
+        _map_text(map, program, qasm, _file_of(circuit)),
         minimize,
+        path=_file_of(circuit),
     )
     return SimResult(json.loads(text), warnings)
 
@@ -845,6 +1027,7 @@ def vqe(
         optimizer,
         init == "zero",
         None if seed is None else int(seed),
+        path=_file_of(ansatz),
     )
     (qubits, params, energy, exact, theta, its, evals, history, circuit, warnings) = r
     return VqeResult(

@@ -106,6 +106,19 @@ def _json(text: str) -> Any:
         raise HardwareError(f"unexpected output from the command: {text[:200]!r}") from None
 
 
+def _still_on_disk(circuit) -> bool:
+    """Whether ``circuit`` was loaded from a file that still holds exactly its text. Anything
+    else is written out afresh, so that what is sent is always the circuit given."""
+    path = getattr(circuit, "_path", None)
+    if path is None:
+        return False
+    try:
+        with open(path, "rb") as f:
+            return f.read().decode("utf-8", errors="replace") == circuit.source
+    except OSError:
+        return False
+
+
 class _File:
     """A circuit as a file path: the one given, or a temporary file holding its text."""
 
@@ -116,6 +129,9 @@ class _File:
             self.path = os.fspath(circuit)
         elif isinstance(circuit, str) and "\n" not in circuit and os.path.isfile(circuit):
             self.path = circuit
+        elif _still_on_disk(circuit):
+            # the file itself, so that a CHIP file line is found beside it
+            self.path = circuit._path
         else:
             from . import _program
 
@@ -124,7 +140,8 @@ class _File:
                 name = name.removesuffix(".cliq") + ".qasm"
             self._dir = tempfile.TemporaryDirectory(prefix="cliq-")
             self.path = os.path.join(self._dir.name, name)
-            with open(self.path, "w", encoding="utf-8") as f:
+            # newline="": Windows would otherwise turn a loaded file's CRLF into CR CR LF
+            with open(self.path, "w", encoding="utf-8", newline="") as f:
                 f.write(src)
 
     def __enter__(self) -> str:

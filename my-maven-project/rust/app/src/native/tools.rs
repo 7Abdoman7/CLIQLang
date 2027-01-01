@@ -55,7 +55,7 @@ Usage: cliq <file.cliq | file.qasm> [options]
   --to-qasm        print the circuit as OpenQASM 3.0
   --to-qasm2       print the circuit as OpenQASM 2.0
   --to-cliq        print an OpenQASM file as CLIQ source
-  --chip SHAPE     the chip the qubits sit on, instead of a CHIP line (see cliq map);
+  --chip SHAPE     the chip (a shape or a chip file) instead of a CHIP line (see cliq map);
                    with --json or --expect, --chip, --map and --minimize need
                    NOISE SWAP or NOISE LINK lines (else they change nothing)
   --map PAIRS      where they sit, \"0->2,1->0\", instead of a MAP line
@@ -93,6 +93,7 @@ Without --seed, CLIQ_SEED is used, and without that a fresh seed.
 
 Other commands:
   cliq map FILE           the circuit on its chip: mapping and SWAPs (cliq map --help)
+  cliq draw FILE [width]  the circuit as a picture (up to 1024 qubits)
   cliq check FILE         grade a guide-book exercise (cliq check --list)
   cliq ansatz uccsd|qaoa  print a UCCSD or QAOA circuit to run with --vqe
   cliq hamiltonian --openfermion FILE | --maxcut EDGES
@@ -407,6 +408,7 @@ pub(super) fn run(args: &[OsString]) -> ExitCode {
         );
     }
     let path = std::path::Path::new(&file);
+    let _folder = route::Folder::of(path);
     let abs_path = super::absolute_path(&file);
     if !path.exists() {
         return error(&format!("File not found: {abs_path}"));

@@ -14,6 +14,7 @@
 
 const WIDE = 56, HIGH = 46, TOP = 20;   // a column, a wire, the row of step numbers
 const MAX_WIRES = 24;
+const MAX_DRAWN = 1024;
 const HISTORY = 200;
 const SVG = 'http://www.w3.org/2000/svg';
 
@@ -165,7 +166,9 @@ export function createBuilder(root, host, options = {}) {
 
   // ---- what is drawn ----------------------------------------------------------------------------
   // never fewer than two, so that a two-qubit gate has somewhere to go after the first gate lands
-  const wires = () => Math.min(MAX_WIRES, Math.max((model?.qubits ?? 0) + extra, 2));
+  // a circuit already wider than the simulator takes shows all its wires (CLIQ draws up to 1024)
+  const most = (qubits = model?.qubits ?? 0) => (qubits > MAX_WIRES ? MAX_DRAWN : MAX_WIRES);
+  const wires = () => Math.min(most(), Math.max((model?.qubits ?? 0) + extra, 2));
   const wireName = (w) => model?.names[w] ? `q${w} ${model.names[w]}` : `q${w}`;
   const editable = () => model !== null && !broken;
   const columnOf = (s) => (s && model ? model.columns.findIndex((c) => c.line === s.line && c.step === s.step && c.targets) : -1);
@@ -304,7 +307,7 @@ export function createBuilder(root, host, options = {}) {
     redoB.disabled = !host.redo && pos >= history.length - 1;
     moveB.disabled = dupB.disabled = delB.disabled = !can;
     moveB.setAttribute('aria-pressed', String(moving !== null));
-    wireB.disabled = !editable() || wires() >= MAX_WIRES;
+    wireB.disabled = !editable() || wires() >= most();
     matrixB.disabled = !editable();
     const wants = armed ? armed.entry.angles : can && c.angle !== null ? -1 : 0;
     angleBox.hidden = !wants;
@@ -362,7 +365,7 @@ export function createBuilder(root, host, options = {}) {
       broken = null;
       // what to do first, for someone who has not tried it (an empty diagram says so itself)
       if (origin === 'load' && d.columns.length) said.textContent = 'Pick a gate, then click a wire. Or drag it there.';
-      extra = Math.min(extra, MAX_WIRES - d.qubits);
+      extra = Math.max(0, Math.min(extra, most(d.qubits) - d.qubits));
       if (columnOf(selected) < 0) selected = null;
       cursor = { x: Math.min(cursor.x, d.columns.length), w: Math.min(cursor.w, wires() - 1) };
     } else {

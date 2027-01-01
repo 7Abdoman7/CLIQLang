@@ -303,8 +303,15 @@ fn every_example_file_runs_and_every_error_example_complains() {
                 let path = p.to_string_lossy().into_owned();
                 if rel.starts_with("docs/examples/errors/") {
                     // opened as a user would, with nothing typed: each one errors or warns
+                    // above 24 qubits the prompt opens without a state; a run still refuses
+                    let run: &[&str] = if rel.ends_with("too-many-qubits.cliq") {
+                        &["--json"]
+                    } else {
+                        &[]
+                    };
                     let o = Command::new(env!("CARGO_BIN_EXE_cliq"))
                         .arg(&path)
+                        .args(run)
                         .stdin(std::process::Stdio::null())
                         .env("CLIQ_COLOR", "never")
                         .output()

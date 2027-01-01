@@ -201,10 +201,10 @@ def test_noise_file_and_legacy_seed(tmp_path):
 def test_noise_from_starts_at_the_circuit_file(tmp_path, monkeypatch):
     folder = tmp_path / "circuits #1"
     folder.mkdir()
-    (folder / "dev.noise").write_text("BITFLIP [1] = 1\n")
+    (folder / "dev.noise").write_bytes(b"BITFLIP [1] = 1\n")
     text = 'NOISE FROM "dev.noise"\nI [0,1]\n'
     path = folder / "c.cliq"
-    path.write_text(text)
+    path.write_bytes(text.encode())
     monkeypatch.chdir(tmp_path)
     for c in (cliq.load(path), cliq.load("circuits #1/c.cliq"), cliq.Circuit(cliq.load(path))):
         assert c.source == text and str(c) == text

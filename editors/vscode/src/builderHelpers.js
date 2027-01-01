@@ -1,5 +1,6 @@
 'use strict';
 // Pure helpers of the circuit builder panel (kept free of the vscode module so they can be tested).
+const path = require('node:path');
 
 /** Above this many qubits the panel does not run the circuit by itself after each change. */
 const LIVE_QUBITS = 14;
@@ -76,6 +77,14 @@ function simulatorArgs(extra) {
   return kept;
 }
 
+/**
+ * `text` with the files of its `NOISE FROM` lines written as full paths from `folder`: the panel runs a copy
+ * of the circuit in a temporary folder.
+ */
+function besideFile(text, folder) {
+  return text.replace(/^([ \t]*noise[ \t]+from[ \t]+")([^"\n]+)(")/gim, (_, a, name, b) => a + path.resolve(folder, name) + b);
+}
+
 /** The arguments of a run; a `--seed` in `cliq.run.extraArgs` wins. */
 function runArgs(file, extra) {
   const passed = simulatorArgs(extra);
@@ -95,4 +104,4 @@ function outcomes(run) {
   };
 }
 
-module.exports = { LIVE_QUBITS, pageHtml, tooOld, TOO_OLD, stepOf, outcomes, runArgs };
+module.exports = { LIVE_QUBITS, pageHtml, tooOld, TOO_OLD, stepOf, outcomes, runArgs, besideFile };

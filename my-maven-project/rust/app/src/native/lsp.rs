@@ -11,6 +11,7 @@ use std::process::ExitCode;
 
 use super::api;
 use super::json::Json;
+use super::noise;
 
 // ---- Language tables -----------------------------------------------------------------------------
 
@@ -147,7 +148,7 @@ const KEYWORDS: &[(&str, &str)] = &[
     ),
     (
         "noise",
-        "`NOISE KIND = p`. Sets a noise probability for the gates that follow. Kinds: DEP, FID, DAMP, PHASEFLIP, BITFLIP, MEAS_ERROR. With a CHIP, `NOISE SWAP = p` and `NOISE LINK a-b = p` put noise on the routing SWAPs.",
+        "`NOISE KIND = p`. Sets a noise probability for every gate. Kinds: DEP, FID, DAMP, PHASEFLIP, BITFLIP, MEAS_ERROR. Narrow it with a gate and a qubit (`NOISE DEP CNOT [0] = p`), group rates in `NOISE {` ... `}`, or take them from a file with `NOISE FROM \"name\"`. With a CHIP, `NOISE SWAP = p` and `NOISE LINK a-b = p` put noise on the routing SWAPs.",
     ),
     (
         "matrix",
@@ -244,6 +245,16 @@ const SNIPPETS: &[(&str, &str, &str)] = &[
         "noise",
         "NOISE ${1|BITFLIP,PHASEFLIP,DEP,DAMP,FID,MEAS_ERROR,SWAP|} = ${2:0.01}",
         "noise probability",
+    ),
+    (
+        "noise block",
+        "NOISE {\n\t${1:DEP} ${2:CNOT} = ${3:0.01}\n}",
+        "several noise rates",
+    ),
+    (
+        "noise from",
+        "NOISE FROM \"${1:device.noise}\"",
+        "the noise rates of a file",
     ),
     (
         "matrix",
@@ -442,6 +453,36 @@ pub fn diagnose(text: &str) -> Vec<Diag> {
 
 // ---- Server --------------------------------------------------------------------------------------
 
+/// Where `NOISE FROM` paths start for the document at `uri`.
+fn files_of(uri: &str) -> noise::Files {
+    file_path(uri).map_or_else(noise::Files::default, noise::Files::beside)
+}
+
+/// The path of a `file:` URI (`file:///c%3A/x.cliq` on Windows).
+fn file_path(uri: &str) -> Option<String> {
+    let rest = uri.strip_prefix("file://")?;
+    let mut bytes = Vec::with_capacity(rest.len());
+    let mut i = 0;
+    while let Some(&b) = rest.as_bytes().get(i) {
+        let hex = (b == b'%')
+            .then(|| rest.get(i + 1..i + 3))
+            .flatten()
+            .and_then(|h| u8::from_str_radix(h, 16).ok());
+        bytes.push(hex.unwrap_or(b));
+        i += if hex.is_some() { 3 } else { 1 };
+    }
+    let path = String::from_utf8(bytes).ok()?;
+    let drive = path.as_bytes().get(2) == Some(&b':') && path.starts_with('/');
+    Some(if drive {
+        path[1..].to_string()
+    } else if path.starts_with('/') {
+        path
+    } else {
+        // `file://server/share/x`
+        format!("//{path}")
+    })
+}
+
 #[derive(Default)]
 pub struct Server {
     docs: HashMap<String, String>,
@@ -490,6 +531,7 @@ impl Server {
     }
 
     fn publish(&self, uri: &str) -> Json {
+        let _files = files_of(uri).enter();
         let text = self.docs.get(uri).map(String::as_str).unwrap_or("");
         let lines: Vec<&str> = text.lines().collect();
         let items = diagnose(text)
@@ -635,6 +677,7 @@ impl Server {
                 let Some(text) = uri.as_deref().and_then(|u| self.docs.get(u)) else {
                     return vec![error_response(id, -32602, "the document is not open")];
                 };
+                let _files = files_of(uri.as_deref().unwrap_or("")).enter();
                 let result = match method {
                     "cliq/diagram" => super::diagram::describe(text),
                     "cliq/diagramEdit" => {
@@ -750,8 +793,28 @@ fn completion(text: &str, line: usize, col: usize) -> Json {
     let in_brackets = before.matches('[').count() > before.matches(']').count()
         || before.matches('(').count() > before.matches(')').count();
     if first == "noise" && !before.contains('=') {
-        for (n, d) in NOISE_KINDS {
-            items.push(item(n, 20, "noise kind", d));
+        let mut words = before.split_whitespace().skip(1);
+        let kind = words
+            .next()
+            .filter(|_| words.next().is_some() || before.ends_with(char::is_whitespace));
+        match kind {
+            // after a kind: the gate it is for
+            Some(_) => {
+                for (n, _, d) in GATES {
+                    items.push(item(n, 3, "gate", d));
+                }
+            }
+            None => {
+                for (n, d) in NOISE_KINDS {
+                    items.push(item(n, 20, "noise kind", d));
+                }
+                items.push(item(
+                    "FROM",
+                    14,
+                    "noise file",
+                    "NOISE FROM \"device.noise\"",
+                ));
+            }
         }
     } else if in_brackets || (before.contains('=') && !first.is_empty()) {
         for (n, d) in CONSTANTS {
@@ -1084,6 +1147,23 @@ mod tests {
         for want in ["H", "Rx", "SWAP", "BELL", "for", "endfor"] {
             assert!(labels.contains(&want), "{want} missing from {labels:?}");
         }
+    }
+
+    #[test]
+    fn file_uris_become_paths() {
+        assert_eq!(
+            file_path("file:///a%20b/c.cliq").as_deref(),
+            Some("/a b/c.cliq")
+        );
+        assert_eq!(
+            file_path("file:///c%3A/x.cliq").as_deref(),
+            Some("c:/x.cliq")
+        );
+        assert_eq!(
+            file_path("file://srv/s/x.cliq").as_deref(),
+            Some("//srv/s/x.cliq")
+        );
+        assert_eq!(file_path("untitled:x"), None);
     }
 
     #[test]

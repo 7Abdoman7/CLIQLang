@@ -365,6 +365,15 @@ pub(super) struct SwapNoise {
     links: Vec<((usize, usize), f64, usize)>,
 }
 
+/// Where a `SWAP` or `LINK` rate is written: a line of the circuit, or (0) the `--noise` file.
+fn written_at(line: usize) -> String {
+    if line == 0 {
+        "in the --noise file".into()
+    } else {
+        format!("on line {line}")
+    }
+}
+
 impl SwapNoise {
     /// Whether the file has no such line.
     pub(super) fn is_empty(&self) -> bool {
@@ -419,7 +428,8 @@ impl SwapNoise {
                     .first()
                     .map_or_else(String::new, |l| format!(", for example {}-{}", l.0, l.1));
                 return Err(format!(
-                    "NOISE LINK on line {line}: {a}-{b} is not a link of {}: name two joined chip qubits{example}",
+                    "NOISE LINK {}: {a}-{b} is not a link of {}: name two joined chip qubits{example}",
+                    written_at(line),
                     chip.name
                 ));
             }
@@ -527,7 +537,8 @@ impl Raw {
             && !outside
         {
             return Err(format!(
-                "NOISE {kind} on line {no} is noise on the SWAPs a chip needs, so it needs a CHIP line: add one, for example 'CHIP line {}', or remove the NOISE {kind} line",
+                "NOISE {kind} {} is noise on the SWAPs a chip needs, so it needs a CHIP line: add one, for example 'CHIP line {}', or remove the NOISE {kind} line",
+                written_at(no),
                 qubits.max(2)
             ));
         }
@@ -2364,6 +2375,7 @@ impl Circuit {
     fn with_ops(&self, ops: Vec<Op>) -> Circuit {
         Circuit {
             noise: self.noise,
+            rules: self.rules.clone(),
             ops,
             qubits: self.qubits,
             registers: self
@@ -2734,6 +2746,7 @@ pub(super) fn run(args: &[std::ffi::OsString]) -> std::process::ExitCode {
     };
     let qasm = qasm || file.to_ascii_lowercase().ends_with(".qasm");
     let ask = ask(chip.as_deref(), map.as_deref(), minimize);
+    let _files = super::noise::Files::beside(&file).enter();
     let result = read(Program { text: &text, qasm }, &ask).and_then(|circuit| {
         if !circuit.warnings.is_empty() {
             eprint!("{}", circuit.warnings);

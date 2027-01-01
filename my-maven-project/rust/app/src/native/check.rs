@@ -1345,6 +1345,8 @@ pub(super) fn run(args: &[OsString]) -> ExitCode {
         Ok(b) => String::from_utf8_lossy(&b).into_owned(),
         Err(e) => return super::fail(&format!("Error: cannot read {file}: {e}")),
     };
+    // the exercise's `NOISE FROM` files are beside it
+    let _files = super::noise::Files::beside(&file).enter();
     let Some(id) = exercise_id(&src) else {
         return super::fail(
             "Error: this file does not say which exercise it is. Add a line like '# exercise: 2.1' (the starter files have one).",

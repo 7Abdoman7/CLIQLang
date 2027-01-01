@@ -19,6 +19,7 @@ import json
 import operator
 import os
 import re
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Dict, Iterable, List, Optional, Sequence, Tuple, Union
 
@@ -87,6 +88,35 @@ def _qiskit_order(bit_order: str) -> bool:
 _OPENQASM = re.compile(r"(?:\s|//[^\n]*\n|/\*[^*]*\*+(?:[^/*][^*]*\*+)*/)*OPENQASM\b")
 
 
+# a `NOISE FROM "file"` line: its file starts at the circuit file's folder
+_NOISE_FROM = re.compile(r'^([ \t]*noise[ \t]+from[ \t]+")([^"\n]+)(")', re.IGNORECASE | re.MULTILINE)
+
+
+@contextmanager
+def _inside(folder: Optional[str]):
+    """``NOISE FROM`` paths start at ``folder`` (the circuit file's) for the calls made inside.
+    A circuit is kept as text, which does not say where it came from."""
+    before = _native.noise_folder(folder)
+    try:
+        yield
+    finally:
+        _native.noise_folder(before)
+
+
+def _is_file(c) -> bool:
+    """Whether ``c`` names a circuit file, as :func:`run` reads it."""
+    return isinstance(c, os.PathLike) or (
+        isinstance(c, str) and "\n" not in c and c.lower().endswith((".cliq", ".qasm")) and os.path.isfile(c)
+    )
+
+
+def _folder(c) -> Optional[str]:
+    """The folder of the file a circuit came from, if it came from one."""
+    if isinstance(c, Circuit):
+        return c._folder
+    return os.path.dirname(os.path.abspath(os.fspath(c))) if _is_file(c) else None
+
+
 def _reverse_bits(i: int, n: int) -> int:
     return int(format(i, f"0{n}b")[::-1], 2) if n else 0
 
@@ -104,9 +134,11 @@ class Circuit:
     here and in :func:`run` and :func:`simulate`. The source is checked when the circuit is made.
     """
 
-    def __init__(self, source: str, _qasm: Optional[Tuple[str, str]] = None):
+    def __init__(
+        self, source: str, _qasm: Optional[Tuple[str, str]] = None, _folder: Optional[str] = None
+    ):
         if isinstance(source, Circuit):
-            source, _qasm = source.source, source._qasm
+            source, _qasm, _folder = source.source, source._qasm, source._folder
         if not isinstance(source, str):
             raise TypeError(f"Circuit takes CLIQ source text, not {type(source).__name__}")
         if _qasm is None and _OPENQASM.match(source):
@@ -115,7 +147,10 @@ class Circuit:
         self.source = source
         # an OpenQASM program and its translation, when `source` is one
         self._qasm = _qasm
-        self.qubits: int = _call(_native.qubits, *self._program())
+        # where `NOISE FROM` starts
+        self._folder = _folder
+        with _inside(_folder):
+            self.qubits: int = _call(_native.qubits, *self._program())
 
     def _program(self) -> Tuple[str, bool]:
         """What to run, and whether it is OpenQASM: the program the circuit came from has the bits
@@ -155,7 +190,8 @@ class Circuit:
         if version not in (2, 3):
             raise ValueError("version is 2 or 3")
         program, qasm = self._program()
-        text, _warnings = _call(_native.cliq_to_qasm, program, version == 3, qasm)
+        with _inside(self._folder):
+            text, _warnings = _call(_native.cliq_to_qasm, program, version == 3, qasm)
         return text
 
     def run(
@@ -167,11 +203,13 @@ class Circuit:
         chip: Optional[str] = None,
         map: MapLike = None,
         minimize: str = "swaps",
+        noise: Union[str, os.PathLike, None] = None,
+        legacy_seed: bool = False,
     ) -> "Result":
         """Runs the circuit; see :func:`run`."""
         return run(
             self, shots=shots, seed=seed, expect=expect, bit_order=bit_order,
-            chip=chip, map=map, minimize=minimize,
+            chip=chip, map=map, minimize=minimize, noise=noise, legacy_seed=legacy_seed,
         )
 
     def statevector(self, seed: Optional[int] = None, bit_order: str = "q0-left") -> np.ndarray:
@@ -193,10 +231,15 @@ class Circuit:
 
     def __eq__(self, other) -> bool:
         # two programs with the same gates can count different bits
-        return isinstance(other, Circuit) and other._program() == self._program()
+        return isinstance(other, Circuit) and other._key() == self._key()
 
     def __hash__(self) -> int:
-        return hash(self._program())
+        return hash(self._key())
+
+    def _key(self):
+        # the same text reads other noise files from another folder
+        program = self._program()
+        return program, self._folder if _NOISE_FROM.search(program[0]) else None
 
 
 class Term:
@@ -380,6 +423,8 @@ def run(
     chip: Optional[str] = None,
     map: MapLike = None,
     minimize: str = "swaps",
+    noise: Union[str, os.PathLike, None] = None,
+    legacy_seed: bool = False,
 ) -> Result:
     """Runs ``circuit`` once from ``|0...0>`` (with its measurements and noise), and samples
     ``shots`` fresh runs for :attr:`Result.counts` when asked.
@@ -393,6 +438,9 @@ def run(
     With ``NOISE SWAP`` or ``NOISE LINK`` lines the circuit runs routed on its chip, and
     ``chip``, ``map`` and ``minimize`` (those of :func:`mapping`) change the result; without
     those lines they change nothing and are refused.
+
+    ``noise`` is the path of a noise file, read after the circuit (``cliq --noise``). With
+    noise and a seed, ``legacy_seed=True`` draws from the seed as CLIQ 2.6.0 and earlier did.
     """
     placed = chip is not None or map is not None
     if not placed:
@@ -414,9 +462,11 @@ def run(
         exps = list(expect)
     q = _qiskit_order(bit_order)
     text, qasm = _source(circuit) if placed else circuit._program()
-    raw = _call(
-        _native.simulate, text, seed, shots, exps, q, qasm, chip, _map_text(map), minimize
-    )
+    with _inside(_folder(circuit)):
+        raw = _call(
+            _native.simulate, text, seed, shots, exps, q, qasm, chip, _map_text(map), minimize,
+            None if noise is None else os.fspath(noise), bool(legacy_seed),
+        )
     return Result(raw, shots, q, exps)
 
 
@@ -456,7 +506,7 @@ def load(path: Union[str, os.PathLike], format: Optional[str] = None) -> Circuit
     if fmt in ("qasm", "openqasm"):
         return Circuit.from_qasm(text)
     if fmt == "cliq":
-        return Circuit(text)
+        return Circuit(text, _folder=os.path.dirname(os.path.abspath(p)))
     raise ValueError(f"format is 'cliq' or 'qasm', not {format!r}")
 
 
@@ -483,9 +533,10 @@ def to_qasm(
     if version not in (2, 3):
         raise ValueError("version is 2 or 3")
     program, qasm = _source(circuit)
-    text, _warnings = _call(
-        _native.mapped_qasm, program, chip, _map_text(map), version == 3, qasm, minimize or "swaps"
-    )
+    with _inside(_folder(circuit)):
+        text, _warnings = _call(
+            _native.mapped_qasm, program, chip, _map_text(map), version == 3, qasm, minimize or "swaps"
+        )
     return text
 
 
@@ -573,16 +624,17 @@ def mapping(
     can need many more SWAPs). ``compare=True`` also fills :attr:`Mapping.compare` with the old
     walk, the look-ahead and, on small chips, the exact router (``cliq map --compare``)."""
     program, qasm = _source(circuit)
-    d = json.loads(
-        _call(_native.mapping_json, program, chip, _map_text(map), qasm, minimize, compare)
-    )
-    d["links"] = [tuple(p) for p in d["links"]]
-    d["positions"] = [tuple(p) for p in d["positions"]]
-    d["steps"] = [
-        MapStep(s["line"], s["gate"], s["qubits"], [tuple(p) for p in s["swaps"]]) for s in d["steps"]
-    ]
-    d["compare"] = [CompareRow(**row) for row in d["compare"]]
-    return Mapping(**d)
+    with _inside(_folder(circuit)):
+        d = json.loads(
+            _call(_native.mapping_json, program, chip, _map_text(map), qasm, minimize, compare)
+        )
+        d["links"] = [tuple(p) for p in d["links"]]
+        d["positions"] = [tuple(p) for p in d["positions"]]
+        d["steps"] = [
+            MapStep(s["line"], s["gate"], s["qubits"], [tuple(p) for p in s["swaps"]]) for s in d["steps"]
+        ]
+        d["compare"] = [CompareRow(**row) for row in d["compare"]]
+        return Mapping(**d)
 
 
 def chips() -> List[Tuple[str, str]]:
@@ -593,9 +645,7 @@ def chips() -> List[Tuple[str, str]]:
 def _source(c) -> Tuple[str, bool]:
     """:func:`_program`, but a file is not checked first: its ``MAP`` may need the ``chip=``
     given here."""
-    if isinstance(c, os.PathLike) or (
-        isinstance(c, str) and "\n" not in c and c.lower().endswith((".cliq", ".qasm")) and os.path.isfile(c)
-    ):
+    if _is_file(c):
         path = os.fspath(c)
         with open(path, "rb") as f:
             text = f.read().decode("utf-8", errors="replace")
@@ -721,6 +771,8 @@ def simulate(
     chip: Optional[str] = None,
     map: MapLike = None,
     minimize: str = "swaps",
+    noise: Union[str, os.PathLike, None] = None,
+    legacy_seed: bool = False,
 ) -> SimResult:
     """Runs ``circuit`` on one of CLIQ's simulators and returns a :class:`SimResult`.
 
@@ -730,7 +782,7 @@ def simulate(
     entanglement and many qubits; ``bond_dim`` and ``cutoff`` set the truncation, no ``NOISE``).
     Pass ``state=False`` to leave out the state vector and probabilities, which have ``2**n``
     entries. ``chip``, ``map`` and ``minimize`` are those of :func:`run` (only with
-    ``NOISE SWAP`` or ``NOISE LINK``). The numbers match ``cliq FILE --json --seed SEED`` with
+    ``NOISE SWAP`` or ``NOISE LINK``), ``noise`` and ``legacy_seed`` too. The numbers match ``cliq FILE --json --seed SEED`` with
     the same options.
     """
     b = backend.lower().replace("-", "_")
@@ -755,24 +807,27 @@ def simulate(
         exps = list(expect)
     placed = chip is not None or map is not None
     program, qasm = _source(circuit) if placed else _program(circuit)
-    text, warnings = _call(
-        _native.run_json,
-        program,
-        b,
-        seed,
-        shots,
-        exps,
-        None if qubits is None else [int(q) for q in qubits],
-        bool(memory),
-        bool(state),
-        _qiskit_order(bit_order),
-        None if bond_dim is None else int(bond_dim),
-        None if cutoff is None else float(cutoff),
-        qasm,
-        chip,
-        _map_text(map),
-        minimize,
-    )
+    with _inside(_folder(circuit)):
+        text, warnings = _call(
+            _native.run_json,
+            program,
+            b,
+            seed,
+            shots,
+            exps,
+            None if qubits is None else [int(q) for q in qubits],
+            bool(memory),
+            bool(state),
+            _qiskit_order(bit_order),
+            None if bond_dim is None else int(bond_dim),
+            None if cutoff is None else float(cutoff),
+            qasm,
+            chip,
+            _map_text(map),
+            minimize,
+            None if noise is None else os.fspath(noise),
+            bool(legacy_seed),
+        )
     return SimResult(json.loads(text), warnings)
 
 
@@ -837,15 +892,16 @@ def vqe(
         raise TypeError("ansatz is CLIQ source text, a cliq.Circuit or a path to a .cliq file")
     if seed is not None and int(seed) < 0:
         raise ValueError("seed is a whole number >= 0")
-    r = _call(
-        _native.vqe,
-        src,
-        hamiltonian,
-        int(iterations),
-        optimizer,
-        init == "zero",
-        None if seed is None else int(seed),
-    )
+    with _inside(_folder(ansatz)):
+        r = _call(
+            _native.vqe,
+            src,
+            hamiltonian,
+            int(iterations),
+            optimizer,
+            init == "zero",
+            None if seed is None else int(seed),
+        )
     (qubits, params, energy, exact, theta, its, evals, history, circuit, warnings) = r
     return VqeResult(
         energy=energy,

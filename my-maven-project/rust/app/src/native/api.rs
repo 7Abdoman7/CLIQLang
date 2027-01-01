@@ -3,6 +3,8 @@
 //! parser's thread-local state never leaks between calls. Results are the same as
 //! `cliq --json` and `cliq --expect` give for the same source and seed.
 
+use std::path::PathBuf;
+
 use super::{
     C, PARSE_ERROR, PARSE_WARNINGS, VQE_MODE, WIDE, backend, chem, density, observe, parse_circuit,
     qasm, tools, unflagged_parameters, unreadable_line, vqe,
@@ -140,6 +142,13 @@ fn convert(e: observe::Expectation) -> Expectation {
     }
 }
 
+/// Sets where `NOISE FROM` paths start, on this thread, for the calls that take only the
+/// circuit's text (`qubits`, `cliq_to_qasm`, `mapping` and the rest), and returns what held
+/// before: put it back afterwards.
+pub fn set_noise_folder(folder: Option<PathBuf>) -> Option<PathBuf> {
+    super::noise::set_folder(folder)
+}
+
 /// The CLI's default seed: `CLIQ_SEED` when set, or else a fresh one below 2^48.
 pub fn default_seed() -> u64 {
     tools::default_seed()
@@ -151,13 +160,30 @@ pub fn qubits<'a>(src: impl Into<Program<'a>>) -> Result<usize, String> {
     parse(src).map(|(c, _)| c.qubits)
 }
 
-/// The `--chip`, `--map` and `--minimize` of a run. They change a result only when the circuit
-/// has `NOISE SWAP` or `NOISE LINK` lines, and are refused otherwise.
+/// What a run takes besides the circuit. `chip`, `map` and `minimize` change a result only when
+/// the circuit has `NOISE SWAP` or `NOISE LINK` lines, and are refused otherwise.
 #[derive(Clone, Debug, Default)]
 pub struct Placement {
     pub chip: Option<String>,
     pub map: Option<String>,
     pub minimize: Minimize,
+    /// A noise file, read after the circuit (`--noise`).
+    pub noise: Option<String>,
+    /// Where the paths of `NOISE FROM` start: the circuit file's folder. Without it, that of
+    /// [`set_noise_folder`], or the working directory.
+    pub dir: Option<PathBuf>,
+    /// A noisy run draws from the seed as it did up to 2.6.0 (`--legacy-seed`).
+    pub legacy_seed: bool,
+}
+
+impl Placement {
+    fn files(&self) -> super::noise::Guard {
+        super::noise::Files {
+            dir: self.dir.clone(),
+            extra: self.noise.clone(),
+        }
+        .enter()
+    }
 }
 
 /// Parses `src` and, under `NOISE SWAP` or `LINK`, routes it on its chip.
@@ -166,6 +192,7 @@ fn parse_placed<'a>(
     on: &Placement,
 ) -> Result<(super::Circuit, Vec<String>), String> {
     let ask = super::route::ask(on.chip.as_deref(), on.map.as_deref(), on.minimize);
+    let _files = on.files();
     let (circuit, warnings) = super::route::outside(&ask, || parse(src))?;
     Ok((super::route::with_swap_noise(circuit, &ask)?, warnings))
 }
@@ -195,7 +222,7 @@ pub fn simulate_on<'a>(
     narrow();
     let (circuit, warnings) = parse_placed(src, on)?;
     let n = circuit.qubits;
-    let mut s = tools::final_run(&circuit, seed);
+    let mut s = tools::final_run(&circuit, seed, on.legacy_seed);
     let expectations = expect
         .iter()
         .map(|obs| observe::expectation(obs, &s.state.amps, n, q0_right).map(convert))
@@ -382,6 +409,7 @@ pub fn run_json<'a>(
         qubits: r.qubits.as_deref(),
         memory: r.memory,
         state: r.state,
+        legacy_seed: r.on.legacy_seed,
     };
     let json = match r.backend {
         Backend::StateVector => tools::json_with(&circuit, &opts)?,

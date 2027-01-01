@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Highlighting, a snippet and completion for noise by gate and qubit (`NOISE DEP CNOT [0] = p`), `NOISE { ... }` blocks and `NOISE FROM "file"`. Completion and error checking need a `cliq` that reads them. The builder's live results also read `NOISE FROM` files.
+
 ## 0.5.0
 
 - VS Code: the builder and Run File pass only simulator options from `cliq.run.extraArgs`; the builder keeps a fixed list and Run File drops `--yes`, `-y` and any argument that contains a quote.

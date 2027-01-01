@@ -117,9 +117,13 @@ class _File:
         elif isinstance(circuit, str) and "\n" not in circuit and os.path.isfile(circuit):
             self.path = circuit
         else:
-            from . import _program
+            from . import _NOISE_FROM, _folder, _program
 
             src, qasm = _program(circuit)
+            folder = _folder(circuit)
+            if folder is not None:
+                # this copy is elsewhere: its noise files are named in full
+                src = _NOISE_FROM.sub(lambda m: m[1] + os.path.join(folder, m[2]) + m[3], src)
             if qasm and not name.endswith(".qasm"):
                 name = name.removesuffix(".cliq") + ".qasm"
             self._dir = tempfile.TemporaryDirectory(prefix="cliq-")

@@ -3583,6 +3583,9 @@ $ cliq 02-bell.cliq --json --shots 1000 --seed 42 --qiskit-order
   and the shots) comes from it. Without `--seed`, CLIQ uses `CLIQ_SEED` if it is set and a
   fresh seed otherwise, and still reports it, so any run can be repeated exactly by passing
   that number back with `--seed`.
+* `--noise FILE` adds the noise rates of a file to the circuit's own (lines such as
+  `DEP CNOT = 0.02`). A noisy circuit run with a seed gives other results than it did up to
+  CLIQ 2.6.0; `--legacy-seed` brings the old ones back.
 * **Bit order.** CLIQ writes qubit 0 on the left: `|10⟩` means qubit 0 is 1. Qiskit writes
   qubit 0 on the right. `--bit-order q0-right` (or `--qiskit-order`) turns the bitstrings
   around and orders the state vector the way Qiskit's `Statevector` does, so the two can be

@@ -7,7 +7,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { execFile } = require('node:child_process');
 const vscode = require('vscode');
-const { LIVE_QUBITS, pageHtml, tooOld, TOO_OLD, stepOf, outcomes, runArgs } = require('./builderHelpers');
+const { LIVE_QUBITS, pageHtml, tooOld, TOO_OLD, stepOf, outcomes, runArgs, besideFile } = require('./builderHelpers');
 const { plain } = require('./commands');
 
 /** Open panels by document. */
@@ -122,7 +122,7 @@ function createPanel(context, client, cliqPath, first) {
     try {
       dir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'cliq-builder-'));
       const file = path.join(dir, 'circuit.cliq');
-      await fs.promises.writeFile(file, text);
+      await fs.promises.writeFile(file, besideFile(text, path.dirname(uri.fsPath)));
       const extra = vscode.workspace.getConfiguration('cliq.run').get('extraArgs', []);
       const out = await new Promise((resolve, reject) => {
         child = execFile(cliqPath(), runArgs(file, extra), { env: { ...process.env, CLIQ_COLOR: 'never' }, maxBuffer: 1 << 26, timeout: 20000 },

@@ -21,8 +21,8 @@
 //! The readout error (`NOISE MEAS_ERROR`) acts on the final probabilities.
 
 use super::{
-    C, Circuit, Mat2, Op, Register, State, fusion, gate_matrix, is_loop_control_gate, op_signal,
-    resume_at,
+    C, Circuit, Mat2, Noise, Op, Register, State, fusion, gate_matrix, is_loop_control_gate,
+    op_signal, resume_at,
 };
 
 /// Largest density matrix: 4^13 amplitudes, 1 GiB.
@@ -74,8 +74,7 @@ fn pauli_channel(px: f64, py: f64, pz: f64) -> Vec<C> {
 }
 
 /// The channels a trajectory run samples after a gate on one target, in its order.
-fn noise_channels(circuit: &Circuit) -> Vec<Vec<C>> {
-    let nz = circuit.noise;
+fn noise_channels(nz: Noise) -> Vec<Vec<C>> {
     let mut out = Vec::new();
     if nz.fid < 0.999_999 {
         let p = (2.0 * (1.0 - nz.fid)).min(1.0);
@@ -119,7 +118,8 @@ pub(super) fn run(circuit: &Circuit) -> Result<State, String> {
         );
     }
     let mut rho = State::zero(2 * n);
-    let channels = noise_channels(circuit);
+    // without rates for one gate or qubit every gate has the same channels
+    let everywhere = noise_channels(circuit.noise);
     let dephase = pauli_channel(0.0, 0.0, 0.5);
     let mut f = fusion::Fuser::new(fusion::max_qubits(2 * n));
     let push = |f: &mut fusion::Fuser, rho: &mut State, g: fusion::Gate| {
@@ -171,7 +171,14 @@ pub(super) fn run(circuit: &Circuit) -> Result<State, String> {
             )
         })?;
         let noisy = |f: &mut fusion::Fuser, rho: &mut State, t: usize| {
-            for s in &channels {
+            let own;
+            let channels = if circuit.noise.narrow {
+                own = noise_channels(circuit.noise_on(op, t));
+                &own
+            } else {
+                &everywhere
+            };
+            for s in channels {
                 channel(f, rho, t, s);
             }
         };
@@ -249,12 +256,13 @@ pub(super) fn purity(rho: &[C]) -> f64 {
 }
 
 /// The probabilities a readout that flips each bit with chance `e` reports.
-pub(super) fn with_readout_error(p: &[f64], n: usize, e: f64) -> Vec<f64> {
+pub(super) fn with_readout_error(p: &[f64], n: usize, error: impl Fn(usize) -> f64) -> Vec<f64> {
     let mut p = p.to_vec();
-    if e <= 0.0 {
-        return p;
-    }
     for q in 0..n {
+        let e = error(q);
+        if e <= 0.0 {
+            continue;
+        }
         let b = 1usize << (n - 1 - q);
         for k in (0..p.len()).filter(|k| k & b == 0) {
             let (a, c) = (p[k], p[k | b]);
@@ -327,7 +335,7 @@ mod tests {
 
     #[test]
     fn readout_error_mixes_the_probabilities() {
-        let p = with_readout_error(&[1.0, 0.0, 0.0, 0.0], 2, 0.1);
+        let p = with_readout_error(&[1.0, 0.0, 0.0, 0.0], 2, |_| 0.1);
         let want = [0.81, 0.09, 0.09, 0.01];
         assert!(p.iter().zip(want).all(|(a, b)| (a - b).abs() < 1e-12));
     }

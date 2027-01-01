@@ -19,6 +19,7 @@
       "include": "#define"
     },
     { "include": "#noise-link" },
+    { "include": "#noise-group" },
     {
       "include": "#noise"
     },
@@ -145,7 +146,7 @@
       }
     },
     "noise": {
-      "match": "^\\s*((?i:noise))\\s+(DEP|FID|DAMP|PHASEFLIP|BITFLIP|MEAS_ERROR|SWAP|(?i:dep|fid|damp|phaseflip|bitflip|meas_error|swap))\\s*(=)",
+      "match": "^\\s*(?:((?i:noise))\\s+)?((?i:dep|fid|damp|phaseflip|bitflip|meas_error|swap))(?:\\s+[A-Za-z_][A-Za-z0-9_]*)?\\s*(?:\\[[^\\]]*\\])?\\s*(=)",
       "captures": {
         "1": {
           "name": "keyword.other.noise.cliq"
@@ -155,6 +156,23 @@
         },
         "3": {
           "name": "keyword.operator.assignment.cliq"
+        }
+      }
+    },
+    "noise-group": {
+      "match": "^\\s*((?i:noise))(?:\\s+((?i:from))\\s+(\"[^\"]*\")|\\s*(\\{))",
+      "captures": {
+        "1": {
+          "name": "keyword.other.noise.cliq"
+        },
+        "2": {
+          "name": "keyword.other.noise.cliq"
+        },
+        "3": {
+          "name": "string.quoted.double.noise-file.cliq"
+        },
+        "4": {
+          "name": "punctuation.section.block.begin.cliq"
         }
       }
     },

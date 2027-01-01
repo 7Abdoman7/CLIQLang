@@ -5439,6 +5439,10 @@
     "ch-nz-9": {
       "digest": "0efcce45d40b2f808302a203b50e922d647e3245531d17b0ad63a14875ba3437",
       "wild": []
+    },
+    "ch-nc-9": {
+      "digest": "94731b2154c4b38130663e73f5f5d2b040bc4bfe587165fa0a0c8280d817c9d8",
+      "wild": []
     }
   }
 }

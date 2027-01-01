@@ -26,17 +26,23 @@ fn expect_tuple(e: cliq::api::Expectation) -> Expect {
     )
 }
 
-/// The `chip=`, `map=` and `minimize=` of a run under `NOISE SWAP` or `LINK`.
+/// The `chip=`, `map=` and `minimize=` of a run under `NOISE SWAP` or `LINK`, its `noise=` file
+/// and `legacy_seed=`.
 fn placement(
     chip: Option<String>,
     map: Option<String>,
     minimize: &str,
+    noise: Option<String>,
+    legacy_seed: bool,
 ) -> PyResult<cliq::api::Placement> {
     let minimize = cliq::api::Minimize::parse(minimize).map_err(err)?;
     Ok(cliq::api::Placement {
         chip,
         map,
         minimize,
+        noise,
+        dir: None,
+        legacy_seed,
     })
 }
 
@@ -44,7 +50,8 @@ fn placement(
 /// samples, registers, records, expectations, warnings)
 #[pyfunction]
 #[pyo3(signature = (src, seed, shots=None, expect=Vec::new(), q0_right=false, qasm=false,
-                    chip=None, map=None, minimize="swaps"))]
+                    chip=None, map=None, minimize="swaps",
+                    noise=None, legacy_seed=false))]
 #[allow(clippy::type_complexity, clippy::too_many_arguments)]
 fn simulate(
     py: Python<'_>,
@@ -57,6 +64,8 @@ fn simulate(
     chip: Option<String>,
     map: Option<String>,
     minimize: &str,
+    noise: Option<String>,
+    legacy_seed: bool,
 ) -> PyResult<(
     usize,
     u64,
@@ -69,7 +78,7 @@ fn simulate(
     Vec<String>,
 )> {
     let src = src.to_owned();
-    let on = placement(chip, map, minimize)?;
+    let on = placement(chip, map, minimize, noise, legacy_seed)?;
     let r = py
         .detach(move || {
             cliq::api::simulate_on(program(&src, qasm), seed, shots, &expect, q0_right, &on)
@@ -101,6 +110,14 @@ fn expectation(observable: &str, statevector: Vec<(f64, f64)>, q0_right: bool) -
 #[pyo3(signature = (src, qasm=false))]
 fn qubits(src: &str, qasm: bool) -> PyResult<usize> {
     cliq::api::qubits(program(src, qasm)).map_err(err)
+}
+
+/// noise_folder(folder) -> the folder that held before: where `NOISE FROM` starts in the calls
+/// made on this thread.
+#[pyfunction]
+#[pyo3(signature = (folder=None))]
+fn noise_folder(folder: Option<std::path::PathBuf>) -> Option<std::path::PathBuf> {
+    cliq::api::set_noise_folder(folder)
 }
 
 #[pyfunction]
@@ -195,7 +212,8 @@ fn backend_from(name: &str) -> PyResult<cliq::api::Backend> {
 #[pyfunction]
 #[pyo3(signature = (src, backend, seed, shots=None, expect=Vec::new(), qubits=None, memory=false,
                     state=true, q0_right=false, bond_dim=None, cutoff=None, qasm=false,
-                    chip=None, map=None, minimize="swaps"))]
+                    chip=None, map=None, minimize="swaps",
+                    noise=None, legacy_seed=false))]
 #[allow(clippy::too_many_arguments)]
 fn run_json(
     py: Python<'_>,
@@ -214,6 +232,8 @@ fn run_json(
     chip: Option<String>,
     map: Option<String>,
     minimize: &str,
+    noise: Option<String>,
+    legacy_seed: bool,
 ) -> PyResult<(String, Vec<String>)> {
     let req = cliq::api::JsonRequest {
         backend: backend_from(backend)?,
@@ -226,7 +246,7 @@ fn run_json(
         q0_right,
         bond_dim,
         cutoff,
-        on: placement(chip, map, minimize)?,
+        on: placement(chip, map, minimize, noise, legacy_seed)?,
     };
     let src = src.to_owned();
     py.detach(move || cliq::api::run_json(program(&src, qasm), &req))
@@ -312,6 +332,7 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(expectation, m)?)?;
     m.add_function(wrap_pyfunction!(qubits, m)?)?;
     m.add_function(wrap_pyfunction!(default_seed, m)?)?;
+    m.add_function(wrap_pyfunction!(noise_folder, m)?)?;
     m.add_function(wrap_pyfunction!(qasm_to_cliq, m)?)?;
     m.add_function(wrap_pyfunction!(cliq_to_qasm, m)?)?;
     m.add_function(wrap_pyfunction!(run_json, m)?)?;

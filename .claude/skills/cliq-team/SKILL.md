@@ -43,7 +43,8 @@ two good ones beat six that wait for each other. A job you can finish in a few s
 | "Is it true", "how do others" | `researcher` |
 | The team dashboard | `ui-ux-designer`, briefed with the current task states |
 | A red check | `ci-cd-engineer` |
-| A release | `release-manager` and `supply-chain-auditor`; after the user's merge `ci-cd-engineer` watches, then `publish-checker` |
+| A test round ("try everything") | `tester` with the `test-round` skill and the desktop |
+| A release | first a test round (`tester`, `test-round`); then `release-manager` and `supply-chain-auditor`; after the user's merge `ci-cd-engineer` watches, then `publish-checker` |
 | A security check | `security-engineer` and `supply-chain-auditor` together |
 | A launch, a post, more users | `marketing-strategist`, then `content-creator` and `community-manager` together |
 | A short or vertical video | `content-creator` with the `video-shorts` skill; you publish it, after the user's yes |

@@ -27,7 +27,7 @@ mod routed;
 
 use look::{Distances, Layout, Params, Random};
 
-pub(super) use files::{Folder, folder};
+pub(super) use files::{Folder, below, copy_of, folder, leaves, original};
 pub use look::Minimize;
 
 /// The most chip qubits a shape may have.

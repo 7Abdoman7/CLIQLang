@@ -434,8 +434,8 @@ fn prompt(file: &Path, keys: &[u8]) -> String {
 #[test]
 fn a_noise_file_is_read_no_further_than_its_limit() {
     let dir = Dir::new("endless");
-    let file = dir.write("c.cliq", "NOISE FROM \"/proc/self/pagemap\"\nH [0]\n");
-    let (ok, _, err) = cliq(&file, &["--json"]);
+    let file = dir.write("c.cliq", "H [0]\n");
+    let (ok, _, err) = cliq(&file, &["--json", "--noise", "/proc/self/pagemap"]);
     assert!(!ok && err.contains("larger than 1 MB"), "{err}");
 }
 
@@ -530,18 +530,68 @@ fn a_noise_file_error_repeats_none_of_the_file() {
     }
 }
 
-/// Opening a network path makes Windows sign in to that server.
+/// A circuit may come from a stranger: its `NOISE FROM` reads only below its own folder, as a
+/// `CHIP file` line does. `--noise` is the user's own. A network path is one of the absolute ones:
+/// opening it would make Windows sign in to that server.
 #[test]
-fn a_circuit_cannot_name_a_network_path() {
-    let dir = Dir::new("unc");
+fn a_noise_from_line_stays_in_its_folder() {
+    let dir = Dir::new("confine");
+    let inner = dir.0.join("in");
+    std::fs::create_dir_all(inner.join("sub")).unwrap();
+    let outside = dir.write("out.noise", "BITFLIP = 1\n");
+    std::fs::write(inner.join("sub/d.noise"), "BITFLIP = 1\n").unwrap();
+    let circuit = |name: &str| dir.write("in/c.cliq", &format!("NOISE FROM \"{name}\"\nI [0]\n"));
     for name in [
+        "../out.noise",
+        "sub/../../out.noise",
+        outside.to_str().unwrap(),
+        r"C:\a.noise",
         r"\\host\share\a.noise",
         "//host/share/a.noise",
-        r"\/host\share\a.noise",
         r"\??\UNC\host\share\a.noise",
     ] {
-        let file = dir.write("c.cliq", &format!("NOISE FROM \"{name}\"\nH [0]\n"));
-        let (ok, _, err) = cliq(&file, &["--json"]);
-        assert!(!ok && err.contains("network path"), "{name}: {err}");
+        let (ok, _, err) = cliq(&circuit(name), &["--json"]);
+        assert!(!ok && err.contains("is not allowed"), "{name}: {err}");
     }
+    #[cfg(unix)]
+    {
+        std::os::unix::fs::symlink(&outside, inner.join("out-link")).unwrap();
+        std::os::unix::fs::symlink(&dir.0, inner.join("up")).unwrap();
+        std::os::unix::fs::symlink("sub/d.noise", inner.join("in-link")).unwrap();
+        for name in ["out-link", "up/out.noise"] {
+            let (ok, _, err) = cliq(&circuit(name), &["--json"]);
+            assert!(!ok && err.contains("is a link"), "{name}: {err}");
+        }
+        let (ok, _, err) = cliq(&circuit("in-link"), &["--json"]);
+        assert!(ok, "{err}");
+    }
+    let (ok, _, err) = cliq(&circuit("sub/d.noise"), &["--json"]);
+    assert!(ok, "{err}");
+    let plain = dir.write("in/p.cliq", "I [0]\n");
+    let (ok, _, err) = cliq(&plain, &["--json", "--noise", outside.to_str().unwrap()]);
+    assert!(ok, "{err}");
+}
+
+/// A copy of a circuit made elsewhere (the builder panel of VS Code) says where it came from.
+#[test]
+fn a_copied_circuit_reads_beside_the_original() {
+    let dir = Dir::new("copy");
+    std::fs::create_dir_all(dir.0.join("home")).unwrap();
+    std::fs::write(dir.0.join("home/d.noise"), "BITFLIP = 1\n").unwrap();
+    std::fs::write(dir.0.join("home/c.txt"), "0-1\n").unwrap();
+    let copy = dir.write(
+        "copy.cliq",
+        "CHIP file c.txt\nNOISE FROM \"d.noise\"\nI [0]\n",
+    );
+    let out = Command::new(env!("CARGO_BIN_EXE_cliq"))
+        .arg(&copy)
+        .arg("--json")
+        .env("CLIQ_CIRCUIT_DIR", dir.0.join("home"))
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
 }

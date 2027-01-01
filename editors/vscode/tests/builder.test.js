@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { root } = require('./helper');
-const { pageHtml, tooOld, stepOf, outcomes, runArgs, besideFile } = require('../src/builderHelpers');
+const { pageHtml, tooOld, stepOf, outcomes, runArgs, runEnv } = require('../src/builderHelpers');
 
 const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
 
@@ -82,8 +82,5 @@ test('the panel passes only simulator options of the settings', () => {
 
 test('the copy the panel runs still finds its noise files', () => {
   const folder = path.resolve('circuits');
-  assert.equal(
-    besideFile('NOISE FROM "dev.noise"  # a file\nH [0]\n', folder),
-    `NOISE FROM "${path.join(folder, 'dev.noise')}"  # a file\nH [0]\n`,
-  );
+  assert.deepEqual(runEnv({ A: '1', CLIQ_CIRCUIT_DIR: 'x' }, folder), { A: '1', CLIQ_COLOR: 'never', CLIQ_CIRCUIT_DIR: folder });
 });

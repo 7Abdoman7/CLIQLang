@@ -219,6 +219,13 @@ def test_noise_from_starts_at_the_circuit_file(tmp_path, monkeypatch):
         cliq.vqe(_ansatz(folder), "Z0")
     # the commands get a copy of the circuit in a temporary folder
     cliq.hardware.stats(cliq.load(path))
+    edited = cliq.load(path)
+    edited.source += "X [0]\n"
+    cliq.hardware.stats(edited)
+    # a line of the circuit cannot leave its folder
+    (tmp_path / "out.noise").write_bytes(b"BITFLIP = 1\n")
+    with pytest.raises(cliq.CliqError, match="is not allowed"):
+        cliq.run('NOISE FROM "../out.noise"\nI [0]\n')
     # text has no folder of its own: the working directory, and nothing is left from the calls above
     with pytest.raises(cliq.CliqError, match="cannot read noise file"):
         cliq.run(text)

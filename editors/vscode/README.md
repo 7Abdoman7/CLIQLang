@@ -14,7 +14,7 @@ MEASURE [0, 1]
 
 **Editing**
 - Syntax highlighting: gates, rotation angles, `@` variational knobs, `if`/`while`/`for`/`with`, `DEFINE`, `NOISE`, `MATRIX:`, `MACRO`, `ORACLE`, `MEASURE`, `CHIP`, `MAP`, comments.
-- Noise can be set for one gate or qubit (`NOISE DEP CNOT [1] = 0.02`), grouped in `NOISE { ... }` or loaded with `NOISE FROM "file"`, if your `cliq` is new enough.
+- Noise can be set for one gate or qubit (`NOISE DEP CNOT [1] = 0.02`), grouped in `NOISE { ... }` or loaded with `NOISE FROM "file"`, and can grow with time (`T1`, `T2`, `IDLE`), hit two qubits at once (`DEP2`) or be your own (`KRAUS:`), if your `cliq` is new enough.
 - `CHIP` and `MAP` put a circuit on a chip with limited connections, and `NOISE SWAP` / `NOISE LINK` make the routing SWAPs noisy. To see the mapping and SWAPs, type `map` at the `cliq>` prompt that Run File opens.
 - `#` comments, bracket matching, auto-indent and folding of blocks.
 - Snippets: type `bell`, `ghz`, `for`, `while`, `if`, `macro`, `noise`, `vqe`, ... and press Tab.

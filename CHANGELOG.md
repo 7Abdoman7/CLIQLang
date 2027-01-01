@@ -15,6 +15,9 @@ The VS Code extension has its own [changelog](editors/vscode/CHANGELOG.md).
   `KRAUS: NAME = [..] [..]` with `NOISE CHANNEL NAME = p` is a channel of your own. Noisy shot counts with Pauli
   errors only and no measurement are faster, with the same results.
   On a chip, `T1`, `T2` or `IDLE` also put the routing SWAPs on the clock, so `--chip` and `--map` change the results.
+  Works in the command line, the prompt, Python and the playground; the VS Code extension highlights, completes and
+  has snippets for the new lines. No new command, option or Python function. Stabilizer, `mps`, VQE and hardware
+  runs do not use these rates, as before.
 - **Noise rates by gate and by qubit, and noise files** (ADR-074). `NOISE DEP CNOT = 0.02`, `NOISE DEP [0] = 0.01`
   and both together (`NOISE DEP CNOT [1] = 0.05`) override the rate for every gate; `NOISE { ... }` groups rates;
   `NOISE FROM "device.noise"` and `--noise FILE` read them from a file. Python: `noise=` on `cliq.run` and

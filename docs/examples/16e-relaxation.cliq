@@ -1,0 +1,5 @@
+# A 1 that fades: I does nothing, so make it a 100us wait
+NOISE T1 = 100us
+NOISE TIME I = 100us
+X [0]
+I [0]

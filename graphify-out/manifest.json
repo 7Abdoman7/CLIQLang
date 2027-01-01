@@ -696,9 +696,9 @@
     "semantic_hash": ""
   },
   "CHANGELOG.md": {
-    "mtime": 1798823009.25716,
-    "seen": 1798823152.2947297,
-    "ast_hash": "e73579c486de44163fe109c6e3723a68",
+    "mtime": 1798826922.4063487,
+    "seen": 1798826969.0080945,
+    "ast_hash": "a400afe19d83d1539d37d1a6d27be638",
     "semantic_hash": ""
   },
   "README.md": {
@@ -876,9 +876,9 @@
     "semantic_hash": ""
   },
   "editors/vscode/README.md": {
-    "mtime": 1798818779.5540533,
-    "seen": 1798823152.2947974,
-    "ast_hash": "eedda4fc9faa2190c3dada828256a38a",
+    "mtime": 1798826922.394983,
+    "seen": 1798826969.0081348,
+    "ast_hash": "5b4905743b3c4c69de099138280e8dfd",
     "semantic_hash": ""
   },
   "editors/vscode/walkthrough/backends.md": {
@@ -1206,9 +1206,9 @@
     "semantic_hash": ""
   },
   "CLAUDE.md": {
-    "mtime": 1798818779.542292,
-    "seen": 1798823152.2947304,
-    "ast_hash": "19442653f267d32034441d284e6f6797",
+    "mtime": 1798826922.3969321,
+    "seen": 1798826969.0080957,
+    "ast_hash": "5a3180d07dd91b768adaf11162dd4f5b",
     "semantic_hash": ""
   },
   "CODE_OF_CONDUCT.md": {
@@ -1260,9 +1260,9 @@
     "semantic_hash": ""
   },
   "python/cliq/hardware.py": {
-    "mtime": 1798820952.2295644,
-    "seen": 1798823152.294636,
-    "ast_hash": "e51fc8a9cf4ea4c0a4b66c128362f876",
+    "mtime": 1798823428.331404,
+    "seen": 1798826969.0079727,
+    "ast_hash": "bc224acc8b859c834999141174ad63cb",
     "semantic_hash": ""
   },
   "python/tests/test_hardware.py": {
@@ -1308,8 +1308,8 @@
     "semantic_hash": ""
   },
   "web/src/data/facts.json": {
-    "mtime": 1798823029.6873896,
-    "seen": 1798823152.2946813,
+    "mtime": 1798826931.2425697,
+    "seen": 1798826969.0080311,
     "ast_hash": "0083232004c906f7dc072c0c72f0cb2f",
     "semantic_hash": ""
   },
@@ -1344,9 +1344,9 @@
     "semantic_hash": ""
   },
   "web/src/sections/Features.tsx": {
-    "mtime": 1798818779.7676136,
-    "seen": 1798823152.294698,
-    "ast_hash": "b84e3a842de8d44a6022038eac9f61ad",
+    "mtime": 1798826922.3944244,
+    "seen": 1798826969.0080533,
+    "ast_hash": "0344b7aa257742c1be2dec3f9fb7103b",
     "semantic_hash": ""
   },
   "web/src/sections/Hero.tsx": {
@@ -1422,9 +1422,9 @@
     "semantic_hash": ""
   },
   ".claude/skills/feature-parity/SKILL.md": {
-    "mtime": 1798818779.541831,
-    "seen": 1798823152.2947245,
-    "ast_hash": "ba00032d4b21464afb1a6988f62fc06a",
+    "mtime": 1798826961.684908,
+    "seen": 1798826969.008088,
+    "ast_hash": "dc48b57b07b07b96b96f632a1084333e",
     "semantic_hash": ""
   },
   "scripts/check_parity.py": {
@@ -1488,9 +1488,9 @@
     "semantic_hash": ""
   },
   "web/src/book/book.json": {
-    "mtime": 1798823029.7313898,
-    "seen": 1798823152.2946613,
-    "ast_hash": "18dd250abbb4b9edf3d522f9e64285fc",
+    "mtime": 1798826931.2985697,
+    "seen": 1798826969.008005,
+    "ast_hash": "5b1e0481dc9a84ab74c00c3866852e19",
     "semantic_hash": ""
   },
   "web/src/book/data.ts": {
@@ -1620,9 +1620,9 @@
     "semantic_hash": ""
   },
   "web/src/book/outline.json": {
-    "mtime": 1798823029.7313898,
-    "seen": 1798823152.294664,
-    "ast_hash": "edf0cfc6e88af05f1baabcca152e2431",
+    "mtime": 1798826931.2985697,
+    "seen": 1798826969.0080082,
+    "ast_hash": "b013fa32fd75f72599554c30db25e3c2",
     "semantic_hash": ""
   },
   "web/src/components/PhoneArt.tsx": {
@@ -1674,8 +1674,8 @@
     "semantic_hash": ""
   },
   "web/src/walkthrough/walkthrough.json": {
-    "mtime": 1798823029.7633896,
-    "seen": 1798823152.294707,
+    "mtime": 1798826931.3425698,
+    "seen": 1798826969.0080647,
     "ast_hash": "e128308d24731b44884857ffaf82e33a",
     "semantic_hash": ""
   },
@@ -1782,9 +1782,9 @@
     "semantic_hash": ""
   },
   ".claude/skills/cliq-team/SKILL.md": {
-    "mtime": 1798818779.541831,
-    "seen": 1798823152.294722,
-    "ast_hash": "202c375f855e54edff78d38cc7a9bd08",
+    "mtime": 1798826922.3965893,
+    "seen": 1798826969.0080848,
+    "ast_hash": "9b4e099edc02653ad5804be43ec613dc",
     "semantic_hash": ""
   },
   ".claude/skills/desktop-check/SKILL.md": {
@@ -1872,9 +1872,9 @@
     "semantic_hash": ""
   },
   "python/tests/test_mapping.py": {
-    "mtime": 1798822904.761255,
-    "seen": 1798823152.294642,
-    "ast_hash": "2a5ac03141d66f3b61816484506c6b11",
+    "mtime": 1798823405.2996278,
+    "seen": 1798826969.0079803,
+    "ast_hash": "6afbffad8a17659a1f37fd15547849ee",
     "semantic_hash": ""
   },
   ".claude/skills/video-shorts/SKILL.md": {
@@ -1884,9 +1884,9 @@
     "semantic_hash": ""
   },
   "book/12-chips.md": {
-    "mtime": 1798818779.5498984,
-    "seen": 1798823152.2947829,
-    "ast_hash": "8b54c79a275978e70af241c9ab48d6f3",
+    "mtime": 1798826922.3805711,
+    "seen": 1798826969.008119,
+    "ast_hash": "ede3177dffb2dfb580c2bff067f1069d",
     "semantic_hash": ""
   },
   "my-maven-project/rust/app/src/native/diagram.rs": {

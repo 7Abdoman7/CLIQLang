@@ -15,6 +15,7 @@ MEASURE [0, 1]
 **Editing**
 - Syntax highlighting: gates, rotation angles, `@` variational knobs, `if`/`while`/`for`/`with`, `DEFINE`, `NOISE`, `MATRIX:`, `MACRO`, `ORACLE`, `MEASURE`, `CHIP`, `MAP`, comments.
 - `CHIP` and `MAP` put a circuit on a chip with limited connections, and `NOISE SWAP` / `NOISE LINK` make the routing SWAPs noisy. To see the mapping and SWAPs, type `map` at the `cliq>` prompt that Run File opens.
+- Circuits above 24 qubits (up to 1024) open in the builder and at the prompt to draw and map, without simulating. `CHIP file NAME` reads a Qiskit, pytket, Braket or plain-pairs chip file. Layouts (`--map`, `--save-layout`) and checking an already-routed circuit (`cliq map --routed`) are terminal commands.
 - `#` comments, bracket matching, auto-indent and folding of blocks.
 - Snippets: type `bell`, `ghz`, `for`, `while`, `if`, `macro`, `noise`, `vqe`, ... and press Tab.
 - A file icon for `.cliq` files in themes that show language icons.

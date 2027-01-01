@@ -1005,6 +1005,9 @@ class NoiseReport:
     notes: List[str]
     ideal: Dict[str, float]
     noisy: Dict[str, float]
+    outcomes_total: int
+    """How many outcomes either side sees. ``ideal`` and ``noisy`` hold at most the 4096
+    likeliest (a warning says when they are cut); the distance and fidelities use all."""
     total_variation: float
     hellinger_fidelity: float
     state_fidelity: Optional[float]
@@ -1050,6 +1053,12 @@ def noise_report(
     )
     r = json.loads(text)
     on = r["chip"] or {}
+    listed, total = len(r["outcomes"]), r["outcomes_total"]
+    if total > listed:
+        warnings = warnings + [
+            f"ideal and noisy list the {listed} likeliest of {total} outcomes; "
+            "the distance and fidelities use all of them"
+        ]
     return NoiseReport(
         qubits=r["qubits"],
         method=r["method"],
@@ -1060,6 +1069,7 @@ def noise_report(
         notes=r["notes"],
         ideal={o["bits"]: o["ideal"] for o in r["outcomes"]},
         noisy={o["bits"]: o["noisy"] for o in r["outcomes"]},
+        outcomes_total=total,
         total_variation=r["total_variation"],
         hellinger_fidelity=r["hellinger_fidelity"],
         state_fidelity=r["state_fidelity"],

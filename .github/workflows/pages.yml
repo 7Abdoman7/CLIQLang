@@ -75,6 +75,7 @@ jobs:
           cp editors/playground/web/index.html editors/playground/web/app.js \
              editors/playground/web/cliq.js editors/playground/web/share.js editors/playground/web/style.css editors/playground/web/builder.js editors/playground/web/builder.css \
              editors/playground/web/cliq.wasm editors/playground/web/examples.json \
+             editors/playground/web/LICENSE-qiskit-ibm-runtime.txt \
              _site/playground/
           touch _site/.nojekyll
           find _site -type f | sort

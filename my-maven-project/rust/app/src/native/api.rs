@@ -289,6 +289,7 @@ pub fn noise_report<'a>(
         shots,
         legacy_seed: on.legacy_seed,
         q0_right,
+        progress: false,
     };
     let report = super::noise_report::report(&circuit, options)?;
     Ok((report.json(), warnings))

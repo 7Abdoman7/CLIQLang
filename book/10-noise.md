@@ -211,6 +211,9 @@ Read it from the top. A perfect Bell pair only gives `00` and `11`; here about 3
 `01` or `10`. The list at the bottom says why: on this chip, **reading** the qubits goes wrong more
 often than the gates do. That is a reason real experiments correct readout errors first.
 
+The report works in the [playground](https://cliqlang.org/playground/) too, in its Noise tab, up
+to 14 qubits. On your computer it takes wider circuits, with fewer shots the wider they are.
+
 The numbers are a snapshot from the day printed, not today's machine. The
 [Walkthrough, chapter 13](../docs/WALKTHROUGH.md#13-a-shaky-computer-noise) says exactly what is
 modelled and what is simplified.

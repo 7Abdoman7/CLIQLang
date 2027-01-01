@@ -16,6 +16,10 @@ use super::{Circuit, RED, chip_noise, density, has_measure, paint, route};
 
 /// Shots when none are asked for and the density matrix cannot be used.
 const DEFAULT_SHOTS: usize = 2000;
+const MIN_DEFAULT_SHOTS: usize = 100;
+/// Up to here the default is [`DEFAULT_SHOTS`]; each further qubit doubles the work of a shot,
+/// so it halves the default (18 qubits: 125 shots, seconds instead of minutes).
+const FULL_SHOTS_QUBITS: usize = 14;
 const MAX_SHOTS: usize = 10_000_000;
 /// Rows of the printed table, and outcomes listed in the JSON.
 const SHOWN: usize = 16;
@@ -29,6 +33,8 @@ pub(super) struct Options {
     pub legacy_seed: bool,
     /// Bitstrings with qubit 0 rightmost (Qiskit's order).
     pub q0_right: bool,
+    /// Say on stderr how long a wide circuit will take (the command and the prompt).
+    pub progress: bool,
 }
 
 struct Effect {
@@ -54,6 +60,15 @@ pub(super) struct Report {
     hellinger: f64,
     state: Option<f64>,
     effects: Vec<Effect>,
+}
+
+fn default_shots(qubits: usize) -> usize {
+    let halvings = qubits.saturating_sub(FULL_SHOTS_QUBITS);
+    (DEFAULT_SHOTS >> halvings.min(16)).max(MIN_DEFAULT_SHOTS)
+}
+
+fn say(line: &str) {
+    let _ = writeln!(std::io::stderr().lock(), "Note: {line}");
 }
 
 fn blocks(circuit: &Circuit) -> bool {
@@ -126,7 +141,12 @@ pub(super) fn report(circuit: &Circuit, o: Options) -> Result<Report, String> {
     }
     let shots = o
         .shots
-        .or_else(|| (n > density::MAX_QUBITS || blocks(circuit)).then_some(DEFAULT_SHOTS));
+        .or_else(|| (n > density::MAX_QUBITS || blocks(circuit)).then(|| default_shots(n)));
+    if o.progress && n > 18 {
+        say(&format!(
+            "{n} qubits: this report can take minutes (fewer --shots is faster; Ctrl+C stops it)"
+        ));
+    }
     let clean = circuit.without_noise();
     let pure = !has_measure(&clean.ops) && !blocks(&clean);
     let mut ideal_sampled = false;
@@ -142,13 +162,25 @@ pub(super) fn report(circuit: &Circuit, o: Options) -> Result<Report, String> {
         density::probabilities(&density::run(&clean)?.amps, n)
     } else {
         ideal_sampled = true;
-        counted(&clean, shots.unwrap_or(DEFAULT_SHOTS), &o)
+        counted(&clean, shots.unwrap_or_else(|| default_shots(n)), &o)
     };
     let psi = ideal_state.as_deref();
+    let started = o.progress.then(std::time::Instant::now);
     let (noisy, state) = outcome(circuit, shots, psi, &o)?;
     let all = hellinger(&ideal, &noisy);
     let mut effects = Vec::new();
-    for (name, source) in circuit.noise_sources() {
+    let sources = circuit.noise_sources();
+    // one more run for each source of noise, each about as long as the one just timed
+    if let Some(t) = started {
+        let more = t.elapsed().as_secs_f64() * sources.len() as f64;
+        if more > 5.0 {
+            say(&format!(
+                "about {more:.0} s more, to run the circuit with each of {} sources of noise off (fewer --shots is faster)",
+                sources.len()
+            ));
+        }
+    }
+    for (name, source) in sources {
         let (p, state_without) = outcome(&circuit.without_noise_of(source), shots, psi, &o)?;
         let without = hellinger(&ideal, &p);
         effects.push(Effect {
@@ -166,6 +198,15 @@ pub(super) fn report(circuit: &Circuit, o: Options) -> Result<Report, String> {
             .total_cmp(&rounded(a.gain))
             .then(state_gain(b).total_cmp(&state_gain(a)))
     });
+    let mut notes: Vec<String> = chip_noise::notes(circuit)
+        .iter()
+        .map(|n| n.trim_start_matches("Note: ").to_string())
+        .collect();
+    if let Some(k) = shots.filter(|&k| o.shots.is_none() && k < DEFAULT_SHOTS) {
+        notes.push(format!(
+            "{k} shots by default at {n} qubits, to keep the time down: ask for more shots for smaller error bars"
+        ));
+    }
     Ok(Report {
         qubits: n,
         options: o,
@@ -176,10 +217,7 @@ pub(super) fn report(circuit: &Circuit, o: Options) -> Result<Report, String> {
             .chip
             .as_ref()
             .map(|c| (c.name().to_string(), c.date().to_string())),
-        notes: chip_noise::notes(circuit)
-            .iter()
-            .map(|n| n.trim_start_matches("Note: ").to_string())
-            .collect(),
+        notes,
         total_variation: total_variation(&ideal, &noisy),
         hellinger: all,
         state,
@@ -420,7 +458,8 @@ and what each source of noise costs (the circuit run again with it off).
 
   --noise FILE     add the noise of a noise file, or of a chip: --noise ibm_fez
   --shots N        count N shots instead of the exact density matrix (which is used up to
-                   13 qubits without if/while blocks; else 2000 shots)
+                   13 qubits without if/while blocks; else 2000 shots, halved for each
+                   qubit above 14, not below 100)
   --seed N         seed of the shots (without it CLIQ_SEED, and without that a fresh one)
   --legacy-seed    draw from the seed as CLIQ 2.6.0 and earlier did
   --chip SHAPE     the chip the qubits sit on, instead of a CHIP line
@@ -527,6 +566,7 @@ fn run(a: &Args) -> Result<(String, String), String> {
     let warnings = circuit.warnings.clone();
     let circuit = route::with_swap_noise(circuit, &ask)?;
     let mut options = a.options;
+    options.progress = true;
     if !a.seeded {
         options.seed = tools::default_seed();
     }

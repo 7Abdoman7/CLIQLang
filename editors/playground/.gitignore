@@ -1,3 +1,4 @@
 wasm/target/
 web/cliq.wasm
 web/examples.json
+web/LICENSE-qiskit-ibm-runtime.txt

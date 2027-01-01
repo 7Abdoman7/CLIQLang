@@ -1566,6 +1566,15 @@ fn ibm_devices_detail_saves_the_noise_data_that_noise_from_then_uses() {
         out(&d),
         err(&d)
     );
+    // with --json the saving is still said, and stdout stays JSON
+    let d = env.run(&["devices", "ibm:ibm_test", "--json"]);
+    assert!(d.status.success(), "{}\n{}", out(&d), err(&d));
+    assert!(out(&d).trim_start().starts_with('{'), "{}", out(&d));
+    assert!(
+        err(&d).contains("saved for NOISE FROM ibm_test in "),
+        "{}",
+        err(&d)
+    );
     // no account needed from here: the copy is on this machine
     let off = env.again();
     let file = off.file("n.cliq", "NOISE FROM ibm_test\nI [0]\nI [1]\n");

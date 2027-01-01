@@ -270,3 +270,89 @@ fn known_three_qubit_gates_and_measurements_run() {
     let (out, _) = d.ok(&["noise", "c.cliq", "--shots", "200"]);
     assert!(out.contains("gate errors of ibm_brisbane"), "{out}");
 }
+
+impl Dir {
+    /// `cliq args` here with `typed` at its prompt: stdout and stderr together.
+    fn prompt(&self, args: &[&str], typed: &str) -> String {
+        use std::io::Write as _;
+        let mut child = Command::new(env!("CARGO_BIN_EXE_cliq"))
+            .args(args)
+            .current_dir(&self.0)
+            .env("CLIQ_COLOR", "never")
+            .env("CLIQ_CONFIG_DIR", self.0.join("cfg"))
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::piped())
+            .stderr(std::process::Stdio::piped())
+            .spawn()
+            .unwrap();
+        let mut stdin = child.stdin.take().unwrap();
+        stdin.write_all(typed.as_bytes()).unwrap();
+        drop(stdin);
+        let out = child.wait_with_output().unwrap();
+        String::from_utf8_lossy(&out.stdout).into_owned() + &String::from_utf8_lossy(&out.stderr)
+    }
+}
+
+#[test]
+fn map_save_adds_the_map_line_when_the_chip_comes_from_the_noise() {
+    let d = Dir::new("mapsave");
+    let circuit = "NOISE FROM ibm_fez\r\nH [0]\r\nX [0] [1]";
+    let file = d.write("b.cliq", circuit);
+    let said = d.prompt(&["b.cliq"], "map save\nexit\n");
+    assert!(said.contains("Saved line 2: MAP 0->"), "{said}");
+    let text = std::fs::read_to_string(&file).unwrap();
+    assert!(
+        text.starts_with("NOISE FROM ibm_fez\r\nMAP 0->"),
+        "{text:?}"
+    );
+    assert!(text.ends_with("\r\nH [0]\r\nX [0] [1]"), "{text:?}");
+    d.ok(&["noise", "b.cliq"]);
+    // the chip is only on the command line: a MAP line alone would not run without it
+    let file = d.write("c.cliq", "H [0]\nX [0] [1]\n");
+    let said = d.prompt(&["c.cliq", "--noise", "ibm_fez"], "map save\nexit\n");
+    assert!(said.contains("add 'CHIP ibm_fez'"), "{said}");
+    assert_eq!(std::fs::read_to_string(file).unwrap(), "H [0]\nX [0] [1]\n");
+}
+
+#[test]
+fn a_folder_named_like_a_chip_does_not_hide_the_chip() {
+    let d = Dir::new("chipdir");
+    std::fs::create_dir(d.0.join("ibm_fez")).unwrap();
+    d.write("a.cliq", "X [] [0]\n");
+    let (out, _) = d.ok(&["noise", "a.cliq", "--noise", "ibm_fez"]);
+    assert!(out.contains("noise of ibm_fez"), "{out}");
+}
+
+#[test]
+fn a_wide_circuit_gets_fewer_shots_by_default_and_is_told_so() {
+    let d = Dir::new("wide");
+    // readout errors only, which cost next to nothing to simulate
+    d.write("w.cliq", "NOISE MEAS_ERROR = 0.01\nX [] [14]\n");
+    let (out, _) = d.ok(&["noise", "w.cliq", "--json"]);
+    assert_eq!(numbers(&out, "shots"), [1000.0], "{out}");
+    assert!(out.contains("1000 shots by default at 15 qubits"), "{out}");
+    let (out, _) = d.ok(&["noise", "w.cliq", "--json", "--shots", "30"]);
+    assert_eq!(numbers(&out, "shots"), [30.0], "{out}");
+    assert!(!out.contains("by default"), "{out}");
+}
+
+#[test]
+fn the_licence_of_the_chip_data_goes_with_every_package_that_carries_it() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../..");
+    let read = |p: &str| {
+        std::fs::read_to_string(root.join(p))
+            .unwrap_or_else(|e| panic!("{p}: {e}"))
+            .replace("\r\n", "\n")
+    };
+    let name = "LICENSE-qiskit-ibm-runtime.txt";
+    assert_eq!(
+        read(&format!("python/{name}")),
+        read(&format!(
+            "my-maven-project/rust/app/src/native/ibm_noise/{name}"
+        ))
+    );
+    assert!(read("python/pyproject.toml").contains(&format!("\"{name}\"]")));
+    assert!(read("editors/playground/build.sh").contains(name));
+    assert!(read(".github/workflows/pages.yml").contains(name));
+    assert!(read("editors/playground/web/index.html").contains(name));
+}

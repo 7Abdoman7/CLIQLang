@@ -1267,6 +1267,14 @@ fn device_detail(text: &str, json: bool) -> ExitCode {
             ),
         ));
     }
+    // JSON has no line for it, and writing a file is never silent
+    if json && let Some(Ok((date, path))) = &noise {
+        eprint_line(&format!(
+            "Noise data of {date}, saved for NOISE FROM {} in {}",
+            spec.name,
+            path.display()
+        ));
+    }
     if json {
         println!(
             "{}",

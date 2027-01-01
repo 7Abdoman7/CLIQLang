@@ -4398,6 +4398,7 @@ impl Session<'_> {
     fn noise_report(&mut self) {
         let options = noise_report::Options {
             seed: tools::default_seed(),
+            progress: true,
             ..noise_report::Options::default()
         };
         match noise_report::report(self.circuit, options) {

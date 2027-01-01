@@ -26,7 +26,8 @@ The VS Code extension has its own [changelog](editors/vscode/CHANGELOG.md).
   `cliq devices ibm:ibm_fez` saves the current numbers on your computer. `cliq noise FILE` shows ideal and noisy
   chances side by side, total variation distance, Hellinger and state fidelity, and which source hurts most; also
   `noise` at the prompt, `cliq.noise_report` in Python, `CLIQ: Noise Report` in VS Code and a Noise tab in the
-  playground. Circuits without `NOISE FROM` a chip give the same results as before.
+  playground (up to 14 qubits there). Above 14 qubits the report counts fewer shots by default (18 qubits: 125)
+  and says how long it will take; `--shots` sets them. Circuits without `NOISE FROM` a chip give the same results as before.
 - Fixed: when a routing SWAP cut a line such as `X [0] [1,2]` in two, `--density` applied the noise of its control
   twice; sampled shots applied it once. `--density` results of such circuits change.
 - **Noise over time, on two qubits at once, and of your own** (ADR-075). `NOISE T1 = 100us` and `T2 = 80us` relax

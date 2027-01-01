@@ -183,6 +183,10 @@ r.chip, r.chip_date, round(r.hellinger_fidelity, 4)
 # ['readout errors of ibm_fez', 'gate errors of ibm_fez', 'relaxation of ibm_fez (T1, T2)']
 ```
 
+`r.ideal` and `r.noisy` list at most the 4096 likeliest outcomes; `r.outcomes_total` says how many
+there are, and a warning says when they are cut. The chip data is from qiskit-ibm-runtime, under the
+Apache 2.0 licence that comes with the package (`LICENSE-qiskit-ibm-runtime.txt`).
+
 ## VQE
 
 ```python

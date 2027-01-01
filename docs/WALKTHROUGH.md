@@ -2793,7 +2793,7 @@ takes one chip, and a `CHIP` line, if there is one, must name it.
 
 With an IBM account, `cliq devices ibm:ibm_fez` also saves today's calibration on your computer
 (under the CLIQ settings folder, in `noise/`), and `NOISE FROM ibm_fez` uses that copy from then
-on ("your saved copy"). Delete the file to go back to the built-in one. The built-in numbers come
+on ("your saved copy"). With `--json` the saving is said on stderr. Delete the file to go back to the built-in one. The built-in numbers come
 from qiskit-ibm-runtime (Apache 2.0); `cliq noise --license` prints the licence.
 
 ### What the noise does: `cliq noise`
@@ -2835,10 +2835,14 @@ The gains need not add up to what all the noise costs: errors overlap.
   Hellinger fidelity rises, largest first. Errors overlap, so the gains need not add up.
 
 Up to 13 qubits without `if`/`while` the numbers are exact. Above that, or with `--shots N`, they
-are counted over shots (2000 unless you say), with `+-` standard errors; `--seed` repeats them.
-Noisy shots of large circuits are slow, since each one runs the whole circuit. `--json` prints
-the same report for programs, `noise` at the `cliq>` prompt prints it for the loaded circuit, and
-in Python it is `cliq.noise_report`. The playground has a Noise tab.
+are counted over shots, with `+-` standard errors; `--seed` repeats them. Noisy shots of large
+circuits are slow, since each one runs the whole circuit once for every source of noise. So unless
+you say `--shots`, there are 2000 up to 14 qubits and half as many for each qubit above that, not
+below 100 (18 qubits: 125), and `cliq` says on stderr how long a slow report will still take.
+`--json` prints the same report for programs, `noise` at the `cliq>` prompt prints it for the
+loaded circuit, and in Python it is `cliq.noise_report` (`ideal` and `noisy` list at most the 4096
+likeliest outcomes; `outcomes_total` says how many there are). The playground has a Noise tab, for
+circuits of up to 14 qubits.
 
 ---
 

@@ -5,6 +5,8 @@ set -euo pipefail
 cd "$(dirname "$0")"
 (cd wasm && cargo build --release --locked --target wasm32-unknown-unknown)
 cp "${CARGO_TARGET_DIR:-wasm/target}/wasm32-unknown-unknown/release/cliq_wasm.wasm" web/cliq.wasm
+# the IBM chip data built into cliq.wasm is Apache 2.0: its licence goes with the page
+cp ../../my-maven-project/rust/app/src/native/ibm_noise/LICENSE-qiskit-ibm-runtime.txt web/
 node -e '
 const fs = require("fs"), path = require("path");
 const dir = "../../docs/examples";

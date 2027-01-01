@@ -1034,8 +1034,8 @@ impl Reader {
     /// The `--noise` file, if one is given: its rates come after the circuit's.
     pub fn extra(&mut self, sink: &mut Sink) -> Option<()> {
         match FILES.with(|f| f.borrow().extra.clone()) {
-            // `--noise ibm_fez` is the chip, unless a file has that name
-            Some(name) if calibration::is_chip_name(&name) && !Path::new(&name).exists() => {
+            // `--noise ibm_fez` is the chip, unless a file (not a folder) has that name
+            Some(name) if calibration::is_chip_name(&name) && !Path::new(&name).is_file() => {
                 self.chip(&name, None)
             }
             Some(name) => self.file(Path::new(&name), &name, None, sink),

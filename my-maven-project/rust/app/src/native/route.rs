@@ -2729,6 +2729,13 @@ impl Board {
                     files::short(&on.chip.name)
                 ));
             }
+            // the chip of `--noise` only: a MAP line would not run without it
+            Some(c) if self.map_line == 0 && !states_chip(loaded, &c.name) => {
+                return Err(format!(
+                    "The file has no CHIP line, so a MAP line would be an error there: add 'CHIP {}' to it first.",
+                    files::short(&c.name)
+                ));
+            }
             Some(_) => {}
         }
         let bytes = std::fs::read(path).map_err(|e| format!("Cannot read {path}: {e}"))?;
@@ -2756,8 +2763,23 @@ impl Board {
     }
 }
 
+/// Whether `line` is `NOISE FROM`, of `name` if one is given: such a line states the chip too.
+fn noise_from(line: &str, name: Option<&str>) -> bool {
+    let mut words = super::strip_comment(line).split_whitespace();
+    let mut next = |want: &str| words.next().is_some_and(|w| w.eq_ignore_ascii_case(want));
+    next("NOISE") && next("FROM") && name.is_none_or(next)
+}
+
+/// Whether `text` itself says which chip it runs on, so that a `MAP` line in it still runs.
+fn states_chip(text: &str, name: &str) -> bool {
+    text.lines().any(|line| {
+        let chip = keyword(super::strip_comment(line)).is_some_and(|k| k.0 == "CHIP");
+        chip || noise_from(line, Some(name))
+    })
+}
+
 /// `text` with its `MAP` line replaced by `map` (indentation and comment kept), or `map` added
-/// under the `CHIP` line; and the number of that line.
+/// under the `CHIP` or `NOISE FROM` line; and the number of that line.
 pub(super) fn with_map_line(
     text: &str,
     map_line: usize,
@@ -2794,7 +2816,7 @@ pub(super) fn with_map_line(
     } else {
         let i = chip_line.checked_sub(1)?;
         let chip = lines.get(i)?;
-        if !starts(chip, "CHIP") {
+        if !starts(chip, "CHIP") && !noise_from(chip, None) {
             return None;
         }
         let end = ending(chip);

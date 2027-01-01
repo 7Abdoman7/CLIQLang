@@ -159,6 +159,11 @@ if (!fs.existsSync(wasmPath)) {
     assert.ok(n >= 20, `compared ${n}`);
   });
 
+  test('the noise report stops at 14 qubits: it would freeze the page', () => {
+    assert.match(cliq.noiseReport('NOISE MEAS_ERROR = 0.1\nX [] [14]\n').error, /up to 14 qubits.*has 15.*cliq noise FILE/);
+    assert.equal(cliq.noiseReport('NOISE MEAS_ERROR = 0.1\nX [] [13]\n').qubits, 14);
+  });
+
   test('the noise report: by hand, with a chip, and without noise', () => {
     // P(1) = 0.9 after the flip
     const r = cliq.noiseReport('NOISE BITFLIP = 0.1\nX [] [0]\n');

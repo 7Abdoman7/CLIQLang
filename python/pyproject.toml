@@ -8,7 +8,8 @@ dynamic = ["version"]
 description = "CLIQ quantum circuit language and statevector simulator, from Python"
 readme = "README.md"
 license = "MIT"
-license-files = ["LICENSE"]
+# the IBM chip data (`NOISE FROM ibm_fez`) is Apache 2.0; the linker may drop the copy in the binary
+license-files = ["LICENSE", "LICENSE-qiskit-ibm-runtime.txt"]
 requires-python = ">=3.9"
 dependencies = ["numpy>=1.21"]
 keywords = ["quantum", "quantum computing", "simulator", "openqasm", "qiskit", "cirq"]

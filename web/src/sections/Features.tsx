@@ -1,5 +1,5 @@
 import { useRef, type ReactNode } from 'react'
-import { Boxes, Cpu, GraduationCap, Network, PlugZap, ShieldCheck, SquareTerminal, Waypoints } from 'lucide-react'
+import { AudioWaveform, Boxes, Cpu, GraduationCap, Network, PlugZap, ShieldCheck, SquareTerminal, Waypoints } from 'lucide-react'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useGSAP } from '@gsap/react'
@@ -68,6 +68,16 @@ X [0] [2]
           </Tile>
           <Tile className="md:col-span-2" icon={<Network size={20} aria-hidden />} title="Plays well with others" art={<FormatsArt />}>
             <p>OpenQASM 2 and 3 in and out, <code className="font-mono text-cyan">--json</code>, Qiskit's gate matrices. Diff your answers against Qiskit like a responsible adult.</p>
+          </Tile>
+          <Tile className="md:col-span-6" icon={<AudioWaveform size={20} aria-hidden />} title="Noise from real chips" foot={<Chip tone="cyan">The numbers are a dated snapshot, not today's machine.</Chip>}>
+            <p className="mb-4"><code className="font-mono text-cyan">NOISE FROM ibm_fez</code> puts your circuit on a real IBM chip and applies its gate errors, <code className="font-mono">T1</code>, <code className="font-mono">T2</code> and readout errors, with no account. <code className="font-mono text-cyan">cliq noise</code> shows ideal against noisy and what hurts most.</p>
+            <Terminal title="cliq noise bell-fez.cliq">{`result   ideal    noisy
+00      0.5000   0.4921
+11      0.5000   0.4776
+01      0.0000   0.0155
+10      0.0000   0.0147
+
+Hellinger fidelity  0.9697`}</Terminal>
           </Tile>
           <Tile className="md:col-span-3" icon={<PlugZap size={20} aria-hidden />} title="Real hardware" foot={<Chip>Run live on IonQ's cloud simulator. IBM and Braket are tested against mock servers only, so far. We are being honest. It is a feature.</Chip>}>
             <p>IBM Quantum, IonQ and Amazon Braket through <code className="font-mono">curl</code>. Nothing is submitted without a confirmation question. Before that, give your circuit a chip shape and <code className="font-mono text-cyan">cliq map</code> shows the SWAPs your qubit placement costs.</p>

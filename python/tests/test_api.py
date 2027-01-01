@@ -240,3 +240,14 @@ def test_relaxation_joint_errors_and_channels():
     assert set(shots.counts) == {"00", "01", "10", "11"}
     with pytest.raises(cliq.CliqError):
         cliq.run("NOISE T1 = 1us\nNOISE T2 = 3us\nH [0]\n")
+
+
+def test_noise_report_says_when_the_outcomes_are_cut():
+    wide = "".join(f"H [{q}]\n" for q in range(13)) + "NOISE MEAS_ERROR = 0.01\n"
+    r = cliq.noise_report(wide, shots=1, seed=1)
+    assert r.outcomes_total == 8192
+    assert len(r.ideal) == len(r.noisy) == 4096
+    assert any("4096 likeliest of 8192" in w for w in r.warnings), r.warnings
+    r = cliq.noise_report("H [0]\nNOISE MEAS_ERROR = 0.01\n")
+    assert r.outcomes_total == len(r.ideal) == 2
+    assert not r.warnings

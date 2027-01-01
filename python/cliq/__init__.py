@@ -39,6 +39,8 @@ __all__ = [
     "expectation",
     "noise_report",
     "NoiseReport",
+    "mitigate",
+    "Mitigated",
     "load",
     "from_qasm",
     "to_qasm",
@@ -861,6 +863,8 @@ class SimResult:
     ``bond_dimensions``     bond size at every cut; also ``max_bond``, ``truncation_error``,
                             ``fidelity_estimate`` (mps backend)
     ``memory``              with ``memory=True``: the bitstring of every shot
+    ``mitigation``          with ``mitigate``: ``{observable: Mitigated}``
+    ``approximate``         ``True`` when the stabilizer backend approximated relaxation
     ======================  ===========================================================
 
     ``data`` is the whole JSON document as a dict.
@@ -895,6 +899,9 @@ class SimResult:
         self.truncation_error: Optional[float] = data.get("truncation_error")
         self.fidelity_estimate: Optional[float] = data.get("fidelity_estimate")
         self.subset: Optional[Dict] = data.get("subset")
+        m = data.get("mitigation")
+        self.mitigation: Optional[Dict[str, "Mitigated"]] = _mitigated(m) if m else None
+        self.approximate: bool = bool(data.get("approximate"))
 
     def expectation(self, observable: str) -> float:
         """The value computed for ``observable`` (it must have been passed as ``expect``)."""
@@ -931,13 +938,19 @@ def simulate(
     minimize: str = "swaps",
     noise: Union[str, os.PathLike, None] = None,
     legacy_seed: bool = False,
+    mitigate: Optional[str] = None,
+    approximate: bool = False,
 ) -> SimResult:
     """Runs ``circuit`` on one of CLIQ's simulators and returns a :class:`SimResult`.
 
     ``backend`` is ``"statevector"`` (what :func:`run` uses), ``"density"`` (the density matrix,
     so ``NOISE`` is applied as exact channels; up to 13 qubits), ``"stabilizer"`` (Clifford
-    circuits with thousands of qubits, no ``NOISE``) or ``"mps"`` (matrix product state for low
-    entanglement and many qubits; ``bond_dim`` and ``cutoff`` set the truncation, no ``NOISE``).
+    circuits with thousands of qubits) or ``"mps"`` (matrix product state for low
+    entanglement and many qubits; ``bond_dim`` and ``cutoff`` set the truncation). With
+    ``NOISE``, the last two sample one noisy run per shot; the stabilizer backend takes Pauli
+    errors and relaxation with ``T2 <= T1``, and with ``approximate=True`` also a longer ``T2``,
+    as Pauli errors. ``mitigate`` (``"readout"``, ``"zne"`` or ``"readout,zne"``) also fills
+    :attr:`SimResult.mitigation` for the ``expect`` observables, as :func:`mitigate` does.
     Pass ``state=False`` to leave out the state vector and probabilities, which have ``2**n``
     entries. ``chip``, ``map`` and ``minimize`` are those of :func:`run` (only with
     ``NOISE SWAP`` or ``NOISE LINK``), ``noise`` and ``legacy_seed`` too. The numbers match ``cliq FILE --json --seed SEED`` with
@@ -985,8 +998,82 @@ def simulate(
         None if noise is None else os.fspath(noise),
         bool(legacy_seed),
         path=_file_of(circuit),
+        mitigate=mitigate,
+        approximate=bool(approximate),
     )
     return SimResult(json.loads(text), warnings)
+
+
+# ---- error mitigation ----
+
+
+@dataclass(frozen=True)
+class Mitigated:
+    """One observable as a noisy machine measures it (``raw``), and with noise taken back out
+    (``mitigated``), each with its shot error; ``ideal`` is the value without noise."""
+
+    ideal: float
+    raw: float
+    raw_error: float
+    mitigated: float
+    mitigated_error: float
+    scales: List[Tuple[int, float, float]]
+    """With ``zne``: ``(noise scale, value, error)`` of each run."""
+    clipped: List[str]
+    """Pauli terms whose corrected value left [-1, 1] and was cut back."""
+    warnings: List[str] = field(default_factory=list)
+    """Why the mitigated value means little, when it does (a readout error close to 50/50)."""
+
+
+def _mitigated(m: Dict) -> Dict[str, Mitigated]:
+    return {
+        o["observable"]: Mitigated(
+            o["ideal"], o["raw"], o["raw_error"], o["mitigated"], o["mitigated_error"],
+            [(int(s["scale"]), s["value"], s["error"]) for s in o["scales"]],
+            list(o["clipped"]),
+            list(o.get("warnings", [])),
+        )
+        for o in m["observables"]
+    }
+
+
+def mitigate(
+    circuit: CircuitLike,
+    expect: Union[str, Iterable[str]],
+    method: str = "readout,zne",
+    shots: Optional[int] = None,
+    seed: Optional[int] = None,
+    bit_order: str = "q0-left",
+    chip: ChipLike = None,
+    map: MapLike = None,
+    minimize: str = "swaps",
+    noise: Union[str, os.PathLike, None] = None,
+) -> Dict[str, Mitigated]:
+    """Error mitigation (``cliq FILE --expect OBS --mitigate HOW``): ``{observable: Mitigated}``.
+
+    ``method`` is ``"readout"`` (invert each qubit's readout errors), ``"zne"`` (run every gate
+    1, 3 and 5 times over, ``G G^-1 G``, and extrapolate to no noise) or ``"readout,zne"``.
+    ``shots`` are the measurements of each Pauli term (4096 by default). The chances come from
+    the density matrix, so the circuit has at most 13 qubits and no ``if``/``while``. The other
+    arguments are those of :func:`run`.
+    """
+    exps = [expect] if isinstance(expect, str) else list(expect)
+    if shots is not None:
+        shots = int(shots)
+        if shots <= 0:
+            raise ValueError("shots is a positive whole number")
+    seed = _native.default_seed() if seed is None else int(seed)
+    if seed < 0:
+        raise ValueError("seed is a whole number >= 0")
+    placed = chip is not None or map is not None
+    program, qasm = _source(circuit) if placed else _program(circuit)
+    text, _ = _call(
+        _native.mitigate, program, exps, method, seed, shots, _qiskit_order(bit_order), qasm,
+        _chip_text(chip), _map_text(map, program, qasm, _file_of(circuit)), minimize,
+        None if noise is None else os.fspath(noise),
+        path=_file_of(circuit),
+    )
+    return _mitigated(json.loads(text))
 
 
 @dataclass
@@ -1100,6 +1187,16 @@ class VqeResult:
     history: np.ndarray
     """The energy after each iteration of the best start."""
     warnings: List[str]
+    ideal_energy: Optional[float] = None
+    """With ``NOISE``, ``energy`` is the noisy one and this the energy of the same angles
+    without noise."""
+    mitigated_energy: Optional[float] = None
+    """With ``mitigate``: the corrected energy, and :attr:`mitigated_error` its shot error."""
+    mitigated_error: Optional[float] = None
+    measured_energy: Optional[float] = None
+    """With ``shots`` or ``mitigate``: the energy as the noisy machine measures it, readout errors
+    included (``energy`` leaves them out), and :attr:`measured_error` its shot error."""
+    measured_error: Optional[float] = None
 
     @property
     def error(self) -> Optional[float]:
@@ -1114,6 +1211,9 @@ def vqe(
     optimizer: str = "bfgs",
     init: str = "random",
     seed: Optional[int] = None,
+    noise: Union[str, os.PathLike, None] = None,
+    mitigate: Optional[str] = None,
+    shots: Optional[int] = None,
 ) -> VqeResult:
     """Variational quantum eigensolver, as ``cliq FILE --vqe`` runs it.
 
@@ -1123,6 +1223,11 @@ def vqe(
     ``"bfgs"`` (default), ``"lbfgs"``, ``"cobyla"`` or ``"spsa"``; the best of several seeded
     starts wins, and ``init="zero"`` makes the first start all zeros (the Hartree-Fock state of a
     UCCSD circuit). ``seed`` varies the starts; the default is the one the command line uses.
+
+    With ``NOISE`` lines (or ``noise=``, a noise file or a chip) the angles are refined on the
+    energy of the density matrix (up to 13 qubits), which leaves readout errors out. ``shots`` per
+    Pauli term also measures the energy as the machine would (``measured_energy``), and
+    ``mitigate`` (see :func:`mitigate`) also estimates a corrected energy.
     """
     if init not in ("random", "zero"):
         raise ValueError("init is 'random' or 'zero'")
@@ -1148,9 +1253,17 @@ def vqe(
         init == "zero",
         None if seed is None else int(seed),
         path=_file_of(ansatz),
+        noise=None if noise is None else os.fspath(noise),
+        mitigate=mitigate,
+        shots=None if shots is None else int(shots),
     )
-    (qubits, params, energy, exact, theta, its, evals, history, circuit, warnings) = r
+    (qubits, params, energy, exact, theta, its, evals, history, circuit, warnings, ideal, (fixed, measured)) = r
     return VqeResult(
+        ideal_energy=ideal,
+        mitigated_energy=None if fixed is None else fixed[0],
+        mitigated_error=None if fixed is None else fixed[1],
+        measured_energy=None if measured is None else measured[0],
+        measured_error=None if measured is None else measured[1],
         energy=energy,
         exact_energy=exact,
         theta=np.array(theta, dtype=float),

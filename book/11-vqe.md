@@ -108,6 +108,36 @@ Hartree, of the ground energy is enough to predict how the molecule reacts. That
 exercise 11.2, and 11.3 is a small magnet model (the **transverse-field Ising chain**) that
 needs a deeper ansatz.
 
+## 11.5 VQE on a noisy machine
+
+Real machines are noisy. Add `NOISE` lines and CLIQ shows both energies:
+
+```cliq-vqe
+NOISE DEP = 0.02
+NOISE MEAS_ERROR = 0.02
+Ry(@) [0]
+CNOT [0,1]
+Ry(@) [1]
+```
+
+With `cliq h.cliq --vqe --mitigate readout,zne`, the Hamiltonian `Z0 Z1 + 0.5*X0 X1 - 0.3*Z0`
+and 4000 shots:
+
+```text
+Noisy Energy: -1.45330628
+Ideal Energy (same angles): -1.58292522
+Noise Gap: 0.12961894
+Mitigated Energy: -1.556185 ± 0.028825
+Clipped to [-1, 1]: Z0 Z1
+```
+
+The angles are almost right (their ideal energy is next to the true -1.583), but the noisy
+machine reports -1.453. That noisy energy is the state's own: readout errors are not part of
+it (the shot estimate, which measures as a machine would, includes them). Mitigation wins most of
+the difference back. The last line says that `Z0 Z1` went past 1 and was cut back: that term is
+the edge of the range, not a measurement, so trust the mitigated value less. More in the
+[Walkthrough, chapter 14](../docs/WALKTHROUGH.md#146-noisy-vqe).
+
 ## Exercises
 
 | Exercise | File | Task |

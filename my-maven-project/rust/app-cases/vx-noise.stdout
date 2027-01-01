@@ -1,0 +1,27 @@
+Noise depolarization set to: 0.10000000149011612
+[36m=== VQE Mode ===[0m
+[36mCircuit Analysis:[0m
+  Number of qubits: [94m1[0m
+  Number of parameters (@): [94m1[0m
+  Measurements found: [32m✓ No[0m
+
+[92mEnter Hamiltonian (e.g., "Z0 Z1 + 0.5*X0 X1"):[0m
+[92m> [0m[92mNumber of iterations:[0m
+[92m> [0m[92mNumber of shots:[0m
+[92m> [0m[92mOutput JSON file:[0m
+[92m> [0m[36m
+🚀 Starting VQE optimization...[0m
+[32m
+=== VQE Final Results ===[0m
+[36mNoisy Energy: [0m[94m-0.86666666[0m
+[36mIdeal Energy (same angles): [0m[94m-1.00000000[0m
+[36mNoise Gap: [0m[94m0.13333334[0m
+[36mBest Energy without noise: [0m[94m-1.00000000[0m
+[36mAnalytical Energy: [0m[94m-1.00000000[0m
+[36mAbsolute Error: [0m[94m1.33e-01[0m
+[36mRelative Error: [0m[94m13.333334%[0m
+[36mShot Estimate (500 shots): [0m[94m-0.872000 ± 0.021891[0m
+[36mIterations: [0m[94m47[0m
+[36mExecution Time: [0m[94m[..][0m
+[36mResults saved to: [0m[94mout.json[0m
+[32m========================[0m

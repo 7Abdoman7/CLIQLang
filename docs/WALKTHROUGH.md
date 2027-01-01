@@ -2289,7 +2289,7 @@ Some things to know:
   it more likely that the qubit was 0 all along. After `NOISE DAMP = 0.3` and `H [0]`, the step
   says so, and the chance of a 1 has dropped from 50% to 41%:
   `[decoherence] No decay on qubit [0], so |1> is less likely (p=0.30000001192092896)`.
-* VQE mode does not allow noise.
+* VQE mode takes noise too ([chapter 14](#146-noisy-vqe)).
 
 ### Reading mistakes: `NOISE MEAS_ERROR`
 
@@ -2755,7 +2755,8 @@ in single precision, which is why 0.1 shows as 0.10000000149.)
 
 Two things to know: `--density` cannot follow a measurement that later gates depend on, so
 circuits with `if`/`while` on measured bits are refused (`MEASURE` itself is fine and removes
-coherence), and `--backend stabilizer|mps` do not take `NOISE`.
+coherence). `--backend stabilizer|mps` take `NOISE` as sampled histories, not as a density matrix
+([large circuits](#noise-on-large-circuits)).
 
 ### The noise of a real chip: `NOISE FROM ibm_fez`
 
@@ -2844,6 +2845,82 @@ below 100 (18 qubits: 125), and `cliq` says on stderr how long a slow report wil
 loaded circuit, and in Python it is `cliq.noise_report` (`ideal` and `noisy` list at most the 4096
 likeliest outcomes; `outcomes_total` says how many there are). The playground has a Noise tab, for
 circuits of up to 14 qubits.
+
+### Noise on large circuits
+
+The state vector stops at 24 qubits. The two backends of [17.5](#175-big-circuits---backend-stabilizer-and---backend-mps)
+take noisy circuits too: each run, and each shot, follows **one noisy history**, drawn at
+random. Here `ghz60.cliq` is `NOISE DEP = 0.002`, `H [0]` and 59 `CNOT`s in a row:
+
+```bash
+cliq ghz60.cliq --backend stabilizer --json --shots 1000 --seed 1 --no-state
+```
+
+A perfect GHZ state only gives all zeros or all ones. Here 838 of the 1000 shots do, and the
+rest are spread over 126 other bitstrings.
+
+* **MPS** takes every kind of noise, `DAMP`, `T1` and your own `KRAUS:` channels included.
+* **Stabilizer** takes what a Clifford simulator can hold: the Pauli errors (`DEP`, `FID`,
+  `PHASEFLIP`, `BITFLIP`, `DEP2`, `IDLE`, readout errors, `SWAP` and `LINK`, a chip's gate
+  errors), and relaxation where `T2` is not longer than `T1`, which is exactly a mixture of resets
+  and `Z` errors. It refuses `DAMP` and `CHANNEL` lines and says why.
+* With a longer `T2` (only `T1` typed means `T2 = 2 T1`, and many chip qubits are like this),
+  add `--approximate`. The relaxation is then applied as `X`, `Y` and `Z` errors. That keeps how
+  fast coherence fades, but not that a relaxing qubit drifts to 0, so the output says
+  `approximate`.
+
+The marginals, `--expect` values and stabilizers are those of **one** noisy history, as the state
+of the default simulator is; for averages use `--shots` and count. Shots of a large noisy circuit
+each run the whole circuit, and `cliq` says on stderr how long a slow run will take.
+
+### Taking noise back out: `--mitigate`
+
+Real machines cannot switch noise off, but a value such as `<Z0 Z1>` can be corrected
+afterwards. CLIQ does this two ways:
+
+* `readout`: if you know how often a 0 is read as 1 and a 1 as 0, the wrong readings can be
+  undone on average (each qubit's 2x2 confusion matrix is inverted).
+* `zne`, **zero-noise extrapolation**: run every gate `G` once, then as `G G^-1 G` (3 times the
+  noise), then 5 times. Draw the line (a curve, really) through the three results and read it
+  where the noise would be 0: `(15 v1 - 10 v3 + 3 v5) / 8`.
+
+`bell.cliq` is a noisy Bell pair:
+
+```cliq
+# A noisy Bell pair
+NOISE DEP = 0.05
+NOISE MEAS_ERROR = 0.04
+H [0]
+CNOT [0,1]
+```
+
+```text
+$ cliq bell.cliq --expect "Z0 Z1" --mitigate readout,zne --seed 1
+<Z0 Z1> with noise, 4096 shots per term (seed 1)
+  ideal        1.000000
+  raw          0.740234 +- 0.010505
+  mitigated    0.971486 +- 0.030297   (readout inversion and zero-noise extrapolation at 1, 3, 5)
+  noise run  1x 0.874568, 3x 0.710154, 5x 0.584968
+```
+
+* **ideal** is the value without noise, **raw** what the noisy machine measures.
+* The `+-` is the **shot error**: each Pauli term is measured `--shots` times (4096 unless you
+  say). Mitigation makes it larger. That is its price.
+* **noise run** is the value at 1, 3 and 5 times the noise, already corrected for readout when
+  you ask for `readout`.
+* Neither way is exact. `zne` assumes the value changes smoothly with the noise; a value that
+  leaves [-1, 1] is cut back and named. Such a value is the edge of the range, not a measurement.
+* When every shot agrees, the `+-` is not 0: CLIQ allows for one outcome in `shots + 2` that did
+  not happen.
+* A qubit that is read almost like a coin toss (`NOISE MEAS_ERROR = 0.48`) cannot really be
+  corrected: CLIQ inverts it, multiplies the shot noise, and warns you.
+
+It needs `NOISE` lines and at most 13 qubits (the chances come from the density matrix), and
+cannot follow `if` or `while`. The change of basis before a measurement is taken to be noiseless.
+With `--json` the same numbers are under `"mitigation"`. At the `cliq>` prompt type
+`mitigate readout,zne Z0 Z1`; in Python use `cliq.mitigate`; the playground has a **Mitigate**
+tab (up to 9 qubits), and VS Code has **Error mitigation** under `CLIQ: Run with Backend...`.
+[VQE](#146-noisy-vqe) can mitigate its energy too.
 
 ---
 
@@ -3008,8 +3085,9 @@ energy went down, and `final_circuit` is your circuit with the knobs filled in.
   `Rx(pi*@)`, `Ry(-@)`.
 * Each `@` gate is its own knob. A loop or macro that makes 3 `@` gates makes 3 knobs.
   `Ry(@) [0,1]` is one knob shared by both targets.
-* No `MEASURE`, no `NOISE`, and no `if`/`while` blocks in a VQE circuit (the energy is measured
-  on the final state). `DEFINE`, `for`, `MACRO` and `WITH` are fine.
+* No `MEASURE` and no `if`/`while` blocks in a VQE circuit (the energy is measured
+  on the final state). `DEFINE`, `for`, `MACRO` and `WITH` are fine, and so is `NOISE`
+  ([14.6](#146-noisy-vqe)).
 * At most 24 qubits (circuit and Hamiltonian together). Above 16 qubits the exact answer is not
   worked out, and above about 20 each iteration takes seconds to minutes (see `docs/VQE_AUDIT.md`).
 
@@ -3054,7 +3132,54 @@ Output JSON file:
 (exit code 1)
 ```
 
-### 14.6 Other optimisers and starting points
+### 14.6 Noisy VQE
+
+Add `NOISE` lines to the circuit (or `--noise FILE`) and VQE answers a second question: how low
+does the energy get **on a noisy machine**? `CLIQ` first finds the best angles without noise, then
+goes on from there on the noisy energy, taken exactly from the density matrix (so at most 13
+qubits). Here `h.cliq` is:
+
+```cliq-vqe
+NOISE DEP = 0.02
+NOISE MEAS_ERROR = 0.02
+Ry(@) [0]
+CNOT [0,1]
+Ry(@) [1]
+```
+
+```bash
+cliq h.cliq --vqe --mitigate readout,zne
+```
+
+With the Hamiltonian `Z0 Z1 + 0.5*X0 X1 - 0.3*Z0`, 200 iterations and 4000 shots the results are:
+
+```text
+Noisy Energy: -1.45330628
+Ideal Energy (same angles): -1.58292522
+Noise Gap: 0.12961894
+Best Energy without noise: -1.58309519
+Analytical Energy: -1.58309519
+Absolute Error: 1.30e-01
+Relative Error: 8.198427%
+Shot Estimate (4000 shots): -1.348350 ± 0.010758
+Mitigated Energy: -1.556185 ± 0.028825
+Clipped to [-1, 1]: Z0 Z1
+```
+
+* **Noisy Energy** is the lowest the search found with noise. **Ideal Energy (same angles)** is what
+  those angles would give on a perfect machine, and the **Noise Gap** is the difference. Both
+  describe the state, so the **Noisy Energy** leaves readout errors (`MEAS_ERROR`) out.
+* The **Shot Estimate** now includes the readout errors, as a machine would measure it.
+* **Mitigated Energy** appears with `--mitigate` ([chapter 13](#taking-noise-back-out---mitigate)).
+* The results file gains `ideal_energy`, `noise_gap`, `ideal_optimum` and, with mitigation,
+  `mitigated_energy` and `mitigated_error`. `final_circuit` holds the gates with their angles,
+  without your `NOISE` lines.
+
+In Python: `cliq.vqe(ansatz, ham, noise="device.noise", mitigate="zne")`.
+`r.measured_energy` and `r.measured_error` are the Shot Estimate (give `shots=`, or `mitigate=`).
+On the command line `--vqe` asks for the number of shots itself, and refuses `--shots`.
+
+### 14.7 Other optimisers and starting points
 
 By default CLIQ uses BFGS from 8 random starts. Two more options go on the command line next to
 `--vqe`:
@@ -3072,7 +3197,7 @@ $ cliq 21-vqe-one-qubit.cliq --vqe --optimizer cobyla
 The results file then also says which `optimizer` and `initial_point` were used. The same
 `CLIQ_SEED` always gives the same answer, with any number of threads.
 
-### 14.7 Sharing a knob between gates
+### 14.8 Sharing a knob between gates
 
 Give the `@` a name and every gate with that name turns together:
 
@@ -3084,7 +3209,7 @@ Rx(2*@a) [1]
 
 Here there are two knobs, `a` and `b`. A plain `@` is still its own knob.
 
-### 14.8 Ready-made circuits: UCCSD and QAOA
+### 14.9 Ready-made circuits: UCCSD and QAOA
 
 ```text
 $ cliq ansatz uccsd --electrons 2 --qubits 4 > h2.cliq
@@ -3102,7 +3227,7 @@ $ cliq hamiltonian --maxcut 0-1,1-2,0-2
   (`--ising 'Z0 Z1 + 0.5*Z2'`). `hamiltonian --maxcut` gives the matching energy; its lowest
   value is minus the biggest cut.
 
-### 14.9 Hamiltonians from OpenFermion
+### 14.10 Hamiltonians from OpenFermion
 
 At the Hamiltonian question you can write `@file` instead of the formula. The file can hold a
 Hamiltonian written as in 14.3 or OpenFermion's own text (what `print(qubit_operator)` shows,
@@ -4224,9 +4349,11 @@ cliq chain.cliq --backend mps --bond-dim 16 --json --no-state --shots 100
 
 With 20 qubits or fewer the JSON also has the state vector (to compare with the default
 backend), and with no truncation it equals it to 1e-14. `--expect` uses the chain directly.
+With shots that run the circuit one by one (noise or measurements), `truncation_error`,
+`fidelity_estimate` and `max_bond` are the worst of all those runs.
 
-Things to know: neither backend takes `NOISE`, `--density` or `--qubits`; with `--seed` both
-repeat exactly; the OpenQASM import and `--bit-order` work as before.
+Things to know: both take `NOISE` ([chapter 13](#noise-on-large-circuits)), but neither takes
+`--density`, `--mitigate` or `--qubits`; with `--seed` both repeat exactly; the OpenQASM import and `--bit-order` work as before.
 `experiments/backend_qiskit_check.py` compares both with Qiskit (and Stim when installed), and
 `benchmarks/backends.py` times them.
 
@@ -4265,7 +4392,7 @@ the command palette:
 | Command | What it does |
 |---|---|
 | Run File (the play button, `Ctrl+Alt+R`) | opens the file in the stepping `cliq>` prompt in a terminal |
-| Run with Backend... | runs with the state vector, density matrix, stabilizer or MPS simulator, or VQE, and prints JSON |
+| Run with Backend... | runs with the state vector, density matrix, stabilizer or MPS simulator, VQE, or error mitigation, and prints the results |
 | Show as OpenQASM | opens the circuit as OpenQASM 3 beside the editor |
 | Estimate Memory, Time and Cost | opens `cliq estimate` (simulator and hardware estimates) beside the editor |
 | Check for a Quantum Device (dry run) | opens `cliq preflight` for an IBM, IonQ or Braket device; nothing is submitted (19.2) |
@@ -4357,7 +4484,9 @@ cliq.simulate("ghz.cliq", backend="stabilizer", shots=100, state=False).counts
 ```
 
 `cliq.run` and `cliq.simulate` take `noise="device.noise"` (the file of chapter 13) and
-`legacy_seed=True`, as the command line takes `--noise` and `--legacy-seed`.
+`legacy_seed=True`, as the command line takes `--noise` and `--legacy-seed`. `cliq.simulate` also
+takes `mitigate="readout,zne"` and, for the stabilizer backend, `approximate=True`, and
+`cliq.mitigate(circuit, "Z0 Z1")` returns the raw and corrected values (chapter 13).
 
 VQE mode is `cliq.vqe`. `cliq.uccsd`, `cliq.maxcut` and `cliq.hamiltonian` make the circuits and
 Hamiltonians that `cliq ansatz` and `cliq hamiltonian` print:
@@ -4769,8 +4898,8 @@ link it uses and the chance that no SWAP goes wrong (here 81.5% and 90.2%); a bl
   forces them apart, and the one SWAP lets the 1 fade more (`-1` would be a perfect 1).
 * Only the router's SWAPs are hit, not a `SWAP` you wrote. Your other `NOISE` lines act on your
   gates, as before, and not on the router's SWAPs.
-* Shots, the prompt's `f` and `b`, and `--density` include the errors; the stabilizer and MPS
-  backends refuse `NOISE`, and nothing is sent to real hardware.
+* Shots, the prompt's `f` and `b`, `--density` and the stabilizer and MPS backends include the
+  errors; nothing is sent to real hardware.
 * The router does not look at the rates: it keeps the SWAPs (or depth) small as before. Choose a
   `MAP` to stay off a bad link.
 
@@ -5040,7 +5169,7 @@ Rz(2*@+0.5) [1]
 ```
 
 **Prompt commands:** `f` `b` `state` `r` `run` `run <shots>` `frun` `rrun` `show <qubits>`
-`expect <observable>` `draw` `map` `recompile` `help` `exit`
+`expect <observable>` `mitigate <how> <observable>` `draw` `map` `recompile` `help` `exit`
 
 **Command line:** `cliq <file.cliq> [--vqe]`, with `CLIQ_SEED=<number>` for repeatable luck.
 `cliq file.qasm` opens OpenQASM; `--to-qasm`, `--to-qasm2` and `--to-cliq` convert;
@@ -5048,7 +5177,9 @@ Rz(2*@+0.5) [1]
 results for other programs; `--expect "Z0 Z1 + 0.5*X0"` prints expectation values;
 `--density` evolves the density matrix (exact noise, up to 13 qubits);
 `--noise FILE` adds a noise file's rates; `--legacy-seed` draws a noisy run's seed as CLIQ 2.6.0 did;
-`--backend stabilizer|mps [--bond-dim N] [--cutoff X]` runs Clifford or barely entangled circuits of any size;
+`--backend stabilizer|mps [--bond-dim N] [--cutoff X]` runs Clifford or barely entangled circuits of any size,
+with `NOISE` too (`--approximate`: relaxation as Pauli errors on the stabilizer backend);
+`--expect OBS --mitigate readout|zne|readout,zne [--shots N]` takes noise back out of a value;
 `--vqe [--optimizer bfgs|lbfgs|cobyla|spsa] [--init zero]` tunes `@` angles.
 Other commands: `cliq ansatz uccsd|qaoa`, `cliq hamiltonian --openfermion FILE|--maxcut EDGES`,
 `cliq check FILE` (guide book exercises), `cliq lsp` (editor server).

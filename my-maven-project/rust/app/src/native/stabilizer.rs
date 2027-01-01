@@ -57,6 +57,19 @@ impl Tableau {
         v[row * w + q / 64] >> (q % 64) & 1 == 1
     }
 
+    /// A Pauli error on qubit `q`: it flips the sign of every row that anticommutes with it.
+    pub(super) fn pauli(&mut self, name: char, q: usize) {
+        let w = self.w;
+        for row in 0..2 * self.n {
+            let (x, z) = (Self::bit(&self.x, w, row, q), Self::bit(&self.z, w, row, q));
+            self.r[row] ^= match name {
+                'X' => z,
+                'Y' => x != z,
+                _ => x,
+            };
+        }
+    }
+
     pub(super) fn h(&mut self, q: usize) {
         let (w, m, k) = (self.w, 1u64 << (q % 64), q / 64);
         for row in 0..2 * self.n {
@@ -609,6 +622,22 @@ pub(super) fn controlled(m: &[[C; 2]; 2]) -> Vec<C> {
 }
 
 impl Stabilizer {
+    /// The one-qubit gate of `op`, with its controls, on the target `t`.
+    pub(super) fn apply_target(&mut self, op: &Op, t: usize) -> Result<(), String> {
+        let Some(m) = op.mat.or_else(|| gate_matrix(&op.gate)) else {
+            return Err(format!("line {}: unknown gate {}", op.line, op.gate));
+        };
+        match op.controls.as_slice() {
+            [] => self.unitary(&[m[0][0], m[0][1], m[1][0], m[1][1]], &[t], op),
+            [c] => self.unitary(&controlled(&m), &[*c, t], op),
+            _ => Err(format!(
+                "the stabilizer backend only runs Clifford gates, and line {} has {} controls: use --backend mps (or the default state vector) for this circuit",
+                op.line,
+                op.controls.len()
+            )),
+        }
+    }
+
     pub(super) fn apply_op(&mut self, op: &Op) -> Result<(), String> {
         if op.gate == "SWAP" {
             if !op.controls.is_empty() {
@@ -636,24 +665,8 @@ impl Stabilizer {
             qs.sort_unstable();
             return self.unitary(big, &qs, op);
         }
-        let Some(m) = op.mat.or_else(|| gate_matrix(&op.gate)) else {
-            return Err(format!("line {}: unknown gate {}", op.line, op.gate));
-        };
         for &t in &op.targets {
-            match op.controls.as_slice() {
-                [] => {
-                    let u = [m[0][0], m[0][1], m[1][0], m[1][1]];
-                    self.unitary(&u, &[t], op)?;
-                }
-                [c] => self.unitary(&controlled(&m), &[*c, t], op)?,
-                _ => {
-                    return Err(format!(
-                        "the stabilizer backend only runs Clifford gates, and line {} has {} controls: use --backend mps (or the default state vector) for this circuit",
-                        op.line,
-                        op.controls.len()
-                    ));
-                }
-            }
+            self.apply_target(op, t)?;
         }
         Ok(())
     }

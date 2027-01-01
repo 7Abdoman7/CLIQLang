@@ -6,6 +6,16 @@ The VS Code extension has its own [changelog](editors/vscode/CHANGELOG.md).
 
 ## Unreleased
 
+- **Noise on large circuits, noisy VQE and error mitigation** (ADR-077). `--backend mps` runs every kind of `NOISE`
+  as sampled histories; `--backend stabilizer` runs Pauli errors and relaxation with `T2 <= T1`, and `--approximate`
+  also a longer `T2` as Pauli errors, labelled so. VQE takes `NOISE` (and `--noise`): the angles are refined on the
+  density-matrix energy, shown with the ideal energy at the same angles. `--mitigate readout|zne|readout,zne` with
+  `--expect` or `--vqe` gives raw and corrected values with shot errors; also `mitigate` at the prompt,
+  `cliq.mitigate` in Python, a Mitigate tab in the playground and an entry in VS Code's Run with Backend. VQE and the
+  two backends refused `NOISE` before; other results do not change. With shots that run one by one, MPS reports the
+  worst truncation of all of them; `--vqe` refuses `--shots`; Python's `vqe` returns `measured_energy`; a mitigated
+  value whose shots all agree keeps an error bar, and a readout error close to 50/50 is warned about.
+
 - Docs: the guide book (chapter 12), the website's feature list and the extension README now show wide circuits,
   chip files and mapping import; the team skills require this of every feature in its own pull request.
 

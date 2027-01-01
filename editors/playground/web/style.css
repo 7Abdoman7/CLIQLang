@@ -6,7 +6,7 @@ body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.4 system-ui,
 header { background:var(--panel); display:flex; flex-wrap:wrap; gap:.75rem 1rem; align-items:center; padding:.6rem 1rem; border-bottom:1px solid var(--line); }
 h1 { font-size:1.1rem; margin:0 1rem 0 0; } h1 span { color:var(--mut); font-weight:400; }
 label { color:var(--mut); font-size:.85rem; } input, select { font:inherit; color:var(--fg); background:var(--bg); border:1px solid var(--edge); border-radius:6px; padding:.3rem .5rem; }
-input[type=number] { width:6.5rem; }
+input[type=number] { width:6.5rem; } #mitigateForm { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; }
 button { font:inherit; border:1px solid var(--edge); background:var(--panel); color:var(--fg); border-radius:6px; padding:.3rem .9rem; cursor:pointer; } button:hover { border-color:var(--hi); }
 :focus-visible { outline:2px solid var(--hi); outline-offset:2px; }
 .home, nav a { color:var(--mut); text-decoration:none; font-size:.85rem; } .home:hover, nav a:hover { color:var(--fg); } .home { display:inline-flex; align-items:center; gap:.4rem; } nav { display:flex; gap:1rem; margin-left:auto; }

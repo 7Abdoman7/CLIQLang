@@ -176,7 +176,7 @@ pub(super) fn expectation_rho(
 
 /// `Tr(rho P)`: P|k> = i^ny (-1)^popcount(k & z) |k ^ x>, so the trace is the sum over k of
 /// that phase times rho[k][k ^ x].
-fn pauli_expectation_rho(ops: &[(char, usize)], rho: &[C], n: usize) -> f64 {
+pub(super) fn pauli_expectation_rho(ops: &[(char, usize)], rho: &[C], n: usize) -> f64 {
     let (mut x, mut z, mut ny) = (0usize, 0usize, 0u32);
     for &(p, q) in ops {
         let b = 1usize << (n - 1 - q);

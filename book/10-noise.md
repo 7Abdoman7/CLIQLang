@@ -218,7 +218,43 @@ The numbers are a snapshot from the day printed, not today's machine. The
 [Walkthrough, chapter 13](../docs/WALKTHROUGH.md#13-a-shaky-computer-noise) says exactly what is
 modelled and what is simplified.
 
-## 10.6 The real thing
+## 10.6 Taking noise back out
+
+You cannot switch the noise of a real machine off, but you can correct a value afterwards. Here
+is a noisy Bell pair again:
+
+```cliq
+# A noisy Bell pair
+NOISE DEP = 0.05
+NOISE MEAS_ERROR = 0.04
+H [0]
+CNOT [0,1]
+```
+
+```text
+$ cliq bell.cliq --expect "Z0 Z1" --mitigate readout,zne --seed 1
+<Z0 Z1> with noise, 4096 shots per term (seed 1)
+  ideal        1.000000
+  raw          0.740234 +- 0.010505
+  mitigated    0.971486 +- 0.030297   (readout inversion and zero-noise extrapolation at 1, 3, 5)
+  noise run  1x 0.874568, 3x 0.710154, 5x 0.584968
+```
+
+A perfect pair gives 1; the noisy one gives 0.74. Two tricks bring it to 0.97:
+
+* **Readout inversion.** You know each qubit is read wrong 4% of the time, so you can work out
+  what must have been there.
+* **Zero-noise extrapolation.** Replace every gate `G` by `G G^-1 G`: the circuit does the same
+  thing with three times the noise. Measure at 1, 3 and 5 times, and follow the trend back to 0.
+
+Look at the `+-`: the corrected value is less certain than the raw one. Mitigation is not free.
+It also works at the `cliq>` prompt (`mitigate zne Z0 Z1`) and in the playground's Mitigate tab.
+
+**Large circuits.** Noise also runs on `--backend stabilizer` and `--backend mps`, one random
+history per shot: a noisy GHZ state on 60 qubits is no problem
+([Walkthrough, chapter 13](../docs/WALKTHROUGH.md#noise-on-large-circuits)).
+
+## 10.7 The real thing
 
 A real chip has noise of its own, so the way to see it is to run the Bell pair there and compare
 with your model. `cliq run noisy-bell.cliq --device ionq:simulator` is free but noiseless;
@@ -230,6 +266,7 @@ nothing ([Walkthrough, chapter 19](../docs/WALKTHROUGH.md#19-real-quantum-hardwa
 
 * `cliq noise FILE` compares ideal and noisy results and ranks the sources of noise;
   `NOISE FROM ibm_fez` brings in a real chip's errors (a dated snapshot).
+* `--mitigate` takes noise back out of an average value, at the price of a larger error bar.
 * Noise is accidental gates: bit flips, phase flips, damping, readout errors. `NOISE` adds them
   to a CLIQ circuit; `run <shots>` shows the effect.
 * The bit-flip code stores `a|000⟩ + b|111⟩`, finds the error from parities, and fixes it with

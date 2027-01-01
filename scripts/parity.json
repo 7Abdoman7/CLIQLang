@@ -42,6 +42,8 @@
     "--backend": {"python": "simulate.backend", "vscode": "cliq.runWithBackend"},
     "--bond-dim": {"python": "simulate.bond_dim", "vscode": "cliq.runWithBackend"},
     "--cutoff": {"python": "simulate.cutoff", "vscode": "none: set it in cliq.run.extraArgs"},
+    "--mitigate": {"python": "simulate.mitigate", "vscode": "cliq.runWithBackend"},
+    "--approximate": {"python": "simulate.approximate", "vscode": "none: set it in cliq.run.extraArgs"},
     "--seed": {"python": "run.seed", "vscode": "none: set it in cliq.run.extraArgs"},
     "--bit-order": {"python": "run.bit_order", "vscode": "none: set it in cliq.run.extraArgs"},
     "--qiskit-order": {"python": "run.bit_order", "vscode": "none: set it in cliq.run.extraArgs"},

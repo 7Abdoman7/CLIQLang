@@ -59,6 +59,9 @@ export async function load(source) {
     /** What the noise does (`cliq noise --json`), or `{ error }`. */
     noiseReport: (src, { seed = 1, minimize = 'swaps' } = {}) =>
       take(withText(src, (p, n) => x.noise_report(p, n, seed >>> 0, minimize === 'depth' ? 1 : 0))),
+    /** A value with noise taken back out (`cliq --expect OBS --mitigate HOW`), or `{ error }`. `method` is 'readout', 'zne' or 'readout,zne'. */
+    mitigate: (src, observable, { method = 'readout,zne', seed = 1, minimize = 'swaps' } = {}) =>
+      take(withTexts([src, observable], (...a) => x.mitigate(...a, { readout: 1, zne: 2 }[method] ?? 3, seed >>> 0, minimize === 'depth' ? 1 : 0))),
     /** `{ error, warnings }` from CLIQ's own parser. */
     diagnose: (src) => take(withText(src, (p, n) => x.diagnose(p, n))),
     /** `{ qasm }` or `{ error }`. */

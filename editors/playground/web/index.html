@@ -72,12 +72,21 @@
       <button data-tab="shots">Shots</button>
       <button data-tab="qasm" id="other">OpenQASM</button>
       <button data-tab="noise" id="noiseTab" title="Ideal against noisy, and what hurts most" hidden>Noise</button>
+      <button data-tab="mitigate" id="mitigateTab" title="Take noise back out of an average value" hidden>Mitigate</button>
     </div>
     <p id="stale" role="status" hidden></p>
     <div id="states" class="tab"></div>
     <div id="shotsTab" class="tab" hidden></div>
     <pre id="qasm" class="tab" hidden></pre>
     <div id="noise" class="tab" hidden></div>
+    <div id="mitigate" class="tab" hidden>
+      <form id="mitigateForm">
+        <label>Observable <input id="observable" type="text" value="Z0" spellcheck="false" autocapitalize="off"></label>
+        <label>Method <select id="method"><option value="readout,zne">readout and ZNE</option><option value="readout">readout</option><option value="zne">ZNE</option></select></label>
+        <button>Mitigate</button>
+      </form>
+      <div id="mitigated" role="status"></div>
+    </div>
     <p class="licence">IBM chip noise data: <a href="LICENSE-qiskit-ibm-runtime.txt">Apache 2.0 licence</a> (from qiskit-ibm-runtime).</p>
   </section>
 </main>

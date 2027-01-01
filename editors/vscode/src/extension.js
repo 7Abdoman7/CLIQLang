@@ -5,7 +5,7 @@ const vscode = require('vscode');
 const { LanguageClient, TransportKind } = require('vscode-languageclient/node');
 const { serverCommand } = require('./server');
 const { openBuilder } = require('./builder');
-const { commandLine, shellKind, plain, BACKENDS, backendArgs, DEVICES, reportArgs, terminalArgs } = require('./commands');
+const { commandLine, shellKind, plain, BACKENDS, backendArgs, DEVICES, reportArgs, terminalArgs, MITIGATIONS } = require('./commands');
 
 let client;
 let terminal;
@@ -105,7 +105,18 @@ async function runWithBackend() {
     if (answer === undefined) return;
     bondDim = answer.trim() || undefined;
   }
-  runInTerminal(file, backendArgs(pick.id, { shots, bondDim }));
+  let observable;
+  let method;
+  if (pick.id === 'mitigate') {
+    observable = await vscode.window.showInputBox({
+      title: 'Observable', prompt: 'A Pauli sum, for example Z0 Z1 + 0.5*X0', value: 'Z0',
+      validateInput: (v) => (v.trim() !== '' && !/["']/.test(v) ? undefined : 'Write a Pauli sum without quotes'),
+    });
+    if (observable === undefined) return;
+    method = await vscode.window.showQuickPick(MITIGATIONS, { title: 'Mitigation', placeHolder: 'readout: invert readout errors; zne: extrapolate to zero noise' });
+    if (!method) return;
+  }
+  runInTerminal(file, backendArgs(pick.id, { shots, bondDim, observable, method }));
 }
 
 function exportQasm() {

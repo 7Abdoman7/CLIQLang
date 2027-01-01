@@ -5443,6 +5443,14 @@
     "ch-nc-9": {
       "digest": "94731b2154c4b38130663e73f5f5d2b040bc4bfe587165fa0a0c8280d817c9d8",
       "wild": []
+    },
+    "bk-mps-noise": {
+      "digest": "18c2b93dc9aeb39a8275113c5139a6559f74909570909f22b091bd122a40991c",
+      "wild": []
+    },
+    "bk-stab-noise": {
+      "digest": "0784b0512b45bfff047717db38787bb7985726eb1c506fd59b46e9cf50ea0142",
+      "wild": []
     }
   }
 }

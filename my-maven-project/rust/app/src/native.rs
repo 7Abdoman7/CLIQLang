@@ -28,6 +28,7 @@ mod json;
 mod kernels;
 mod limits;
 mod lsp;
+mod mitigate;
 mod mps;
 mod noise;
 mod noise_report;
@@ -5854,6 +5855,29 @@ impl Session<'_> {
         }
     }
 
+    /// `mitigate <readout|zne|readout,zne> <observable>`: the whole circuit's observable as a
+    /// noisy machine measures it, and with noise taken back out (`mitigate.rs`). The seed is
+    /// fixed, so that the prompt answers the same way every time.
+    fn mitigate(&mut self, args: &str) {
+        let Some((how, obs)) = args.split_once(char::is_whitespace) else {
+            self.println(&info(
+                "Usage: mitigate <readout|zne|readout,zne> <Pauli sum>. Example: 'mitigate readout,zne Z0 Z1'.",
+            ));
+            return;
+        };
+        let circuit = self.circuit;
+        let shots = mitigate::DEFAULT_SHOTS;
+        let found = mitigate::Method::parse(how).and_then(|method| {
+            let terms = [mitigate::terms(obs, circuit.qubits, false)?];
+            let e = mitigate::estimate(circuit, &terms, method, shots, 1, true)?;
+            Ok(mitigate::describe(obs, &e[0], method, shots, 1))
+        });
+        match found {
+            Ok(text) => self.println(text.trim_end()),
+            Err(e) => self.println(&warning(&e)),
+        }
+    }
+
     /// `Some(empty)` for an error already reported, like the original's empty array.
     fn parse_qubits(&mut self, arg: &str, n: usize) -> Option<Vec<usize>> {
         let mut cleaned = arg.trim();
@@ -5966,6 +5990,12 @@ impl Session<'_> {
                 "{}{}",
                 info("  noise"),
                 "         - What the noise does: ideal against noisy, and what hurts most."
+            );
+            self.println(&l);
+            let l = format!(
+                "{}{}",
+                info("  mitigate <how> <obs>"),
+                " - Noise taken out of a value: how is readout, zne or readout,zne."
             );
             self.println(&l);
         }
@@ -6232,7 +6262,7 @@ pub fn run(args: &[OsString]) -> ExitCode {
     };
     let args = &args[..];
     if tools::wanted(args) {
-        return tools::run(args);
+        return tools::run(args, vqe_options);
     }
     // The two compiler passes were removed (ADR-023): the original built an empty circuit.
     if let Some(flag) = args
@@ -6494,6 +6524,10 @@ fn session(src: Source, abs_path: &str, qasm: bool, ask: route::Ask) -> ExitCode
                 if command == "expect" || command.starts_with("expect ") {
                     // the observable keeps its capitals: `X0`, not `x0`
                     s.expect(line.trim()[6..].trim());
+                    continue;
+                }
+                if command == "mitigate" || command.starts_with("mitigate ") {
+                    s.mitigate(line.trim()[8..].trim());
                     continue;
                 }
                 match command.as_str() {
@@ -6758,7 +6792,11 @@ impl Session<'_> {
                 self.step = 0;
                 self.println(&success("Back to the start of the circuit."));
             }
-            _ if matches!(word, "state" | "run" | "frun" | "rrun" | "show" | "expect") => {
+            _ if matches!(
+                word,
+                "state" | "run" | "frun" | "rrun" | "show" | "expect" | "mitigate"
+            ) =>
+            {
                 self.println(&warning(&format!(
                     "'{word}' needs the state, which is not simulated above {MAX_QUBITS} qubits: use cliq FILE --backend stabilizer --json or --backend mps --json."
                 )));

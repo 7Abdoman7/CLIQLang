@@ -135,7 +135,9 @@ r.max_bond, r.truncation_error, r.fidelity_estimate
 `shots`, `seed`, `expect`, `bit_order`, `qubits` (a subset's distribution), `memory=True` (every
 shot's bitstring), `state=False` (leave out the `2**n` state vector and probabilities), and for
 `"mps"` `bond_dim` and `cutoff`. The stabilizer and MPS backends take circuits of more than 24
-qubits and no `NOISE` (so no `noise=` file).
+qubits, with `NOISE` too (one sampled noisy history per shot). The stabilizer backend takes
+Pauli errors and relaxation with `T2 <= T1`; `approximate=True` also takes a longer `T2`, as
+Pauli errors.
 
 ## Noise
 
@@ -187,7 +189,25 @@ r.chip, r.chip_date, round(r.hellinger_fidelity, 4)
 there are, and a warning says when they are cut. The chip data is from qiskit-ibm-runtime, under the
 Apache 2.0 licence that comes with the package (`LICENSE-qiskit-ibm-runtime.txt`).
 
+## Error mitigation
+
+`cliq.mitigate` measures a value as a noisy machine would (`raw`) and takes noise back out
+(`mitigated`), by inverting readout errors (`"readout"`), by zero-noise extrapolation with gate
+folding (`"zne"`), or both (the default). It needs `NOISE` and at most 13 qubits:
+
+```python
+noisy = "NOISE DEP = 0.05\nNOISE MEAS_ERROR = 0.04\nH [0]\nCNOT [0,1]\n"
+r = cliq.mitigate(noisy, "Z0 Z1", seed=1)["Z0 Z1"]
+round(r.ideal, 3), round(r.raw, 3), round(r.mitigated, 3), round(r.mitigated_error, 3)
+# (1.0, 0.74, 0.971, 0.03)
+```
+
 ## VQE
+
+With `NOISE` (or `noise=`), `cliq.vqe` refines the angles on the noisy energy (`r.energy`) and
+also gives `r.ideal_energy` at the same angles; `mitigate=` adds `r.mitigated_energy`. The noisy
+energy leaves readout errors out; `shots=` (or `mitigate=`) adds `r.measured_energy` and
+`r.measured_error`, the energy as the machine would measure it.
 
 ```python
 r = cliq.vqe("Ry(@) [0]\n", "Z0 + 0.5*X0", iterations=100)

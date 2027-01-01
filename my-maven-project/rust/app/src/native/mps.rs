@@ -464,6 +464,129 @@ impl Mps {
         keep as u8
     }
 
+    /// A Pauli error on qubit `q`.
+    pub(super) fn pauli(&mut self, name: char, q: usize) {
+        self.apply1(q, &pauli2(name));
+    }
+
+    /// The weight of 0 and of 1 on qubit `q`, with the center moved there.
+    fn weights(&mut self, q: usize) -> [f64; 2] {
+        self.move_center(q);
+        let (dl, dr) = (self.bond[q], self.bond[q + 1]);
+        let mut w = [0.0f64; 2];
+        for l in 0..dl {
+            for p in 0..2 {
+                for r in 0..dr {
+                    w[p] += self.a[q][(l * 2 + p) * dr + r].mag2();
+                }
+            }
+        }
+        w
+    }
+
+    /// Amplitude damping with `gamma`: one of its two operators, as the state vector run
+    /// samples it (`r` uniform in `[0, 1)`).
+    pub(super) fn damp(&mut self, q: usize, gamma: f64, r: f64) {
+        let [w0, w1] = self.weights(q);
+        if w1 <= 0.0 {
+            return;
+        }
+        let p1 = w1 / (w0 + w1);
+        let real = |re: f64| C { re, im: 0.0 };
+        let m = if 1.0 - r <= gamma * p1 {
+            let f = 1.0 / (p1).sqrt();
+            [C::ZERO, real(f), C::ZERO, C::ZERO]
+        } else {
+            let f = 1.0 / (1.0 - gamma * p1).sqrt();
+            [real(f), C::ZERO, C::ZERO, real(f * (1.0 - gamma).sqrt())]
+        };
+        self.apply1(q, &m);
+    }
+
+    /// One operator of a channel on one or two qubits (`qs[0]` the most significant), drawn
+    /// with the chance the state gives it, and the state normalised.
+    pub(super) fn kraus(&mut self, qs: &[usize], ops: &[Vec<C>], r: f64) {
+        let d = 1usize << qs.len();
+        // the qubits' reduced density matrix
+        let rho: Vec<C> = if let [q] = *qs {
+            self.move_center(q);
+            let (dl, dr) = (self.bond[q], self.bond[q + 1]);
+            let mut rho = vec![C::ZERO; 4];
+            for l in 0..dl {
+                for x in 0..dr {
+                    for i in 0..2 {
+                        for j in 0..2 {
+                            let a = self.a[q][(l * 2 + i) * dr + x];
+                            let b = self.a[q][(l * 2 + j) * dr + x];
+                            rho[i * 2 + j] = cadd(rho[i * 2 + j], cmul(a, cconj(b)));
+                        }
+                    }
+                }
+            }
+            rho
+        } else {
+            // two qubits may be far apart: from the 16 expectation values of their Paulis
+            self.ready();
+            let names = ['I', 'X', 'Y', 'Z'];
+            let mut rho = vec![C::ZERO; 16];
+            for (a, &pa) in names.iter().enumerate() {
+                for (b, &pb) in names.iter().enumerate() {
+                    let mut on = Vec::new();
+                    if a > 0 {
+                        on.push((pa, qs[0]));
+                    }
+                    if b > 0 {
+                        on.push((pb, qs[1]));
+                    }
+                    let value = self.expectation(&on) / 4.0;
+                    let (ma, mb) = (pauli2(pa), pauli2(pb));
+                    for i in 0..4 {
+                        for j in 0..4 {
+                            let e = cmul(ma[(i >> 1) * 2 + (j >> 1)], mb[(i & 1) * 2 + (j & 1)]);
+                            rho[i * 4 + j] = cadd(rho[i * 4 + j], cscale(e, value));
+                        }
+                    }
+                }
+            }
+            rho
+        };
+        // Tr(K rho K^dag)
+        let weights: Vec<f64> = ops
+            .iter()
+            .map(|k| {
+                let mut w = 0.0;
+                for row in 0..d {
+                    for i in 0..d {
+                        for j in 0..d {
+                            let t = cmul(k[row * d + i], rho[i * d + j]);
+                            w += cmul(t, cconj(k[row * d + j])).re;
+                        }
+                    }
+                }
+                w.max(0.0)
+            })
+            .collect();
+        let total: f64 = weights.iter().sum();
+        let mut left = r * total;
+        let mut pick = weights.iter().rposition(|&w| w > 0.0).unwrap_or(0);
+        for (k, &w) in weights.iter().enumerate() {
+            if left < w {
+                pick = k;
+                break;
+            }
+            left -= w;
+        }
+        // the state's norm is 1 before and after
+        let trace: f64 = (0..d).map(|i| rho[i * d + i].re).sum();
+        let f = (trace / weights[pick]).sqrt();
+        let m: Vec<C> = ops[pick].iter().map(|&v| cscale(v, f)).collect();
+        if let [q] = *qs {
+            self.apply1(q, &m);
+        } else {
+            self.apply_unitary(qs, &m);
+        }
+    }
+
     /// `[P(0), P(1)]` of every qubit.
     pub(super) fn marginals(&mut self) -> Vec<[f64; 2]> {
         let mut out = Vec::with_capacity(self.n);
@@ -655,6 +778,13 @@ pub(super) struct MpsBackend {
 }
 
 impl MpsBackend {
+    /// The one-qubit gate of `op`, with its controls, on the target `t`.
+    pub(super) fn apply_target(&mut self, op: &Op, t: usize) -> Result<(), String> {
+        let mut one = op.clone();
+        one.targets = vec![t];
+        self.apply_op(&one)
+    }
+
     pub(super) fn apply_op(&mut self, op: &Op) -> Result<(), String> {
         let c = op.controls.len();
         let check = |qs: &[usize]| -> Result<(), String> {

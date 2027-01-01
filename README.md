@@ -80,7 +80,7 @@ Final State Vector:
 | **Works with other tools** | Reads and writes OpenQASM 2.0 and 3.0, prints JSON, and uses Qiskit's gate matrices, so results can be compared with Qiskit. |
 | **Several backends** | State vector (default), density matrix, stabilizer (Clifford circuits, thousands of qubits) and matrix product state. |
 | **Fast** | Gate fusion and AVX2/FMA kernels, multi-threaded. Numbers against Qiskit Aer, Cirq, qsim and Qulacs are in [benchmarks/RESULTS.md](benchmarks/RESULTS.md). |
-| **Noise** | Noise for every gate, one gate or one qubit, noise that grows while a qubit waits (`T1`, `T2`, idle), joint two-qubit errors, one-sided readout errors and channels of your own. Sampled, or exact with `--density` (up to 13 qubits). The errors of six real IBM chips built in (`NOISE FROM ibm_fez`, a dated snapshot), and `cliq noise` to compare ideal and noisy and see what hurts most. |
+| **Noise** | Noise for every gate, one gate or one qubit, noise that grows while a qubit waits (`T1`, `T2`, idle), joint two-qubit errors, one-sided readout errors and channels of your own. Sampled, or exact with `--density` (up to 13 qubits). The errors of six real IBM chips built in (`NOISE FROM ibm_fez`, a dated snapshot), and `cliq noise` to compare ideal and noisy and see what hurts most. Noise runs on the stabilizer and MPS backends too (large circuits), VQE shows the noisy energy beside the ideal one, and `--mitigate` takes noise back out (readout inversion, zero-noise extrapolation). |
 | **Chips and SWAPs** | Give the circuit a chip shape, a bundled IBM coupling map or your device's wiring from a Qiskit, pytket or Braket file, place the qubits, and see the SWAPs it costs with `cliq map`. Add `NOISE SWAP` and a better placement gives better results. |
 | **Real hardware** | Send a circuit to IBM Quantum, IonQ or Amazon Braket. Nothing is submitted without your confirmation. |
 | **Python and Jupyter** | `pip install cliq-lang` runs CLIQ, OpenQASM, Qiskit and Cirq circuits on the same simulator. |
@@ -208,7 +208,9 @@ cliq <file.cliq | file.qasm> [options]
 | `--qubits LIST`, `--memory` | With `--json`: the distribution over some qubits; every shot's bitstring |
 | `--no-state` | With `--json`: leave out the state vector and probabilities (2^n numbers each), when only expectation values, counts or marginals are wanted |
 | `--density` | With `--json` or `--expect`: evolve the density matrix, so `NOISE` is applied as exact channels instead of sampled; up to 13 qubits. The JSON has `density_matrix`, `purity` and `trace` in place of `statevector` |
-| `--backend stabilizer\|mps` | With `--json` or `--expect`: run on a stabilizer tableau (Clifford circuits, thousands of qubits) or a matrix product state (low entanglement, tens to hundreds of qubits); the default is the state vector. No `NOISE`, no `--qubits`, no `--density` |
+| `--backend stabilizer\|mps` | With `--json` or `--expect`: run on a stabilizer tableau (Clifford circuits, thousands of qubits) or a matrix product state (low entanglement, tens to hundreds of qubits); the default is the state vector. `NOISE` is sampled, one noisy history per shot. No `--qubits`, no `--density` |
+| `--mitigate HOW` | With `--expect` (or `--vqe`): take noise back out of a value, `HOW` being `readout`, `zne` or `readout,zne`; raw and corrected values with their shot errors (`--shots N`, default 4096; up to 13 qubits) |
+| `--approximate` | With `--backend stabilizer`: apply relaxation as Pauli errors where `T2` is longer than `T1`, and label the result |
 | `--bond-dim N`, `--cutoff X` | With `--backend mps`: keep at most `N` singular values per cut (default 1024) and drop values while the discarded weight stays below `X` (default 1e-16); the JSON reports `max_bond`, `truncation_error` and `fidelity_estimate` |
 | `--noise FILE` | Add the noise rates of a file (`DEP = 0.01`, `DEP CNOT = 0.02`, `MEAS_ERROR [0] = 0.03`), as `NOISE FROM "FILE"` in the circuit does |
 | `--legacy-seed` | With `--json` or `--expect`: a noisy circuit draws from `--seed` as CLIQ 2.6.0 and earlier did |
@@ -223,6 +225,7 @@ cliq bell.qasm --json --shots 1000 --seed 1 --qiskit-order   # compare with Qisk
 cliq bell.cliq --expect "ZZ" --expect "XX - YY"               # exact expectation values
 cliq circuit.cliq --to-qasm > circuit.qasm                     # take a CLIQ circuit elsewhere
 cliq noisy.cliq --density --expect "Z0"                        # exact noisy expectation value
+cliq noisy.cliq --expect "Z0 Z1" --mitigate readout,zne         # noise taken back out
 cliq ghz2000.cliq --backend stabilizer --json --shots 1000 --no-state   # Clifford circuit, 2000 qubits
 cliq chain.cliq --backend mps --bond-dim 32 --json --no-state --expect "Z0 Z49"
 ```
@@ -465,7 +468,7 @@ $ cliq check --list               # all 37 exercises
 
 ## Editor tools
 
-- **VS Code** ([`editors/vscode`](editors/vscode/README.md)): syntax highlighting, snippets, a language client for `cliq lsp`, a play button and **CLIQ: Run with Backend...** (state vector, density matrix, stabilizer, MPS, VQE), OpenQASM export, cost estimates and hardware dry runs, exercise checking and a getting-started page. Install it from the [Marketplace](https://marketplace.visualstudio.com/items?itemName=7Abdoman7.cliq-lang) with `code --install-extension 7Abdoman7.cliq-lang`, or build it with `npm run package` and `code --install-extension cliq-lang.vsix`.
+- **VS Code** ([`editors/vscode`](editors/vscode/README.md)): syntax highlighting, snippets, a language client for `cliq lsp`, a play button and **CLIQ: Run with Backend...** (state vector, density matrix, stabilizer, MPS, VQE, error mitigation), OpenQASM export, cost estimates and hardware dry runs, exercise checking and a getting-started page. Install it from the [Marketplace](https://marketplace.visualstudio.com/items?itemName=7Abdoman7.cliq-lang) with `code --install-extension 7Abdoman7.cliq-lang`, or build it with `npm run package` and `code --install-extension cliq-lang.vsix`.
 - **Language server**: `cliq lsp` speaks the Language Server Protocol over stdio. Diagnostics come from CLIQ's own parser, plus hover, completion, document symbols and go-to-definition. Any LSP client can use it.
 - **Playground** ([cliqlang.org/playground](https://cliqlang.org/playground/)): the simulator compiled to WebAssembly, with an editor, live diagnostics, state vector, shots and OpenQASM import and export in the browser. To run it yourself: `editors/playground/build.sh`, then serve `editors/playground/web/`.
 

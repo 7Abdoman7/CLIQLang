@@ -52,8 +52,8 @@ To correct claims made by earlier drafts of this page:
   Java. The original Java implementation was retired after the Rust port
   (`my-maven-project/rust/DECISIONS.md`, ADR-047 to ADR-049).
 * It does not use ND4J or BLAS, and it has no GPU support. Large states use hand-written AVX2/FMA kernels, gate fusion and all CPU cores (see "Speed" in the README).
-* VQE mode has no error mitigation (no Richardson extrapolation), and it refuses circuits with
-  `NOISE` (the energy of a noisy trajectory is not defined), `MEASURE` or `if`/`while` blocks.
+* VQE mode takes `NOISE` (the energy of the density matrix, up to 13 qubits, without readout
+  errors) and `--mitigate`; it refuses `MEASURE` and `if`/`while` blocks.
 * Benchmarks against other simulators are in [`benchmarks/RESULTS.md`](../benchmarks/RESULTS.md),
   with the machine, library versions and every repeat. The VQE timings in
   [`docs/VQE_AUDIT.md`](VQE_AUDIT.md) are measured separately.

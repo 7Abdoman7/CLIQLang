@@ -1,5 +1,5 @@
 import { useRef, type ReactNode } from 'react'
-import { Boxes, Cpu, GraduationCap, Network, PlugZap, ShieldCheck, SquareTerminal, Waypoints } from 'lucide-react'
+import { Boxes, Cpu, GraduationCap, Network, PlugZap, ShieldCheck, SquareTerminal, Waypoints, Cable } from 'lucide-react'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useGSAP } from '@gsap/react'
@@ -71,6 +71,18 @@ X [0] [2]
           </Tile>
           <Tile className="md:col-span-3" icon={<PlugZap size={20} aria-hidden />} title="Real hardware" foot={<Chip>Run live on IonQ's cloud simulator. IBM and Braket are tested against mock servers only, so far. We are being honest. It is a feature.</Chip>}>
             <p>IBM Quantum, IonQ and Amazon Braket through <code className="font-mono">curl</code>. Nothing is submitted without a confirmation question. Before that, give your circuit a chip shape and <code className="font-mono text-cyan">cliq map</code> shows the SWAPs your qubit placement costs.</p>
+          </Tile>
+          <Tile className="md:col-span-6" icon={<Cable size={20} aria-hidden />} title="Big chips, other tools" foot={<Chip tone="cyan">Wiring only: error rates in those files are not read. Mapping needs no state, so no 24-qubit limit there.</Chip>}>
+            <p className="mb-4">Map circuits of up to 1024 qubits. Read chip files from Qiskit, pytket and Amazon Braket with <code className="font-mono text-cyan">CHIP file</code> or <code className="font-mono text-cyan">--chip</code>, trade layouts with <code className="font-mono text-cyan">--map</code> and <code className="font-mono text-cyan">--save-layout</code>, and check what another tool routed.</p>
+            <Terminal title="cliq map">
+<P>cliq map routed.qasm --routed --chip "line 3"</P>{`
+Chip: line 3 (3 qubits)
+Qubits used: 3
+Gates on 2+ qubits: 2   SWAP gates: 0   Depth: 3
+1 gate on qubits that are not joined:
+  line 5: cx on 0, 2
+`}
+            </Terminal>
           </Tile>
           <Tile className="md:col-span-3" icon={<SquareTerminal size={20} aria-hidden />} title="Python and Jupyter" foot={<Chip tone="cyan">Runs CLIQ, OpenQASM, Qiskit and Cirq circuits on the same simulator. It does not include the cliq command.</Chip>}>
             <Terminal title="python">

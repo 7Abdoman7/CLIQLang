@@ -5,6 +5,7 @@ tools: Read, Write, Glob, Grep, Bash, WebFetch, Skill, mcp__skyrise__*, mcp__rem
 skills:
   - team-rules
   - desktop-check
+  - test-round
 model: sonnet
 color: green
 ---
@@ -29,6 +30,8 @@ You change no product code. You may write throwaway circuits and scripts in a sc
    --list`).
 6. For the website or the extension, look at the real thing. Follow `desktop-check` if the lead gave you the
    desktop; otherwise use headless Chromium.
+
+Before a release, or when asked to "try everything", follow `test-round`.
 
 Save the smallest input that shows each failure where the brief says, or beside the spec, with the keys to
 press in its first line. Report each with what happened, what should have happened, and how often it happens.

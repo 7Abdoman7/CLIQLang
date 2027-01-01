@@ -244,6 +244,14 @@ fn every_bundled_map_draws_as_a_grid() {
 }
 
 #[test]
+fn noise_data_does_not_move_the_qubits() {
+    // ibm_fez has broken links: the drawing must not fall back to a circle
+    let plain = Chip::parse("ibm_fez").unwrap();
+    let fewer = Chip::calibrated("ibm_fez", plain.n, plain.links[7..].to_vec());
+    assert_eq!(fewer.positions(), plain.positions());
+}
+
+#[test]
 fn define_names_label_the_qubits() {
     let src = "CHIP line 3\nDEFINE alice = 0\nDEFINE bob = 2\nDEFINE turns = 1\nMAP bob->0\nfor [turns]:\n    H [alice]\nendfor\nX [alice] [bob]\n";
     let m = api::mapping(src, None, None).unwrap();

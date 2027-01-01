@@ -301,7 +301,12 @@ impl Chip {
         match self.shape {
             Shape::Line => Some((0..self.n).map(|i| (i, 0)).collect()),
             Shape::Grid(_, c) => Some((0..self.n).map(|i| (i % c, i / c)).collect()),
-            Shape::Ibm => heavy_hex(&self.graph()),
+            // Noise data drops broken links, which would hide the rows: place the qubits
+            // by the chip's full map.
+            Shape::Ibm => {
+                let full = Chip::ibm(&self.name).ok().filter(|full| full.n == self.n);
+                heavy_hex(&full.as_ref().unwrap_or(self).graph())
+            }
             _ => None,
         }
     }

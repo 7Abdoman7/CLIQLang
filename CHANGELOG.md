@@ -6,6 +6,9 @@ The VS Code extension has its own [changelog](editors/vscode/CHANGELOG.md).
 
 ## Unreleased
 
+- Fix: with `NOISE FROM` an IBM chip, `cliq map` and the playground drew the chip as one large circle instead of
+  its rows: the broken links that the noise data removes no longer move the qubits.
+
 - **Noise on large circuits, noisy VQE and error mitigation** (ADR-077). `--backend mps` runs every kind of `NOISE`
   as sampled histories; `--backend stabilizer` runs Pauli errors and relaxation with `T2 <= T1`, and `--approximate`
   also a longer `T2` as Pauli errors, labelled so. VQE takes `NOISE` (and `--noise`): the angles are refined on the

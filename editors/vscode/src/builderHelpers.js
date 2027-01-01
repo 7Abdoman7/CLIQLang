@@ -1,5 +1,6 @@
 'use strict';
 // Pure helpers of the circuit builder panel (kept free of the vscode module so they can be tested).
+const path = require('node:path');
 
 /** Above this many qubits the panel does not run the circuit by itself after each change. */
 const LIVE_QUBITS = 14;
@@ -83,6 +84,14 @@ function runArgs(file, extra) {
   return [file, '--json', ...(own ? [] : ['--seed', String(SEED)]), ...passed];
 }
 
+/**
+ * The environment of a run. The panel runs a copy of the circuit in a temporary folder, so `cliq` is told
+ * the folder of the circuit itself, where its `NOISE FROM` and `CHIP file` lines are looked up.
+ */
+function runEnv(env, folder) {
+  return { ...env, CLIQ_COLOR: 'never', CLIQ_CIRCUIT_DIR: folder };
+}
+
 /** What the panel lists from the output of `cliq <file> --json`: the likeliest outcomes. */
 function outcomes(run) {
   const likely = run.probabilities.map((p, i) => [i, p]).filter(([, p]) => p > 1e-9).sort((a, b) => b[1] - a[1] || a[0] - b[0]);
@@ -95,4 +104,4 @@ function outcomes(run) {
   };
 }
 
-module.exports = { LIVE_QUBITS, pageHtml, tooOld, TOO_OLD, stepOf, outcomes, runArgs };
+module.exports = { LIVE_QUBITS, pageHtml, tooOld, TOO_OLD, stepOf, outcomes, runArgs, runEnv };

@@ -660,3 +660,17 @@ A step says what damping did when it changed the state: `Applied amplitude dampi
 - A picture holds at most 1.5 million gate-by-wire-row cells, and above 24 qubits at most 2000 gates. Below that size nothing changes at 24 qubits or fewer.
 
 **Not done.** Error rates in chip files are ignored.
+
+
+## ADR-074: noise rates by gate and qubit, noise files, and the seed of a noisy run
+
+**Decision.**
+- `NOISE KIND [GATE] [qubits] = p`. For each kind and each qubit of each gate the most specific rate replaces the others: gate and qubit, then qubit, then gate, then the rate for everything (a local error over an all-qubit one, as in Qiskit Aer). Nothing adds up. For one key the later line wins.
+- A gate name means the gate with its controls (`CNOT` is `X` with one control however it is written; `X` is the uncontrolled one); a `MATRIX:` name is its gate with any controls. Rates reach targets and controls. `MEAS_ERROR` takes a qubit only. Routing SWAPs keep `SWAP` and `LINK`.
+- `NOISE { ... }`, `NOISE FROM "file"` (beside the circuit) and `--noise FILE` take the same entries, in CLIQ's own syntax. `--noise` is read after the circuit. A file stands alone (no `DEFINE`, no import), is at most 1 MB, and a line of it that is not a noise line is not repeated in the error: the name may point at any file.
+- A known kind without `=` is an error, so a circuit never runs without noise it asked for. `NOISE FROM` is confined as a `CHIP file` line is (one check, ADR-073): no absolute path, drive or `..`, and no link that ends outside the circuit's folder (the working directory for text without a file), since a circuit may be a stranger's. That covers `\\host\share` and `//host/share`, which on Windows sign in to that server. `--noise` and `noise=` are the user's own and take any path. A noise file is counted while it is read, not by its reported size, and no message quotes its words.
+- A circuit line naming a qubit or gate the circuit lacks warns; a file may, so that one file serves many circuits.
+- A noisy run with a seed mixes it (`splitmix`) before seeding the generators. `java.util.Random` starts near 0.73 for every small seed, so nothing rarer than about 27% happened at `--seed 1`, and `xorshift` took seeds 2 and 3 for one (`seed | 1`). `--legacy-seed` keeps the old streams. Without noise the streams are unchanged, and so is the prompt, whose noise generator stays fixed (ADR-011). Noisy shot counts already used a mixed seed.
+- Python keeps a circuit as text, unchanged, and remembers its file (`api::in_folder_of`, `Placement::dir`). One folder serves and confines `CHIP file` (ADR-073) and `NOISE FROM`. A program that runs a copy of a circuit elsewhere (the VS Code builder, the Python helpers) names the original folder, with `CLIQ_CIRCUIT_DIR` or `api::in_copy_of`; no line of a circuit can set it. Rewriting the names to absolute paths, as they did, is no longer possible.
+
+**Not changed.** Noiseless seeded runs still share the weakness above (`--seed 2` and `3` measure alike): fixing it changes results of circuits with no new lines. `cliq check` still grades with a fixed noise generator.

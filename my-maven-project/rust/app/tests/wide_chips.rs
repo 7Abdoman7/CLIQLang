@@ -611,3 +611,60 @@ fn a_saved_layout_keeps_off_the_circuits_own_chip_file() {
         "0-1\n"
     );
 }
+
+#[test]
+fn noise_files_go_with_chip_files_and_wide_circuits() {
+    let bell = "H [0]\nCNOT [0,2]\n";
+    let rates = "DEP CNOT = 0.02\nLINK 0-1 = 0.3\n";
+    let inline = format!("CHIP line 3\nNOISE DEP CNOT = 0.02\nNOISE LINK 0-1 = 0.3\n{bell}");
+    let d = Dir::new(
+        "noise",
+        &[
+            ("in/bell.cliq", bell),
+            ("in/inline.cliq", &inline),
+            (
+                "in/lines.cliq",
+                &format!("CHIP file chip.txt\nNOISE FROM \"dev.noise\"\n{bell}"),
+            ),
+            ("in/chip.txt", "0-1\n1-2\n"),
+            ("in/dev.noise", rates),
+            (
+                "in/wide.cliq",
+                "CHIP line 30\nH [0]\nX [0] [29]\nNOISE FROM \"dev.noise\"\n",
+            ),
+        ],
+    );
+    // the same rates on the same chip, however both are given: the same density matrix
+    let rho = |args: &[&str]| {
+        let mut all = args.to_vec();
+        all.extend(["--density", "--json", "--seed", "1"]);
+        let (code, out, err) = d.cliq(&all, "");
+        assert_eq!(code, 0, "{err}");
+        out
+    };
+    let expected = rho(&["in/inline.cliq"]);
+    assert_eq!(rho(&["in/lines.cliq"]), expected);
+    let flags = [
+        "in/bell.cliq",
+        "--chip",
+        "in/chip.txt",
+        "--noise",
+        "in/dev.noise",
+    ];
+    assert_eq!(rho(&flags), expected);
+    assert_ne!(rho(&["in/bell.cliq"]), expected);
+
+    // a wide circuit is drawn and mapped with its noise file, found beside it
+    for command in ["draw", "map"] {
+        let (code, _, err) = d.cliq(&[command, "in/wide.cliq"], "");
+        assert_eq!(code, 0, "{command}: {err}");
+    }
+    let (code, out, err) = d.cliq(&["in/wide.cliq"], "exit\n");
+    assert_eq!(code, 0, "{err}");
+    assert!(out.contains("Noise depolarization for CNOT"), "{out}");
+    // and so is it through the api, which Python calls
+    let file = d.0.join("in/wide.cliq");
+    let src = std::fs::read_to_string(&file).unwrap();
+    let n = api::in_folder_of(&file, || api::qubits(src.as_str()));
+    assert_eq!(n, Ok(30));
+}

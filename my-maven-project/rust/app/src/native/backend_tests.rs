@@ -77,7 +77,7 @@ fn clifford_source(n: usize, gates: usize, rng: &mut Lcg) -> String {
 
 fn state_of(src: &str, seed: u64) -> Vec<C> {
     let c = parse_circuit(src).expect("parses");
-    final_run(&c, seed).state.amps.clone()
+    final_run(&c, seed, false).state.amps.clone()
 }
 
 /// `|<a|b>|`.
@@ -344,7 +344,7 @@ fn mps_measurements_follow_the_same_seed_as_the_state_vector() {
         src += &format!("MEASURE [{}]\n", rng.below(n));
         let seed = 100 + trial as u64;
         let c = parse_circuit(&src).unwrap();
-        let s = final_run(&c, seed);
+        let s = final_run(&c, seed, false);
         let mut b = MpsBackend {
             m: Mps::new(
                 n,

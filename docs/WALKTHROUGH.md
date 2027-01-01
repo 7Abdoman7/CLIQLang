@@ -2347,6 +2347,170 @@ is 1 but was read as 0` tells you so, and the state vector still shows the true 
 1000-shot experiment, every shot's final reading can also be wrong, so about a third of the
 shots (319 here) show `0` even though the qubit is always 1.
 
+### Noise for one gate or one qubit
+
+On real computers some gates and some qubits are worse than others. You can say so: write the
+gate, the qubit, or both, between the kind of noise and the `=`.
+
+| Line | Where the rate holds |
+|---|---|
+| `NOISE DEP = 0.01` | every gate, every qubit |
+| `NOISE DEP CNOT = 0.02` | every `CNOT` |
+| `NOISE DEP [0] = 0.03` | qubit 0 (also `[0,2]` or `[range(3)]`) |
+| `NOISE DEP CNOT [1] = 0.05` | qubit 1, when a `CNOT` touches it |
+
+This works for `DEP`, `FID`, `DAMP`, `PHASEFLIP` and `BITFLIP`. `MEAS_ERROR` takes a qubit only,
+because reading is not a gate. The qubit numbers are the ones in your circuit.
+
+A gate name means the gate with its controls: `CNOT` (or `CX`), `CZ`, `CCX` (or `TOFFOLI`),
+`CSWAP`, and so on. `X` alone means the `X` with no control, so `NOISE BITFLIP X = 0.1` leaves a
+`CNOT` alone. A rate reaches every qubit of its gate, controls included.
+
+When two lines of the same kind fit, the more exact one **replaces** the other (they are not
+added): gate and qubit beats qubit, qubit beats gate, and gate beats the line for everything.
+Of two lines for the very same gate and qubit, the later one wins.
+
+```cliq
+# Only the two-qubit gate is noisy, and qubit 1 is read badly
+NOISE BITFLIP CNOT = 0.1
+NOISE MEAS_ERROR [1] = 0.05
+H [0]
+X [0] [1]
+```
+
+```text
+$ cliq 16c-noise-narrow.cliq
+Bit flip probability for CNOT set to: 0.10000000149011612
+Measurement error on qubit [1] set to: 0.05000000074505806
+
+cliq> draw
+Circuit: 2 qubits, 2 steps (none applied yet, dotted)
+
+       1    2
+q0 ┄┄┄┤H├┄┄┄●┄┄┄┄
+            │
+q1 ┄┄┄┄┄┄┄┄┄⊕┄┄┄┄
+
+Legend: ● control   ⊕ NOT target   ┄ not applied yet
+Noise (the narrowest rate holds): bit flip 0.1 on CX, readout error 0.05 on qubit [1]
+
+cliq> run 1000
+Shots: 1000
+Qubits: 2
+Results:
+  bitstring  count  probability
+  ---------  ----------  ------------
+  11         411      0.411000
+  00         408      0.408000
+  01         104      0.104000
+  10          77      0.077000
+
+cliq> exit
+Exiting.
+```
+
+The `H` is clean. Only the `CNOT` can flip a bit, and `draw` lists the narrower rates for you.
+A misspelled gate stops the run, so you never get a circuit without the noise you asked for:
+
+```text
+Error: NOISE DEP on line 1 names no gate 'CNOTT': write a gate such as H, X, CNOT, CZ, SWAP, Rx or a MATRIX: name, or a qubit as [0]
+```
+
+A line that names a qubit or a gate your circuit does not have only gets a warning.
+
+### Keeping noise in a file
+
+Several rates can go in one block. Inside it you may leave out the word `NOISE`:
+
+```cliq
+NOISE {
+    DEP = 0.001          # every gate
+    DEP CNOT = 0.02      # the two-qubit gate is worse
+    MEAS_ERROR [1] = 0.03
+}
+H [0]
+X [0] [1]
+```
+
+The same lines can live in a file of their own, so that many circuits share one description of a
+machine. A noise file holds only noise lines and `#` comments. Here is
+[`16d-device.noise`](examples/16d-device.noise):
+
+```text
+# noise rates for a made-up two-qubit device
+DEP = 0.001              # every gate
+NOISE {
+    DEP CNOT = 0.02      # the two-qubit gate is worse
+    MEAS_ERROR [1] = 0.03
+}
+```
+
+A circuit reads it with `NOISE FROM`. The file name is in quotes, and it is looked for beside the
+circuit file ([`16d-noise-file.cliq`](examples/16d-noise-file.cliq)). As with `CHIP file`, it must be
+in that folder or below it (no full path, no `..`); a file from elsewhere you give with `--noise`:
+
+```text
+# A Bell pair with the noise rates of a file
+NOISE FROM "16d-device.noise"
+H [0]
+X [0] [1]
+```
+
+```text
+$ cliq 16d-noise-file.cliq
+Noise file: 16d-device.noise
+Noise depolarization set to: 0.0010000000474974513
+Noise depolarization for CNOT set to: 0.019999999552965164
+Measurement error on qubit [1] set to: 0.029999999329447746
+
+cliq> run 1000
+Shots: 1000
+Qubits: 2
+Results:
+  bitstring  count  probability
+  ---------  ----------  ------------
+  00         489      0.489000
+  11         465      0.465000
+  01          23      0.023000
+  10          23      0.023000
+
+cliq> exit
+Exiting.
+```
+
+You can also leave the circuit as it is and name the file when you run it, with `--noise`:
+
+```text
+$ cliq 02-bell.cliq --noise 16d-device.noise --density --expect "Z0 Z1"
+<Z0 Z1> = 0.947377778938
+```
+
+The `--noise` file is read after the circuit. So for the same gate and qubit it wins over the
+circuit's line, but a more exact line in the circuit still wins over a less exact one in the file.
+
+Two limits: a noise file cannot load another one, and the website's editor has no files, so
+`NOISE FROM` does not work there. Write the lines into the circuit instead.
+
+### The same seed, the same luck
+
+With `--seed N` a noisy run with `--json` or `--expect` gives the same result every time, and
+another seed gives another history. Here `flip.cliq` is `NOISE BITFLIP = 0.3` and `X [0]`.
+A value of -1 means the qubit ended as 1, and +1 means the accident flipped it back to 0:
+
+```text
+$ cliq flip.cliq --expect Z0 --seed 9
+<Z0> = -1
+$ cliq flip.cliq --expect Z0 --seed 10
+<Z0> = 1
+$ cliq flip.cliq --expect Z0 --seed 10 --legacy-seed
+<Z0> = -1
+```
+
+CLIQ 2.6.0 and earlier gave nearly the same noise for all small seeds: this circuit never flipped
+for seeds 1 to 10. That is fixed, so a seeded noisy state, probability, measurement or expectation
+can differ from what an older version printed. `--legacy-seed` brings the old results back. Shot
+counts, and circuits without noise, have not changed.
+
 ### Exact noise instead of luck: `--density`
 
 By default noise is sampled: each run flips a coin for every noisy gate, so one run is one
@@ -3635,6 +3799,9 @@ $ cliq 02-bell.cliq --json --shots 1000 --seed 42 --qiskit-order
   and the shots) comes from it. Without `--seed`, CLIQ uses `CLIQ_SEED` if it is set and a
   fresh seed otherwise, and still reports it, so any run can be repeated exactly by passing
   that number back with `--seed`.
+* `--noise FILE` adds the noise rates of a file to the circuit's own, and a noisy circuit run
+  with a seed can be repeated the old way with `--legacy-seed`
+  ([chapter 13](#13-a-shaky-computer-noise)).
 * **Bit order.** CLIQ writes qubit 0 on the left: `|10⟩` means qubit 0 is 1. Qiskit writes
   qubit 0 on the right. `--bit-order q0-right` (or `--qiskit-order`) turns the bitstrings
   around and orders the state vector the way Qiskit's `Statevector` does, so the two can be
@@ -3889,6 +4056,9 @@ noisy = "H [0]\nX [0] [1]\nNOISE DEP = 0.1\nH [1]\n"
 cliq.simulate(noisy, backend="density", expect="Z0 Z1").purity
 cliq.simulate("ghz.cliq", backend="stabilizer", shots=100, state=False).counts
 ```
+
+`cliq.run` and `cliq.simulate` take `noise="device.noise"` (the file of chapter 13) and
+`legacy_seed=True`, as the command line takes `--noise` and `--legacy-seed`.
 
 VQE mode is `cliq.vqe`. `cliq.uccsd`, `cliq.maxcut` and `cliq.hamiltonian` make the circuits and
 Hamiltonians that `cliq ansatz` and `cliq hamiltonian` print:
@@ -4524,6 +4694,13 @@ NOISE DEP = 0.01
 NOISE FID = 0.995
 NOISE DAMP = 0.01
 NOISE MEAS_ERROR = 0.01       # reading mistakes
+NOISE DEP CNOT = 0.02         # one gate only
+NOISE DEP [0] = 0.03          # one qubit only, or a list: [0,1]
+NOISE DEP CNOT [1] = 0.05     # both; the more exact line wins
+NOISE {                       # the same entries, one per line
+    PHASEFLIP [1] = 0.02
+}
+# NOISE FROM "device.noise"   # the rates of a file
 # NOISE SWAP = 0.02           # on the router's SWAPs (needs CHIP)
 # NOISE LINK 0-1 = 0.05       # one link of the chip
 
@@ -4540,6 +4717,7 @@ Rz(2*@+0.5) [1]
 `--json [--shots N] [--seed N] [--bit-order q0-left|q0-right] [--qubits LIST] [--memory] [--no-state]` prints
 results for other programs; `--expect "Z0 Z1 + 0.5*X0"` prints expectation values;
 `--density` evolves the density matrix (exact noise, up to 13 qubits);
+`--noise FILE` adds a noise file's rates; `--legacy-seed` draws a noisy run's seed as CLIQ 2.6.0 did;
 `--backend stabilizer|mps [--bond-dim N] [--cutoff X]` runs Clifford or barely entangled circuits of any size;
 `--vqe [--optimizer bfgs|lbfgs|cobyla|spsa] [--init zero]` tunes `@` angles.
 Other commands: `cliq ansatz uccsd|qaoa`, `cliq hamiltonian --openfermion FILE|--maxcut EDGES`,

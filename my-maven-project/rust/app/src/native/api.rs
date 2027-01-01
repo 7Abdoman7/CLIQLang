@@ -3,6 +3,8 @@
 //! parser's thread-local state never leaks between calls. Results are the same as
 //! `cliq --json` and `cliq --expect` give for the same source and seed.
 
+use std::path::PathBuf;
+
 use super::{
     C, PARSE_ERROR, PARSE_WARNINGS, VQE_MODE, WIDE, backend, chem, density, observe, parse_circuit,
     qasm, tools, unflagged_parameters, unreadable_line, vqe,
@@ -160,12 +162,21 @@ pub fn default_seed() -> u64 {
     tools::default_seed()
 }
 
-/// Runs `call` with `path` as the file the circuit text came from, so that a `CHIP file NAME`
-/// line is looked up in its folder (as `cliq` does). Without it such a line gives no chip.
+/// Runs `call` with `path` as the file the circuit text came from, so that `CHIP file NAME` and
+/// `NOISE FROM` lines are looked up in its folder (as `cliq` does), and neither may leave it. Without
+/// it a `CHIP file` line gives no chip, and `NOISE FROM` starts at (and stays below) the working
+/// directory.
 /// Everything `call` does must be on this thread.
 pub fn in_folder_of<T>(path: impl AsRef<std::path::Path>, call: impl FnOnce() -> T) -> T {
     let _folder = super::route::Folder::of(path);
     call()
+}
+
+/// Runs `call` on a copy of a circuit whose own file is in `folder`: its `CHIP file` and
+/// `NOISE FROM` lines are looked up there, wherever the copy is. For the program that made the copy;
+/// the binary takes the same from `CLIQ_CIRCUIT_DIR`. Everything `call` does must be on this thread.
+pub fn in_copy_of<T>(folder: impl Into<PathBuf>, call: impl FnOnce() -> T) -> T {
+    super::route::copy_of(folder.into(), call)
 }
 
 /// The number of qubits of the circuit `src` (up to 1024: nothing is simulated).
@@ -174,13 +185,30 @@ pub fn qubits<'a>(src: impl Into<Program<'a>>) -> Result<usize, String> {
     parse_only(src).map(|(c, _)| c.qubits)
 }
 
-/// The `--chip`, `--map` and `--minimize` of a run. They change a result only when the circuit
-/// has `NOISE SWAP` or `NOISE LINK` lines, and are refused otherwise.
+/// What a run takes besides the circuit. `chip`, `map` and `minimize` change a result only when
+/// the circuit has `NOISE SWAP` or `NOISE LINK` lines, and are refused otherwise.
 #[derive(Clone, Debug, Default)]
 pub struct Placement {
     pub chip: Option<String>,
     pub map: Option<String>,
     pub minimize: Minimize,
+    /// A noise file, read after the circuit (`--noise`).
+    pub noise: Option<String>,
+    /// Where the paths of `NOISE FROM` start: the circuit file's folder. Without it, that of
+    /// [`in_folder_of`], or the working directory.
+    pub dir: Option<PathBuf>,
+    /// A noisy run draws from the seed as it did up to 2.6.0 (`--legacy-seed`).
+    pub legacy_seed: bool,
+}
+
+impl Placement {
+    fn files(&self) -> super::noise::Guard {
+        super::noise::Files {
+            dir: self.dir.clone(),
+            extra: self.noise.clone(),
+        }
+        .enter()
+    }
 }
 
 /// Parses `src` and, under `NOISE SWAP` or `LINK`, routes it on its chip.
@@ -189,6 +217,7 @@ fn parse_placed<'a>(
     on: &Placement,
 ) -> Result<(super::Circuit, Vec<String>), String> {
     let ask = super::route::ask(on.chip.as_deref(), on.map.as_deref(), on.minimize);
+    let _files = on.files();
     let (circuit, warnings) = super::route::outside(&ask, || parse(src))?;
     Ok((super::route::with_swap_noise(circuit, &ask)?, warnings))
 }
@@ -218,7 +247,7 @@ pub fn simulate_on<'a>(
     narrow();
     let (circuit, warnings) = parse_placed(src, on)?;
     let n = circuit.qubits;
-    let mut s = tools::final_run(&circuit, seed);
+    let mut s = tools::final_run(&circuit, seed, on.legacy_seed);
     let expectations = expect
         .iter()
         .map(|obs| observe::expectation(obs, &s.state.amps, n, q0_right).map(convert))
@@ -409,6 +438,7 @@ pub fn run_json<'a>(
         qubits: r.qubits.as_deref(),
         memory: r.memory,
         state: r.state,
+        legacy_seed: r.on.legacy_seed,
     };
     let json = match r.backend {
         Backend::StateVector => tools::json_with(&circuit, &opts)?,

@@ -211,6 +211,7 @@ pub(crate) fn load(file: &str, qasm: bool) -> Result<(super::super::Circuit, Vec
     let qasm = qasm || file.to_ascii_lowercase().ends_with(".qasm");
     let src = super::super::Source::new(text, qasm)?;
     let _folder = route::Folder::of(path);
+    let _files = super::super::noise::Files::beside(path).enter();
     // hardware circuits may be wider than the 24 qubits the simulator holds
     super::super::WIDE.with(|w| w.set(true));
     let parsed = super::super::api::parse_source(&src);

@@ -17,7 +17,7 @@ use super::{
     unflagged_parameters,
 };
 
-const FLAGS: [&str; 24] = [
+const FLAGS: [&str; 26] = [
     "--minimize",
     "--chip",
     "--map",
@@ -37,6 +37,8 @@ const FLAGS: [&str; 24] = [
     "--qubits",
     "--memory",
     "--no-state",
+    "--noise",
+    "--legacy-seed",
     "--bit-order",
     "--qiskit-order",
     "--help",
@@ -55,6 +57,7 @@ Usage: cliq <file.cliq | file.qasm> [options]
   --to-qasm        print the circuit as OpenQASM 3.0
   --to-qasm2       print the circuit as OpenQASM 2.0
   --to-cliq        print an OpenQASM file as CLIQ source
+  --noise FILE     add the noise rates of a noise file (lines such as DEP CNOT = 0.02)
   --chip SHAPE     the chip (a shape or a chip file) instead of a CHIP line (see cliq map);
                    with --json or --expect, --chip, --map and --minimize need
                    NOISE SWAP or NOISE LINK lines (else they change nothing)
@@ -84,6 +87,7 @@ Usage: cliq <file.cliq | file.qasm> [options]
                    discarded weight stays below X (default 1e-16)
   --seed N         seed every random choice (measurements, noise, shots); the
                    JSON always reports the seed it used
+  --legacy-seed    a noisy circuit draws from the seed as CLIQ 2.6.0 and earlier did
   --bit-order O    q0-left (default) or q0-right (Qiskit's order, also
                    --qiskit-order): bitstrings, state vector and compact
                    Pauli strings such as 'ZI'
@@ -153,6 +157,8 @@ struct Opts {
     map: Option<String>,
     mapped: bool,
     minimize: Option<route::Minimize>,
+    noise: Option<String>,
+    legacy_seed: bool,
 }
 
 fn parse_args(args: &[OsString]) -> Result<Opts, String> {
@@ -228,6 +234,14 @@ fn parse_args(args: &[OsString]) -> Result<Opts, String> {
                 }
             }
             "--no-state" => o.no_state = true,
+            "--legacy-seed" => o.legacy_seed = true,
+            "--noise" => {
+                let v = inline
+                    .clone()
+                    .or_else(|| it.next())
+                    .ok_or("--noise needs a file, for example --noise device.noise")?;
+                o.noise = Some(v);
+            }
             "--density" => o.density = true,
             "--backend" => {
                 let v = inline
@@ -327,6 +341,13 @@ pub(super) fn run(args: &[OsString]) -> ExitCode {
     }
     let out = o.out.first().copied();
     let expect = !o.expect.is_empty();
+    if o.noise.is_some()
+        && let Some(conv) = out.filter(|&f| f != "--json")
+    {
+        return error(&format!(
+            "--noise and {conv} cannot be used together: noise is not part of a converted circuit"
+        ));
+    }
     if let Some(conv) = out.filter(|&f| f != "--json")
         && expect
     {
@@ -347,6 +368,7 @@ pub(super) fn run(args: &[OsString]) -> ExitCode {
             for (set, name) in [
                 (o.density, "--density"),
                 (o.seed.is_some(), "--seed"),
+                (o.legacy_seed, "--legacy-seed"),
                 (o.bit_order_set, "--bit-order"),
             ] {
                 if set {
@@ -402,6 +424,9 @@ pub(super) fn run(args: &[OsString]) -> ExitCode {
         super::WIDE.with(|w| w.set(true));
     }
     let is_qasm = o.qasm || file.to_ascii_lowercase().ends_with(".qasm");
+    if o.vqe && o.noise.is_some() {
+        return error("--noise does not go with --vqe: VQE circuits cannot use noise yet");
+    }
     if o.vqe {
         return error(
             "--vqe runs a .cliq file with '@' parameters on its own; it does not combine with OpenQASM or the conversion options",
@@ -430,6 +455,11 @@ pub(super) fn run(args: &[OsString]) -> ExitCode {
         print!("{}", src.text);
         return ExitCode::SUCCESS;
     }
+    let _files = super::noise::Files {
+        extra: o.noise.clone(),
+        ..super::noise::Files::beside(path)
+    }
+    .enter();
     if out.is_none() && !expect {
         return session(src, &abs_path, is_qasm, ask);
     }
@@ -510,6 +540,7 @@ pub(super) fn run(args: &[OsString]) -> ExitCode {
                 qubits: o.qubits.as_deref(),
                 memory: o.memory,
                 state: !o.no_state,
+                legacy_seed: o.legacy_seed,
             };
             if let Some(kind) = o.backend {
                 let lim = backend::default_limits(o.bond_dim, o.cutoff);
@@ -554,7 +585,7 @@ pub(super) fn run(args: &[OsString]) -> ExitCode {
                     Err(e) => error(&e),
                 }
             } else {
-                let s = final_run(&circuit, opts.seed);
+                let s = final_run(&circuit, opts.seed, opts.legacy_seed);
                 let mut text = String::new();
                 for obs in &o.expect {
                     match observe::expectation(obs, &s.state.amps, circuit.qubits, o.qiskit) {
@@ -602,21 +633,32 @@ pub(super) struct JsonOpts<'a> {
     pub state: bool,
     /// `--density`: evolve the density matrix (`density.rs`).
     pub density: bool,
+    /// `--legacy-seed`: a noisy run draws from the seed as it did up to 2.6.0.
+    pub legacy_seed: bool,
 }
 
 /// A session for `circuit` with every generator seeded from `seed`, run once from |0...0>
 /// (with its measurements and noise).
-pub(super) fn final_run(circuit: &Circuit, seed: u64) -> Session<'_> {
+pub(super) fn final_run(circuit: &Circuit, seed: u64, legacy_seed: bool) -> Session<'_> {
     let n = circuit.qubits;
+    // The first numbers of these generators hardly depend on a small seed (every seed below
+    // 1000 starts `JavaRandom` near 0.73, so a 30% error never happened, and `Rng` takes 2
+    // and 3 for the same seed): a noisy run mixes the seed first (ADR-074). Without noise the
+    // seed means what it always has.
+    let (rng, noise_rng) = if circuit.noise.any() && !legacy_seed {
+        (Rng(splitmix(!seed) | 1), JavaRandom::new(splitmix(seed)))
+    } else {
+        (Rng(seed | 1), JavaRandom::new(seed))
+    };
     let mut s = Session {
         circuit,
         state: State::zero(n),
         step: 0,
         history: std::collections::VecDeque::new(),
         out: String::new(),
-        rng: Rng(seed | 1),
+        rng,
         java_rng: JavaRandom::new(seed),
-        noise_rng: JavaRandom::new(seed),
+        noise_rng,
         meas: Outcomes::default(),
         passes: 0,
         err: String::new(),
@@ -768,7 +810,7 @@ pub(super) fn jstr(s: &str) -> String {
 pub(super) fn json_with(circuit: &Circuit, o: &JsonOpts) -> Result<String, String> {
     let n = circuit.qubits;
     let qiskit = o.qiskit;
-    let mut s = final_run(circuit, o.seed);
+    let mut s = final_run(circuit, o.seed, o.legacy_seed);
     // the shots run on their own and give the final state back untouched
     let shots = o.shots.map(|k| s.shot_samples(k));
     let amps = &s.state.amps;
@@ -918,7 +960,7 @@ pub(super) fn density_json(
         if qiskit { b.chars().rev().collect() } else { b }
     };
     let probs = density::probabilities(rho, n);
-    let readout = density::with_readout_error(&probs, n, circuit.noise.meas);
+    let readout = density::with_readout_error(&probs, n, |q| circuit.readout(q));
     let expectations = o
         .expect
         .iter()
@@ -956,7 +998,7 @@ pub(super) fn density_json(
             push_jnum(&mut j, probs[order(i)]);
         }
         j.push_str("],\n");
-        if circuit.noise.meas > 0.0 {
+        if circuit.has_readout_error() {
             j.push_str("  \"readout_probabilities\": [");
             for i in 0..dim {
                 if i > 0 {

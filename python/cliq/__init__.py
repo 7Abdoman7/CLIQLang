@@ -90,6 +90,16 @@ def _qiskit_order(bit_order: str) -> bool:
 _OPENQASM = re.compile(r"(?:\s|//[^\n]*\n|/\*[^*]*\*+(?:[^/*][^*]*\*+)*/)*OPENQASM\b")
 
 
+# a `NOISE FROM "file"` line: its file starts at the circuit file's folder
+_NOISE_FROM = re.compile(r'^([ \t]*noise[ \t]+from[ \t]+")([^"\n]+)(")', re.IGNORECASE | re.MULTILINE)
+
+
+def _folder(c) -> Optional[str]:
+    """The folder of the file a circuit came from, if it came from one."""
+    path = _file_of(c)
+    return None if path is None else os.path.dirname(path)
+
+
 def _reverse_bits(i: int, n: int) -> int:
     return int(format(i, f"0{n}b")[::-1], 2) if n else 0
 
@@ -127,7 +137,7 @@ class Circuit:
         self.source = source
         # an OpenQASM program and its translation, when `source` is one
         self._qasm = _qasm
-        # the file it was loaded from: a CHIP file line is looked up beside it
+        # the file it was loaded from: CHIP file and NOISE FROM lines are looked up beside it
         self._path = _path
         self.qubits: int = _call(_native.qubits, *self._program(), path=_path)
 
@@ -183,11 +193,13 @@ class Circuit:
         chip: ChipLike = None,
         map: MapLike = None,
         minimize: str = "swaps",
+        noise: Union[str, os.PathLike, None] = None,
+        legacy_seed: bool = False,
     ) -> "Result":
         """Runs the circuit; see :func:`run`."""
         return run(
             self, shots=shots, seed=seed, expect=expect, bit_order=bit_order,
-            chip=chip, map=map, minimize=minimize,
+            chip=chip, map=map, minimize=minimize, noise=noise, legacy_seed=legacy_seed,
         )
 
     def statevector(self, seed: Optional[int] = None, bit_order: str = "q0-left") -> np.ndarray:
@@ -209,10 +221,15 @@ class Circuit:
 
     def __eq__(self, other) -> bool:
         # two programs with the same gates can count different bits
-        return isinstance(other, Circuit) and other._program() == self._program()
+        return isinstance(other, Circuit) and other._key() == self._key()
 
     def __hash__(self) -> int:
-        return hash(self._program())
+        return hash(self._key())
+
+    def _key(self):
+        # the same text reads other noise files from another folder
+        program = self._program()
+        return program, _folder(self) if _NOISE_FROM.search(program[0]) else None
 
 
 class Term:
@@ -396,6 +413,8 @@ def run(
     chip: ChipLike = None,
     map: MapLike = None,
     minimize: str = "swaps",
+    noise: Union[str, os.PathLike, None] = None,
+    legacy_seed: bool = False,
 ) -> Result:
     """Runs ``circuit`` once from ``|0...0>`` (with its measurements and noise), and samples
     ``shots`` fresh runs for :attr:`Result.counts` when asked.
@@ -409,6 +428,9 @@ def run(
     With ``NOISE SWAP`` or ``NOISE LINK`` lines the circuit runs routed on its chip, and
     ``chip``, ``map`` and ``minimize`` (those of :func:`mapping`) change the result; without
     those lines they change nothing and are refused.
+
+    ``noise`` is the path of a noise file, read after the circuit (``cliq --noise``). With
+    noise and a seed, ``legacy_seed=True`` draws from the seed as CLIQ 2.6.0 and earlier did.
     """
     placed = chip is not None or map is not None
     if not placed:
@@ -433,6 +455,7 @@ def run(
     raw = _call(
         _native.simulate, text, seed, shots, exps, q, qasm,
         _chip_text(chip), _map_text(map, text, qasm, _file_of(circuit)), minimize,
+        None if noise is None else os.fspath(noise), bool(legacy_seed),
         path=_file_of(circuit),
     )
     return Result(raw, shots, q, exps)
@@ -902,6 +925,8 @@ def simulate(
     chip: ChipLike = None,
     map: MapLike = None,
     minimize: str = "swaps",
+    noise: Union[str, os.PathLike, None] = None,
+    legacy_seed: bool = False,
 ) -> SimResult:
     """Runs ``circuit`` on one of CLIQ's simulators and returns a :class:`SimResult`.
 
@@ -911,7 +936,7 @@ def simulate(
     entanglement and many qubits; ``bond_dim`` and ``cutoff`` set the truncation, no ``NOISE``).
     Pass ``state=False`` to leave out the state vector and probabilities, which have ``2**n``
     entries. ``chip``, ``map`` and ``minimize`` are those of :func:`run` (only with
-    ``NOISE SWAP`` or ``NOISE LINK``). The numbers match ``cliq FILE --json --seed SEED`` with
+    ``NOISE SWAP`` or ``NOISE LINK``), ``noise`` and ``legacy_seed`` too. The numbers match ``cliq FILE --json --seed SEED`` with
     the same options.
     """
     b = backend.lower().replace("-", "_")
@@ -953,6 +978,8 @@ def simulate(
         _chip_text(chip),
         _map_text(map, program, qasm, _file_of(circuit)),
         minimize,
+        None if noise is None else os.fspath(noise),
+        bool(legacy_seed),
         path=_file_of(circuit),
     )
     return SimResult(json.loads(text), warnings)

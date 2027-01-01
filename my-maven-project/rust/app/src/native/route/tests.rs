@@ -8,7 +8,7 @@ fn star(head: &str) -> String {
 }
 
 fn state(c: &Circuit, seed: u64) -> Vec<C> {
-    tools::final_run(c, seed).state.amps
+    tools::final_run(c, seed, false).state.amps
 }
 
 fn close(a: C, b: C) -> bool {
@@ -1049,7 +1049,7 @@ fn swap_noise_in_blocks_and_loops_agrees_between_shots_and_density() {
     // the loop's SWAPs run every pass; readout error and a split line too
     let src = "CHIP line 4\nNOISE SWAP = 0.15\nNOISE MEAS_ERROR = 0.05\nX [] [0]\nfor i [range(2)]:\nX [0] [1,3]\nendfor\n";
     let c = noisy(src);
-    let probs = crate::native::density::with_readout_error(&exact(&c), 4, c.noise.meas);
+    let probs = crate::native::density::with_readout_error(&exact(&c), 4, |q| c.readout(q));
     assert_probs(&sampled(src, 40_000), &probs, 0.015, "loop");
     // SWAPs inside an `if` happen only when it is taken (and are undone at its end)
     let taken = "CHIP line 3\nMAP 0->0, 1->2\nNOISE SWAP = 0.3\nX [] [0]\nMEASURE [0]\nif [0] == 1:\nX [0] [1]\nend\n";

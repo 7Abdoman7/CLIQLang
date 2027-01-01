@@ -7,7 +7,7 @@
 //! with `«` / `»` markers and the qubit labels repeated. Steps not applied yet are drawn on a
 //! dotted wire (and dimmed when coloured).
 
-use super::{Circuit, Noise, Op};
+use super::{Circuit, Op};
 
 /// What a cell shows, which decides its colour.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -629,7 +629,7 @@ pub(super) fn render(circuit: &Circuit, applied: usize, style: &Style) -> String
             .collect();
         out.push_str(&wrap_items(&items, " ", style.width, 2));
     }
-    if let Some(parts) = noise_parts(&circuit.noise) {
+    if let Some(parts) = noise_parts(circuit) {
         let n = parts.len();
         let items: Vec<(String, usize)> = parts
             .into_iter()
@@ -683,7 +683,11 @@ pub(super) fn short_number(v: f64) -> String {
     }
 }
 
-fn noise_parts(n: &Noise) -> Option<Vec<String>> {
+/// The rates of `draw`'s noise line past this many are only counted.
+const SHOWN_RATES: usize = 12;
+
+fn noise_parts(circuit: &Circuit) -> Option<Vec<String>> {
+    let n = &circuit.noise;
     if !n.any() {
         return None;
     }
@@ -700,10 +704,20 @@ fn noise_parts(n: &Noise) -> Option<Vec<String>> {
             parts.push(format!("{what} {}", short_number(v)));
         }
     }
+    let mut head = "Noise after every gate:";
+    if n.narrow {
+        // a narrower rate replaces the one for every gate, so that one does not hold everywhere
+        head = "Noise (the narrowest rate holds):";
+        parts.extend(circuit.rules.described(short_number).take(SHOWN_RATES));
+        let more = circuit.rules.len().saturating_sub(SHOWN_RATES);
+        if more > 0 {
+            parts.push(format!("and {more} more"));
+        }
+    }
     if parts.is_empty() {
         return None; // only SWAP noise, listed on its own line
     }
-    parts.insert(0, "Noise after every gate:".into());
+    parts.insert(0, head.into());
     Some(parts)
 }
 

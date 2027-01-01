@@ -208,6 +208,8 @@ cliq <file.cliq | file.qasm> [options]
 | `--density` | With `--json` or `--expect`: evolve the density matrix, so `NOISE` is applied as exact channels instead of sampled; up to 13 qubits. The JSON has `density_matrix`, `purity` and `trace` in place of `statevector` |
 | `--backend stabilizer\|mps` | With `--json` or `--expect`: run on a stabilizer tableau (Clifford circuits, thousands of qubits) or a matrix product state (low entanglement, tens to hundreds of qubits); the default is the state vector. No `NOISE`, no `--qubits`, no `--density` |
 | `--bond-dim N`, `--cutoff X` | With `--backend mps`: keep at most `N` singular values per cut (default 1024) and drop values while the discarded weight stays below `X` (default 1e-16); the JSON reports `max_bond`, `truncation_error` and `fidelity_estimate` |
+| `--noise FILE` | Add the noise rates of a file (`DEP = 0.01`, `DEP CNOT = 0.02`, `MEAS_ERROR [0] = 0.03`), as `NOISE FROM "FILE"` in the circuit does |
+| `--legacy-seed` | With `--json` or `--expect`: a noisy circuit draws from `--seed` as CLIQ 2.6.0 and earlier did |
 | `--seed N` | Seed every random choice (measurements, noise, shots); the JSON reports the seed it used |
 | `--bit-order q0-left\|q0-right` | Bit order of bitstrings, state vector and compact Pauli strings; `q0-right` (also `--qiskit-order`) is Qiskit's |
 
@@ -393,6 +395,7 @@ endfor
 
 ORACLE [0,1] [2] b[01,10] # flip qubit 2 when the inputs are 01 or 10
 NOISE BITFLIP = 0.1       # noise models, including readout error
+NOISE DEP CNOT [1] = 0.02 # ...for one gate or qubit; NOISE FROM "file" loads them
 Ry(@) [0]                 # @ marks an angle for VQE mode to tune
 ```
 

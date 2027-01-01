@@ -34,6 +34,8 @@
     "--shots": {"python": "run.shots", "vscode": "cliq.runWithBackend"},
     "--qubits": {"python": "simulate.qubits", "vscode": "none: set it in cliq.run.extraArgs"},
     "--memory": {"python": "simulate.memory", "vscode": "none: set it in cliq.run.extraArgs"},
+    "--noise": {"python": "run.noise", "vscode": "none: set it in cliq.run.extraArgs"},
+    "--legacy-seed": {"python": "run.legacy_seed", "vscode": "none: set it in cliq.run.extraArgs"},
     "--no-state": {"python": "simulate.state", "vscode": "none: set it in cliq.run.extraArgs"},
     "--density": {"python": "simulate.backend", "vscode": "cliq.runWithBackend"},
     "--backend": {"python": "simulate.backend", "vscode": "cliq.runWithBackend"},

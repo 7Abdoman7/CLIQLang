@@ -27,7 +27,7 @@ fn expect_tuple(e: cliq::api::Expectation) -> Expect {
 }
 
 /// Runs `call` with `path` as the file the text came from, if it came from one, so that a
-/// `CHIP file` line is looked up beside it. The folder is set for this thread only.
+/// `CHIP file` or `NOISE FROM` line is looked up beside it. The folder is set for this thread only.
 fn beside<T>(path: Option<&str>, call: impl FnOnce() -> T) -> T {
     match path {
         Some(p) => cliq::api::in_folder_of(p, call),
@@ -35,17 +35,23 @@ fn beside<T>(path: Option<&str>, call: impl FnOnce() -> T) -> T {
     }
 }
 
-/// The `chip=`, `map=` and `minimize=` of a run under `NOISE SWAP` or `LINK`.
+/// The `chip=`, `map=` and `minimize=` of a run under `NOISE SWAP` or `LINK`, its `noise=` file
+/// and `legacy_seed=`.
 fn placement(
     chip: Option<String>,
     map: Option<String>,
     minimize: &str,
+    noise: Option<String>,
+    legacy_seed: bool,
 ) -> PyResult<cliq::api::Placement> {
     let minimize = cliq::api::Minimize::parse(minimize).map_err(err)?;
     Ok(cliq::api::Placement {
         chip,
         map,
         minimize,
+        noise,
+        dir: None,
+        legacy_seed,
     })
 }
 
@@ -53,7 +59,8 @@ fn placement(
 /// samples, registers, records, expectations, warnings)
 #[pyfunction]
 #[pyo3(signature = (src, seed, shots=None, expect=Vec::new(), q0_right=false, qasm=false,
-                    chip=None, map=None, minimize="swaps", path=None))]
+                    chip=None, map=None, minimize="swaps",
+                    noise=None, legacy_seed=false, path=None))]
 #[allow(clippy::type_complexity, clippy::too_many_arguments)]
 fn simulate(
     py: Python<'_>,
@@ -66,6 +73,8 @@ fn simulate(
     chip: Option<String>,
     map: Option<String>,
     minimize: &str,
+    noise: Option<String>,
+    legacy_seed: bool,
     path: Option<String>,
 ) -> PyResult<(
     usize,
@@ -79,7 +88,7 @@ fn simulate(
     Vec<String>,
 )> {
     let src = src.to_owned();
-    let on = placement(chip, map, minimize)?;
+    let on = placement(chip, map, minimize, noise, legacy_seed)?;
     let r = py
         .detach(move || {
             beside(path.as_deref(), || {
@@ -239,7 +248,8 @@ fn backend_from(name: &str) -> PyResult<cliq::api::Backend> {
 #[pyfunction]
 #[pyo3(signature = (src, backend, seed, shots=None, expect=Vec::new(), qubits=None, memory=false,
                     state=true, q0_right=false, bond_dim=None, cutoff=None, qasm=false,
-                    chip=None, map=None, minimize="swaps", path=None))]
+                    chip=None, map=None, minimize="swaps",
+                    noise=None, legacy_seed=false, path=None))]
 #[allow(clippy::too_many_arguments)]
 fn run_json(
     py: Python<'_>,
@@ -258,6 +268,8 @@ fn run_json(
     chip: Option<String>,
     map: Option<String>,
     minimize: &str,
+    noise: Option<String>,
+    legacy_seed: bool,
     path: Option<String>,
 ) -> PyResult<(String, Vec<String>)> {
     let req = cliq::api::JsonRequest {
@@ -271,7 +283,7 @@ fn run_json(
         q0_right,
         bond_dim,
         cutoff,
-        on: placement(chip, map, minimize)?,
+        on: placement(chip, map, minimize, noise, legacy_seed)?,
     };
     let src = src.to_owned();
     py.detach(move || {
@@ -349,12 +361,21 @@ fn hamiltonian(text: &str) -> PyResult<String> {
 /// hardware(args, stdin) -> (ok, stdout, stderr): one of the hardware or helper commands
 /// (`run`, `preflight`, `devices`, `job`, `jobs`, `login`, `logout`, `tokens`, `stats`,
 /// `estimate`, `explain`, `doctor`) with the command line's arguments. It never asks a question
-/// and never submits a job unless `--yes` is among the arguments.
+/// and never submits a job unless `--yes` is among the arguments. `folder` is that of the circuit
+/// file, when the one in `args` is a copy of it.
 #[pyfunction]
-#[pyo3(signature = (args, stdin=String::new()))]
-fn hardware(py: Python<'_>, args: Vec<String>, stdin: String) -> PyResult<(bool, String, String)> {
+#[pyo3(signature = (args, stdin=String::new(), folder=None))]
+fn hardware(
+    py: Python<'_>,
+    args: Vec<String>,
+    stdin: String,
+    folder: Option<String>,
+) -> PyResult<(bool, String, String)> {
     let r = py
-        .detach(move || cliq::api::hardware(&args, &stdin))
+        .detach(move || match folder {
+            Some(f) => cliq::api::in_copy_of(f, || cliq::api::hardware(&args, &stdin)),
+            None => cliq::api::hardware(&args, &stdin),
+        })
         .map_err(err)?;
     Ok((r.ok, r.stdout, r.stderr))
 }

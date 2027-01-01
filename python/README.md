@@ -135,7 +135,28 @@ r.max_bond, r.truncation_error, r.fidelity_estimate
 `shots`, `seed`, `expect`, `bit_order`, `qubits` (a subset's distribution), `memory=True` (every
 shot's bitstring), `state=False` (leave out the `2**n` state vector and probabilities), and for
 `"mps"` `bond_dim` and `cutoff`. The stabilizer and MPS backends take circuits of more than 24
-qubits and no `NOISE`.
+qubits and no `NOISE` (so no `noise=` file).
+
+## Noise
+
+A circuit can give `NOISE` rates for every gate, or for one gate or qubit
+(`NOISE DEP CNOT = 0.02`). `noise=` adds the rates of a noise file, on `cliq.run` and
+`cliq.simulate`:
+
+```python
+from pathlib import Path
+
+Path("device.noise").write_text("DEP CNOT = 0.02\nMEAS_ERROR [1] = 0.03\n")
+bell = "H [0]\nX [0] [1]\n"
+cliq.run(bell, shots=1000, seed=7, noise="device.noise").counts
+# {'00': 468, '01': 34, '10': 28, '11': 470}
+cliq.simulate(bell, backend="density", noise="device.noise", expect="Z0 Z1").expectations
+# {'Z0 Z1': 0.947377778938082}
+```
+
+With noise and a `seed`, the state, probabilities and measurements differ from CLIQ 2.6.0 and
+earlier, whose small seeds all gave nearly the same noise; `legacy_seed=True` gives the old
+results. Shot counts are unchanged.
 
 ## VQE
 

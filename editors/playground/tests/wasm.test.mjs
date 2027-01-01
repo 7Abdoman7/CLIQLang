@@ -111,7 +111,8 @@ if (!fs.existsSync(wasmPath)) {
     for (const f of files) {
       const src = fs.readFileSync(path.join(dir, f), 'utf8');
       const r = cliq.run(src, { seed: 3, shots: 10 });
-      if (src.includes('@')) {
+      // VQE knobs do not run, and the browser has no noise files to import
+      if (src.includes('@') || /^NOISE FROM/m.test(src)) {
         assert.equal(r.ok, false, f);
         continue;
       }
@@ -140,7 +141,7 @@ if (!fs.existsSync(wasmPath)) {
     for (const f of fs.readdirSync(dir).filter((f) => f.endsWith('.cliq'))) {
       const file = path.join(dir, f);
       const src = fs.readFileSync(file, 'utf8');
-      if (src.includes('@')) continue;
+      if (src.includes('@') || /^NOISE FROM/m.test(src)) continue;
       const seed = 11;
       const j = JSON.parse(execFileSync(native, [file, '--json', '--seed', String(seed)], { input: '', encoding: 'utf8' }));
       const r = cliq.run(src, { seed });

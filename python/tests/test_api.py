@@ -182,3 +182,56 @@ def test_matches_command_line(tmp_path):
         assert np.allclose(r.statevector, [complex(a, b) for a, b in j["statevector"]])
         assert r.expectations["Z0 Z2 + 0.25*XXI"] == pytest.approx(j["expectations"][0]["value"])
         assert np.allclose(r.marginals, j["marginals"])
+
+
+def test_noise_file_and_legacy_seed(tmp_path):
+    noise = tmp_path / "dev.noise"
+    noise.write_text("BITFLIP [1] = 1\n")
+    assert np.allclose(cliq.run("I [0,1]\n", noise=noise).probabilities, [0, 1, 0, 0])
+    assert np.allclose(cliq.Circuit("I [0,1]\n").run(noise=str(noise)).probabilities, [0, 1, 0, 0])
+    sim = cliq.simulate("I [0,1]\n", backend="density", noise=noise)
+    assert np.allclose(sim.probabilities, [0, 1, 0, 0])
+    flip = "NOISE BITFLIP = 0.3\nX [0]\n"
+    new = [cliq.run(flip, seed=s).probabilities[0] for s in range(1, 41)]
+    old = [cliq.run(flip, seed=s, legacy_seed=True).probabilities[0] for s in range(1, 11)]
+    assert 0 < sum(new) < 40 and sum(old) == 0
+    assert cliq.simulate(flip, seed=1, legacy_seed=True).probabilities[1] == 1
+
+
+def test_noise_from_starts_at_the_circuit_file(tmp_path, monkeypatch):
+    folder = tmp_path / "circuits #1"
+    folder.mkdir()
+    (folder / "dev.noise").write_bytes(b"BITFLIP [1] = 1\n")
+    text = 'NOISE FROM "dev.noise"\nI [0,1]\n'
+    path = folder / "c.cliq"
+    path.write_bytes(text.encode())
+    monkeypatch.chdir(tmp_path)
+    for c in (cliq.load(path), cliq.load("circuits #1/c.cliq"), cliq.Circuit(cliq.load(path))):
+        assert c.source == text and str(c) == text
+        assert np.allclose(c.run().probabilities, [0, 1, 0, 0])
+        assert "NOISE" not in c.to_qasm()
+    for c in (path, str(path)):
+        assert np.allclose(cliq.run(c).probabilities, [0, 1, 0, 0])
+        assert np.allclose(cliq.simulate(c, backend="density").probabilities, [0, 1, 0, 0])
+        assert cliq.mapping(c, chip="line 2").chip_qubits == 2
+        assert cliq.to_qasm(c, mapped=True, chip="line 2")
+    with pytest.raises(cliq.CliqError, match="cannot use NOISE"):
+        cliq.vqe(_ansatz(folder), "Z0")
+    # the commands get a copy of the circuit in a temporary folder
+    cliq.hardware.stats(cliq.load(path))
+    edited = cliq.load(path)
+    edited.source += "X [0]\n"
+    cliq.hardware.stats(edited)
+    # a line of the circuit cannot leave its folder
+    (tmp_path / "out.noise").write_bytes(b"BITFLIP = 1\n")
+    with pytest.raises(cliq.CliqError, match="is not allowed"):
+        cliq.run('NOISE FROM "../out.noise"\nI [0]\n')
+    # text has no folder of its own: the working directory, and nothing is left from the calls above
+    with pytest.raises(cliq.CliqError, match="cannot read noise file"):
+        cliq.run(text)
+
+
+def _ansatz(folder):
+    path = folder / "v.cliq"
+    path.write_text('NOISE FROM "dev.noise"\nRy(@) [0]\n')
+    return path

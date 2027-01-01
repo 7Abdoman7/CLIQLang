@@ -1191,13 +1191,20 @@ fn add_matrix(m: &Model, edit: &Json) -> Result<Change, String> {
 fn verified(m: &Model, c: &Change) -> Result<String, String> {
     let text = join(&c.segs);
     let new = parse(&text).map_err(|e| format!("that would break the file: {e}"))?;
+    // a rate for a gate or qubit the edit removed is warned of, and no reason to refuse it
+    let others = |w: &[String]| {
+        w.iter()
+            .filter(|w| !w.ends_with("that rate changes nothing"))
+            .count()
+    };
     let noise = |c: &Circuit| {
         let n = c.noise;
         [n.dep, n.fid, n.damp, n.phase, n.bit, n.meas].map(f64::to_bits)
     };
     if sigs(&new.circuit) != c.want
         || noise(&new.circuit) != noise(&m.parsed.circuit)
-        || new.warnings.len() != m.parsed.warnings.len()
+        || new.circuit.rules != m.parsed.circuit.rules
+        || others(&new.warnings) != others(&m.parsed.warnings)
     {
         return Err(
             "CLIQ cannot make that change here without changing something else (a DEFINE is set further down, perhaps): edit the text"
@@ -1352,10 +1359,12 @@ fn cut(text: &str, at: usize) -> Result<String, String> {
     let defines = m.defines(m.segs.len());
     let mut segs = m.segs[..to].to_vec();
     // lines that hold for the whole circuit stay, wherever they are written
+    let in_block = super::noise::block_lines((0..m.segs.len()).map(|l| m.code(l)));
     for (l, s) in m.segs.iter().enumerate() {
         let code = m.code(l);
         let map = super::route::keyword(code).is_some_and(|k| k.0 == "MAP");
-        let global = code.starts_with("MATRIX:")
+        let global = in_block[l]
+            || code.starts_with("MATRIX:")
             || code.starts_with("DEFINE")
             || code
                 .get(..5)

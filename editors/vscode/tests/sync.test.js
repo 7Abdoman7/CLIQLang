@@ -33,8 +33,9 @@ test('every gate the simulator knows is a gate in the grammar', () => {
 });
 
 test('every noise kind in the parser is in the grammar', () => {
-  const src = fs.readFileSync(path.join(repo, 'my-maven-project/rust/app/src/native.rs'), 'utf8');
-  const kinds = src.match(/\["DEP", "FID"[^\]]*\]/)[0].match(/[A-Z_]+/g);
+  const src = fs.readFileSync(path.join(repo, 'my-maven-project/rust/app/src/native/noise.rs'), 'utf8');
+  const kinds = [...src.match(/const KINDS[^=]*= \[([\s\S]*?)\n\];/)[1].matchAll(/\("([A-Z_]+)"/g)].map((m) => m[1].toLowerCase());
+  assert.equal(kinds.length, 6);
   const rx = grammar.repository.noise.match;
   for (const k of kinds) assert.ok(rx.includes(k), `grammar misses noise ${k}`);
 });

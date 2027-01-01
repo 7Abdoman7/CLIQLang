@@ -7,6 +7,8 @@ use std::fmt::Write as _;
 use std::io::{IsTerminal, Write};
 use std::process::ExitCode;
 
+use noise::Noise;
+
 pub mod api;
 mod backend;
 mod banner;
@@ -24,6 +26,7 @@ mod kernels;
 mod limits;
 mod lsp;
 mod mps;
+mod noise;
 mod observe;
 mod optim;
 mod par;
@@ -629,42 +632,6 @@ impl Op {
     }
 }
 
-/// `NOISE` settings, as the original's doubles (parsed through f32).
-#[derive(Clone, Copy)]
-struct Noise {
-    dep: f64,
-    fid: f64,
-    damp: f64,
-    phase: f64,
-    bit: f64,
-    meas: f64,
-    /// `NOISE SWAP` or `NOISE LINK` gives some routing SWAP a chance of an error (the rates
-    /// are with the chip, `route::SwapNoise`).
-    routing: bool,
-}
-
-impl Noise {
-    const NONE: Noise = Noise {
-        dep: 0.0,
-        fid: 1.0,
-        damp: 0.0,
-        phase: 0.0,
-        bit: 0.0,
-        meas: 0.0,
-        routing: false,
-    };
-
-    fn any(&self) -> bool {
-        self.dep != 0.0
-            || self.fid != 1.0
-            || self.damp != 0.0
-            || self.phase != 0.0
-            || self.bit != 0.0
-            || self.meas != 0.0
-            || self.routing
-    }
-}
-
 /// `Double.toString` for the values noise settings take (shortest round-trip digits).
 fn java_double(x: f64) -> String {
     if x.is_infinite() {
@@ -689,6 +656,8 @@ fn java_double(x: f64) -> String {
 
 struct Circuit {
     noise: Noise,
+    /// The rates for one gate or qubit (`noise.rs`).
+    rules: noise::Rules,
     ops: Vec<Op>,
     qubits: usize,
     /// The classical registers of an OpenQASM program that measures into them; empty for every
@@ -1098,7 +1067,14 @@ fn replace_word(text: &str, key: &str, value: &str) -> String {
 }
 
 fn strip_comment(raw: &str) -> &str {
-    raw.split('#').next().unwrap_or("").trim()
+    // a `#` inside the quoted name of `NOISE FROM "..."` is part of the name
+    let from = if noise::is_import(raw.split('#').next().unwrap_or("")) {
+        raw.match_indices('"').nth(1).map_or(0, |(i, _)| i + 1)
+    } else {
+        0
+    };
+    let end = raw[from..].find('#').map_or(raw.len(), |i| from + i);
+    raw[..end].trim()
 }
 
 /// One gate line in the ported format (`GATE [controls] [targets]`) with its label and matrix.
@@ -3769,6 +3745,8 @@ fn first_non_ascii_line(src: &str) -> Option<usize> {
         .position(|l| {
             let code = l.split('#').next().unwrap_or("");
             !(code.is_ascii()
+                // a noise file's name may be in any language
+                || noise::is_import(code.trim())
                 || code
                     .split_once(char::is_whitespace)
                     .is_some_and(|(_, rest)| rest.is_ascii())
@@ -3871,7 +3849,7 @@ fn parse_inner(src: &str, origin: &[usize], prelude: &mut String) -> Option<Circ
     for l in Lines::new(&src, origin) {
         check_depth(&l.text, l.no)?;
     }
-    let mut noise = Noise::NONE;
+    let mut noise = noise::Reader::new();
     let mut design = route::Raw::default();
     // Matrices first: the original resolves gate names only when it runs, so a definition
     // may follow its use. A repeated name keeps the first one there but not in its parser.
@@ -3923,86 +3901,15 @@ fn parse_inner(src: &str, origin: &[usize], prelude: &mut String) -> Option<Circ
             continue;
         }
         if line.len() >= 5 && line.is_char_boundary(5) && line[..5].eq_ignore_ascii_case("noise") {
-            // A line the original's NOISE pattern does not take is an unrecognized line.
-            let unrecognized = |warnings: &str| {
-                PARSE_WARNINGS.with(|w| w.borrow_mut().push_str(warnings));
+            let mut sink = noise::Sink {
+                scope: Scope {
+                    defines: &defines,
+                    macros: &macros,
+                },
+                design: &mut design,
+                prelude,
             };
-            let skip = format!("Warning: Unrecognized syntax on line {line_no}: {line}\n");
-            let Some((key, value)) = line.split_once('=') else {
-                unrecognized(&skip);
-                continue;
-            };
-            let mut kw = key.split_whitespace();
-            let (Some(word), Some(kind)) = (kw.next(), kw.next()) else {
-                unrecognized(&skip);
-                continue;
-            };
-            if !word.eq_ignore_ascii_case("noise") {
-                unrecognized(&skip);
-                continue;
-            }
-            let kind = kind.to_ascii_uppercase();
-            // the qubits of `NOISE LINK a-b`
-            let pair: String = kw.collect();
-            let routing = ["SWAP", "LINK"].contains(&kind.as_str());
-            if !routing
-                && (!pair.is_empty()
-                    || !["DEP", "FID", "DAMP", "PHASEFLIP", "BITFLIP", "MEAS_ERROR"]
-                        .contains(&kind.as_str()))
-            {
-                unrecognized(&skip);
-                continue;
-            }
-            // the original substitutes DEFINEs into the value before evaluating it
-            let value = Scope {
-                defines: &defines,
-                macros: &macros,
-            }
-            .apply(value.trim())?;
-            let value = value.trim();
-            // a number (noise values stay f32-parsed, ADR-055) or an expression
-            let number = value.parse::<f32>().ok();
-            let v = number
-                .filter(|_| value.bytes().any(|b| b.is_ascii_digit()))
-                .map(f64::from)
-                .or_else(|| {
-                    let text = noise_word(value)?;
-                    let v = eval_entry(&text).filter(|v| v.im == 0.0)?;
-                    Some(f64::from(v.re as f32))
-                });
-            let refuse = |what: String| {
-                set_fail(format!("{}\n", paint(RED, &format!("Error: NOISE {what}"))));
-            };
-            let Some(v) = v else {
-                refuse(format!("value '{value}' on line {line_no} is not a number"));
-                return None;
-            };
-            if !(0.0..=1.0).contains(&v) {
-                refuse(format!(
-                    "{kind} on line {line_no} is '{value}', but it must be a number from 0 to 1"
-                ));
-                return None;
-            }
-            if routing {
-                match design.swap_noise(&kind, &pair, v, &defines, line_no) {
-                    Ok(said) => prelude.push_str(&format!("{said} set to: {}\n", java_double(v))),
-                    Err(e) => {
-                        set_fail(format!("{}\n", paint(RED, &format!("Error: {e}"))));
-                        return None;
-                    }
-                }
-                continue;
-            }
-            let (slot, label) = match kind.as_str() {
-                "DEP" => (&mut noise.dep, "Noise depolarization"),
-                "FID" => (&mut noise.fid, "Gate fidelity"),
-                "DAMP" => (&mut noise.damp, "Damping probability"),
-                "PHASEFLIP" => (&mut noise.phase, "Phase flip probability"),
-                "BITFLIP" => (&mut noise.bit, "Bit flip probability"),
-                _ => (&mut noise.meas, "Measurement error"),
-            };
-            *slot = v;
-            prelude.push_str(&format!("{label} set to: {}\n", java_double(v)));
+            noise.statement(&top, &mut lines, &mut sink)?;
             continue;
         }
         if line.starts_with("DEFINE") {
@@ -4239,6 +4146,15 @@ fn parse_inner(src: &str, origin: &[usize], prelude: &mut String) -> Option<Circ
         ));
         return None;
     }
+    noise.extra(&mut noise::Sink {
+        scope: Scope {
+            defines: &defines,
+            macros: &macros,
+        },
+        design: &mut design,
+        prelude,
+    })?;
+    noise.check(&ops, qubits);
     let written: Vec<Line> = Lines::new(&src, origin).collect();
     let design = match design.finish(
         outside,
@@ -4252,10 +4168,11 @@ fn parse_inner(src: &str, origin: &[usize], prelude: &mut String) -> Option<Circ
             return None;
         }
     };
-    noise.routing = design.noise.positive();
+    noise.noise.routing = design.noise.positive();
     let warnings = PARSE_WARNINGS.with(|w| std::mem::take(&mut *w.borrow_mut()));
     Some(Circuit {
-        noise,
+        noise: noise.noise,
+        rules: noise.rules,
         ops,
         qubits,
         registers: Vec::new(),
@@ -4894,11 +4811,11 @@ impl Session<'_> {
                 // the gate on the next target commutes with this one's noise
                 self.state.apply_target(op, t);
             }
-            self.noise_after(t, verbose);
+            self.noise_after(op, t, verbose);
         }
         if !op.split {
             for &c in &op.controls {
-                self.noise_after(c, verbose);
+                self.noise_after(op, c, verbose);
             }
         }
         None
@@ -4907,7 +4824,7 @@ impl Session<'_> {
     /// `NOISE MEAS_ERROR = p`: a readout error. The qubit has collapsed to `v`, but with
     /// chance p the result reported (and seen by `if`/`while`) is the other value.
     fn misread(&mut self, t: usize, v: u8, verbose: bool) -> u8 {
-        let p = self.circuit.noise.meas;
+        let p = self.circuit.readout(t);
         if p <= 0.0 || self.noise_rng.next_double() >= p {
             return v;
         }
@@ -4937,15 +4854,15 @@ impl Session<'_> {
         );
     }
 
-    fn noise_after(&mut self, t: usize, verbose: bool) {
+    fn noise_after(&mut self, op: &Op, t: usize, verbose: bool) {
+        let nz = self.circuit.noise_on(op, t);
         for kind in 0..5 {
-            self.noise_event(kind, t, verbose);
+            self.noise_event(&nz, kind, t, verbose);
         }
     }
 
     /// 0 fidelity, 1 depolarizing, 2 phase flip, 3 bit flip, 4 amplitude damping.
-    fn noise_event(&mut self, kind: usize, t: usize, verbose: bool) {
-        let nz = self.circuit.noise;
+    fn noise_event(&mut self, nz: &Noise, kind: usize, t: usize, verbose: bool) {
         let pauli = ["X", "Y", "Z"];
         let (msg, name): (String, Option<&str>) = match kind {
             0 => {
@@ -5435,11 +5352,10 @@ impl Session<'_> {
                 }
                 let mut idx = sample(&self.state, &mut sampler);
                 // readout errors on the final measurement of every qubit
-                if circuit.noise.meas > 0.0 {
-                    for q in 0..n {
-                        if self.noise_rng.next_double() < circuit.noise.meas {
-                            idx ^= 1 << (n - 1 - q);
-                        }
+                for q in 0..n {
+                    let p = circuit.readout(q);
+                    if p > 0.0 && self.noise_rng.next_double() < p {
+                        idx ^= 1 << (n - 1 - q);
                     }
                 }
                 samples.push(idx);
@@ -6007,6 +5923,7 @@ pub fn run(args: &[OsString]) -> ExitCode {
         Err(err) => return fail(&format!("Error reading circuit file: {err}")),
     };
     let _folder = route::Folder::of(path);
+    let _files = noise::Files::beside(path).enter();
     if vqe_mode {
         return vqe::run(&src, &mut StdinLines::new(), vqe_options);
     }

@@ -181,7 +181,10 @@ fn diagnostics_agree_with_the_cli_on_every_example() {
     let (mut clean, mut bad) = (0, 0);
     for f in &files {
         let src = std::fs::read_to_string(f).unwrap();
-        let d = c.open("file:///x.cliq", &src);
+        // under its own name, so that `NOISE FROM` finds the files beside it
+        let path = f.to_string_lossy().replace('\\', "/");
+        let root = if path.starts_with('/') { "" } else { "/" };
+        let d = c.open(&format!("file://{root}{path}"), &src);
         let has_error = d.contains(r#""severity":1"#);
         // (Windows paths use backslashes)
         // wider than the simulator, but a circuit that draws and maps: not an error in an editor

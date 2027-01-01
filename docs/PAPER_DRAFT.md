@@ -119,7 +119,7 @@ colours gate families when the output is a terminal.
 
 ## 5. Noise
 
-`NOISE` lines set error channels, applied as stochastic trajectories on every qubit of a gate
+`NOISE` lines set error channels (for every gate, or by gate and qubit), applied as stochastic trajectories on every qubit of a gate
 (targets and controls), after the gate:
 depolarising (`DEP`), gate fidelity (`FID`), amplitude damping (`DAMP`), phase flip
 (`PHASEFLIP`), bit flip (`BITFLIP`), and readout error (`MEAS_ERROR`, which flips the reported

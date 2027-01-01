@@ -12,6 +12,8 @@ The VS Code extension has its own [changelog](editors/vscode/CHANGELOG.md).
   `cliq.simulate`. The VS Code extension highlights and completes the new lines. A noise line with a misspelled gate
   is now an error, no longer a skipped line, and so is a kind with no `=` (`NOISE DEP: 0.5`). `draw` lists the
   narrower rates. `NOISE FROM` does not open network paths.
+  The playground and the website read rates written in the circuit, but have no files, so `NOISE FROM` does not work
+  there. `--noise` does not go with `--vqe`, `--to-qasm` or `cliq map`, and rates are not sent to hardware.
 - **Fixed: `--seed` gave the same noise for small seeds** (ADR-073). `NOISE BITFLIP = 0.3` on `X [0]` never flipped
   with `--seed 1` to `--seed 10`. **The state, probabilities, measurements and expectations of a noisy run with a seed
   (`--seed`, `CLIQ_SEED`, Python `seed=`) change**; shot counts and circuits without noise do not. `--legacy-seed`

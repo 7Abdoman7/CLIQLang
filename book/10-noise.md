@@ -55,6 +55,23 @@ Without noise, `01` and `10` never happen (chapter 5). Now they show up about on
 Change the probability, or try `NOISE PHASEFLIP = 0.05`, and see which results change. (A
 phase flip on a Bell pair changes no counts at all: can you explain why?)
 
+### Some gates are worse than others
+
+On real chips a two-qubit gate usually goes wrong more often than a one-qubit gate. Name the gate
+to give it its own rate:
+
+```cliq
+# Only the CNOT is noisy
+NOISE BITFLIP CNOT = 0.05
+H [0]
+X [0] [1]
+```
+
+Here `⟨Z0 Z1⟩` is 0.81, the same as with noise on every gate: a bit flip on qubit 0 just after
+`H` changes nothing, because that qubit is already half 0 and half 1. You can name a qubit too
+(`NOISE BITFLIP [1] = 0.05`), and keep all the rates of a machine in a file
+([Walkthrough, chapter 13](../docs/WALKTHROUGH.md#13-a-shaky-computer-noise)).
+
 ## 10.2 The idea of a code: repetition
 
 The oldest trick against noise is to say things more than once. To send a bit over a noisy

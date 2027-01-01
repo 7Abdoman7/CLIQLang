@@ -1,0 +1,4 @@
+# A Bell pair with the noise rates of a file
+NOISE FROM "16d-device.noise"
+H [0]
+X [0] [1]

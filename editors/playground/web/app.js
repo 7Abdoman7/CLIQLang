@@ -394,12 +394,27 @@ function showNoise() {
     + (r.sources.length ? `<h3>What hurts most</h3><ul>${r.sources.map((s) => `<li>${esc(s.source)}: ${s.gain >= 0 ? '+' : ''}${s.gain.toFixed(4)} fidelity with it off</li>`).join('')}</ul><p class="note">The gains need not add up to what all the noise costs: errors overlap.</p>` : '');
 }
 
+// Mitigation runs when asked: on the circuit of the last Run
+let mitigationOf = null;
+$('mitigateForm').addEventListener('submit', (event) => {
+  event.preventDefault();
+  if (!mitigationOf) return;
+  const { code, seed, minimize: mode } = mitigationOf;
+  const r = cliq.mitigate(code, $('observable').value, { method: $('method').value, seed, minimize: mode });
+  if (r.error) { $('mitigated').innerHTML = `<p class="msg err">${esc(r.error)}</p>`; return; }
+  const o = r.observables[0];
+  const pm = (v, e) => `${v.toFixed(4)} ± ${e.toFixed(4)}`;
+  $('mitigated').innerHTML = `<p>&lt;${esc(o.observable)}&gt; ideal <b>${o.ideal.toFixed(4)}</b> · raw <b>${pm(o.raw, o.raw_error)}</b> · mitigated <b>${pm(o.mitigated, o.mitigated_error)}</b></p>`
+    + `<p class="note">${r.shots} shots per Pauli term, seed ${seed}.${o.scales.length ? ` Noise run ${o.scales.map((s) => `${s.scale}×: ${s.value.toFixed(4)}`).join(', ')}.` : ''}${o.clipped.length ? ` Cut back to [-1, 1]: ${esc(o.clipped.join(', '))}.` : ''}</p>`;
+});
+
 function showTab(name) {
   document.querySelectorAll('.tabs button').forEach((x) => x.classList.toggle('on', x.dataset.tab === name));
   $('states').hidden = name !== 'states';
   $('shotsTab').hidden = name !== 'shots';
   $('qasm').hidden = name !== 'qasm';
   $('noise').hidden = name !== 'noise';
+  $('mitigate').hidden = name !== 'mitigate';
   showNoise();
 }
 
@@ -446,7 +461,10 @@ function run() {
   $('noiseTab').hidden = !noisy;
   reportOf = noisy ? { code, seed, minimize: hasSwapNoise(code) ? minimize() : 'swaps' } : null;
   $('noise').textContent = '';
-  if (!noisy && !$('noise').hidden) showTab('states');
+  $('mitigateTab').hidden = !noisy;
+  mitigationOf = reportOf;
+  $('mitigated').textContent = '';
+  if (!noisy && !($('noise').hidden && $('mitigate').hidden)) showTab('states');
   else showNoise();
   ranWith = depends();
   showStale();
@@ -465,7 +483,7 @@ for (const b of document.querySelectorAll('.tabs button')) b.onclick = () => sho
   // another circuit altogether: the builder forgets its history
   const another = () => { stepAt = selLine = null; builder?.reset(); };
   const open = (circuit) => { fill(circuit); mine(); ranWith = null; for (const id of ['states', 'shotsTab', 'qasm', 'noise']) $(id).textContent = '';
-    reportOf = null; another(); showDiagnostics(); showStale(); };
+    reportOf = mitigationOf = null; $('mitigated').textContent = ''; another(); showDiagnostics(); showStale(); };
   const pick = (name) => { sel.value = name; src.value = examples.find(([n]) => n === name)?.[1] ?? ''; another(); run(); };
   const fromHash = () => {
     const shared = decodeShare(location.hash);

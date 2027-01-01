@@ -261,6 +261,7 @@ fn every_optimiser_finds_the_ground_state_of_a_small_problem() {
             Options {
                 optimizer: o,
                 zero_start: false,
+                mitigate: None,
             },
             4,
             SEED,
@@ -287,6 +288,7 @@ fn results_do_not_depend_on_the_thread_count_for_any_optimiser() {
         let opts = Options {
             optimizer: o,
             zero_start: false,
+            mitigate: None,
         };
         let one = minimise_opts(&a, &h, 3, 60, opts, 1, SEED);
         let many = minimise_opts(&a, &h, 3, 60, opts, 8, SEED);
@@ -306,6 +308,7 @@ fn seeds_repeat_runs_and_change_them() {
         let opts = Options {
             optimizer: o,
             zero_start: false,
+            mitigate: None,
         };
         let a1 = minimise_opts(&a, &h, 3, 40, opts, 2, 11);
         let a2 = minimise_opts(&a, &h, 3, 40, opts, 2, 11);
@@ -328,6 +331,7 @@ fn zero_start_begins_at_the_zero_point() {
         Options {
             optimizer: Optimizer::Lbfgs,
             zero_start: true,
+            mitigate: None,
         },
         1,
         SEED,
@@ -434,6 +438,7 @@ fn uccsd_reaches_the_fci_energy_with_every_optimiser() {
                 Options {
                     optimizer: o,
                     zero_start: true,
+                    mitigate: None,
                 },
                 8,
                 SEED,
@@ -556,6 +561,7 @@ fn qaoa_optimisation_reaches_the_best_energy_for_its_depth() {
                         Options {
                             optimizer: o,
                             zero_start: false,
+                            mitigate: None,
                         },
                         8,
                         SEED + seed,
@@ -585,6 +591,7 @@ fn qaoa_optimisation_reaches_the_best_energy_for_its_depth() {
                 Options {
                     optimizer: Optimizer::Spsa,
                     zero_start: false,
+                    mitigate: None,
                 },
                 8,
                 SEED,

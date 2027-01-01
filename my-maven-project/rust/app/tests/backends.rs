@@ -271,10 +271,10 @@ fn options_are_checked() {
     assert!(!ok && e.contains("statevector, stabilizer or mps"), "{e}");
     let (_, e, ok) = cliq_file(
         "o.cliq",
-        "NOISE DEP = 0.1\nH [0]\n",
-        &["--backend", "mps", "--json"],
+        "NOISE DAMP = 0.1\nH [0]\n",
+        &["--backend", "stabilizer", "--json"],
     );
-    assert!(!ok && e.contains("NOISE"), "{e}");
+    assert!(!ok && e.contains("NOISE DAMP"), "{e}");
     let (_, e, ok) = cliq_file(
         "o.cliq",
         "H [0]\n",

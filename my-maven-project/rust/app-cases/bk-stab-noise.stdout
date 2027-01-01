@@ -1,0 +1,10 @@
+{
+  "cliq_version": "2.6.0",
+  "mode": "stabilizer",
+  "qubits": 1,
+  "bit_order": "q0_leftmost",
+  "seed": [..]
+  "stabilizers": ["+X"],
+  "marginals": [[0.5, 0.5]],
+  "measured": {}
+}

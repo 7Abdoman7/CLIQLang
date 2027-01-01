@@ -11,13 +11,17 @@ use std::io::Write as _;
 use std::process::ExitCode;
 
 use super::backend;
+use super::json::Json;
+use super::mitigate;
 use super::{
     Circuit, JavaRandom, Outcomes, RED, Records, Register, Rng, Session, Shots, State, YELLOW,
     density, observe, paint, qasm, registers_text, report_parse_failure, route, session, tally,
     unflagged_parameters,
 };
 
-const FLAGS: [&str; 26] = [
+const FLAGS: [&str; 28] = [
+    "--mitigate",
+    "--approximate",
     "--minimize",
     "--chip",
     "--map",
@@ -78,6 +82,12 @@ Usage: cliq <file.cliq | file.qasm> [options]
   --density        with --json or --expect: evolve the density matrix instead of
                    sampling one run, so noise is exact (up to 13 qubits); the
                    JSON then has density_matrix and purity in place of statevector
+  --mitigate HOW   with --expect (or --vqe): take noise back out of the values, HOW
+                   being readout (invert the readout errors), zne (zero-noise
+                   extrapolation by gate folding) or readout,zne; each value comes
+                   with its shot error (--shots N, default 4096; up to 13 qubits)
+  --approximate    with --backend stabilizer: where T2 is longer than T1, apply
+                   relaxation as Pauli errors (an approximation, and labelled so)
   --backend B      statevector (default), stabilizer (Clifford circuits, thousands
                    of qubits) or mps (matrix product state, low entanglement, many
                    qubits); with --json or --expect, no NOISE
@@ -160,6 +170,8 @@ struct Opts {
     minimize: Option<route::Minimize>,
     noise: Option<String>,
     legacy_seed: bool,
+    mitigate: Option<mitigate::Method>,
+    approximate: bool,
 }
 
 fn parse_args(args: &[OsString]) -> Result<Opts, String> {
@@ -244,6 +256,14 @@ fn parse_args(args: &[OsString]) -> Result<Opts, String> {
                 o.noise = Some(v);
             }
             "--density" => o.density = true,
+            "--approximate" => o.approximate = true,
+            "--mitigate" => {
+                let v = inline
+                    .clone()
+                    .or_else(|| it.next())
+                    .ok_or("--mitigate needs readout, zne or readout,zne")?;
+                o.mitigate = Some(mitigate::Method::parse(&v)?);
+            }
             "--backend" => {
                 let v = inline
                     .clone()
@@ -317,7 +337,7 @@ fn parse_args(args: &[OsString]) -> Result<Opts, String> {
     Ok(o)
 }
 
-pub(super) fn run(args: &[OsString]) -> ExitCode {
+pub(super) fn run(args: &[OsString], vqe: super::vqe::Options) -> ExitCode {
     if args.iter().any(|a| a == "--help" || a == "-h") {
         print!("{USAGE}");
         return ExitCode::SUCCESS;
@@ -356,7 +376,7 @@ pub(super) fn run(args: &[OsString]) -> ExitCode {
     }
     if out != Some("--json") {
         for (set, name) in [
-            (o.shots.is_some(), "--shots"),
+            (o.shots.is_some() && o.mitigate.is_none(), "--shots"),
             (o.qubits.is_some(), "--qubits"),
             (o.memory, "--memory"),
             (o.no_state, "--no-state"),
@@ -376,6 +396,19 @@ pub(super) fn run(args: &[OsString]) -> ExitCode {
                     return error(&format!("{name} only goes with --json or --expect"));
                 }
             }
+        }
+    }
+    if o.approximate && o.backend != Some(backend::Kind::Stabilizer) {
+        return error("--approximate goes with --backend stabilizer");
+    }
+    if o.mitigate.is_some() {
+        if !expect && !o.vqe {
+            return error("--mitigate corrects expectation values: add --expect OBS (or --vqe)");
+        }
+        if o.backend.is_some() {
+            return error(
+                "--mitigate uses the density matrix: it does not go with --backend stabilizer or mps",
+            );
         }
     }
     let ask = route::Ask {
@@ -425,12 +458,17 @@ pub(super) fn run(args: &[OsString]) -> ExitCode {
         super::WIDE.with(|w| w.set(true));
     }
     let is_qasm = o.qasm || file.to_ascii_lowercase().ends_with(".qasm");
-    if o.vqe && o.noise.is_some() {
-        return error("--noise does not go with --vqe: VQE circuits cannot use noise yet");
-    }
-    if o.vqe {
+    if o.vqe
+        && (is_qasm
+            || out.is_some()
+            || expect
+            || o.backend.is_some()
+            || o.density
+            || ask.any()
+            || o.minimize.is_some())
+    {
         return error(
-            "--vqe runs a .cliq file with '@' parameters on its own; it does not combine with OpenQASM or the conversion options",
+            "--vqe runs a .cliq file with '@' parameters: it takes --noise, --mitigate, --optimizer and --init, and no other options",
         );
     }
     let path = std::path::Path::new(&file);
@@ -461,6 +499,13 @@ pub(super) fn run(args: &[OsString]) -> ExitCode {
         ..super::noise::Files::beside(path)
     }
     .enter();
+    if o.vqe {
+        let options = super::vqe::Options {
+            mitigate: o.mitigate,
+            ..vqe
+        };
+        return super::vqe::run(&src.text, &mut super::StdinLines::new(), options);
+    }
     if out.is_none() && !expect {
         return session(src, &abs_path, is_qasm, ask);
     }
@@ -547,12 +592,26 @@ pub(super) fn run(args: &[OsString]) -> ExitCode {
                 memory: o.memory,
                 state: !o.no_state,
                 legacy_seed: o.legacy_seed,
+                mitigate: o.mitigate,
+                approximate: o.approximate,
+                progress: true,
             };
             if let Some(kind) = o.backend {
                 let lim = backend::default_limits(o.bond_dim, o.cutoff);
                 return match backend::run(&circuit, kind, lim, &opts, out == Some("--json")) {
                     Ok(t) => {
                         print!("{t}");
+                        ExitCode::SUCCESS
+                    }
+                    Err(e) => error(&e),
+                };
+            }
+            if let Some(method) = opts.mitigate
+                && out != Some("--json")
+            {
+                return match mitigated(&circuit, &opts, method) {
+                    Ok((text, _)) => {
+                        print!("{text}");
                         ExitCode::SUCCESS
                     }
                     Err(e) => error(&e),
@@ -641,6 +700,51 @@ pub(super) struct JsonOpts<'a> {
     pub density: bool,
     /// `--legacy-seed`: a noisy run draws from the seed as it did up to 2.6.0.
     pub legacy_seed: bool,
+    /// `--mitigate`: also measure the observables and take noise back out (`mitigate.rs`).
+    pub mitigate: Option<mitigate::Method>,
+    /// `--approximate`: the stabilizer backend may apply relaxation as Pauli errors.
+    pub approximate: bool,
+    /// Say on stderr how long a long run will take (the command).
+    pub progress: bool,
+}
+
+/// The mitigated observables of `o`: the text of `--expect` and the value of `--json`.
+fn mitigated(
+    circuit: &Circuit,
+    o: &JsonOpts,
+    method: mitigate::Method,
+) -> Result<(String, Json), String> {
+    let n = circuit.qubits;
+    let shots = o.shots.unwrap_or(mitigate::DEFAULT_SHOTS);
+    let terms = o
+        .expect
+        .iter()
+        .map(|obs| mitigate::terms(obs, n, o.qiskit))
+        .collect::<Result<Vec<_>, _>>()?;
+    let found = mitigate::estimate(circuit, &terms, method, shots, o.seed, o.progress)?;
+    let text = o
+        .expect
+        .iter()
+        .zip(&found)
+        .map(|(obs, e)| mitigate::describe(obs, e, method, shots, o.seed))
+        .collect();
+    Ok((text, mitigate::json(o.expect, &found, method, shots)))
+}
+
+/// Puts `"mitigation"` into the finished JSON document `j`.
+fn push_mitigation(j: &mut String, circuit: &Circuit, o: &JsonOpts) -> Result<(), String> {
+    let Some(method) = o.mitigate else {
+        return Ok(());
+    };
+    if o.expect.is_empty() {
+        return Err("mitigation corrects expectation values: give an observable".into());
+    }
+    let (_, value) = mitigated(circuit, o, method)?;
+    j.truncate(j.trim_end().trim_end_matches('}').trim_end().len());
+    j.push_str(",\n  \"mitigation\": ");
+    value.write(j);
+    j.push_str("\n}\n");
+    Ok(())
 }
 
 /// A session for `circuit` with every generator seeded from `seed`, run once from |0...0>
@@ -950,6 +1054,7 @@ pub(super) fn json_with(circuit: &Circuit, o: &JsonOpts) -> Result<String, Strin
         }
     }
     j.push_str("\n}\n");
+    push_mitigation(&mut j, circuit, o)?;
     Ok(j)
 }
 
@@ -1127,5 +1232,6 @@ pub(super) fn density_json(
         );
     }
     j.push_str("\n}\n");
+    push_mitigation(&mut j, circuit, o)?;
     Ok(j)
 }

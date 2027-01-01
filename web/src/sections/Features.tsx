@@ -1,5 +1,5 @@
 import { useRef, type ReactNode } from 'react'
-import { AudioWaveform, Boxes, Cable, Cpu, GraduationCap, Network, PlugZap, ShieldCheck, SquareTerminal, Waves, Waypoints } from 'lucide-react'
+import { AudioWaveform, Boxes, Cable, Cpu, GraduationCap, Network, PlugZap, ShieldCheck, SquareTerminal, Waves, Waypoints, Eraser } from 'lucide-react'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useGSAP } from '@gsap/react'
@@ -111,9 +111,16 @@ Gates on 2+ qubits: 2   SWAP gates: 0   Depth: 3
         </div>
         {/* outside the pile: on a phone its height would become the height of every card */}
         <div data-stagger className="mt-4">
+          <Tile className="mb-4" icon={<Eraser size={20} aria-hidden />} title="Take the noise back out" foot={<Chip tone="cyan">Up to 13 qubits. Corrected values come with a larger error bar: that is the price.</Chip>}>
+            <p className="mb-4"><code className="whitespace-nowrap font-mono text-cyan">--mitigate readout,zne</code> inverts readout errors and extrapolates to zero noise by running every gate 1, 3 and 5 times over.</p>
+            <Terminal title="cliq bell.cliq --expect &quot;Z0 Z1&quot; --mitigate readout,zne --seed 1">{`ideal        1.000000
+raw          0.740234 +- 0.010505
+mitigated    0.971486 +- 0.030297`}</Terminal>
+          </Tile>
           <Tile icon={<Waves size={20} aria-hidden />} title="Noise, down to the qubit" foot={<Chip tone="cyan">The playground has no files. There, write the rates into the circuit.</Chip>}>
             <p className="mb-4">Real machines are unfair: one gate is worse, one qubit reads badly. Say which, with <code className="whitespace-nowrap font-mono text-cyan">NOISE DEP CNOT = 0.02</code> or <code className="whitespace-nowrap font-mono text-cyan">NOISE DEP [0] = 0.01</code>. Group rates in a <code className="whitespace-nowrap font-mono text-cyan">{'NOISE { }'}</code> block, or keep them in a file that many circuits share, named in the circuit or with <code className="whitespace-nowrap font-mono text-cyan">--noise FILE</code>.</p>
             <p className="mb-4">Noise over time too: <code className="whitespace-nowrap font-mono text-cyan">NOISE T1 = 100us</code> and <code className="whitespace-nowrap font-mono text-cyan">T2</code> relax qubits while gates run, <code className="whitespace-nowrap font-mono text-cyan">NOISE IDLE</code> hits the ones that wait, <code className="whitespace-nowrap font-mono text-cyan">DEP2</code> hits a pair together, reading 0 and 1 can fail at different rates, and <code className="whitespace-nowrap font-mono text-cyan">KRAUS</code> takes a channel you write yourself.</p>
+            <p className="mb-4">Large circuits too: <code className="whitespace-nowrap font-mono text-cyan">--backend stabilizer</code> and <code className="whitespace-nowrap font-mono text-cyan">mps</code> run noisy histories on hundreds of qubits, and VQE shows the noisy energy beside the ideal one.</p>
             <div className="grid gap-3 md:grid-cols-2">
               <Terminal title="device.noise">
 <C># a made-up device</C>{`

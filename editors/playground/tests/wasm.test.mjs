@@ -164,6 +164,16 @@ if (!fs.existsSync(wasmPath)) {
     assert.equal(cliq.noiseReport('NOISE MEAS_ERROR = 0.1\nX [] [13]\n').qubits, 14);
   });
 
+  test('mitigation: a value with noise taken back out, and what it refuses', () => {
+    const r = cliq.mitigate('NOISE MEAS_ERROR = 0.2\nX [] [0]\n', 'Z0', { method: 'readout', seed: 1 });
+    const o = r.observables[0];
+    // read wrong 20% of the time: <Z> = -0.6 raw, -1 once inverted
+    assert.ok(Math.abs(o.raw + 0.6) < 0.06 && Math.abs(o.mitigated + 1) < 0.08, JSON.stringify(o));
+    assert.equal(cliq.mitigate('NOISE DEP = 0.1\nX [] [0]\n', 'Z0', { method: 'zne' }).observables[0].scales.length, 3);
+    assert.match(cliq.mitigate('X [] [0]\n', 'Z0').error, /has none/);
+    assert.match(cliq.mitigate('NOISE DEP = 0.1\nX [] [9]\n', 'Z0').error, /up to 9 qubits/);
+  });
+
   test('the noise report: by hand, with a chip, and without noise', () => {
     // P(1) = 0.9 after the flip
     const r = cliq.noiseReport('NOISE BITFLIP = 0.1\nX [] [0]\n');

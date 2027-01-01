@@ -215,8 +215,8 @@ def test_noise_from_starts_at_the_circuit_file(tmp_path, monkeypatch):
         assert np.allclose(cliq.simulate(c, backend="density").probabilities, [0, 1, 0, 0])
         assert cliq.mapping(c, chip="line 2").chip_qubits == 2
         assert cliq.to_qasm(c, mapped=True, chip="line 2")
-    with pytest.raises(cliq.CliqError, match="cannot use NOISE"):
-        cliq.vqe(_ansatz(folder), "Z0")
+    # VQE reads the noise file beside its circuit too
+    assert cliq.vqe(_ansatz(folder), "Z0").ideal_energy is not None
     # the commands get a copy of the circuit in a temporary folder
     cliq.hardware.stats(cliq.load(path))
     edited = cliq.load(path)

@@ -73,6 +73,8 @@ test('every backend has arguments, and unknown ones are refused', () => {
   assert.deepEqual(backendArgs('mps', { shots: 5, bondDim: '16' }),
     ['--backend', 'mps', '--bond-dim', '16', '--json', '--no-state', '--shots', '5']);
   assert.deepEqual(backendArgs('vqe'), ['--vqe']);
+  assert.deepEqual(backendArgs('vqe-mitigate'), ['--vqe', '--mitigate', 'readout,zne']);
+  assert.deepEqual(backendArgs('mitigate', { observable: 'Z0 Z1', method: 'zne' }), ['--expect', 'Z0 Z1', '--mitigate', 'zne']);
   assert.throws(() => backendArgs('gpu'), /unknown backend/);
 });
 

@@ -638,6 +638,8 @@ fn parser_warnings_reach_the_library() {
     ] {
         let request = api::JsonRequest {
             on: Default::default(),
+            mitigate: None,
+            approximate: false,
             backend,
             seed: 1,
             shots: None,

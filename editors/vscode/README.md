@@ -45,7 +45,7 @@ is reported when you open the panel. OpenQASM files have no builder: convert the
 | Command | What it does |
 |---|---|
 | `CLIQ: Run File` (play button, `Ctrl+Alt+R`) | Open the circuit in the stepping `cliq>` prompt in a terminal |
-| `CLIQ: Run with Backend...` | Run with the state vector, density matrix (exact noise), stabilizer (Clifford circuits, thousands of qubits) or matrix product state simulator; prints JSON |
+| `CLIQ: Run with Backend...` | Run with the state vector, density matrix (exact noise), stabilizer (Clifford circuits, thousands of qubits) or matrix product state simulator (the last two take `NOISE` too), VQE, or error mitigation of an average value; prints the results |
 | `CLIQ: Open Circuit Builder` | Click and drag gates onto the wires of the open file (see Circuit builder above) |
 | `CLIQ: Run VQE` | Tune the `@` angles of the circuit to find the lowest energy |
 | `CLIQ: Check Exercise` | Grade the open file with `cliq check`, for the [guide book](https://cliqlang.org/#/learn) exercises |

@@ -484,24 +484,25 @@ fn a_kind_without_equals_is_an_error() {
 }
 
 #[test]
-fn vqe_finds_the_noise_file_and_refuses_noise() {
+fn vqe_finds_the_noise_file() {
     let dir = Dir::new("vqe");
     dir.write("dev.noise", "DEP = 0.1\n");
     let file = dir.write("c.cliq", "NOISE FROM \"dev.noise\"\nRy(@) [0]\n");
     let mut child = Command::new(env!("CARGO_BIN_EXE_cliq"))
         .arg(&file)
         .arg("--vqe")
+        .current_dir(file.parent().unwrap())
         .env("CLIQ_COLOR", "never")
         .stdin(std::process::Stdio::piped())
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::piped())
         .spawn()
         .unwrap();
-    let _ = std::io::Write::write_all(&mut child.stdin.take().unwrap(), b"Z0\n50\n0\n");
+    let _ = std::io::Write::write_all(&mut child.stdin.take().unwrap(), b"Z0\n50\n10\nout.json\n");
     let out = child.wait_with_output().unwrap();
     let said = plain(&String::from_utf8_lossy(&out.stdout))
         + &plain(&String::from_utf8_lossy(&out.stderr));
-    assert!(said.contains("cannot use NOISE"), "{said}");
+    assert!(said.contains("Noisy Energy"), "{said}");
 }
 
 /// A file named by mistake, or by a stranger's circuit, is not printed back.

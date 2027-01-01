@@ -351,6 +351,10 @@
      "title": "Numbers from a real chip"
     },
     {
+     "slug": "taking-noise-back-out",
+     "title": "Taking noise back out"
+    },
+    {
      "slug": "the-real-thing",
      "title": "The real thing"
     },
@@ -381,6 +385,10 @@
     {
      "slug": "the-hydrogen-molecule",
      "title": "The hydrogen molecule"
+    },
+    {
+     "slug": "vqe-on-a-noisy-machine",
+     "title": "VQE on a noisy machine"
     },
     {
      "slug": "exercises",

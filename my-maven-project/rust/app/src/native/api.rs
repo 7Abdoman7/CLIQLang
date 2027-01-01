@@ -404,6 +404,10 @@ pub struct JsonRequest {
     /// MPS only: drop singular values while the discarded weight stays below this.
     pub cutoff: Option<f64>,
     pub on: Placement,
+    /// `readout`, `zne` or `readout,zne` (`--mitigate`): correct the observables.
+    pub mitigate: Option<String>,
+    /// Stabilizer only: apply relaxation as Pauli errors where T2 is longer than T1.
+    pub approximate: bool,
 }
 
 /// The simulator's limits, whatever an earlier call that died half way (a WebAssembly trap
@@ -437,6 +441,20 @@ pub fn run_json<'a>(
     if r.backend != Backend::Mps && (r.bond_dim.is_some() || r.cutoff.is_some()) {
         return Err("bond_dim and cutoff only go with the mps backend".into());
     }
+    if r.approximate && r.backend != Backend::Stabilizer {
+        return Err("approximate only goes with the stabilizer backend".into());
+    }
+    let mitigate = r
+        .mitigate
+        .as_deref()
+        .map(super::mitigate::Method::parse)
+        .transpose()?;
+    if mitigate.is_some() && wide {
+        return Err(
+            "mitigate uses the density matrix: it does not go with the stabilizer or mps backend"
+                .into(),
+        );
+    }
     let (circuit, warnings) = parse_placed(src, &r.on)?;
     if let Some(l) = &r.qubits {
         if let Some(&q) = l.iter().find(|&&q| q >= circuit.qubits) {
@@ -463,6 +481,9 @@ pub fn run_json<'a>(
         memory: r.memory,
         state: r.state,
         legacy_seed: r.on.legacy_seed,
+        mitigate,
+        approximate: r.approximate,
+        progress: false,
     };
     let json = match r.backend {
         Backend::StateVector => tools::json_with(&circuit, &opts)?,
@@ -488,6 +509,37 @@ pub fn run_json<'a>(
     Ok((json, warnings))
 }
 
+/// `observables` as a noisy machine would measure them, and with noise taken back out: the
+/// document `cliq FILE --expect OBS --mitigate HOW --json` puts under `"mitigation"`, and the
+/// parser's warnings. `method` is `readout`, `zne` or `readout,zne`; `shots` of `None` is 4096
+/// per Pauli term.
+pub fn mitigate<'a>(
+    src: impl Into<Program<'a>>,
+    observables: &[String],
+    method: &str,
+    shots: Option<usize>,
+    seed: u64,
+    q0_right: bool,
+    on: &Placement,
+) -> Result<(String, Vec<String>), String> {
+    use super::mitigate as m;
+    narrow();
+    let method = m::Method::parse(method)?;
+    if observables.is_empty() {
+        return Err("mitigation corrects expectation values: give an observable".into());
+    }
+    let (circuit, warnings) = parse_placed(src, on)?;
+    let terms = observables
+        .iter()
+        .map(|obs| m::terms(obs, circuit.qubits, q0_right))
+        .collect::<Result<Vec<_>, _>>()?;
+    let shots = shots.unwrap_or(m::DEFAULT_SHOTS);
+    let found = m::estimate(&circuit, &terms, method, shots, seed, false)?;
+    let mut text = String::new();
+    m::json(observables, &found, method, shots).write(&mut text);
+    Ok((text, warnings))
+}
+
 /// The result of `vqe`.
 pub struct VqeResult {
     pub qubits: usize,
@@ -504,6 +556,21 @@ pub struct VqeResult {
     /// The circuit with every `@` replaced by its optimised angle.
     pub circuit: String,
     pub warnings: Vec<String>,
+    /// With noise: `energy` is the noisy one, and this the energy of the same angles without.
+    pub ideal_energy: Option<f64>,
+    /// With `mitigate`: the corrected energy and its shot error.
+    pub mitigated: Option<(f64, f64)>,
+}
+
+/// What `vqe_with` takes besides `vqe`'s arguments.
+#[derive(Clone, Debug, Default)]
+pub struct VqeNoise {
+    /// A noise file, and the folder `NOISE FROM` paths start in (see [`Placement`]).
+    pub on: Placement,
+    /// `readout`, `zne` or `readout,zne`.
+    pub mitigate: Option<String>,
+    /// Shots per Pauli term of the mitigated energy (4096 when not given).
+    pub shots: Option<usize>,
 }
 
 /// Variational quantum eigensolver, as `cliq FILE --vqe` runs it: the circuit `src` has `@` knobs,
@@ -518,10 +585,39 @@ pub fn vqe(
     zero_start: bool,
     seed: Option<u64>,
 ) -> Result<VqeResult, String> {
+    vqe_with(
+        src,
+        hamiltonian,
+        iterations,
+        optimizer,
+        zero_start,
+        seed,
+        &VqeNoise::default(),
+    )
+}
+
+/// [`vqe`] of a circuit with `NOISE`: a noise file besides it, and error mitigation.
+#[allow(clippy::too_many_arguments)]
+pub fn vqe_with(
+    src: &str,
+    hamiltonian: &str,
+    iterations: usize,
+    optimizer: &str,
+    zero_start: bool,
+    seed: Option<u64>,
+    noise: &VqeNoise,
+) -> Result<VqeResult, String> {
     let optimizer = vqe::Optimizer::parse(optimizer).ok_or_else(|| {
         format!("Unknown optimizer '{optimizer}': use bfgs, lbfgs, cobyla or spsa")
     })?;
     let ham = chem::hamiltonian_from_text(hamiltonian)?;
+    let mitigate = noise
+        .mitigate
+        .as_deref()
+        .map(super::mitigate::Method::parse)
+        .transpose()?;
+    let _files = noise.on.files();
+    narrow();
     PARSE_WARNINGS.with(|w| w.borrow_mut().clear());
     let _ = PARSE_ERROR.with(|e| e.borrow_mut().take());
     VQE_MODE.with(|m| m.set(true));
@@ -537,8 +633,10 @@ pub fn vqe(
         vqe::Options {
             optimizer,
             zero_start,
+            mitigate,
         },
         seed,
+        noise.shots,
     )?;
     let warnings = lines(&circuit.warnings);
     Ok(VqeResult {
@@ -552,6 +650,12 @@ pub fn vqe(
         history: s.history,
         circuit: s.circuit,
         warnings,
+        ideal_energy: s.noisy.as_ref().map(|x| x.ideal),
+        mitigated: s.noisy.as_ref().and_then(|x| {
+            x.mitigated
+                .as_ref()
+                .map(|(_, e)| (e.mitigated.value, e.mitigated.error))
+        }),
     })
 }
 

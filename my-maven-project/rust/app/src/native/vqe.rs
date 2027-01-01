@@ -227,11 +227,6 @@ struct Ansatz {
 
 /// `Err(message)` for what a VQE circuit may not hold.
 fn build_ansatz(circuit: &Circuit) -> Result<Ansatz, String> {
-    if circuit.noise.any() {
-        return Err(
-            "VQE circuits cannot use NOISE: the energy of a noisy circuit is not defined".into(),
-        );
-    }
     let mut steps = Vec::new();
     let mut params = 0;
     let mut names: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
@@ -978,6 +973,8 @@ pub(super) struct Options {
     pub(super) optimizer: Optimizer,
     /// The first start is all zeros (the Hartree-Fock state for a UCCSD circuit).
     pub(super) zero_start: bool,
+    /// `--mitigate`: correct the noisy energy (`mitigate.rs`).
+    pub(super) mitigate: Option<mitigate::Method>,
 }
 
 impl Options {
@@ -1206,6 +1203,195 @@ fn minimise_with(
     best
 }
 
+// ---- Noise (ADR-077) -----------------------------------------------------------------------------
+
+/// The circuit of a noisy VQE: placed on its chip when it has one, with the angles of its `@`
+/// gates to be filled in.
+struct Noisy<'a> {
+    ansatz: &'a Ansatz,
+    circuit: std::cell::RefCell<Circuit>,
+    terms: &'a [mitigate::Term],
+}
+
+impl<'a> Noisy<'a> {
+    fn new(
+        parsed: &Circuit,
+        ansatz: &'a Ansatz,
+        terms: &'a [mitigate::Term],
+        n: usize,
+        theta: &[f64],
+    ) -> Result<Noisy<'a>, String> {
+        let mut circuit = parsed.clone();
+        circuit.qubits = n;
+        // `steps` holds one step for each op that does something, in order
+        let mut step = 0;
+        for op in &mut circuit.ops {
+            if op.info.is_some() {
+                continue;
+            }
+            if ansatz.steps[step].slot.is_some() {
+                op.params = vec![step as f64];
+            }
+            step += 1;
+        }
+        set_angles(&mut circuit, ansatz, theta);
+        // a chip charges each gate by its matrix: the angles of the ideal optimum
+        let circuit = route::with_swap_noise(circuit, &route::Ask::default())?;
+        Ok(Noisy {
+            ansatz,
+            circuit: std::cell::RefCell::new(circuit),
+            terms,
+        })
+    }
+
+    /// The circuit at the angles `theta`.
+    fn at(&self, theta: &[f64]) -> std::cell::Ref<'_, Circuit> {
+        set_angles(&mut self.circuit.borrow_mut(), self.ansatz, theta);
+        self.circuit.borrow()
+    }
+
+    /// `Tr(rho H)` of the noisy state (readout errors are not part of the state).
+    fn energy(&self, theta: &[f64]) -> f64 {
+        let circuit = self.at(theta);
+        match density::run(&circuit) {
+            Ok(rho) => self
+                .terms
+                .iter()
+                .map(|(c, ops)| c * observe::pauli_expectation_rho(ops, &rho.amps, circuit.qubits))
+                .sum(),
+            // what cannot run was refused before the first call
+            Err(_) => f64::INFINITY,
+        }
+    }
+}
+
+fn set_angles(circuit: &mut Circuit, ansatz: &Ansatz, theta: &[f64]) {
+    for op in &mut circuit.ops {
+        if op.info.is_some() {
+            continue;
+        }
+        let slot = op
+            .params
+            .first()
+            .and_then(|&step| ansatz.steps[step as usize].slot.as_ref());
+        if let Some(slot) = slot {
+            let m = slot.kind.matrix(slot.angle_and_slope(theta[slot.k]).0);
+            op.mat = Some(m.map(|row| row.map(|z| C { re: z.re, im: z.im })));
+        }
+    }
+}
+
+/// What noise did to the optimum.
+pub(super) struct Noisily {
+    /// The energy of the ideal circuit at the angles found under noise.
+    pub(super) ideal: f64,
+    /// The lowest energy without noise (what the search started from).
+    pub(super) ideal_optimum: f64,
+    /// With `--mitigate`.
+    pub(super) mitigated: Option<(mitigate::Method, mitigate::Estimate)>,
+    /// The Hamiltonian as the noisy machine measures it, when shots were asked for.
+    pub(super) measured: Option<mitigate::Measured>,
+}
+
+/// Refuses what noisy VQE cannot do, before the optimiser spends any time.
+fn check_noisy(circuit: &Circuit, n: usize) -> Result<(), String> {
+    if circuit.noise.any() && n > density::MAX_QUBITS {
+        return Err(format!(
+            "VQE with NOISE takes the energy from the density matrix: at most {} qubits, and this one has {n}",
+            density::MAX_QUBITS
+        ));
+    }
+    Ok(())
+}
+
+/// Goes on from the ideal optimum on the noisy energy, and puts the noisy angles, energy and
+/// history into `run`. With `shots`, the Hamiltonian is also measured as a machine would.
+#[allow(clippy::too_many_arguments)]
+fn with_noise(
+    circuit: &Circuit,
+    ansatz: &Ansatz,
+    hamiltonian: &Hamiltonian,
+    compiled: &Compiled,
+    n: usize,
+    run: &mut Run,
+    max_iter: usize,
+    shots: Option<usize>,
+    options: Options,
+    seed: u64,
+    progress: bool,
+) -> Result<Noisily, String> {
+    let ideal_optimum = run.energy;
+    let noisy = Noisy::new(circuit, ansatz, &hamiltonian.terms, n, &run.theta)?;
+    // one run checks that the density matrix takes the circuit, and times it
+    // a browser has no clock: only a run that reports its progress reads it
+    let started = progress.then(std::time::Instant::now);
+    density::run(&noisy.at(&run.theta))?;
+    let one = started.map_or(0.0, |s| s.elapsed().as_secs_f64());
+    let per_step = one * (2 * ansatz.params + 2) as f64;
+    if progress && per_step * max_iter.min(20) as f64 > 5.0 {
+        let _ = writeln!(
+            std::io::stderr().lock(),
+            "Note: one noisy energy takes {one:.2} s, so each step of the search takes about {per_step:.0} s (up to {max_iter} steps; fewer iterations end sooner)"
+        );
+    }
+    let f = |theta: &[f64]| noisy.energy(theta);
+    let fg = |theta: &[f64]| {
+        let h = 1e-5;
+        let mut p = theta.to_vec();
+        let g = (0..theta.len())
+            .map(|i| {
+                p[i] = theta[i] + h;
+                let up = f(&p);
+                p[i] = theta[i] - h;
+                let down = f(&p);
+                p[i] = theta[i];
+                (up - down) / (2.0 * h)
+            })
+            .collect();
+        (f(theta), g)
+    };
+    let start = run.theta.clone();
+    let at_start = f(&start);
+    let found = match options.optimizer {
+        Optimizer::Bfgs => bfgs(&f, &fg, start.clone(), max_iter),
+        Optimizer::Lbfgs => optim::lbfgs(&f, &fg, start.clone(), max_iter),
+        Optimizer::Cobyla => optim::cobyla(
+            &f,
+            start.clone(),
+            max_iter,
+            optim::COBYLA_RHOBEG,
+            optim::COBYLA_RHOEND,
+        ),
+        Optimizer::Spsa => optim::spsa(&f, start.clone(), max_iter, seed),
+    };
+    run.iterations += found.iterations;
+    run.evals += found.evals;
+    if found.energy <= at_start {
+        run.theta = found.theta;
+        run.energy = found.energy;
+        run.history = found.history;
+    } else {
+        run.energy = at_start;
+        run.history = vec![at_start];
+    }
+    let ideal = compiled.energy(&ansatz.prepare(n, &run.theta).a);
+    let estimate = match shots {
+        Some(shots) => {
+            let method = options.mitigate.unwrap_or_default();
+            let circuit = noisy.at(&run.theta);
+            let terms = [hamiltonian.terms.clone()];
+            mitigate::estimate(&circuit, &terms, method, shots, seed, progress)?.pop()
+        }
+        None => None,
+    };
+    Ok(Noisily {
+        ideal,
+        ideal_optimum,
+        measured: estimate.as_ref().map(|e| e.raw),
+        mitigated: options.mitigate.zip(estimate),
+    })
+}
+
 // ---- Shot estimate -------------------------------------------------------------------------------
 
 /// Energy estimated from `shots` measurements per Pauli term (each term in its own eigenbasis,
@@ -1300,6 +1486,7 @@ struct Report<'a> {
     shot_error: f64,
     theta: &'a [f64],
     history: &'a [f64],
+    noisy: Option<&'a Noisily>,
     final_circuit: &'a str,
     elapsed_ms: u128,
     seed: u64,
@@ -1324,6 +1511,25 @@ impl Report<'_> {
                 }
             )
         };
+        // new fields only for a circuit with noise
+        let mut extra = extra;
+        if let Some(noisy) = self.noisy {
+            let _ = write!(
+                extra,
+                "  \"ideal_energy\": {},\n  \"noise_gap\": {},\n  \"ideal_optimum\": {},\n",
+                json_num(noisy.ideal),
+                json_num(self.energy - noisy.ideal),
+                json_num(noisy.ideal_optimum),
+            );
+            if let Some((_, e)) = &noisy.mitigated {
+                let _ = write!(
+                    extra,
+                    "  \"mitigated_energy\": {},\n  \"mitigated_error\": {},\n",
+                    json_num(e.mitigated.value),
+                    json_num(e.mitigated.error),
+                );
+            }
+        }
         format!(
             "{{\n  \"hamiltonian\": {},\n  \"circuit\": {},\n  \"num_qubits\": {},\n  \"num_parameters\": {},\n  \"max_iterations\": {},\n  \"iterations_used\": {},\n  \"shots\": {},\n  \"seed\": {},\n  \"starts\": {},\n{}  \"optimized_energy\": {},\n  \"analytical_energy\": {},\n  \"absolute_error\": {},\n  \"shot_estimate\": {},\n  \"shot_standard_error\": {},\n  \"optimized_parameters\": {},\n  \"energy_history\": {},\n  \"final_circuit\": {},\n  \"execution_time_ms\": {}\n}}\n",
             json_str(self.hamiltonian),
@@ -1499,6 +1705,17 @@ pub(super) fn run(
         );
         return finish(&out, &errors, 1);
     }
+    if let Err(msg) = check_noisy(&circuit, n) {
+        let _ = writeln!(errors, "{RED}VQE execution error: {msg}{RESET}");
+        return finish(&out, &errors, 1);
+    }
+    if options.mitigate.is_some() && !circuit.noise.any() {
+        let _ = writeln!(
+            errors,
+            "{RED}VQE execution error: mitigation takes noise back out, and this circuit has none: add NOISE lines or --noise FILE{RESET}"
+        );
+        return finish(&out, &errors, 1);
+    }
     let terms = hamiltonian.compile(n);
     let compiled = Compiled::new(&terms, n);
     // `CLIQ_SEED` varies the starts and the shot sample; the default keeps runs repeatable.
@@ -1523,7 +1740,7 @@ pub(super) fn run(
             ))
         );
     }
-    let run = minimise_with(
+    let mut run = minimise_with(
         &ansatz,
         &compiled,
         n,
@@ -1532,18 +1749,58 @@ pub(super) fn run(
         workers(n),
         options,
     );
-    let state = ansatz.prepare(n, &run.theta);
-    let (shot_energy, shot_error) = shot_estimate(&terms, &state.a, shots, &mut rng);
+    let noisy = if circuit.noise.any() {
+        let found = with_noise(
+            &circuit,
+            &ansatz,
+            &hamiltonian,
+            &compiled,
+            n,
+            &mut run,
+            iterations,
+            Some(shots),
+            options,
+            seed,
+            true,
+        );
+        match found {
+            Ok(x) => Some(x),
+            Err(msg) => {
+                let _ = writeln!(errors, "{RED}VQE execution error: {msg}{RESET}");
+                return finish(&out, &errors, 1);
+            }
+        }
+    } else {
+        None
+    };
+    let (shot_energy, shot_error) = match noisy.as_ref().and_then(|x| x.measured) {
+        Some(m) => (m.value, m.error),
+        None => {
+            let state = ansatz.prepare(n, &run.theta);
+            shot_estimate(&terms, &state.a, shots, &mut rng)
+        }
+    };
     let final_circuit = ansatz.finalize(&run.theta);
     let elapsed_ms = started.elapsed().as_millis();
 
     let _ = writeln!(out, "{}", success("\n=== VQE Final Results ==="));
     let line = |label: &str, value: &str| format!("{}{}", info(label), highlight(value));
-    let _ = writeln!(
-        out,
-        "{}",
-        line("Optimized Energy: ", &fmt_signed(run.energy, 8))
-    );
+    if let Some(noisy) = &noisy {
+        for (label, value) in [
+            ("Noisy Energy: ", run.energy),
+            ("Ideal Energy (same angles): ", noisy.ideal),
+            ("Noise Gap: ", run.energy - noisy.ideal),
+            ("Best Energy without noise: ", noisy.ideal_optimum),
+        ] {
+            let _ = writeln!(out, "{}", line(label, &fmt_signed(value, 8)));
+        }
+    } else {
+        let _ = writeln!(
+            out,
+            "{}",
+            line("Optimized Energy: ", &fmt_signed(run.energy, 8))
+        );
+    }
     if let Some(r) = reference {
         let err = (run.energy - r).abs();
         let _ = writeln!(out, "{}", line("Analytical Energy: ", &fmt_signed(r, 8)));
@@ -1576,6 +1833,27 @@ pub(super) fn run(
             )
         )
     );
+    if let Some((_, e)) = noisy.as_ref().and_then(|x| x.mitigated.as_ref()) {
+        let _ = writeln!(
+            out,
+            "{}",
+            line(
+                "Mitigated Energy: ",
+                &format!(
+                    "{} \u{b1} {}",
+                    fmt_signed(e.mitigated.value, 6),
+                    fmt_f(e.mitigated.error, 6)
+                )
+            )
+        );
+        if !e.clipped.is_empty() {
+            let _ = writeln!(
+                out,
+                "{}",
+                line("Clipped to [-1, 1]: ", &e.clipped.join(", "))
+            );
+        }
+    }
     let _ = writeln!(out, "{}", line("Iterations: ", &run.iterations.to_string()));
     let _ = writeln!(
         out,
@@ -1596,6 +1874,7 @@ pub(super) fn run(
         shot_error,
         theta: &run.theta,
         history: &run.history,
+        noisy: noisy.as_ref(),
         final_circuit: &final_circuit,
         elapsed_ms,
         seed,
@@ -1672,6 +1951,8 @@ pub(super) struct Solved {
     pub(super) evals: usize,
     pub(super) history: Vec<f64>,
     pub(super) circuit: String,
+    /// With noise: `energy` is then the noisy one.
+    pub(super) noisy: Option<Noisily>,
 }
 
 /// VQE on a parsed circuit with `@` knobs and a Hamiltonian, as the `--vqe` prompt does
@@ -1683,6 +1964,7 @@ pub(super) fn solve(
     iterations: usize,
     options: Options,
     seed: Option<u64>,
+    shots: Option<usize>,
 ) -> Result<Solved, String> {
     if !(1..=10_000).contains(&iterations) {
         return Err("iterations must be between 1 and 10000".into());
@@ -1698,10 +1980,15 @@ pub(super) fn solve(
     if n > MAX_QUBITS {
         return Err(format!("{n} qubits is beyond the supported {MAX_QUBITS}"));
     }
+    check_noisy(circuit, n)?;
+    let noisy = circuit.noise.any();
+    if !noisy && (options.mitigate.is_some() || shots.is_some()) {
+        return Err("mitigate and shots are for a circuit with noise: add NOISE lines".into());
+    }
     let terms = hamiltonian.compile(n);
     let compiled = Compiled::new(&terms, n);
     let mut rng = Rng64::new(seed.unwrap_or(SEED));
-    let run = minimise_with(
+    let mut run = minimise_with(
         &ansatz,
         &compiled,
         n,
@@ -1710,7 +1997,27 @@ pub(super) fn solve(
         workers(n),
         options,
     );
+    // mitigation needs shots
+    let shots = shots.or_else(|| options.mitigate.map(|_| mitigate::DEFAULT_SHOTS));
+    let noisy = noisy
+        .then(|| {
+            with_noise(
+                circuit,
+                &ansatz,
+                &hamiltonian,
+                &compiled,
+                n,
+                &mut run,
+                iterations,
+                shots,
+                options,
+                seed.unwrap_or(SEED),
+                false,
+            )
+        })
+        .transpose()?;
     Ok(Solved {
+        noisy,
         qubits: n,
         params: ansatz.params,
         energy: run.energy,

@@ -162,8 +162,8 @@ def test_vqe_errors():
         cliq.vqe(ONE_QUBIT, "Z0", iterations=0)
     with pytest.raises(ValueError):
         cliq.vqe(ONE_QUBIT, "Z0", init="warm")
-    with pytest.raises(cliq.CliqError):
-        cliq.vqe("Ry(@) [0]\nNOISE DEP = 0.1\n", "Z0")
+    with pytest.raises(cliq.CliqError, match="noise"):
+        cliq.vqe(ONE_QUBIT, "Z0", mitigate="zne")  # nothing to mitigate
 
 
 def test_vqe_from_a_file(tmp_path):

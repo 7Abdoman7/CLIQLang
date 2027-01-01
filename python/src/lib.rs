@@ -279,7 +279,7 @@ fn backend_from(name: &str) -> PyResult<cliq::api::Backend> {
 #[pyo3(signature = (src, backend, seed, shots=None, expect=Vec::new(), qubits=None, memory=false,
                     state=true, q0_right=false, bond_dim=None, cutoff=None, qasm=false,
                     chip=None, map=None, minimize="swaps",
-                    noise=None, legacy_seed=false, path=None))]
+                    noise=None, legacy_seed=false, path=None, mitigate=None, approximate=false))]
 #[allow(clippy::too_many_arguments)]
 fn run_json(
     py: Python<'_>,
@@ -301,8 +301,12 @@ fn run_json(
     noise: Option<String>,
     legacy_seed: bool,
     path: Option<String>,
+    mitigate: Option<String>,
+    approximate: bool,
 ) -> PyResult<(String, Vec<String>)> {
     let req = cliq::api::JsonRequest {
+        mitigate,
+        approximate,
         backend: backend_from(backend)?,
         seed,
         shots,
@@ -324,10 +328,51 @@ fn run_json(
     .map_err(err)
 }
 
-/// vqe(src, hamiltonian, iterations, optimizer, zero_start, seed) -> (qubits, params, energy,
-/// exact, theta, iterations, evaluations, history, circuit, warnings)
+/// mitigate(src, observables, method, seed, shots, q0_right, qasm, chip, map, minimize, noise,
+/// path) -> (the "mitigation" JSON of `cliq --json --mitigate`, warnings)
 #[pyfunction]
-#[pyo3(signature = (src, hamiltonian, iterations=300, optimizer="bfgs", zero_start=false, seed=None, path=None))]
+#[pyo3(signature = (src, observables, method, seed, shots, q0_right, qasm, chip, map, minimize,
+                    noise, path))]
+#[allow(clippy::too_many_arguments)]
+fn mitigate(
+    py: Python<'_>,
+    src: &str,
+    observables: Vec<String>,
+    method: &str,
+    seed: u64,
+    shots: Option<usize>,
+    q0_right: bool,
+    qasm: bool,
+    chip: Option<String>,
+    map: Option<String>,
+    minimize: &str,
+    noise: Option<String>,
+    path: Option<String>,
+) -> PyResult<(String, Vec<String>)> {
+    let on = placement(chip, map, minimize, noise, false)?;
+    let (src, method) = (src.to_owned(), method.to_owned());
+    py.detach(move || {
+        beside(path.as_deref(), || {
+            cliq::api::mitigate(
+                program(&src, qasm),
+                &observables,
+                &method,
+                shots,
+                seed,
+                q0_right,
+                &on,
+            )
+        })
+    })
+    .map_err(err)
+}
+
+/// vqe(src, hamiltonian, iterations, optimizer, zero_start, seed, path, noise, mitigate, shots) ->
+/// (qubits, params, energy, exact, theta, iterations, evaluations, history, circuit, warnings,
+/// ideal energy, (mitigated energy, its error))
+#[pyfunction]
+#[pyo3(signature = (src, hamiltonian, iterations=300, optimizer="bfgs", zero_start=false, seed=None,
+                    path=None, noise=None, mitigate=None, shots=None))]
 #[allow(clippy::type_complexity, clippy::too_many_arguments)]
 fn vqe(
     py: Python<'_>,
@@ -338,6 +383,9 @@ fn vqe(
     zero_start: bool,
     seed: Option<u64>,
     path: Option<String>,
+    noise: Option<String>,
+    mitigate: Option<String>,
+    shots: Option<usize>,
 ) -> PyResult<(
     usize,
     usize,
@@ -349,12 +397,22 @@ fn vqe(
     Vec<f64>,
     String,
     Vec<String>,
+    Option<f64>,
+    Option<(f64, f64)>,
 )> {
     let (src, ham, opt) = (src.to_owned(), hamiltonian.to_owned(), optimizer.to_owned());
     let r = py
         .detach(move || {
             beside(path.as_deref(), || {
-                cliq::api::vqe(&src, &ham, iterations, &opt, zero_start, seed)
+                let how = cliq::api::VqeNoise {
+                    on: cliq::api::Placement {
+                        noise,
+                        ..Default::default()
+                    },
+                    mitigate,
+                    shots,
+                };
+                cliq::api::vqe_with(&src, &ham, iterations, &opt, zero_start, seed, &how)
             })
         })
         .map_err(err)?;
@@ -369,6 +427,8 @@ fn vqe(
         r.history,
         r.circuit,
         r.warnings,
+        r.ideal_energy,
+        r.mitigated,
     ))
 }
 
@@ -426,6 +486,7 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(routed_json, m)?)?;
     m.add_function(wrap_pyfunction!(chips, m)?)?;
     m.add_function(wrap_pyfunction!(vqe, m)?)?;
+    m.add_function(wrap_pyfunction!(mitigate, m)?)?;
     m.add_function(wrap_pyfunction!(uccsd, m)?)?;
     m.add_function(wrap_pyfunction!(maxcut, m)?)?;
     m.add_function(wrap_pyfunction!(hamiltonian, m)?)?;

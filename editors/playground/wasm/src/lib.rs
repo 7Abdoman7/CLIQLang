@@ -245,6 +245,63 @@ pub extern "C" fn noise_report(ptr: *const u8, len: usize, seed: u32, depth: u32
     }
 }
 
+/// Mitigation holds three runs of a 4^n density matrix on the page's thread.
+const MAX_MITIGATE_QUBITS: usize = 9;
+
+/// `cliq --expect OBS --mitigate HOW --json`'s `"mitigation"` value, or `{error}`. `how` is
+/// 1 for readout, 2 for zne, 3 for both.
+#[unsafe(no_mangle)]
+pub extern "C" fn mitigate(
+    ptr: *const u8,
+    len: usize,
+    obs_ptr: *const u8,
+    obs_len: usize,
+    how: u32,
+    seed: u32,
+    depth: u32,
+) -> *mut u8 {
+    let src = input(ptr, len);
+    let observables = [input(obs_ptr, obs_len).to_string()];
+    let method = match how {
+        1 => "readout",
+        2 => "zne",
+        _ => "readout,zne",
+    };
+    let on = cliq::api::Placement {
+        minimize: if depth != 0 {
+            cliq::api::Minimize::Depth
+        } else {
+            cliq::api::Minimize::Swaps
+        },
+        ..Default::default()
+    };
+    let found = cliq::api::qubits(src).and_then(|n| {
+        if n > MAX_MITIGATE_QUBITS {
+            return Err(format!(
+                "Mitigation here goes up to {MAX_MITIGATE_QUBITS} qubits and this circuit has {n}. On your computer, run: cliq FILE --expect OBS --mitigate readout,zne"
+            ));
+        }
+        cliq::api::mitigate(
+            src,
+            &observables,
+            method,
+            None,
+            u64::from(seed),
+            false,
+            &on,
+        )
+    });
+    match found {
+        Ok((json, _)) => ret(json),
+        Err(e) => {
+            let mut o = String::from("{\"error\":");
+            esc(&e, &mut o);
+            o.push('}');
+            ret(o)
+        }
+    }
+}
+
 /// `{error, warnings}`: what the parser says (no run).
 #[unsafe(no_mangle)]
 pub extern "C" fn diagnose(ptr: *const u8, len: usize) -> *mut u8 {

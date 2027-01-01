@@ -68,10 +68,15 @@ const BACKENDS = [
   { id: 'stabilizer', label: 'Stabilizer', detail: 'Clifford circuits (H, S, CNOT, ...) with thousands of qubits.', needsShots: true },
   { id: 'mps', label: 'Matrix product state', detail: 'Circuits with little entanglement, tens to hundreds of qubits.', needsShots: true },
   { id: 'vqe', label: 'VQE', detail: 'Tune the `@` angles to find the lowest energy of a Hamiltonian.', needsShots: false },
+  { id: 'vqe-mitigate', label: 'VQE with error mitigation', detail: 'VQE of a circuit with NOISE lines, with readout and zero-noise correction of the energy.', needsShots: false },
+  { id: 'mitigate', label: 'Error mitigation', detail: 'Take noise back out of an average value such as Z0 Z1. Needs NOISE lines, up to 13 qubits.', needsShots: false },
 ];
 
+/** The choices of `--mitigate`. */
+const MITIGATIONS = ['readout,zne', 'readout', 'zne'];
+
 /** Arguments (after the file) for one entry of BACKENDS. */
-function backendArgs(id, { shots, bondDim } = {}) {
+function backendArgs(id, { shots, bondDim, observable = 'Z0', method = MITIGATIONS[0] } = {}) {
   const shotArgs = shots ? ['--shots', String(shots)] : [];
   switch (id) {
     case 'statevector': return ['--json', ...shotArgs];
@@ -79,6 +84,8 @@ function backendArgs(id, { shots, bondDim } = {}) {
     case 'stabilizer': return ['--backend', 'stabilizer', '--json', '--no-state', ...shotArgs];
     case 'mps': return ['--backend', 'mps', ...(bondDim ? ['--bond-dim', String(bondDim)] : []), '--json', '--no-state', ...shotArgs];
     case 'vqe': return ['--vqe'];
+    case 'vqe-mitigate': return ['--vqe', '--mitigate', 'readout,zne'];
+    case 'mitigate': return ['--expect', observable, '--mitigate', method, ...shotArgs];
     default: throw new Error(`unknown backend "${id}"`);
   }
 }
@@ -110,4 +117,4 @@ function reportArgs(kind, file, { device, shots } = {}) {
   }
 }
 
-module.exports = { quote, shellKind, plain, commandLine, BACKENDS, backendArgs, DEVICES, reportArgs, terminalArgs };
+module.exports = { quote, shellKind, plain, commandLine, MITIGATIONS, BACKENDS, backendArgs, DEVICES, reportArgs, terminalArgs };

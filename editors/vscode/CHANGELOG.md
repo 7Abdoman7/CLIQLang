@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `CLIQ: Run with Backend` offers error mitigation (an average value, or a VQE energy), and the stabilizer, matrix product state and VQE entries run circuits with `NOISE`. All need a `cliq` of the same release.
 - Highlighting for `CHIP file NAME`, the line that reads a chip's wiring from a file.
 - Circuits of more than 24 qubits (up to 1024) are no longer marked as errors, and `CLIQ: Open Circuit Builder` draws all their wires. Needs a `cliq` of the same release.
 - `CLIQ: Noise Report` runs `cliq noise` on the file. Highlighting and a `noisechip` snippet for `NOISE FROM ibm_fez`. Both need a `cliq` that has them.

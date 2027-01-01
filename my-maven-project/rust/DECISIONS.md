@@ -703,3 +703,17 @@ A step says what damping did when it changed the state: `Applied amplitude dampi
 **Speed.** Circuits without a chip run the same code but for one test per step: `frun` of a 22-qubit and a 10-qubit circuit and noisy shots are unchanged within the noise of the measurement. Chip noise has damping, so every noisy shot runs the whole circuit (14 qubits, 200 gates, 500 shots and the four runs of the report: 27 s).
 
 **Not done.** Noise-aware layout; idle errors other than relaxation; crosstalk; chip noise on stabilizer and `mps`.
+
+## ADR-077: noise on the large backends, noisy VQE and error mitigation
+
+**Decision.**
+- `stabilizer` and `mps` run a noisy circuit as one sampled history per run and per shot, with the events of `Session::exec` in its order (`native/noisy.rs`), so the average is what `--density` computes. A small seed is mixed, as in ADR-074. Marginals, `--expect` and stabilizers are those of one history, as the state vector's are.
+- `mps` takes every channel: a Kraus operator is drawn with the chance the state gives it (on two qubits from the 16 Pauli expectation values, which works for qubits far apart).
+- `stabilizer` takes Pauli errors and relaxation with `T2 <= T1`, which is exactly: reset with chance `gamma = 1 - exp(-t/T1)`, else `Z` with chance `(1 - gamma)(1 - exp(-t(1/T2 - 1/T1)))/2`. With `T2 > T1` it is not a mixture of Cliffords and resets: the run stops, or with `--approximate` uses `px = py = gamma/4`, `pz = (1 - exp(-t/T2))/2 - gamma/4` and says `approximate`. `DAMP` and `CHANNEL` are refused. Chips often have `T2 > T1`, so chip noise there mostly needs the flag.
+- VQE with noise: the best angles without noise (the search as before), then one local search from there on `Tr(rho H)` with the chosen optimiser (finite differences of the exact energy). Searching on the noisy energy from eight random starts would cost thousands of density matrix runs. A noisy energy above that of the starting angles is not taken. Up to 13 qubits. A chip charges each gate by its matrix at the ideal angles, and keeps that charge.
+- Mitigation draws `shots` outcomes per Pauli term from the density matrix's chances (basis changes noiseless), then: readout, each bit weighted by the solution of the 2x2 confusion matrix (unbiased, errors from the sample variance); ZNE, every gate as `G (G^-1 G)^k` for scales 1, 3, 5 (the inverse keeps the gate's name, so gate rates follow it; routing SWAPs are repeated) and Richardson `(15 v1 - 10 v3 + 3 v5)/8`. A corrected Pauli value outside [-1, 1] is cut back and named. No probabilistic error cancellation.
+- Mitigation is only on the density matrix: up to 13 qubits, no `if`/`while`. The playground stops at 9.
+
+**Speed.** The state vector's code is unchanged; `frun` and `--json` of noiseless circuits run as before.
+
+**Not done.** Averaged expectation values over histories on the large backends; Pauli frames (each stabilizer shot reruns the tableau); mitigation above 13 qubits or on hardware results.

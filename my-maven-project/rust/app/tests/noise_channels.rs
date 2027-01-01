@@ -1,5 +1,5 @@
 //! Relaxation over time, idle layers, two-qubit errors, one-sided readout errors and `KRAUS:`
-//! channels (ADR-074), against their formulas, and the sampled shots against the density matrix.
+//! channels (ADR-075), against their formulas, and the sampled shots against the density matrix.
 
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
@@ -450,4 +450,81 @@ fn an_unused_feature_changes_nothing() {
     let base = "NOISE DEP = 0.1\nH [0]\nCNOT [0,1]\n";
     let with = format!("{DECAY}NOISE IDLE = 0\nNOISE DEP2 = 0\nNOISE TIME 1Q = 1us\n{base}");
     assert_eq!(run(base), run(&with));
+}
+
+/// P(bits) of the exact run of `src` with `args`, and what it warns of.
+fn chance(dir: &Dir, src: &str, args: &[&str], bits: &str) -> (f64, String) {
+    let file = dir.write("c.cliq", src);
+    let mut all = vec!["--json", "--density"];
+    all.extend(args);
+    let (ok, out, err) = cliq(&file, &all, "");
+    assert!(ok, "{err}\n{src}");
+    let k = usize::from_str_radix(bits, 2).unwrap();
+    (list(&out, "probabilities")[k], err)
+}
+
+#[test]
+fn routing_swaps_take_time_without_swap_noise() {
+    let dir = Dir::new("routing");
+    let circuit = "NOISE T1 = 1us\nX [0]\nCNOT [0,2]\n";
+    let chip = format!("CHIP line 3\nMAP 0->0, 1->1, 2->2\n{circuit}");
+    // one SWAP of qubits 1 and 2 beside the X, then the CNOT: qubit 0 waits 204 ns for it
+    // and spends 68 ns in it, qubit 2 the 68 ns
+    let p = |src: &str, args: &[&str]| chance(&dir, src, args, "101").0;
+    near(&[p(&chip, &[])], &[(-0.340f64).exp()]);
+    let noisy = p(&format!("NOISE SWAP = 1e-7\n{chip}"), &[]);
+    assert!((noisy - p(&chip, &[])).abs() < 1e-6, "{noisy}");
+    // the chip and the mapping from the command line
+    let args = ["--chip", "line 3", "--map", "0->0, 1->1, 2->2"];
+    near(&[p(circuit, &args)], &[(-0.340f64).exp()]);
+    // a SWAP is three CNOTs, at the time the lines give one
+    for line in ["NOISE TIME 2Q = 100ns\n", "NOISE TIME CNOT = 100ns\n"] {
+        near(&[p(&format!("{line}{chip}"), &[])], &[(-0.5f64).exp()]);
+    }
+    // sampled, the same
+    let file = dir.write("s.cliq", &chip);
+    let (ok, out, err) = cliq(&file, &["--json", "--seed", "3", "--shots", "40000"], "");
+    assert!(ok, "{err}");
+    let at = out.find("\"101\": ").unwrap() + 7;
+    let n: f64 = out[at..at + out[at..].find([',', '}']).unwrap()]
+        .parse()
+        .unwrap();
+    assert!((n / 40_000.0 - (-0.340f64).exp()).abs() < 0.012, "{n}");
+}
+
+#[test]
+fn a_time_for_qubits_no_gate_is_on_warns() {
+    let dir = Dir::new("unused-time");
+    let warned = |src: &str| chance(&dir, src, &[], "000").1.contains("changes nothing");
+    let t1 = "NOISE T1 = 10us\n";
+    let gates = "CNOT [0,1]\nX [2]\n";
+    assert!(warned(&format!("{t1}NOISE TIME CNOT [0,2] = 1us\n{gates}")));
+    assert!(!warned(&format!(
+        "{t1}NOISE TIME CNOT [1,0] = 1us\n{gates}"
+    )));
+    assert!(warned(&format!(
+        "{t1}NOISE TIME MEAS [1] = 1us\nMEASURE [0]\n{gates}"
+    )));
+    // on a chip a routing SWAP is three CNOTs, which may be on any pair
+    let chip = "CHIP line 3\n";
+    assert!(!warned(&format!(
+        "{chip}{t1}NOISE TIME CNOT = 1us\nH [0]\nH [2]\n"
+    )));
+    // a list of readout qubits is each of them
+    let src = format!("{t1}NOISE TIME MEAS [0,1] = 1us\nX [2]\nMEASURE [0]\n");
+    near(&[chance(&dir, &src, &[], "001").0], &[(-0.1f64).exp()]);
+}
+
+#[test]
+fn a_line_cut_by_a_swap_has_the_control_noise_once() {
+    let dir = Dir::new("split");
+    let src =
+        "CHIP line 3\nMAP 0->0, 1->1, 2->2\nNOISE DEP = 0.3\nNOISE SWAP = 1e-7\nX [0] [1,2]\n";
+    let file = dir.write("c.cliq", src);
+    let (ok, out, err) = cliq(&file, &["--json", "--density"], "");
+    assert!(ok, "{err}");
+    let p = list(&out, "probabilities");
+    // the control stays |0> but for one error
+    let want = 2.0 * f64::from(0.3f32) / 3.0;
+    assert!((p[4..].iter().sum::<f64>() - want).abs() < 1e-6, "{p:?}");
 }

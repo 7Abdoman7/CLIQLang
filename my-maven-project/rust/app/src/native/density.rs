@@ -255,7 +255,7 @@ pub(super) fn run(circuit: &Circuit) -> Result<State, String> {
         let op: &Op = &ops[i];
         if op.info.is_some() {
             // a routing SWAP under `NOISE SWAP`/`LINK`
-            let timed = circuit.noise.routing && channels::routing_time(op).is_some();
+            let timed = circuit.noise.routing && channels::is_routing_step(op);
             let start = timed
                 .then(|| timing.begin(&mut f, &mut rho, &op.targets))
                 .flatten();
@@ -296,7 +296,7 @@ pub(super) fn run(circuit: &Circuit) -> Result<State, String> {
                 op.label()
             )
         })?;
-        let noisy = |f: &mut fusion::Fuser, rho: &mut State, t: usize, own_channels: bool| {
+        let noisy = |f: &mut fusion::Fuser, rho: &mut State, t: usize| {
             let own;
             let channels = if circuit.noise.narrow {
                 own = noise_channels(circuit.noise_on(op, t));
@@ -307,7 +307,7 @@ pub(super) fn run(circuit: &Circuit) -> Result<State, String> {
             for s in channels {
                 channel(f, rho, t, s);
             }
-            if circuit.noise.joint && own_channels {
+            if circuit.noise.joint {
                 for (ch, p) in circuit.channels(op, 1, t) {
                     let s = super::channels::superoperator(&ch.with_chance(p), 2);
                     channel(f, rho, t, &s);
@@ -322,22 +322,22 @@ pub(super) fn run(circuit: &Circuit) -> Result<State, String> {
                 push(&mut f, &mut rho, g);
             }
             for &t in &op.targets {
-                noisy(&mut f, &mut rho, t, true);
+                noisy(&mut f, &mut rho, t);
             }
             across = true;
         } else {
             for (g, &t) in gates.into_iter().zip(&op.targets) {
                 push(&mut f, &mut rho, g);
-                noisy(&mut f, &mut rho, t, true);
+                noisy(&mut f, &mut rho, t);
                 let pair = op.controls.iter().copied().chain([t]).collect();
                 joint(&mut f, &mut rho, circuit, op, pair);
             }
         }
-        for &q in &op.controls {
-            // the controls of a line cut by a routing SWAP get its channels once, after
-            // the last part (the rates of the other kinds are applied at every part here,
-            // as before ADR-074)
-            noisy(&mut f, &mut rho, q, !op.split);
+        // the controls of a line cut by a routing SWAP get its noise once, after the last part
+        if !op.split {
+            for &q in &op.controls {
+                noisy(&mut f, &mut rho, q);
+            }
         }
         if across {
             let pair = channels::qubits_of(op);

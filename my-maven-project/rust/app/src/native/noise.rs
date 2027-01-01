@@ -130,7 +130,7 @@ const KINDS: [(&str, Kind, &str); 6] = [
     ("MEAS_ERROR", Kind::Meas, "Measurement error"),
 ];
 
-/// The words of the kinds of ADR-074 that are rates (`TIME` is read apart).
+/// The words of the kinds of ADR-075 that are rates (`TIME` is read apart).
 const MORE_KINDS: [&str; 6] = ["T1", "T2", "IDLE", "DEP2", "CHANNEL", "TIME"];
 
 /// The gate a rate is for.
@@ -144,9 +144,14 @@ struct Gate {
 
 impl Gate {
     fn is(&self, op: &Op) -> bool {
-        let base = op.gate.split('(').next().unwrap_or(&op.gate);
+        self.names(&op.gate, op.controls.len())
+    }
+
+    /// Whether this is the gate `name` with `controls` controls.
+    fn names(&self, name: &str, controls: usize) -> bool {
+        let base = name.split('(').next().unwrap_or(name);
         match self.controls {
-            Some(n) => n == op.controls.len() && base.eq_ignore_ascii_case(&self.base),
+            Some(n) => n == controls && base.eq_ignore_ascii_case(&self.base),
             None => base == self.base,
         }
     }
@@ -341,8 +346,12 @@ impl Circuit {
 
     /// How long the step `op` takes, in nanoseconds.
     pub(super) fn duration(&self, op: &Op) -> f64 {
-        if let Some(t) = channels::routing_time(op) {
-            return t;
+        if channels::is_routing_step(op) {
+            // three CNOTs between the chip's two qubits, one of which may hold none of the
+            // circuit's
+            let mut pair = op.targets.clone();
+            pair.resize(2, usize::MAX);
+            return 3.0 * self.time_of(Some(("X", 1)), &pair);
         }
         if op.measure {
             let each = op.targets.iter().map(|&q| self.time_of(None, &[q]));
@@ -350,7 +359,7 @@ impl Circuit {
         }
         let each = channels::groups(op)
             .into_iter()
-            .map(|g| self.time_of(Some(op), &g));
+            .map(|g| self.time_of(Some((&op.gate, op.controls.len())), &g));
         if op.controls.is_empty() {
             each.fold(0.0, f64::max)
         } else {
@@ -361,7 +370,7 @@ impl Circuit {
 
     /// The time of one gate on `qubits` (`None`: of a readout): the line for the gate and
     /// these qubits, then for the gate, then for its size, then the default.
-    fn time_of(&self, op: Option<&Op>, qubits: &[usize]) -> f64 {
+    fn time_of(&self, gate: Option<(&str, usize)>, qubits: &[usize]) -> f64 {
         let size = qubits.len().clamp(1, 3);
         let mut sorted = qubits.to_vec();
         sorted.sort_unstable();
@@ -371,17 +380,17 @@ impl Circuit {
             .iter()
             .filter(|t| t.qubits.as_ref().is_none_or(|q| *q == sorted))
             .filter_map(|t| {
-                let rank = match (&t.what, op) {
+                let rank = match (&t.what, gate) {
                     (Timed::Meas, None) => 1,
                     (Timed::Size(n), Some(_)) if *n == size => 0,
-                    (Timed::Gate(g), Some(o)) if g.is(o) => 1,
+                    (Timed::Gate(g), Some((name, controls))) if g.names(name, controls) => 1,
                     _ => return None,
                 };
                 Some((2 * u8::from(t.qubits.is_some()) + rank, t.ns))
             })
             .max_by_key(|t| t.0);
         found.map_or_else(
-            || match (op, size) {
+            || match (gate, size) {
                 (None, _) => channels::TIME_MEAS,
                 (_, 1) => channels::TIME_1Q,
                 (_, 2) => channels::TIME_2Q,
@@ -617,6 +626,8 @@ pub(super) struct Reader {
     relaxed: Vec<(Kind, Option<usize>, String)>,
     /// The first circuit line with a `NOISE TIME`.
     timed_line: Option<usize>,
+    /// The circuit's `NOISE TIME` lines for a gate or a qubit.
+    timed: Vec<(usize, String, Time)>,
 }
 
 /// What the parser lends the reader for one line.
@@ -688,6 +699,7 @@ impl Reader {
             named: Vec::new(),
             relaxed: Vec::new(),
             timed_line: None,
+            timed: Vec::new(),
         }
     }
 
@@ -1283,16 +1295,37 @@ impl Reader {
                     });
                 }
             }
-            let time = Time { what, qubits, ns };
-            let times = &mut self.rules.times;
-            match times
-                .iter_mut()
-                .find(|t| t.what == time.what && t.qubits == time.qubits)
-            {
-                Some(t) => *t = time,
-                None => times.push(time),
+            // a list of readout qubits is each of them; a gate's list is its qubits
+            let each = match (&what, &qubits) {
+                (Timed::Meas, Some(q)) => q.iter().map(|&q| Some(vec![q])).collect(),
+                _ => vec![qubits],
+            };
+            for qubits in each {
+                let time = Time {
+                    what: what.clone(),
+                    qubits,
+                    ns,
+                };
+                if let Some(line) = circuit_line
+                    && !matches!(time.what, Timed::Size(_))
+                    && time.qubits.is_some()
+                {
+                    let shown = format!("NOISE TIME {}", rest[0]);
+                    self.timed.push((line, shown, time.clone()));
+                }
+                let times = &mut self.rules.times;
+                match times
+                    .iter_mut()
+                    .find(|t| t.what == time.what && t.qubits == time.qubits)
+                {
+                    Some(t) => *t = time,
+                    None => times.push(time),
+                }
+                if self.timed.len() > MAX_RULES {
+                    break;
+                }
             }
-            if times.len() > MAX_RULES {
+            if self.rules.times.len() > MAX_RULES || self.timed.len() > MAX_RULES {
                 too_many(at);
                 return None;
             }
@@ -1408,7 +1441,7 @@ impl Reader {
 
     /// Once the circuit is read: warns of its lines that name a qubit or a gate it does not
     /// have (a noise file may: one file serves many circuits).
-    pub fn check(&mut self, ops: &[Op], qubits: usize) -> Option<()> {
+    pub fn check(&mut self, ops: &[Op], qubits: usize, chip: bool) -> Option<()> {
         fn any(ops: &[Op], gate: &Gate) -> bool {
             ops.iter().any(|o| match &o.cond {
                 Some(c) => any(&c.body, gate),
@@ -1443,20 +1476,64 @@ impl Reader {
                 ));
             });
         }
+        // whether a `NOISE TIME` line's qubits are those of some gate (or readout) it names
+        fn timed_any(ops: &[Op], what: &Timed, qubits: &[usize]) -> bool {
+            ops.iter().any(|o| match &o.cond {
+                Some(c) => timed_any(&c.body, what, qubits),
+                None if o.info.is_some() => false,
+                None => match what {
+                    Timed::Meas => o.measure && qubits.iter().all(|q| o.targets.contains(q)),
+                    Timed::Gate(g) => {
+                        !o.measure
+                            && g.is(o)
+                            && channels::groups(o).into_iter().any(|mut group| {
+                                group.sort_unstable();
+                                group == qubits
+                            })
+                    }
+                    Timed::Size(_) => true,
+                },
+            })
+        }
+        // on a chip a routing SWAP is three CNOTs, on whichever qubits the router moves
+        let swapped = |g: &Gate| chip && g.controls == Some(1) && g.base == "X";
         let mut said: Vec<String> = Vec::new();
+        for (line, shown, t) in &self.timed {
+            let wanted = t.qubits.as_deref().unwrap_or_default();
+            // a qubit or a gate the circuit does not have at all is warned of below
+            let known = wanted.iter().all(|&q| q < qubits)
+                && match &t.what {
+                    Timed::Gate(g) => any(ops, g),
+                    _ => true,
+                };
+            let routed = matches!(&t.what, Timed::Gate(g) if swapped(g));
+            if known && !routed && !timed_any(ops, &t.what, wanted) {
+                let list: Vec<String> = wanted.iter().map(usize::to_string).collect();
+                let w = format!(
+                    "Warning: {shown} on line {line} is for no gate or readout on qubit [{}]: that time changes nothing\n",
+                    list.join(",")
+                );
+                if !said.contains(&w) {
+                    said.push(w);
+                }
+            }
+        }
         for n in &self.named {
             let (line, shown) = (n.line, &n.shown);
-            let why = if let Some(q) = n.qubit.filter(|&q| q >= qubits) {
-                let used = match qubits {
-                    1 => "qubit 0".to_string(),
-                    _ => format!("qubits 0 to {}", qubits - 1),
+            let why =
+                if let Some(q) = n.qubit.filter(|&q| q >= qubits) {
+                    let used = match qubits {
+                        1 => "qubit 0".to_string(),
+                        _ => format!("qubits 0 to {}", qubits - 1),
+                    };
+                    format!("names qubit {q}, but the circuit uses {used}")
+                } else if let Some((_, name)) = n.gate.as_ref().filter(|(g, _)| {
+                    !any(ops, g) && !(shown.starts_with("NOISE TIME") && swapped(g))
+                }) {
+                    format!("is for a gate the circuit does not have (no {name} gate)")
+                } else {
+                    continue;
                 };
-                format!("names qubit {q}, but the circuit uses {used}")
-            } else if let Some((_, name)) = n.gate.as_ref().filter(|(g, _)| !any(ops, g)) {
-                format!("is for a gate the circuit does not have (no {name} gate)")
-            } else {
-                continue;
-            };
             let w = format!("Warning: {shown} on line {line} {why}: that rate changes nothing\n");
             if !said.contains(&w) {
                 said.push(w);

@@ -4161,7 +4161,8 @@ fn parse_inner(src: &str, origin: &[usize], prelude: &mut String) -> Option<Circ
         design: &mut design,
         prelude,
     })?;
-    noise.check(&ops, qubits)?;
+    // routing SWAPs of a chip are steps the times of `CNOT` lines are also for
+    noise.check(&ops, qubits, design.has_chip() || outside)?;
     let written: Vec<Line> = Lines::new(&src, origin).collect();
     let design = match design.finish(
         outside,
@@ -4175,7 +4176,8 @@ fn parse_inner(src: &str, origin: &[usize], prelude: &mut String) -> Option<Circ
             return None;
         }
     };
-    noise.noise.routing = design.noise.positive();
+    // routing SWAPs matter to the noise when they can go wrong or take time
+    noise.noise.routing = design.noise.positive() || noise.noise.timed;
     let warnings = PARSE_WARNINGS.with(|w| std::mem::take(&mut *w.borrow_mut()));
     let mut circuit = Circuit {
         noise: noise.noise,
@@ -4762,7 +4764,7 @@ impl Session<'_> {
             }
             // a routing SWAP under `NOISE SWAP`/`LINK`: the qubits it moved may be hit, and
             // it takes time
-            let timed = self.circuit.noise.routing && channels::routing_time(op).is_some();
+            let timed = self.circuit.noise.routing && channels::is_routing_step(op);
             let start = timed.then(|| self.begin(&op.targets, verbose)).flatten();
             if let Some(&p) = op.params.first() {
                 for &t in &op.targets {

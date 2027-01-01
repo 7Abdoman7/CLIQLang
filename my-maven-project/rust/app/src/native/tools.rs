@@ -60,7 +60,7 @@ Usage: cliq <file.cliq | file.qasm> [options]
   --noise FILE     add the noise rates of a noise file (lines such as DEP CNOT = 0.02)
   --chip SHAPE     the chip the qubits sit on, instead of a CHIP line (see cliq map);
                    with --json or --expect, --chip, --map and --minimize need
-                   NOISE SWAP or NOISE LINK lines (else they change nothing)
+                   NOISE SWAP, LINK, T1, T2 or IDLE lines (else nothing changes)
   --map PAIRS      where they sit, \"0->2,1->0\", instead of a MAP line
   --minimize M     what the router keeps small on the chip: swaps (default) or depth
   --mapped         with --to-qasm: on the chip's qubits, the routing SWAPs included
@@ -385,7 +385,7 @@ pub(super) fn run(args: &[OsString]) -> ExitCode {
     if o.mapped && !to_qasm {
         return error("--mapped goes with --to-qasm or --to-qasm2");
     }
-    // a run is changed by the chip only under NOISE SWAP or LINK, known once the file is read
+    // a run is changed by the chip only under some NOISE lines, known once the file is read
     let placing = (ask.any() || o.minimize.is_some()) && !o.mapped;
     if placing && out.is_some() && out != Some("--json") {
         return error(route::NO_EFFECT);
@@ -479,11 +479,11 @@ pub(super) fn run(args: &[OsString]) -> ExitCode {
             .lock()
             .write_all(circuit.warnings.as_bytes());
     }
-    // under NOISE SWAP or LINK the simulators run the circuit routed on its chip
+    // under NOISE SWAP, LINK, T1, T2 or IDLE the simulators run the circuit routed on its chip
     let runs = out == Some("--json") || (out.is_none() && expect);
     let circuit = if !runs {
         circuit
-    } else if placing && circuit.design.noise.is_empty() {
+    } else if placing && circuit.design.noise.is_empty() && !circuit.noise.timed {
         return error(route::NO_EFFECT);
     } else {
         match route::with_swap_noise(circuit, &ask) {

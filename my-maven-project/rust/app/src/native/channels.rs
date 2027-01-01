@@ -1,4 +1,4 @@
-//! The physics behind the noise of ADR-074: relaxation over time, idle layers, the joint
+//! The physics behind the noise of ADR-075: relaxation over time, idle layers, the joint
 //! two-qubit Pauli error and the user's own Kraus channels, as the trajectories sample them
 //! and the density matrix applies them, and the clock both schedule gates with.
 
@@ -139,9 +139,9 @@ impl Clock {
     }
 }
 
-/// Whether the op is a routing SWAP that takes time: three two-qubit gates.
-pub(super) fn routing_time(op: &Op) -> Option<f64> {
-    (op.gate == route::ROUTE && !op.targets.is_empty()).then_some(3.0 * TIME_2Q)
+/// Whether the op is a routing SWAP that takes time: three CNOTs (`Circuit::duration`).
+pub(super) fn is_routing_step(op: &Op) -> bool {
+    op.gate == route::ROUTE && !op.targets.is_empty()
 }
 
 // ---- Kraus channels -------------------------------------------------------------------------------

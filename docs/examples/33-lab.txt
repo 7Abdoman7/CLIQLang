@@ -1,0 +1,3 @@
+# The wiring of a 5-qubit device: one pair per link
+0-1, 1-2, 2-3
+3-4

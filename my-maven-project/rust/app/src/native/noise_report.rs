@@ -516,6 +516,7 @@ fn run(a: &Args) -> Result<(String, String), String> {
     let text = std::fs::read(path).map_err(|e| format!("cannot read {}: {e}", a.file))?;
     let is_qasm = a.qasm || a.file.to_ascii_lowercase().ends_with(".qasm");
     let source = super::Source::new(String::from_utf8_lossy(&text).into_owned(), is_qasm)?;
+    let _folder = super::route::Folder::of(path);
     let _files = super::noise::Files {
         extra: a.noise.clone(),
         ..super::noise::Files::beside(path)

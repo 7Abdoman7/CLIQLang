@@ -6,7 +6,8 @@
 
 use std::fmt::Write as _;
 
-/// The most qubits the playground runs (2^22 amplitudes is 64 MB).
+/// The most qubits the playground simulates (2^22 amplitudes is 64 MB). Placing a circuit on a
+/// chip needs no state, so it goes further.
 const MAX_QUBITS: usize = 22;
 /// Basis states listed in the result (the most probable first).
 const MAX_STATES: usize = 64;
@@ -129,7 +130,9 @@ pub extern "C" fn run(ptr: *const u8, len: usize, seed: u32, shots: u32, depth: 
     if n > MAX_QUBITS {
         fail(
             &mut o,
-            &format!("The playground runs up to {MAX_QUBITS} qubits; this circuit has {n}."),
+            &format!(
+                "The playground simulates up to {MAX_QUBITS} qubits and this circuit has {n}, so there are no results here. The circuit builder still draws it and a CHIP line shows the mapping and its SWAPs; for results use the cliq command on your computer."
+            ),
             &warnings,
         );
         return ret(o);

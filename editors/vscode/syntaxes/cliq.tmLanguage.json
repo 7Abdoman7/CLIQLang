@@ -70,6 +70,17 @@
           "include": "#comment"
         },
         {
+          "match": "\\G\\s+((?i:file))\\s+([^#]*[^#\\s])",
+          "captures": {
+            "1": {
+              "name": "support.constant.chip-shape.cliq"
+            },
+            "2": {
+              "name": "string.unquoted.chip-file.cliq"
+            }
+          }
+        },
+        {
           "name": "support.constant.chip-shape.cliq",
           "match": "\\b(?:(?i:line|ring|grid|star|full|links)|(?i:ibm)_[A-Za-z0-9_]+)\\b"
         },

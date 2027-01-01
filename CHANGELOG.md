@@ -6,6 +6,20 @@ The VS Code extension has its own [changelog](editors/vscode/CHANGELOG.md).
 
 ## Unreleased
 
+- **Wide circuits** (ADR-073). Above 24 qubits, up to 1024, `cliq FILE` now opens the prompt without simulating: `draw`,
+  `f`, `b`, `map` and the hardware commands work, and `--json`, `--expect` and `--shots` refuse as before. New command
+  `cliq draw FILE [width]`. The VS Code extension no longer marks such a circuit as an error and its builder draws it;
+  the playground draws and maps it and says why there are no results (it simulates up to 22 qubits). In Python a wide
+  `Circuit` can be made, exported and mapped.
+- **Chip files** (ADR-073): `CHIP file NAME` in a circuit and `--chip PATH` read text pairs, a Qiskit backend
+  configuration or list of pairs, a pytket `Architecture` or Amazon Braket device properties, keeping the device's qubit
+  numbers; `--chip "device 10-11, 11-12, 3"` writes the same by hand. Python's `chip=` also takes pairs (list, set,
+  numpy array), a Qiskit `CouplingMap` or backend, and a pytket `Architecture`. The extension highlights `CHIP file`.
+  The playground cannot open files and says so.
+- **Mappings to and from other tools** (ADR-073): `--map` takes a `.json` layout (Qiskit's `initial_index_layout()` or
+  `{"0": 3}`), `cliq map --save-layout` writes one, and `cliq map FILE --routed --chip CHIP` checks a circuit that is
+  already on chip qubits (exit 1 when a gate is on unjoined ones). Python: `map=` takes a list or a file, and
+  `cliq.check_routed(circuit, chip)` is new. No extension command: use the terminal.
 - **Noise of real chips, and a noise report** (ADR-076). `NOISE FROM ibm_fez` (or `--noise ibm_fez`) puts the
   circuit on the chip and applies its gate errors, `T1`, `T2` and one-sided readout errors, from a dated snapshot of
   six IBM chips built in (reduced from qiskit-ibm-runtime, Apache 2.0; `cliq noise --license`). With an account,

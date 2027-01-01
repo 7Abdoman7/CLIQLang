@@ -1,18 +1,18 @@
 # Graph Report - cliq-pr3  (2027-01-01)
 
 ## Corpus Check
-- 316 files · ~502,481 words
+- 319 files · ~515,876 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 203 file(s) not represented in the graph (top: .cliq 140, .qasm 31, (none) 15)
-- WARNING: 203 of 550 files seen (37%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
+- Unclassified: 204 file(s) not represented in the graph (top: .cliq 141, .qasm 31, (none) 15)
+- WARNING: 204 of 555 files seen (37%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
 
 ## Summary
-- 5824 nodes · 13800 edges · 302 communities (255 shown, 47 thin omitted)
-- Extraction: 93% EXTRACTED · 7% INFERRED · 0% AMBIGUOUS · INFERRED: 965 edges (avg confidence: 0.85)
+- 5961 nodes · 14204 edges · 309 communities (262 shown, 47 thin omitted)
+- Extraction: 93% EXTRACTED · 7% INFERRED · 0% AMBIGUOUS · INFERRED: 979 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `d5051800`
+- Built from commit: `711cc150`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -32,7 +32,7 @@
 - runner.ts
 - parse_inner
 - vscode/package.json
-- Session<'_>
+- __init__.py
 - release.yml
 - cmd.rs
 - chem.rs
@@ -50,8 +50,8 @@
 - Provider
 - extension.js
 - Mps
-- helper.js
-- pytest
+- channels.rs
+- run
 - README.md
 - backend_tests.rs
 - C
@@ -84,7 +84,7 @@
 - density.rs
 - tools.rs
 - Speed.tsx
-- Circuit
+- mapping
 - compilerOptions
 - CLIQLang Website
 - CLIQ: a quantum circuit language and simulator for the command line
@@ -174,7 +174,7 @@
 - 8. Measuring, and making decisions
 - native/noise.rs
 - classical.rs
-- 1
+- from_qiskit
 - Faster simulation: plan
 - Optimizer
 - web/vercel.json
@@ -186,7 +186,7 @@
 - 10. Names and recipes: DEFINE, MACRO, WITH
 - 9. Loops
 - gates.rs
-- noise_rules.rs
+- Damped
 - Fallback breakdown (265 of 1531 recorded cases still go to the jar)
 - Port map: my-maven-project
 - CLIQ website
@@ -234,7 +234,7 @@
 - package
 - measurement.rs
 - tests/noise.rs
-- from_qiskit
+- noise_report.rs
 - gen-facts.mjs
 - pull_request_template.md
 - env
@@ -250,17 +250,16 @@
 - with
 - builder.d.ts
 - noise_chip.rs
-- CLIQ for Python
+- Source
 - build
 - include
 - env
 - parse_circuit
-- io.rs
+- .entry
 - Making a CLIQ short
-- lower.rs
 - smoothScroll.ts
 - super
-- shells.test.js
+- place_with
 - 12. Chips and SWAPs
 - Leading the CLIQ team
 - test
@@ -268,58 +267,65 @@
 - The feature interview
 - properties
 - Team rules
+- The estimated price in US dollars, or None when it is unknown.
 - desktop-check/SKILL.md
 - Program<'a>
 - FUNDING.yml
-- T
+- shells.test.js
 - Circuit
 - Kind
 - Source
 - load
 - .add
 - stdio
-- minimise_with
 - main.js
-- devDependencies
-- Clock
-- mapping
-- VqeResult
 - bitstring
-- cliq.run.extraArgs
-- knob
 - diagram.rs
-- logic-word
 - captures
 - native.rs
-- Circuit
-- angle_tokens
+- native/noise.rs
+- chip_noise.rs
 - scripts
+- noise_chip.rs
 - Upcoming
-- repository
-- galleryBanner
+- backend_qiskit_check.py
+- Circuit
+- run
+- Kind
+- Chipped
+- Walk
+- parse_list
+- Rules
+- A handle on a job by its id (``provider:id``), or ``"last"`` for the latest one…
+- load
+- Clock
+- osstring
+- Kind
+- Flow
+- Target
 
 ## God Nodes (most connected - your core abstractions)
 1. `Op` - 127 edges
 2. `C` - 92 edges
-3. `parse_circuit()` - 76 edges
-4. `Session<'_>` - 54 edges
+3. `parse_circuit()` - 73 edges
+4. `Session<'_>` - 55 edges
 5. `parse_inner()` - 50 edges
-6. `run()` - 47 edges
+6. `run()` - 50 edges
 7. `Provider` - 45 edges
-8. `session()` - 43 edges
-9. `simulate()` - 42 edges
-10. `Importer` - 41 edges
+8. `session()` - 44 edges
+9. `simulate()` - 44 edges
+10. `Importer` - 43 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `What the noise does: `cliq noise`` --references--> `noise_report()`  [INFERRED]
   docs/WALKTHROUGH.md → python/cliq/__init__.py
 - `2.5.0 (2026-12-25)` --references--> `Circuit`  [INFERRED]
   CHANGELOG.md → python/cliq/__init__.py
+- `2.6.0 (2026-12-30)` --references--> `mapping()`  [INFERRED]
+  CHANGELOG.md → python/cliq/__init__.py
 - `18.5 Python and Jupyter` --references--> `chips()`  [INFERRED]
   docs/WALKTHROUGH.md → python/cliq/__init__.py
 - `2.4.0 (2026-12-22)` --references--> `SimResult`  [INFERRED]
-  CHANGELOG.md → python/cliq/__init__.py
-- `2.4.0 (2026-12-22)` --references--> `simulate()`  [INFERRED]
   CHANGELOG.md → python/cliq/__init__.py
 
 ## Import Cycles
@@ -328,23 +334,23 @@
 - 2-file cycle: `my-maven-project/rust/app/src/native/optim.rs -> my-maven-project/rust/app/src/native/vqe.rs -> my-maven-project/rust/app/src/native/optim.rs`
 - 2-file cycle: `my-maven-project/rust/app/src/native/hw/lower.rs -> my-maven-project/rust/app/src/native/route.rs -> my-maven-project/rust/app/src/native/hw/lower.rs`
 - 2-file cycle: `my-maven-project/rust/app/src/native/hw/lower.rs -> my-maven-project/rust/app/src/native/route/look.rs -> my-maven-project/rust/app/src/native/hw/lower.rs`
+- 2-file cycle: `my-maven-project/rust/app/src/native/route.rs -> my-maven-project/rust/app/src/native/route/files.rs -> my-maven-project/rust/app/src/native/route.rs`
 - 2-file cycle: `my-maven-project/rust/app/src/native/hw/config.rs -> my-maven-project/rust/app/src/native/hw/mod.rs -> my-maven-project/rust/app/src/native/hw/config.rs`
 - 2-file cycle: `python/cliq/__init__.py -> python/cliq/hardware.py -> python/cliq/__init__.py`
 - 3-file cycle: `my-maven-project/rust/app/src/native/hw/lower.rs -> my-maven-project/rust/app/src/native/route.rs -> my-maven-project/rust/app/src/native/route/look.rs -> my-maven-project/rust/app/src/native/hw/lower.rs`
-- 3-file cycle: `my-maven-project/rust/app/src/native.rs -> my-maven-project/rust/app/src/native/noise.rs -> my-maven-project/rust/app/src/native/chip_noise.rs -> my-maven-project/rust/app/src/native.rs`
+- 3-file cycle: `my-maven-project/rust/app/src/native/api.rs -> my-maven-project/rust/app/src/native/tools.rs -> my-maven-project/rust/app/src/native/route.rs -> my-maven-project/rust/app/src/native/api.rs`
 - 3-file cycle: `my-maven-project/rust/app/src/native.rs -> my-maven-project/rust/app/src/native/noise.rs -> my-maven-project/rust/app/src/native/channels.rs -> my-maven-project/rust/app/src/native.rs`
+- 3-file cycle: `my-maven-project/rust/app/src/native.rs -> my-maven-project/rust/app/src/native/noise.rs -> my-maven-project/rust/app/src/native/chip_noise.rs -> my-maven-project/rust/app/src/native.rs`
 - 3-file cycle: `my-maven-project/rust/app/src/native.rs -> my-maven-project/rust/app/src/native/noise.rs -> my-maven-project/rust/app/src/native/gates.rs -> my-maven-project/rust/app/src/native.rs`
 - 3-file cycle: `my-maven-project/rust/app/src/native.rs -> my-maven-project/rust/app/src/native/noise.rs -> my-maven-project/rust/app/src/native/route.rs -> my-maven-project/rust/app/src/native.rs`
-- 3-file cycle: `my-maven-project/rust/app/src/native/api.rs -> my-maven-project/rust/app/src/native/tools.rs -> my-maven-project/rust/app/src/native/route.rs -> my-maven-project/rust/app/src/native/api.rs`
 - 3-file cycle: `web/src/book/Book.tsx -> web/src/book/Prose.tsx -> web/src/book/data.ts -> web/src/book/Book.tsx`
 - 4-file cycle: `my-maven-project/rust/app/src/native.rs -> my-maven-project/rust/app/src/native/noise.rs -> my-maven-project/rust/app/src/native/route.rs -> my-maven-project/rust/app/src/native/hw/lower.rs -> my-maven-project/rust/app/src/native.rs`
 - 4-file cycle: `my-maven-project/rust/app/src/native/api.rs -> my-maven-project/rust/app/src/native/route/look.rs -> my-maven-project/rust/app/src/native/hw/lower.rs -> my-maven-project/rust/app/src/native/route.rs -> my-maven-project/rust/app/src/native/api.rs`
 - 4-file cycle: `my-maven-project/rust/app/src/native/hw/config.rs -> my-maven-project/rust/app/src/native/hw/mod.rs -> my-maven-project/rust/app/src/native/hw/lower.rs -> my-maven-project/rust/app/src/native/route.rs -> my-maven-project/rust/app/src/native/hw/config.rs`
-- 4-file cycle: `my-maven-project/rust/app/src/native.rs -> my-maven-project/rust/app/src/native/noise.rs -> my-maven-project/rust/app/src/native/chip_noise.rs -> my-maven-project/rust/app/src/native/route.rs -> my-maven-project/rust/app/src/native.rs`
 - 4-file cycle: `my-maven-project/rust/app/src/native.rs -> my-maven-project/rust/app/src/native/noise.rs -> my-maven-project/rust/app/src/native/channels.rs -> my-maven-project/rust/app/src/native/route.rs -> my-maven-project/rust/app/src/native.rs`
-- 4-file cycle: `my-maven-project/rust/app/src/native.rs -> my-maven-project/rust/app/src/native/noise.rs -> my-maven-project/rust/app/src/native/route.rs -> my-maven-project/rust/app/src/native/api.rs -> my-maven-project/rust/app/src/native.rs`
+- 4-file cycle: `my-maven-project/rust/app/src/native/api.rs -> my-maven-project/rust/app/src/native/density.rs -> my-maven-project/rust/app/src/native/channels.rs -> my-maven-project/rust/app/src/native/route.rs -> my-maven-project/rust/app/src/native/api.rs`
 
-## Communities (302 total, 47 thin omitted)
+## Communities (309 total, 47 thin omitted)
 
 ### Community 0 - "hardware.rs"
 Cohesion: 0.08
@@ -355,8 +361,8 @@ Cohesion: 0.10
 Nodes (47): a_matrix_named_like_an_alias_wins(), bit_order_flips_compact_pauli_strings_in_every_mode(), busy_circuit(), close(), controlled_gate_alias_mistakes_are_explained(), controlled_gate_aliases_match_the_two_list_form(), controlled_gate_aliases_work_in_blocks_and_export(), counts_of() (+39 more)
 
 ### Community 2 - "__init__.py"
-Cohesion: 0.06
-Nodes (31): 2.6.0 (2026-12-30), _call(), chips(), CliqError, CompareRow, _folder(), hamiltonian(), _is_file() (+23 more)
+Cohesion: 0.10
+Nodes (30): all_pairs(), Chip, coupling(), file_word(), Folder, folder(), FORMATS, from_json() (+22 more)
 
 ### Community 3 - "banner.rs"
 Cohesion: 0.16
@@ -364,67 +370,67 @@ Nodes (21): banner(), colour_depths(), Depth, Ansi16, Ansi256, depth_follows_env
 
 ### Community 4 - "check.rs"
 Cohesion: 0.08
-Nodes (63): align(), basis(), bits_of(), book(), c(), Case, check_rules(), Cmp (+55 more)
+Nodes (64): align(), basis(), bits_of(), book(), c(), Case, check_rules(), Cmp (+56 more)
 
 ### Community 5 - "Decisions (ADRs)"
 Cohesion: 0.03
-Nodes (73): ADR-001: Scope, ADR-002: Web API, ADR-003: Equivalence bar, ADR-004: Precision, ADR-005: Randomness, ADR-006: REPL, ADR-007: Numerics, ADR-008: Checkpoints and cutover (+65 more)
+Nodes (74): ADR-001: Scope, ADR-002: Web API, ADR-003: Equivalence bar, ADR-004: Precision, ADR-005: Randomness, ADR-006: REPL, ADR-007: Numerics, ADR-008: Checkpoints and cutover (+66 more)
 
 ### Community 6 - "native/lsp.rs"
 Cohesion: 0.06
-Nodes (65): at(), byte_of(), clean_file_has_no_diagnostics(), code_of(), completion(), completion_at_line_start_offers_gates_and_user_names(), completion_in_brackets_and_after_noise(), CONSTANTS (+57 more)
+Nodes (72): version(), at(), byte_of(), clean_file_has_no_diagnostics(), code_of(), completion(), completion_at_line_start_offers_gates_and_user_names(), completion_in_brackets_and_after_noise() (+64 more)
 
 ### Community 7 - "draw.rs"
 Cohesion: 0.06
-Nodes (49): a_matrix_named_swap_is_still_one_box(), a_matrix_on_several_qubits_is_one_box(), a_wide_gate_gets_a_segment_of_its_own(), block_and_loop_labels_are_written_out(), Builder, Cell, Col, color_from() (+41 more)
+Nodes (52): a_matrix_named_swap_is_still_one_box(), a_matrix_on_several_qubits_is_one_box(), a_wide_gate_gets_a_segment_of_its_own(), block_and_loop_labels_are_written_out(), Builder, Cell, Col, color_from() (+44 more)
 
 ### Community 8 - ".energy_and_gradient"
 Cohesion: 0.14
-Nodes (14): angle_and_slope(), dagger(), fixed_matrix(), Kind, Ph, Rph, Rx, Ry (+6 more)
+Nodes (15): angle_with(), angle_and_slope(), dagger(), fixed_matrix(), Kind, Ph, Rph, Rx (+7 more)
 
 ### Community 9 - "Circuit.tsx"
 Cohesion: 0.10
 Nodes (31): Book(), markRead(), pass(), Contents(), exerciseCount, Bars(), Builder, Circuit() (+23 more)
 
 ### Community 10 - "State"
-Cohesion: 0.21
-Nodes (7): Damped, Decayed, Leaned, Nothing, measure_collapses(), State, .BYTES
+Cohesion: 0.14
+Nodes (20): color(), draw_file(), fail(), flush_output(), highlight(), wanted(), info(), paint() (+12 more)
 
 ### Community 11 - "chip_noise.rs"
-Cohesion: 0.10
-Nodes (19): Chipped, determinant(), M4, Made, made_of(), notes(), off_bad(), pauli_chance() (+11 more)
+Cohesion: 0.13
+Nodes (43): clifford_gates_are_told_from_the_rest(), is_clifford_1q(), pauli_y(), all_to_all(), as_isa(), as_named(), cis(), count() (+35 more)
 
 ### Community 12 - "runner.ts"
 Cohesion: 0.09
 Nodes (14): Builder(), BuilderHandle, ADR-0071, go(), base(), CheckResult, openCore(), call() (+6 more)
 
 ### Community 13 - "parse_inner"
-Cohesion: 0.13
-Nodes (37): block_end(), block_op(), check_depth(), close_kind(), collect_for_body(), defines_and_macros(), expand_body(), expand_for() (+29 more)
+Cohesion: 0.11
+Nodes (50): angle_close(), block_end(), block_op(), close_kind(), collect_for_body(), expand_alias(), expand_body(), expand_for() (+42 more)
 
 ### Community 14 - "vscode/package.json"
-Cohesion: 0.10
-Nodes (20): activationEvents, bugs, url, categories, dependencies, vscode-languageclient@^9.0.1, description, displayName (+12 more)
+Cohesion: 0.05
+Nodes (42): activationEvents, bugs, url, categories, dependencies, vscode-languageclient@^9.0.1, description, devDependencies (+34 more)
 
-### Community 15 - "Session<'_>"
-Cohesion: 0.10
-Nodes (14): color(), flush_output(), fusion_matches_gate_by_gate(), highlight(), info(), java_random_next_int_in_bounds(), JavaRandom, .MASK (+6 more)
+### Community 15 - "__init__.py"
+Cohesion: 0.07
+Nodes (20): _call(), check_routed(), _chip_text(), CliqError, CompareRow, _device(), _file_text(), hamiltonian() (+12 more)
 
 ### Community 16 - "release.yml"
 Cohesion: 0.12
 Nodes (16): env, CARGO_TERM_COLOR, publish, name, on, push, workflow_dispatch, permissions (+8 more)
 
 ### Community 17 - "cmd.rs"
-Cohesion: 0.11
-Nodes (42): COMMANDS, confirm(), counts_line(), device_detail(), devices(), dry_json(), enrich(), eprint_line() (+34 more)
+Cohesion: 0.12
+Nodes (38): COMMANDS, confirm(), counts_line(), device_detail(), devices(), dry_json(), eprint_line(), error() (+30 more)
 
 ### Community 18 - "chem.rs"
 Cohesion: 0.14
 Nodes (28): ANSATZ_USAGE, cmul(), Cx, Excitation, excitations(), fail(), generator(), hamiltonian_from_text() (+20 more)
 
 ### Community 19 - "json"
-Cohesion: 0.06
-Nodes (39): brickwork(), ghz(), qasm_head(), random_clifford(), timed_aer(), timed_cliq(), timed_cliq_frun(), main() (+31 more)
+Cohesion: 0.07
+Nodes (29): brickwork(), ghz(), qasm_head(), random_clifford(), timed_aer(), timed_cliq(), timed_cliq_frun(), main() (+21 more)
 
 ### Community 20 - "DESIGN.md"
 Cohesion: 0.05
@@ -444,15 +450,15 @@ Nodes (31): a_gate_may_not_use_two_knobs(), circuit(), every_optimiser_finds_the
 
 ### Community 24 - "vqe.rs"
 Cohesion: 0.10
-Nodes (40): adjoint_gradient_matches_finite_differences_and_parameter_shift(), BRIGHT_GREEN, build_ansatz(), energy_is_variational_and_normalised(), knob_names_are_split_from_expressions(), openfermion_text_is_converted(), finish(), fmt_e() (+32 more)
+Nodes (39): adjoint_gradient_matches_finite_differences_and_parameter_shift(), BRIGHT_GREEN, build_ansatz(), energy_is_variational_and_normalised(), knob_names_are_split_from_expressions(), openfermion_text_is_converted(), finish(), fmt_e() (+31 more)
 
 ### Community 25 - "Result"
-Cohesion: 0.12
-Nodes (7): Result, _reverse_bits(), Term, python_blocks(), test_main_readme_example_runs(), test_quick_start_block_runs(), test_readme_values_in_comments_are_true()
+Cohesion: 0.11
+Nodes (9): Result, _reverse_bits(), Term, test_expectation(), test_subsets(), python_blocks(), test_main_readme_example_runs(), test_quick_start_block_runs() (+1 more)
 
 ### Community 26 - "route/tests.rs"
-Cohesion: 0.11
-Nodes (35): mapping_with(), simulate(), a_gate_on_two_targets_is_cut_where_a_swap_comes_between(), a_gate_with_very_many_controls_does_not_hang(), a_link_rate_wins_over_the_swap_rate(), a_program_with_its_own_bits_keeps_them(), a_routing_swap_depolarizes_the_qubit_it_moves(), APART (+27 more)
+Cohesion: 0.06
+Nodes (61): CommandOutput, hardware(), MapOptions, mapped_qasm(), mapping(), mapping_json(), mapping_with(), a_captured_run_is_refused_without_yes_even_on_the_free_simulator() (+53 more)
 
 ### Community 27 - "release.py"
 Cohesion: 0.11
@@ -463,28 +469,28 @@ Cohesion: 0.15
 Nodes (25): steps, steps, steps, steps, steps, steps, id, if (+17 more)
 
 ### Community 29 - "inspect.rs"
-Cohesion: 0.13
-Nodes (24): blurb(), COMMANDS, doctor(), estimate(), explain(), is_gate_name(), KEYWORDS, lex() (+16 more)
+Cohesion: 0.10
+Nodes (29): BOLD, CYAN, GREEN, blurb(), COMMANDS, doctor(), estimate(), explain() (+21 more)
 
 ### Community 30 - "Provider"
-Cohesion: 0.14
-Nodes (21): Provider, Braket, Ibm, Ionq, bundled_map(), cache_file(), cached_spec(), CATALOG (+13 more)
+Cohesion: 0.09
+Nodes (35): Provider, Braket, Ibm, Ionq, angle(), bundled_map(), cache_file(), cached_spec() (+27 more)
 
 ### Community 31 - "extension.js"
 Cohesion: 0.13
-Nodes (32): openBuilder(), backendArgs(), BACKENDS, commandLine(), DEVICES, plain(), quote(), reportArgs() (+24 more)
+Nodes (33): openBuilder(), backendArgs(), BACKENDS, commandLine(), DEVICES, plain(), quote(), reportArgs() (+25 more)
 
 ### Community 32 - "Mps"
-Cohesion: 0.15
-Nodes (16): gate_matrix(), cadd(), cconj(), cmul(), controlled_matrix(), cscale(), Limits, matmul() (+8 more)
+Cohesion: 0.14
+Nodes (18): C, .ONE, .ZERO, cadd(), cconj(), cmul(), controlled_matrix(), cscale() (+10 more)
 
-### Community 33 - "helper.js"
-Cohesion: 0.05
-Nodes (39): files, fs, out, path, root, assert, fs, test (+31 more)
+### Community 33 - "channels.rs"
+Cohesion: 0.13
+Nodes (18): groups(), idle_chance(), idle_layers_compose(), is_routing_step(), MAX_OPERATORS, parse_time(), qubits_of(), relaxation() (+10 more)
 
-### Community 34 - "pytest"
-Cohesion: 0.06
-Nodes (56): mat(), expectation(), probabilities(), run(), SimResult, simulate(), statevector(), vqe() (+48 more)
+### Community 34 - "run"
+Cohesion: 0.08
+Nodes (26): _circuit(), expectation(), _file_of(), noise_report(), probabilities(), _program(), _qiskit_order(), run() (+18 more)
 
 ### Community 35 - "README.md"
 Cohesion: 0.09
@@ -495,12 +501,12 @@ Cohesion: 0.18
 Nodes (29): run_ops(), a_cutoff_alone_bounds_the_loss(), brickwork_source(), clifford_source(), feedback_blocks_run_on_both_backends(), general_source(), ghz_on_many_qubits(), Lcg (+21 more)
 
 ### Community 37 - "C"
-Cohesion: 0.12
-Nodes (31): C, .ONE, .ZERO, Channel, apply(), apply_sub(), Block, controlled() (+23 more)
+Cohesion: 0.21
+Nodes (18): bit_positions(), dense(), dense_fused(), dense_k(), dense_pair(), dense_run(), dense_run_fma(), diagonal() (+10 more)
 
 ### Community 38 - "ionq.rs"
-Cohesion: 0.15
-Nodes (28): bad_states_are_errors(), base(), call(), cancel(), counts_add_up_to_the_shots(), devices(), estimate(), key() (+20 more)
+Cohesion: 0.24
+Nodes (20): bad_states_are_errors(), base(), call(), cancel(), counts_add_up_to_the_shots(), devices(), estimate(), key() (+12 more)
 
 ### Community 39 - "observe.rs"
 Cohesion: 0.19
@@ -511,16 +517,16 @@ Cohesion: 0.30
 Nodes (4): err_on(), fits(), Importer, R
 
 ### Community 41 - "vqe_extras_reference.py"
-Cohesion: 0.07
+Cohesion: 0.08
 Nodes (10): cliq_order(), main(), excitations(), generator(), maxcut_h(), qaoa_state(), sector_ground(), to_sparse_pauli() (+2 more)
 
 ### Community 42 - "price.rs"
-Cohesion: 0.22
-Nodes (15): Counts, braket_prices_are_a_task_fee_plus_shots(), braket_shot_rate(), braket_sim_per_min(), BRAKET_TASK_FEE, counts(), dollars(), dollars_show_small_amounts() (+7 more)
+Cohesion: 0.19
+Nodes (18): enrich(), estimate_for(), Counts, braket_prices_are_a_task_fee_plus_shots(), braket_shot_rate(), braket_sim_per_min(), BRAKET_TASK_FEE, counts() (+10 more)
 
 ### Community 43 - "stabilizer.rs"
-Cohesion: 0.09
-Nodes (25): configured(), map(), pool(), split(), threads(), clifford_images(), controlled(), dagger() (+17 more)
+Cohesion: 0.17
+Nodes (5): controlled(), ghz_stabilizers_and_expectations(), measuring_ghz_gives_equal_bits(), Stabilizer, Tableau
 
 ### Community 44 - "CLIQ: a small language, statevector simulator and VQE runner for the command line"
 Cohesion: 0.09
@@ -531,28 +537,28 @@ Cohesion: 0.23
 Nodes (7): Client, cliq_files(), diagnostics_agree_with_the_cli_on_every_example(), handles_unicode_and_odd_text(), repo(), session_over_stdio(), survives_garbage_and_exits_nonzero_without_shutdown()
 
 ### Community 46 - "qasm.rs"
-Cohesion: 0.07
-Nodes (31): Bit, Fresh, Never, Unknown, BUILT_IN, CANONICAL, cliq_line(), export_as() (+23 more)
+Cohesion: 0.08
+Nodes (31): Applied, Bit, Fresh, Never, Unknown, BUILT_IN, CANONICAL, cliq_line() (+23 more)
 
 ### Community 47 - "qasm/tests.rs"
-Cohesion: 0.20
-Nodes (23): export(), a_long_chain_whose_arms_measure_its_bits_is_refused(), a_long_else_if_chain_runs_the_arm_that_holds(), a_repeated_else_if_condition_stays_the_first_arm(), amps(), assert_same(), custom_and_legacy_gates_export_as_u(), export_of() (+15 more)
+Cohesion: 0.16
+Nodes (26): export(), export_as(), export_mapped(), has_cond(), a_long_chain_whose_arms_measure_its_bits_is_refused(), a_long_else_if_chain_runs_the_arm_that_holds(), a_repeated_else_if_condition_stays_the_first_arm(), amps() (+18 more)
 
 ### Community 48 - "with"
 Cohesion: 0.10
 Nodes (20): jobs, paper, name, on, pull_request, push, workflow_dispatch, runs-on (+12 more)
 
 ### Community 49 - "wasm/src/lib.rs"
-Cohesion: 0.08
-Nodes (34): bits(), check(), chips(), diagnose(), diagram(), diagram_edit(), diagram_palette(), diagram_prefix() (+26 more)
+Cohesion: 0.16
+Nodes (10): Json, Arr, Bool, Null, Num, Obj, Str, Parser (+2 more)
 
 ### Community 50 - "compilerOptions"
 Cohesion: 0.10
 Nodes (20): compilerOptions, allowArbitraryExtensions, allowImportingTsExtensions, erasableSyntaxOnly, jsx, lib, module, moduleDetection (+12 more)
 
 ### Community 51 - "python/src/lib.rs"
-Cohesion: 0.12
-Nodes (22): backend_from(), cliq_to_qasm(), err(), Expect, expect_tuple(), expectation(), hamiltonian(), hardware() (+14 more)
+Cohesion: 0.13
+Nodes (24): backend_from(), beside(), cliq_to_qasm(), err(), Expect, expect_tuple(), expectation(), hamiltonian() (+16 more)
 
 ### Community 52 - "Deployment Guide: Cloudflare Pages (Website) + Google Cloud Run (Spring Boot API)"
 Cohesion: 0.10
@@ -576,11 +582,11 @@ Nodes (36): name, runs-on, steps, strategy, run, jobs, cargo-audit, npm-audit (+
 
 ### Community 57 - "api.rs"
 Cohesion: 0.06
-Nodes (39): Backend, Density, Mps, Stabilizer, StateVector, check(), chips(), cliq_to_mapped_qasm() (+31 more)
+Nodes (47): Backend, Density, Mps, Stabilizer, StateVector, check(), cliq_to_mapped_qasm(), cliq_to_mapped_qasm_with() (+39 more)
 
 ### Community 58 - "Cond"
 Cohesion: 0.27
-Nodes (10): Cond, And, Never, Or, cond_or_never(), Term, conditions_parse_and_evaluate(), CondParser (+2 more)
+Nodes (10): Cond, And, Never, cond_op(), Or, cond_or_never(), Term, CondParser (+2 more)
 
 ### Community 59 - "backends.rs"
 Cohesion: 0.31
@@ -591,32 +597,32 @@ Cohesion: 0.07
 Nodes (24): Code of conduct, Adding a guide-book exercise or example, Build and test, Contributing to CLIQ, Pull requests, Report a bug or ask for a feature, 1. Before you start, 2. `scripts/release.sh prepare X.Y.Z` (+16 more)
 
 ### Community 61 - "prompt.rs"
-Cohesion: 0.12
-Nodes (24): main(), quiet_on_closed_pipe(), BOLD, CYAN, GREEN, choose_device(), command(), FILE_COMMANDS (+16 more)
+Cohesion: 0.19
+Nodes (19): parse_device(), choose_device(), command(), FILE_COMMANDS, HELP, no_device(), os(), overview() (+11 more)
 
 ### Community 62 - "contributes"
-Cohesion: 0.17
-Nodes (12): contributes, commands, grammars, keybindings, languages, menus, snippets, walkthroughs (+4 more)
+Cohesion: 0.07
+Nodes (27): default, description, type, default, description, type, default, description (+19 more)
 
 ### Community 63 - "repository"
 Cohesion: 0.09
 Nodes (23): patterns, match, name, patterns, match, name, patterns, match (+15 more)
 
 ### Community 64 - "density.rs"
-Cohesion: 0.17
-Nodes (22): bit_name(), c(), chip_errors(), damping(), end_bits(), expect(), joint(), MAX_QUBITS (+14 more)
+Cohesion: 0.20
+Nodes (17): bit_name(), c(), damping(), end_bits(), expect(), MAX_QUBITS, measurement_removes_coherence_and_conditions_are_refused(), noise_channels() (+9 more)
 
 ### Community 65 - "tools.rs"
-Cohesion: 0.10
-Nodes (40): run_json(), bitstring(), default_limits(), Done, drive(), dynamic(), expect_json(), Kind (+32 more)
+Cohesion: 0.11
+Nodes (36): run_json(), bitstring(), default_limits(), Done, drive(), dynamic(), expect_json(), refuse_unsupported() (+28 more)
 
 ### Community 66 - "Speed.tsx"
 Cohesion: 0.17
 Nodes (16): CompareBars(), Row, verdict(), fmtTime(), fmtValue(), Metric, METRICS, COLOR (+8 more)
 
-### Community 67 - "Circuit"
-Cohesion: 0.08
-Nodes (17): Circuit, _circuit(), from_qasm(), _inside(), load(), to_qasm(), test_circuit_object(), test_qasm_round_trip() (+9 more)
+### Community 67 - "mapping"
+Cohesion: 0.07
+Nodes (34): Circuit, from_qasm(), load(), mapping(), to_qasm(), test_load_files(), test_qasm_round_trip(), test_counts_are_over_the_programs_bits() (+26 more)
 
 ### Community 68 - "compilerOptions"
 Cohesion: 0.12
@@ -632,7 +638,7 @@ Nodes (12): CLIQ benchmarks, How each tool is run, Reproduce, Workloads, A first
 
 ### Community 72 - "app.js"
 Cohesion: 0.09
-Nodes (55): wasmPath, bars(), change(), chipNames, depends(), drawBoard(), esc(), fmt() (+47 more)
+Nodes (57): wasmPath, bars(), change(), chipNames, depends(), drawBoard(), esc(), fmt() (+49 more)
 
 ### Community 73 - "Nav.tsx"
 Cohesion: 0.07
@@ -652,15 +658,15 @@ Nodes (38): ABOUT, button(), createBuilder(), apply(), arm(), cancel(), choose()
 
 ### Community 77 - "ibm.rs"
 Cohesion: 0.24
-Nodes (22): Response, API_VERSION, authed(), base(), call(), cancel(), devices(), explain() (+14 more)
+Nodes (22): API_VERSION, authed(), base(), call(), cancel(), devices(), explain(), form_encode() (+14 more)
 
 ### Community 78 - "Line"
-Cohesion: 0.17
+Cohesion: 0.16
 Nodes (21): Arm, asked(), BitCond, And, Const, Eq, Not, Or (+13 more)
 
 ### Community 79 - ".push"
-Cohesion: 0.09
-Nodes (37): angle_close(), Custom, exact_digits(), expand_alias(), expand_oracle(), explain_bad_gate_line(), explain_bad_lists(), fmt_f() (+29 more)
+Cohesion: 0.13
+Nodes (26): a_chip_line_is_followed_for_a_call_that_names_its_file(), a_chip_line_stays_in_its_folder_and_shows_nothing_of_a_file(), a_device_string_keeps_numbers_as_its_file_does(), a_link_cannot_lead_a_chip_line_out_of_the_folder(), a_routed_program_is_counted_and_checked(), a_saved_layout_keeps_off_the_circuits_own_chip_file(), a_wide_circuit_opens_without_a_state(), a_wide_circuit_says_what_is_wrong_with_its_chip() (+18 more)
 
 ### Community 80 - "App.tsx"
 Cohesion: 0.13
@@ -671,16 +677,16 @@ Cohesion: 0.17
 Nodes (17): INTRO, READING, Scene, SCENES, STAGED, bloch(), book(), drawn() (+9 more)
 
 ### Community 82 - "6. The CLIQ prompt: every command"
-Cohesion: 0.14
-Nodes (14): 6. The CLIQ prompt: every command, `draw`: a picture of your circuit, `expect <observable>`: the average of a measurement, Feeding commands from a file or a pipe, `forward` (`f`), `backward` (`b`) and `state`, `frun` and then `state`: the quick way, `help`, `recompile`: edit and try again without leaving (+6 more)
+Cohesion: 0.13
+Nodes (15): 6. The CLIQ prompt: every command, `draw`: a picture of your circuit, `expect <observable>`: the average of a measurement, Feeding commands from a file or a pipe, `forward` (`f`), `backward` (`b`) and `state`, `frun` and then `state`: the quick way, `help`, `recompile`: edit and try again without leaving (+7 more)
 
 ### Community 83 - ".command"
 Cohesion: 0.20
-Nodes (13): Board, Circuit, layout_for(), on_screen(), Pins, All, Auto, Text (+5 more)
+Nodes (13): Board, Circuit, layout_for(), Pins, All, Auto, Text, Reply (+5 more)
 
 ### Community 84 - "gen-book.mjs"
-Cohesion: 0.12
-Nodes (15): book, chapters, exercisesOf(), out, outline, read(), slugify(), split() (+7 more)
+Cohesion: 0.06
+Nodes (28): examples, here, repo, wasmPath, files, fs, out, path (+20 more)
 
 ### Community 85 - "pages.yml"
 Cohesion: 0.12
@@ -723,28 +729,28 @@ Cohesion: 0.09
 Nodes (21): patterns, actions, mac-build-tools, python-crate-minor-and-patch, rust-minor-and-patch, vscode-minor-and-patch, wasm-minor-and-patch, web-minor-and-patch (+13 more)
 
 ### Community 95 - "Op"
-Cohesion: 0.08
-Nodes (36): exec(), groups(), idle_chance(), idle_layers_compose(), is_routing_step(), MAX_OPERATORS, parse_time(), qubits_of() (+28 more)
+Cohesion: 0.12
+Nodes (16): captures, match, captures, match, 1, captures, match, captures (+8 more)
 
 ### Community 96 - "look.rs"
-Cohesion: 0.11
-Nodes (23): best(), bump(), Distances, FAR, Flat, flat(), Layout, MOST_STARTS (+15 more)
+Cohesion: 0.09
+Nodes (31): Graph, distances(), fill_near(), best(), bump(), Distances, FAR, Flat (+23 more)
 
 ### Community 97 - "Chip"
-Cohesion: 0.08
-Nodes (22): on_chip(), check_fits(), check_pins(), Chip, Design, heavy_hex(), known(), labels() (+14 more)
+Cohesion: 0.07
+Nodes (27): mapping_puzzles_ask_for_the_fewest_swaps(), on_chip(), check_fits(), check_pins(), Chip, Design, heavy_hex(), known() (+19 more)
 
 ### Community 98 - "calibration.rs"
-Cohesion: 0.11
-Nodes (20): BROKEN, BUNDLED, bundled(), Calibration, date_ok(), every_bundled_chip_reads(), FIELDS, hostile_text_is_refused_with_words() (+12 more)
+Cohesion: 0.12
+Nodes (19): BROKEN, BUNDLED, bundled(), Calibration, date_ok(), every_bundled_chip_reads(), FIELDS, hostile_text_is_refused_with_words() (+11 more)
 
 ### Community 99 - "make_logo.py"
 Cohesion: 0.33
 Nodes (5): iconA(), lockup(), png(), px(), svg()
 
 ### Community 100 - ".entry"
-Cohesion: 0.16
-Nodes (14): is_chip_name(), Lines, after_noise(), At, Circuit, File, gate_named(), is_import() (+6 more)
+Cohesion: 0.05
+Nodes (36): readDraft(), count(), decodeShare(), encodeShare(), assert, fs, test, cliqFiles() (+28 more)
 
 ### Community 101 - "14. Finding the lowest energy: VQE mode"
 Cohesion: 0.20
@@ -767,24 +773,24 @@ Cohesion: 0.14
 Nodes (21): sdist, steps, runs-on, steps, if, name, run, uses (+13 more)
 
 ### Community 106 - "route.rs"
-Cohesion: 0.08
-Nodes (50): mapping_puzzles_ask_for_the_fewest_swaps(), annotate(), run(), Ask, ask(), cancel_next_to_swaps(), check_width(), chips() (+42 more)
+Cohesion: 0.09
+Nodes (53): chips(), parse_placed(), Ask, ask(), cheapest(), chips(), Choice, choose() (+45 more)
 
 ### Community 107 - "stepping.rs"
 Cohesion: 0.14
 Nodes (30): a_closed_pipe_ends_the_session(), answers(), answers_from(), back_after_frun_undoes_one_gate(), back_counts_the_passes_of_a_while_down(), back_from_20_qubits_changes_nothing(), back_keeps_a_bounded_number_of_states(), back_over_a_measurement_forgets_its_bit() (+22 more)
 
 ### Community 108 - "test_hardware.py"
-Cohesion: 0.08
-Nodes (27): Job, _poll_seconds(), run(), env(), ionq(), Mock, _body(), do_GET() (+19 more)
+Cohesion: 0.07
+Nodes (30): HardwareResult, Job, _poll_seconds(), run(), env(), ionq(), Mock, _body() (+22 more)
 
 ### Community 109 - "Router"
-Cohesion: 0.22
-Nodes (3): blank_op(), Router, upto()
+Cohesion: 0.16
+Nodes (13): max_qubit(), Op, blank_op(), cancel_next_to_swaps(), check_width(), cx_of(), deepest(), depth() (+5 more)
 
 ### Community 110 - "noise_report.rs"
-Cohesion: 0.14
-Nodes (18): Args, blocks(), command(), counted(), DEFAULT_SHOTS, Effect, hellinger(), LISTED (+10 more)
+Cohesion: 0.11
+Nodes (23): ALL, credentials_path(), Entry, file_too_open(), file_values(), get(), history(), history_path() (+15 more)
 
 ### Community 111 - "5. Entanglement"
 Cohesion: 0.22
@@ -807,16 +813,16 @@ Cohesion: 0.18
 Nodes (11): 19.1 Look at the circuit first, 19.2 Check it for a device: `--dry-run`, 19.3 Sign in, 19.4 See the devices, 19.5 Run it, 19.6 Jobs, 19.6b The same commands at the `cliq>` prompt, 19.7 What CLIQ changes in your circuit (+3 more)
 
 ### Community 116 - "check_release.py"
-Cohesion: 0.09
-Nodes (29): at_tag(), check_bell(), doi(), minted(), recorded(), expected_archives(), expected_wheels(), fetch() (+21 more)
+Cohesion: 0.08
+Nodes (30): ADR-058: faster simulation: kernels, threads, SIMD, gate fusion, and `--density`, at_tag(), check_bell(), doi(), minted(), recorded(), expected_archives(), expected_wheels() (+22 more)
 
 ### Community 117 - "jobs"
 Cohesion: 0.15
 Nodes (12): if, name, runs-on, jobs, check-version, sdist, name, on (+4 more)
 
 ### Community 118 - "hardware.py"
-Cohesion: 0.07
-Nodes (35): 2.4.0 (2026-12-22), 18.5 Python and Jupyter, ADR-064: hardware and helper commands in the Python package, _cli(), ConfirmationRequired, credentials(), device(), _device_args() (+27 more)
+Cohesion: 0.08
+Nodes (36): 2.4.0 (2026-12-22), 18.5 Python and Jupyter, ADR-064: hardware and helper commands in the Python package, _cli(), ConfirmationRequired, credentials(), device(), _device_args() (+28 more)
 
 ### Community 119 - "1. Qubits and the X gate"
 Cohesion: 0.25
@@ -831,8 +837,8 @@ Cohesion: 0.25
 Nodes (8): 11.1 Energy as a measurement, 11.2 The variational idea, 11.3 VQE in CLIQ, 11.4 The hydrogen molecule, 11. VQE: finding the lowest energy, Exercises, Summary, Where next
 
 ### Community 122 - "Minimize"
-Cohesion: 0.12
-Nodes (21): MapOptions, Opts, cheapest(), Choice, choose(), Minimize, Depth, Swaps (+13 more)
+Cohesion: 0.67
+Nodes (3): captures, match, macro
 
 ### Community 123 - "2"
 Cohesion: 0.12
@@ -955,32 +961,32 @@ Cohesion: 0.40
 Nodes (5): 19. Inconsistent Code Style, 20. Missing Package-Level Documentation, 21. Deprecated Method Usage Pattern, 22. Verbose State Printing, Low Priority Issues (Nice to Have)
 
 ### Community 153 - "config.rs"
-Cohesion: 0.11
-Nodes (23): ALL, credentials_path(), Entry, file_too_open(), file_values(), get(), history(), history_path() (+15 more)
+Cohesion: 0.15
+Nodes (13): items, type, a_long_chain_joins_into_a_shallow_tree_in_order(), control_characters_are_written_out(), depth_counts_what_recurses_and_nothing_else(), join_all(), MAX_BLOCK_DEPTH, MAX_EXPR_DEPTH (+5 more)
 
 ### Community 154 - "8. Measuring, and making decisions"
 Cohesion: 0.40
 Nodes (5): 8.1 `MEASURE`, 8.2 `if`: do something only when a measurement says so, 8.3 Bigger conditions, 8.4 `while`: repeat as long as something is true, 8. Measuring, and making decisions
 
 ### Community 155 - "native/noise.rs"
-Cohesion: 0.08
-Nodes (21): ALIASES, set_noise_folder(), block_lines(), Gate, MAX_CHANNELS, MAX_FILE, MAX_RULES, MORE_KINDS (+13 more)
+Cohesion: 0.23
+Nodes (24): a_kraus_channel_is_applied_as_written(), a_line_cut_by_a_swap_has_the_control_noise_once(), a_time_for_qubits_no_gate_is_on_warns(), ALL, an_unused_feature_changes_nothing(), chance(), cliq(), DECAY (+16 more)
 
 ### Community 156 - "classical.rs"
-Cohesion: 0.27
-Nodes (22): a_condition_reads_every_bit_of_a_wide_register(), a_converted_program_says_that_it_counts_qubits(), a_program_can_have_more_bits_than_a_word(), a_program_has_a_limit_of_bits_and_qubits(), a_program_without_recorded_measurements_counts_its_qubits(), a_register_without_bits_is_still_a_register(), a_result_nobody_keeps_stays_out_of_an_exported_program(), an_exported_condition_reads_the_programs_bit() (+14 more)
+Cohesion: 0.32
+Nodes (10): apply(), apply_sub(), Block, controlled(), embed(), Gate, gates(), identity() (+2 more)
 
-### Community 157 - "1"
-Cohesion: 0.12
-Nodes (16): captures, match, captures, match, 1, captures, match, captures (+8 more)
+### Community 157 - "from_qiskit"
+Cohesion: 0.11
+Nodes (16): 1.0.0 and 0.1.0-preview, 2.0.0 (2026-12-10), 2.1.0 (2026-12-11), 2.2.0 (2026-12-12), 2.3.0 (2026-12-12), 2.5.0 (2026-12-25), 2.6.0 (2026-12-30), Changelog (+8 more)
 
 ### Community 158 - "Faster simulation: plan"
 Cohesion: 0.40
 Nodes (4): Faster simulation: plan, Status, Steps, in order, What the fast simulators do
 
 ### Community 159 - "Optimizer"
-Cohesion: 0.16
-Nodes (11): ALL, json_list(), json_num(), json_str(), Optimizer, Bfgs, Cobyla, Lbfgs (+3 more)
+Cohesion: 0.33
+Nodes (8): Ansatz, bfgs(), Compiled, minimise(), minimise_on(), minimise_with(), Rng64, ValueAndGradient
 
 ### Community 160 - "web/vercel.json"
 Cohesion: 0.29
@@ -1014,9 +1020,9 @@ Nodes (4): 9.1 Repeat a number of times, 9.2 A loop variable, 9.3 `break` and `c
 Cohesion: 0.28
 Nodes (17): arity(), assert_close(), c(), cis(), fixed(), flat(), matrices_match_qiskit(), parametric() (+9 more)
 
-### Community 169 - "noise_rules.rs"
-Cohesion: 0.22
-Nodes (21): a_block_and_a_file(), a_circuit_cannot_name_a_network_path(), a_kind_without_equals_is_an_error(), a_noise_file_error_repeats_none_of_the_file(), a_noise_file_is_read_no_further_than_its_limit(), a_seed_without_noise_gives_what_it_always_gave(), certain(), cliq() (+13 more)
+### Community 169 - "Damped"
+Cohesion: 0.50
+Nodes (4): Damped, Decayed, Leaned, Nothing
 
 ### Community 170 - "Fallback breakdown (265 of 1531 recorded cases still go to the jar)"
 Cohesion: 0.50
@@ -1051,24 +1057,24 @@ Cohesion: 0.11
 Nodes (18): isStill(), Entry, Measure(), run(), Portrait(), tilt(), profiles, sample() (+10 more)
 
 ### Community 178 - "optim.rs"
-Cohesion: 0.16
-Nodes (21): cobyla(), cobyla_known_functions(), COBYLA_RHOBEG, COBYLA_RHOEND, dot(), himmel(), himmel_g(), invert() (+13 more)
+Cohesion: 0.67
+Nodes (3): match, name, logic-word
 
 ### Community 179 - "noise_channels.rs"
-Cohesion: 0.23
-Nodes (24): a_kraus_channel_is_applied_as_written(), a_line_cut_by_a_swap_has_the_control_noise_once(), a_time_for_qubits_no_gate_is_on_warns(), ALL, an_unused_feature_changes_nothing(), chance(), cliq(), DECAY (+16 more)
+Cohesion: 0.22
+Nodes (21): a_block_and_a_file(), a_circuit_cannot_name_a_network_path(), a_kind_without_equals_is_an_error(), a_noise_file_error_repeats_none_of_the_file(), a_noise_file_is_read_no_further_than_its_limit(), a_seed_without_noise_gives_what_it_always_gave(), certain(), cliq() (+13 more)
 
 ### Community 180 - "Graph"
-Cohesion: 0.14
-Nodes (18): Graph, connected(), distances(), Answer, joined(), MOST_CHECKS, MOST_CHIP, MOST_GATES (+10 more)
+Cohesion: 0.19
+Nodes (11): Answer, joined(), MOST_CHECKS, MOST_CHIP, MOST_GATES, MOST_NODES, MOST_STARTS, Node (+3 more)
 
 ### Community 181 - "chip"
 Cohesion: 0.17
 Nodes (12): name, 1, begin, beginCaptures, end, patterns, begin, beginCaptures (+4 more)
 
 ### Community 182 - "Rng"
-Cohesion: 0.23
-Nodes (3): Backend, MpsBackend, Stabilizer
+Cohesion: 0.18
+Nodes (24): bits(), check(), chips(), diagnose(), diagram(), diagram_edit(), diagram_palette(), diagram_prefix() (+16 more)
 
 ### Community 184 - "cliq"
 Cohesion: 0.67
@@ -1115,8 +1121,8 @@ Cohesion: 0.29
 Nodes (6): 1. Code: every surface that can have it, 2. Automation that has to follow, 3. When the change works: documentation, in this order, 4. Check before saying done, 5. Several changes at once, Feature parity
 
 ### Community 208 - "http.rs"
-Cohesion: 0.19
-Nodes (15): backoff(), config(), config_quotes_everything_a_secret_or_body_can_hold(), curl_program(), curl_version(), curl_versions_are_read(), missing(), once() (+7 more)
+Cohesion: 0.27
+Nodes (22): a_condition_reads_every_bit_of_a_wide_register(), a_converted_program_says_that_it_counts_qubits(), a_program_can_have_more_bits_than_a_word(), a_program_has_a_limit_of_bits_and_qubits(), a_program_without_recorded_measurements_counts_its_qubits(), a_register_without_bits_is_still_a_register(), a_result_nobody_keeps_stays_out_of_an_exported_program(), an_exported_condition_reads_the_programs_bit() (+14 more)
 
 ### Community 209 - "src/builder.js"
 Cohesion: 0.10
@@ -1132,11 +1138,11 @@ Nodes (5): Blk, For, If, While, With
 
 ### Community 212 - ".op"
 Cohesion: 0.32
-Nodes (5): captured_commands_return_their_output_and_never_use_colour(), angle(), args(), Exporter, qubits()
+Nodes (5): CondOp, angle(), args(), Exporter, qubits()
 
 ### Community 213 - "run"
-Cohesion: 0.21
-Nodes (9): absolute_path(), fail(), wanted(), report_parse_failure(), report_reload_failure(), vqe_options(), run(), StdinLines (+1 more)
+Cohesion: 0.16
+Nodes (11): ALL, json_list(), json_num(), json_str(), Optimizer, Bfgs, Cobyla, Lbfgs (+3 more)
 
 ### Community 214 - "package"
 Cohesion: 0.40
@@ -1147,12 +1153,12 @@ Cohesion: 0.27
 Nodes (12): bad_observables_fail_with_a_reason(), BELL, cliq(), compact_strings_follow_the_bit_order(), expect_in_json_has_every_digit(), expect_prints_exact_values(), field(), json_reports_the_seed_it_used() (+4 more)
 
 ### Community 216 - "tests/noise.rs"
-Cohesion: 0.26
-Nodes (14): a_noise_rate_is_a_probability(), a_seed_repeats_the_noise(), agrees(), circuit(), cliq(), damping_decays_by_the_chance_of_a_one_and_otherwise_leans_to_zero(), Dice, events() (+6 more)
+Cohesion: 0.19
+Nodes (16): backoff(), config(), config_quotes_everything_a_secret_or_body_can_hold(), curl_program(), curl_version(), curl_versions_are_read(), missing(), once() (+8 more)
 
-### Community 217 - "from_qiskit"
-Cohesion: 0.13
-Nodes (14): 1.0.0 and 0.1.0-preview, 2.0.0 (2026-12-10), 2.1.0 (2026-12-11), 2.2.0 (2026-12-12), 2.3.0 (2026-12-12), 2.5.0 (2026-12-25), Changelog, Unreleased (+6 more)
+### Community 217 - "noise_report.rs"
+Cohesion: 0.14
+Nodes (20): Args, blocks(), command(), counted(), DEFAULT_SHOTS, Effect, hellinger(), LISTED (+12 more)
 
 ### Community 218 - "gen-facts.mjs"
 Cohesion: 0.15
@@ -1191,8 +1197,8 @@ Cohesion: 0.22
 Nodes (9): BRISBANE, FEZ, IBM, KINGSTON, Map, MARRAKESH, PITTSBURGH, SNAPSHOT (+1 more)
 
 ### Community 229 - "classify"
-Cohesion: 0.43
-Nodes (7): classify(), Kind, Generic, One, Phase, Swap, Two
+Cohesion: 0.42
+Nodes (11): Cx, cx_div(), cx_exp(), cx_ln(), cx_mul(), ex_atom(), ex_power(), ex_product() (+3 more)
 
 ### Community 230 - "with"
 Cohesion: 0.13
@@ -1203,12 +1209,12 @@ Cohesion: 0.10
 Nodes (5): @builder/builder.js, Builder, Diagram, DiagramEdit, Palette
 
 ### Community 232 - "noise_chip.rs"
-Cohesion: 0.38
-Nodes (10): a_chip_on_the_command_line_is_the_same_noise(), Dir, known_three_qubit_gates_and_measurements_run(), mistakes_are_named(), near(), numbers(), readout_takes_the_chips_two_values_and_an_own_line_replaces_them(), sampled_shots_agree_with_the_density_matrix_on_a_routed_circuit() (+2 more)
-
-### Community 233 - "CLIQ for Python"
 Cohesion: 0.17
-Nodes (11): Bit order, CLIQ for Python, Example notebook, Mapping onto a chip, Noise, OpenQASM, Qiskit and Cirq, Quick start (+3 more)
+Nodes (16): classify(), Kind, Generic, One, Phase, Swap, Two, Native (+8 more)
+
+### Community 233 - "Source"
+Cohesion: 0.10
+Nodes (17): noisy_swaps(), quiet_swaps(), Source, Bit, Channel, ChipGates, ChipReadout, ChipRelaxation (+9 more)
 
 ### Community 234 - "build"
 Cohesion: 0.18
@@ -1223,32 +1229,28 @@ Cohesion: 0.67
 Nodes (3): BASE, CLIQ_BIN, env
 
 ### Community 237 - "parse_circuit"
-Cohesion: 0.18
-Nodes (11): for_loops_expand_like_the_original(), for_variable_with_a_count(), macro_arguments_with_arithmetic(), nested_blocks_and_parametric_bodies(), noise_lines_parse(), parse_circuit(), parses_subset_only(), a_file_without_a_chip_is_as_before() (+3 more)
+Cohesion: 0.08
+Nodes (39): mat(), SimResult, simulate(), vqe(), Other simulators, test_matches_command_line(), test_noise_from_starts_at_the_circuit_file(), test_qiskit_bit_order() (+31 more)
 
-### Community 238 - "io.rs"
-Cohesion: 0.16
-Nodes (8): Cap, capturing(), eprint!, eprintln!, print!, println!, stderr_is_terminal(), stdin_is_terminal()
+### Community 238 - ".entry"
+Cohesion: 0.18
+Nodes (14): is_chip_name(), check_depth(), Lines, after_noise(), Circuit, gate_named(), is_import(), is_kind() (+6 more)
 
 ### Community 239 - "Making a CLIQ short"
 Cohesion: 0.29
 Nodes (6): Before starting, Checks before the user sees it, Making a CLIQ short, Publishing, only after the user's yes, Rendering, The shape
-
-### Community 240 - "lower.rs"
-Cohesion: 0.06
-Nodes (91): clifford_gates_are_told_from_the_rest(), is_clifford_1q(), pauli_y(), all_to_all(), angle(), as_isa(), as_named(), cis() (+83 more)
 
 ### Community 241 - "smoothScroll.ts"
 Cohesion: 0.28
 Nodes (10): REPO, forget(), glideTo(), initSmoothScroll(), inOut(), jumpTo(), scrollToTop(), href() (+2 more)
 
 ### Community 242 - "super"
-Cohesion: 0.15
-Nodes (13): items, type, a_long_chain_joins_into_a_shallow_tree_in_order(), control_characters_are_written_out(), depth_counts_what_recurses_and_nothing_else(), join_all(), MAX_BLOCK_DEPTH, MAX_EXPR_DEPTH (+5 more)
+Cohesion: 0.16
+Nodes (21): cobyla(), cobyla_known_functions(), COBYLA_RHOBEG, COBYLA_RHOEND, dot(), himmel(), himmel_g(), invert() (+13 more)
 
-### Community 243 - "shells.test.js"
-Cohesion: 0.07
-Nodes (20): examples, here, repo, wasmPath, readDraft(), count(), decodeShare(), encodeShare() (+12 more)
+### Community 243 - "place_with"
+Cohesion: 0.12
+Nodes (33): cx_to_cz(), Dialect, Braket, Std, Emitted, HOp, Cx, Cz (+25 more)
 
 ### Community 244 - "12. Chips and SWAPs"
 Cohesion: 0.29
@@ -1263,128 +1265,160 @@ Cohesion: 0.33
 Nodes (6): run, test, shell, defaults, name, runs-on
 
 ### Community 247 - "13. A shaky computer: NOISE"
-Cohesion: 0.15
-Nodes (13): 13. A shaky computer: NOISE, A noise of your own: `KRAUS`, Exact noise instead of luck: `--density`, Keeping noise in a file, Noise for one gate or one qubit, Noise that takes time: T1 and T2, Reading 0 and 1 wrong differently, Reading mistakes: `NOISE MEAS_ERROR` (+5 more)
+Cohesion: 0.16
+Nodes (8): Cap, capturing(), eprint!, eprintln!, print!, println!, stderr_is_terminal(), stdin_is_terminal()
 
 ### Community 248 - "The feature interview"
 Cohesion: 0.33
 Nodes (5): Before the first question, Round 1: 8 to 15 questions, Round 2, The feature interview, The spec
 
 ### Community 249 - "properties"
-Cohesion: 0.18
-Nodes (11): default, description, type, default, description, type, properties, title (+3 more)
+Cohesion: 0.17
+Nodes (10): routed_json(), connected(), fits(), Applied, check(), chip_file(), routed_report(), json() (+2 more)
 
 ### Community 250 - "Team rules"
 Cohesion: 0.33
 Nodes (5): How to work here, Team rules, What members never do, Your part, Your report
 
-### Community 264 - "T"
-Cohesion: 0.27
-Nodes (8): lex(), T, Id, Num, Phys, Str, Sym, Tok
+### Community 251 - "The estimated price in US dollars, or None when it is unknown."
+Cohesion: 0.25
+Nodes (15): clifford_images(), dagger(), decompose(), Img, img_apply(), matmul(), pack(), pauli_matrix() (+7 more)
+
+### Community 264 - "shells.test.js"
+Cohesion: 0.17
+Nodes (9): assert, ECHO, NAMES, path, POSIX_NAMES, SHELLS, { spawnSync }, SPECIAL (+1 more)
 
 ### Community 265 - "Circuit"
-Cohesion: 0.20
-Nodes (3): Circuit, Noise, .NONE
+Cohesion: 0.23
+Nodes (3): Backend, MpsBackend, Stabilizer
 
 ### Community 266 - "Kind"
-Cohesion: 0.14
-Nodes (13): Kind, Bit, Channel, Damp, Dep, Dep2, Fid, Idle (+5 more)
+Cohesion: 0.15
+Nodes (12): Bit order, Chips and layouts from other tools, CLIQ for Python, Example notebook, Mapping onto a chip, Noise, OpenQASM, Qiskit and Cirq (+4 more)
 
 ### Community 267 - "Source"
-Cohesion: 0.10
-Nodes (17): noisy_swaps(), quiet_swaps(), Source, Bit, Channel, ChipGates, ChipReadout, ChipRelaxation (+9 more)
+Cohesion: 0.15
+Nodes (13): 13. A shaky computer: NOISE, A noise of your own: `KRAUS`, Exact noise instead of luck: `--density`, Keeping noise in a file, Noise for one gate or one qubit, Noise that takes time: T1 and T2, Reading 0 and 1 wrong differently, Reading mistakes: `NOISE MEAS_ERROR` (+5 more)
 
 ### Community 268 - "load"
-Cohesion: 0.46
-Nodes (5): load(), placed(), swaps_undone_on_one_way_out_of_a_block_leave_the_other_where_it_was(), t1_of(), the_rates_follow_a_qubit_through_swaps()
+Cohesion: 0.23
+Nodes (8): a_mistake_is_reported_on_its_own_line(), a_step_shows_the_line_it_was_written_on(), an_openqasm_mistake_names_the_openqasm_line(), an_openqasm_step_shows_the_openqasm_line(), cliq(), COMMANDS, lines_of(), QASM
+
+### Community 269 - ".add"
+Cohesion: 0.67
+Nodes (3): match, name, bitstring
 
 ### Community 270 - "stdio"
 Cohesion: 0.29
 Nodes (7): a_recompile_that_cannot_carry_swap_noise_ends_the_session(), a_recompile_that_no_longer_fits_the_chip_option_keeps_the_session(), a_wrong_chip_or_map_option_ends_the_run(), hardware_commands_at_the_prompt_start_where_the_prompt_shows(), recompiled(), session(), STAR
 
-### Community 271 - "minimise_with"
-Cohesion: 0.38
-Nodes (7): Ansatz, bfgs(), Compiled, minimise(), minimise_on(), minimise_with(), Rng64
-
 ### Community 272 - "main.js"
 Cohesion: 0.32
 Nodes (6): call(), el(), results(), start(), vscode, waiting
 
-### Community 273 - "devDependencies"
-Cohesion: 0.22
-Nodes (9): devDependencies, esbuild@^0.28.2, vscode-oniguruma@^2.0.1, @vscode/test-electron@^3.1.0, vscode-textmate@^9.1.0, esbuild, vscode-oniguruma, @vscode/test-electron (+1 more)
-
-### Community 276 - "mapping"
-Cohesion: 0.11
-Nodes (25): CommandOutput, CompareRow, hardware(), Mapping, mapping(), mapping_json(), MapStep, a_captured_run_is_refused_without_yes_even_on_the_free_simulator() (+17 more)
-
 ### Community 278 - "bitstring"
-Cohesion: 0.67
-Nodes (3): match, name, bitstring
-
-### Community 279 - "cliq.run.extraArgs"
-Cohesion: 0.50
-Nodes (4): default, description, type, cliq.run.extraArgs
-
-### Community 280 - "knob"
 Cohesion: 0.67
 Nodes (3): match, name, knob
 
 ### Community 281 - "diagram.rs"
 Cohesion: 0.06
-Nodes (91): add_matrix(), apply(), base(), Change, checked_angle(), column(), count(), cut() (+83 more)
-
-### Community 282 - "logic-word"
-Cohesion: 0.67
-Nodes (3): match, name, logic-word
+Nodes (85): add_matrix(), apply(), base(), Change, checked_angle(), column(), count(), cut() (+77 more)
 
 ### Community 283 - "captures"
-Cohesion: 0.67
-Nodes (3): captures, match, macro
+Cohesion: 0.15
+Nodes (13): angle_result(), angle_tokens(), Circuit, fill_into(), int_list(), max_digits(), oracle_states(), parse_from() (+5 more)
 
 ### Community 284 - "native.rs"
-Cohesion: 0.05
-Nodes (74): angle_result(), angle_with(), angles(), arith_atom(), arith_product(), arith_sum(), ascii_outside_comments(), assert_amps() (+66 more)
+Cohesion: 0.04
+Nodes (87): absolute_path(), angles(), arith_atom(), arith_product(), arith_sum(), ascii_outside_comments(), assert_amps(), BRIGHT_BLUE (+79 more)
 
-### Community 285 - "Circuit"
-Cohesion: 0.33
-Nodes (4): Circuit, has_measure(), parse_from(), pauli_only()
+### Community 286 - "native/noise.rs"
+Cohesion: 0.12
+Nodes (14): ALIASES, eval_entry(), java_double(), java_double_text(), block_lines(), MAX_CHANNELS, MAX_FILE, MAX_RULES (+6 more)
 
-### Community 286 - "angle_tokens"
-Cohesion: 0.60
-Nodes (5): angle_tokens(), Tok, Num, Pi, Sym
+### Community 287 - "chip_noise.rs"
+Cohesion: 0.21
+Nodes (14): determinant(), M4, Made, made_of(), notes(), off_bad(), pauli_chance(), product() (+6 more)
 
 ### Community 288 - "scripts"
-Cohesion: 0.33
-Nodes (6): scripts, build, package, test, test:integration, vscode:prepublish
+Cohesion: 0.25
+Nodes (7): JobState, Cancelled, Done, Failed, Queued, Running, Status
 
-### Community 295 - "repository"
-Cohesion: 0.50
-Nodes (4): repository, directory, type, url
+### Community 289 - "noise_chip.rs"
+Cohesion: 0.38
+Nodes (10): a_chip_on_the_command_line_is_the_same_noise(), Dir, known_three_qubit_gates_and_measurements_run(), mistakes_are_named(), near(), numbers(), readout_takes_the_chips_two_values_and_an_own_line_replaces_them(), sampled_shots_agree_with_the_density_matrix_on_a_routed_circuit() (+2 more)
 
-### Community 298 - "galleryBanner"
+### Community 290 - "Upcoming"
+Cohesion: 0.39
+Nodes (5): configured(), map(), pool(), split(), threads()
+
+### Community 291 - "backend_qiskit_check.py"
+Cohesion: 0.22
+Nodes (10): check_mps(), check_stabilizer(), check_truncation(), clifford_circuit(), cliq(), general_circuit(), random_label(), check() (+2 more)
+
+### Community 292 - "Circuit"
+Cohesion: 0.20
+Nodes (3): Circuit, Noise, .NONE
+
+### Community 293 - "run"
+Cohesion: 0.44
+Nodes (5): chip_errors(), joint(), run(), Timing, Fuser
+
+### Community 294 - "Kind"
+Cohesion: 0.14
+Nodes (13): Kind, Bit, Channel, Damp, Dep, Dep2, Fid, Idle (+5 more)
+
+### Community 296 - "Walk"
+Cohesion: 0.41
+Nodes (5): annotate(), repeated(), Site, Step, Walk
+
+### Community 297 - "parse_list"
+Cohesion: 0.21
+Nodes (8): At, File, Time, Timed, Gate, Meas, Size, parse_list()
+
+### Community 298 - "Rules"
+Cohesion: 0.25
+Nodes (5): Channel, Gate, Named, Rule, Rules
+
+### Community 299 - "A handle on a job by its id (``provider:id``), or ``"last"`` for the latest one…"
+Cohesion: 0.08
+Nodes (22): exec(), break_and_continue_run(), exec_plain(), final_probs(), fusion_matches_gate_by_gate(), is_loop_control_gate(), java_random_next_int_in_bounds(), JavaRandom (+14 more)
+
+### Community 300 - "load"
+Cohesion: 0.57
+Nodes (5): load(), placed(), swaps_undone_on_one_way_out_of_a_block_leave_the_other_where_it_was(), t1_of(), the_rates_follow_a_qubit_through_swaps()
+
+### Community 304 - "Kind"
 Cohesion: 0.67
-Nodes (3): galleryBanner, color, theme
+Nodes (3): Kind, Mps, Stabilizer
+
+### Community 305 - "Flow"
+Cohesion: 0.67
+Nodes (3): Flow, Break, Continue
+
+### Community 306 - "Target"
+Cohesion: 0.67
+Nodes (3): Target, Logical, Physical
 
 ## Knowledge Gaps
-- **141 isolated node(s):** `ADR-0071`, `Never`, `Pi`, `Ignored`, `Lines<'a>` (+136 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1959 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **142 isolated node(s):** `ADR-0071`, `Never`, `Pi`, `Ignored`, `Lines<'a>` (+137 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1985 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **47 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `cliq.run.extraArgs` connect `cliq.run.extraArgs` to `super`, `properties`?**
-  _High betweenness centrality (0.139) - this node is a cross-community bridge._
+- **Why does `cliq.run.extraArgs` connect `contributes` to `config.rs`?**
+  _High betweenness centrality (0.143) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `C` (e.g. with `outcome()` and `density_json()`) actually correct?**
   _`C` has 2 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `ADR-0071`, `Never`, `Pi` to the rest of the system?**
-  _141 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _142 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `hardware.rs` be split into smaller, more focused modules?**
   _Cohesion score 0.08114035087719298 - nodes in this community are weakly interconnected._
-- **Why does `items` connect `super` to `cliq.run.extraArgs`?**
-  _High betweenness centrality (0.139) - this node is a cross-community bridge._
-- **Are the 47 inferred relationships involving `parse_circuit()` (e.g. with `diagnose()` and `vqe()`) actually correct?**
-  _`parse_circuit()` has 47 INFERRED edges - model-reasoned connections that need verification._
+- **Why does `items` connect `config.rs` to `contributes`?**
+  _High betweenness centrality (0.143) - this node is a cross-community bridge._
+- **Are the 45 inferred relationships involving `parse_circuit()` (e.g. with `vqe()` and `feedback_blocks_run_on_both_backends()`) actually correct?**
+  _`parse_circuit()` has 45 INFERRED edges - model-reasoned connections that need verification._
 - **Should `docs.rs` be split into smaller, more focused modules?**
   _Cohesion score 0.1027450980392157 - nodes in this community are weakly interconnected._

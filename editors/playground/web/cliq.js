@@ -121,6 +121,10 @@ export function chipOf(src) {
   return i < 0 ? null : lines[i].replace(statement('CHIP'), '').split('#')[0].trim();
 }
 
+/** Whether a CHIP line's words name a chip file, which a browser cannot open. */
+export const isChipFile = (spec) => /^file\s+\S/i.test(spec ?? '');
+export const NO_CHIP_FILES = 'Chip files are not read in the browser: write the pairs as CHIP links 0-1, 1-2, or run cliq on your computer.';
+
 export const hasMap = (src) => findLine(src.split('\n'), 'MAP') >= 0;
 
 // only lines CLIQ reads as settings: one without `=` is skipped with a warning

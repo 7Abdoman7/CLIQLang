@@ -1,0 +1,6 @@
+# A GHZ state on a chip read from a file.
+# Try: cliq map 33-chip-file.cliq
+CHIP file 33-lab.txt
+H [0]
+X [0] [1]
+X [0] [2]

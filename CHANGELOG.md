@@ -6,7 +6,7 @@ The VS Code extension has its own [changelog](editors/vscode/CHANGELOG.md).
 
 ## Unreleased
 
-- **Noise rates by gate and by qubit, and noise files** (ADR-073). `NOISE DEP CNOT = 0.02`, `NOISE DEP [0] = 0.01`
+- **Noise rates by gate and by qubit, and noise files** (ADR-074). `NOISE DEP CNOT = 0.02`, `NOISE DEP [0] = 0.01`
   and both together (`NOISE DEP CNOT [1] = 0.05`) override the rate for every gate; `NOISE { ... }` groups rates;
   `NOISE FROM "device.noise"` and `--noise FILE` read them from a file. Python: `noise=` on `cliq.run` and
   `cliq.simulate`. The VS Code extension highlights and completes the new lines. A noise line with a misspelled gate
@@ -14,7 +14,7 @@ The VS Code extension has its own [changelog](editors/vscode/CHANGELOG.md).
   narrower rates. `NOISE FROM` does not open network paths.
   The playground and the website read rates written in the circuit, but have no files, so `NOISE FROM` does not work
   there. `--noise` does not go with `--vqe`, `--to-qasm` or `cliq map`, and rates are not sent to hardware.
-- **Fixed: `--seed` gave the same noise for small seeds** (ADR-073). `NOISE BITFLIP = 0.3` on `X [0]` never flipped
+- **Fixed: `--seed` gave the same noise for small seeds** (ADR-074). `NOISE BITFLIP = 0.3` on `X [0]` never flipped
   with `--seed 1` to `--seed 10`. **The state, probabilities, measurements and expectations of a noisy run with a seed
   (`--seed`, `CLIQ_SEED`, Python `seed=`) change**; shot counts and circuits without noise do not. `--legacy-seed`
   (Python `legacy_seed=True`) gives the old results.

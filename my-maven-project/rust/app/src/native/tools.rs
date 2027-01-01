@@ -641,7 +641,7 @@ pub(super) fn final_run(circuit: &Circuit, seed: u64, legacy_seed: bool) -> Sess
     let n = circuit.qubits;
     // The first numbers of these generators hardly depend on a small seed (every seed below
     // 1000 starts `JavaRandom` near 0.73, so a 30% error never happened, and `Rng` takes 2
-    // and 3 for the same seed): a noisy run mixes the seed first (ADR-073). Without noise the
+    // and 3 for the same seed): a noisy run mixes the seed first (ADR-074). Without noise the
     // seed means what it always has.
     let (rng, noise_rng) = if circuit.noise.any() && !legacy_seed {
         (Rng(splitmix(!seed) | 1), JavaRandom::new(splitmix(seed)))

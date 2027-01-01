@@ -1,4 +1,4 @@
-//! Rates by gate and by qubit, noise blocks and files, and the seed of a noisy run (ADR-073).
+//! Rates by gate and by qubit, noise blocks and files, and the seed of a noisy run (ADR-074).
 
 use std::path::{Path, PathBuf};
 use std::process::Command;

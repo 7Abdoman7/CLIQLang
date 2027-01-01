@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { load, chipOf, hasMap, setMapLine, setChipLine, moveQubit, mapArg, neighbourInDirection, closest, shapesFor, stepText, labelAt, busyLinks, hasSwapNoise, withoutSwapNoise } from '../web/cliq.js';
+import { load, chipOf, hasMap, setMapLine, setChipLine, moveQubit, mapArg, neighbourInDirection, closest, shapesFor, stepText, labelAt, busyLinks, hasSwapNoise, withoutSwapNoise, isChipFile } from '../web/cliq.js';
 
 const star = 'CHIP line 4\nH [0]\nX [0] [1]\nX [0] [2]\nX [0] [3]\n';
 const bad = 'MAP 0->0, 1->1, 2->2, 3->3';
@@ -42,6 +42,11 @@ test('moving, neighbours and shapes', () => {
   assert.equal(closest(grid), 1);
   assert.equal(closest([[0.5, 0.5]]), 1);
   assert.deepEqual(shapesFor(5), ['line 5', 'ring 5', 'grid 2x3', 'star 5', 'full 5']);
+});
+
+test('a CHIP file line is recognised, as the browser cannot open it', () => {
+  assert.equal(isChipFile(chipOf('CHIP file chips/dev.json # mine\n')), true);
+  for (const spec of ['line 4', 'links 0-1', 'ibm_torino', 'file', null]) assert.equal(isChipFile(spec), false, String(spec));
 });
 
 const wasmPath = path.join(path.dirname(fileURLToPath(import.meta.url)), '../web/cliq.wasm');
@@ -164,6 +169,25 @@ if (!fs.existsSync(wasmPath)) {
     assert.deepEqual(m.compare.map((r) => r.router), ['walk', 'look-ahead']);
     assert.ok(m.notes.some((n) => n.startsWith('no exact row:')), m.notes.join('; '));
   });
+
+  test('above the simulator size the chip is still mapped, and the run says why there are no results', () => {
+    const wide = 'CHIP line 24\nH [0]\nX [0] [23]\n';
+    const r = cliq.run(wide);
+    assert.equal(r.ok, false);
+    assert.match(r.error, /simulates up to 22 qubits and this circuit has 24/);
+    assert.equal(cliq.mapping(wide).chip_qubits, 24);
+    const src = 'CHIP line 40\nH [0]\nX [0] [30]\n';
+    const wider = cliq.mapping(src);
+    assert.equal(wider.error, undefined);
+    assert.equal(wider.mapping.length, 31);
+    // everything that only reads the circuit works; only the run says no
+    assert.equal(cliq.diagnose(src).error, null);
+    assert.equal(cliq.qubits(src).qubits, 31);
+    assert.equal(cliq.diagram(src).qubits, 31);
+    assert.match(cliq.toQasm(src).qasm, /^OPENQASM/);
+    assert.match(cliq.run(src).error, /this circuit has 31/);
+  });
+
 }
 
 test('the links that carry SWAPs, and where their number goes', () => {

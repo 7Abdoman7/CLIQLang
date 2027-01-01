@@ -26,6 +26,15 @@ fn expect_tuple(e: cliq::api::Expectation) -> Expect {
     )
 }
 
+/// Runs `call` with `path` as the file the text came from, if it came from one, so that a
+/// `CHIP file` or `NOISE FROM` line is looked up beside it. The folder is set for this thread only.
+fn beside<T>(path: Option<&str>, call: impl FnOnce() -> T) -> T {
+    match path {
+        Some(p) => cliq::api::in_folder_of(p, call),
+        None => call(),
+    }
+}
+
 /// The `chip=`, `map=` and `minimize=` of a run under `NOISE SWAP` or `LINK`, its `noise=` file
 /// and `legacy_seed=`.
 fn placement(
@@ -51,7 +60,7 @@ fn placement(
 #[pyfunction]
 #[pyo3(signature = (src, seed, shots=None, expect=Vec::new(), q0_right=false, qasm=false,
                     chip=None, map=None, minimize="swaps",
-                    noise=None, legacy_seed=false))]
+                    noise=None, legacy_seed=false, path=None))]
 #[allow(clippy::type_complexity, clippy::too_many_arguments)]
 fn simulate(
     py: Python<'_>,
@@ -66,6 +75,7 @@ fn simulate(
     minimize: &str,
     noise: Option<String>,
     legacy_seed: bool,
+    path: Option<String>,
 ) -> PyResult<(
     usize,
     u64,
@@ -81,7 +91,9 @@ fn simulate(
     let on = placement(chip, map, minimize, noise, legacy_seed)?;
     let r = py
         .detach(move || {
-            cliq::api::simulate_on(program(&src, qasm), seed, shots, &expect, q0_right, &on)
+            beside(path.as_deref(), || {
+                cliq::api::simulate_on(program(&src, qasm), seed, shots, &expect, q0_right, &on)
+            })
         })
         .map_err(err)?;
     Ok((
@@ -107,17 +119,9 @@ fn expectation(observable: &str, statevector: Vec<(f64, f64)>, q0_right: bool) -
 }
 
 #[pyfunction]
-#[pyo3(signature = (src, qasm=false))]
-fn qubits(src: &str, qasm: bool) -> PyResult<usize> {
-    cliq::api::qubits(program(src, qasm)).map_err(err)
-}
-
-/// noise_folder(folder) -> the folder that held before: where `NOISE FROM` starts in the calls
-/// made on this thread.
-#[pyfunction]
-#[pyo3(signature = (folder=None))]
-fn noise_folder(folder: Option<std::path::PathBuf>) -> Option<std::path::PathBuf> {
-    cliq::api::set_noise_folder(folder)
+#[pyo3(signature = (src, qasm=false, path=None))]
+fn qubits(src: &str, qasm: bool, path: Option<&str>) -> PyResult<usize> {
+    beside(path, || cliq::api::qubits(program(src, qasm))).map_err(err)
 }
 
 #[pyfunction]
@@ -131,14 +135,20 @@ fn qasm_to_cliq(text: &str) -> PyResult<String> {
 }
 
 #[pyfunction]
-#[pyo3(signature = (src, v3=true, qasm=false))]
-fn cliq_to_qasm(src: &str, v3: bool, qasm: bool) -> PyResult<(String, Vec<String>)> {
-    cliq::api::cliq_to_qasm(program(src, qasm), v3).map_err(err)
+#[pyo3(signature = (src, v3=true, qasm=false, path=None))]
+fn cliq_to_qasm(
+    src: &str,
+    v3: bool,
+    qasm: bool,
+    path: Option<&str>,
+) -> PyResult<(String, Vec<String>)> {
+    beside(path, || cliq::api::cliq_to_qasm(program(src, qasm), v3)).map_err(err)
 }
 
 /// mapping_json(src, chip, map, qasm, minimize, compare): the document `cliq map --json` prints.
 #[pyfunction]
-#[pyo3(signature = (src, chip=None, map=None, qasm=false, minimize="swaps", compare=false))]
+#[pyo3(signature = (src, chip=None, map=None, qasm=false, minimize="swaps", compare=false, path=None))]
+#[allow(clippy::too_many_arguments)]
 fn mapping_json(
     py: Python<'_>,
     src: &str,
@@ -147,24 +157,47 @@ fn mapping_json(
     qasm: bool,
     minimize: &str,
     compare: bool,
+    path: Option<String>,
 ) -> PyResult<String> {
     let src = src.to_owned();
     let minimize = cliq::api::Minimize::parse(minimize).map_err(err)?;
     let options = cliq::api::MapOptions { minimize, compare };
     py.detach(move || {
-        cliq::api::mapping_with(
-            program(&src, qasm),
-            chip.as_deref(),
-            map.as_deref(),
-            options,
-        )
-        .map(|m| cliq::api::mapping_json(&m))
+        beside(path.as_deref(), || {
+            cliq::api::mapping_with(
+                program(&src, qasm),
+                chip.as_deref(),
+                map.as_deref(),
+                options,
+            )
+            .map(|m| cliq::api::mapping_json(&m))
+        })
+    })
+    .map_err(err)
+}
+
+/// routed_json(src, chip, qasm): the document `cliq map --routed --json` prints.
+#[pyfunction]
+#[pyo3(signature = (src, chip, qasm=false, path=None))]
+fn routed_json(
+    py: Python<'_>,
+    src: &str,
+    chip: &str,
+    qasm: bool,
+    path: Option<String>,
+) -> PyResult<String> {
+    let (src, chip) = (src.to_owned(), chip.to_owned());
+    py.detach(move || {
+        beside(path.as_deref(), || {
+            cliq::api::routed(program(&src, qasm), &chip).map(|r| cliq::api::routed_json(&r))
+        })
     })
     .map_err(err)
 }
 
 #[pyfunction]
-#[pyo3(signature = (src, chip=None, map=None, v3=true, qasm=false, minimize="swaps"))]
+#[pyo3(signature = (src, chip=None, map=None, v3=true, qasm=false, minimize="swaps", path=None))]
+#[allow(clippy::too_many_arguments)]
 fn mapped_qasm(
     py: Python<'_>,
     src: &str,
@@ -173,17 +206,20 @@ fn mapped_qasm(
     v3: bool,
     qasm: bool,
     minimize: &str,
+    path: Option<String>,
 ) -> PyResult<(String, Vec<String>)> {
     let src = src.to_owned();
     let minimize = cliq::api::Minimize::parse(minimize).map_err(err)?;
     py.detach(move || {
-        cliq::api::cliq_to_mapped_qasm_with(
-            program(&src, qasm),
-            chip.as_deref(),
-            map.as_deref(),
-            v3,
-            minimize,
-        )
+        beside(path.as_deref(), || {
+            cliq::api::cliq_to_mapped_qasm_with(
+                program(&src, qasm),
+                chip.as_deref(),
+                map.as_deref(),
+                v3,
+                minimize,
+            )
+        })
     })
     .map_err(err)
 }
@@ -213,7 +249,7 @@ fn backend_from(name: &str) -> PyResult<cliq::api::Backend> {
 #[pyo3(signature = (src, backend, seed, shots=None, expect=Vec::new(), qubits=None, memory=false,
                     state=true, q0_right=false, bond_dim=None, cutoff=None, qasm=false,
                     chip=None, map=None, minimize="swaps",
-                    noise=None, legacy_seed=false))]
+                    noise=None, legacy_seed=false, path=None))]
 #[allow(clippy::too_many_arguments)]
 fn run_json(
     py: Python<'_>,
@@ -234,6 +270,7 @@ fn run_json(
     minimize: &str,
     noise: Option<String>,
     legacy_seed: bool,
+    path: Option<String>,
 ) -> PyResult<(String, Vec<String>)> {
     let req = cliq::api::JsonRequest {
         backend: backend_from(backend)?,
@@ -249,15 +286,19 @@ fn run_json(
         on: placement(chip, map, minimize, noise, legacy_seed)?,
     };
     let src = src.to_owned();
-    py.detach(move || cliq::api::run_json(program(&src, qasm), &req))
-        .map_err(err)
+    py.detach(move || {
+        beside(path.as_deref(), || {
+            cliq::api::run_json(program(&src, qasm), &req)
+        })
+    })
+    .map_err(err)
 }
 
 /// vqe(src, hamiltonian, iterations, optimizer, zero_start, seed) -> (qubits, params, energy,
 /// exact, theta, iterations, evaluations, history, circuit, warnings)
 #[pyfunction]
-#[pyo3(signature = (src, hamiltonian, iterations=300, optimizer="bfgs", zero_start=false, seed=None))]
-#[allow(clippy::type_complexity)]
+#[pyo3(signature = (src, hamiltonian, iterations=300, optimizer="bfgs", zero_start=false, seed=None, path=None))]
+#[allow(clippy::type_complexity, clippy::too_many_arguments)]
 fn vqe(
     py: Python<'_>,
     src: &str,
@@ -266,6 +307,7 @@ fn vqe(
     optimizer: &str,
     zero_start: bool,
     seed: Option<u64>,
+    path: Option<String>,
 ) -> PyResult<(
     usize,
     usize,
@@ -280,7 +322,11 @@ fn vqe(
 )> {
     let (src, ham, opt) = (src.to_owned(), hamiltonian.to_owned(), optimizer.to_owned());
     let r = py
-        .detach(move || cliq::api::vqe(&src, &ham, iterations, &opt, zero_start, seed))
+        .detach(move || {
+            beside(path.as_deref(), || {
+                cliq::api::vqe(&src, &ham, iterations, &opt, zero_start, seed)
+            })
+        })
         .map_err(err)?;
     Ok((
         r.qubits,
@@ -332,12 +378,12 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(expectation, m)?)?;
     m.add_function(wrap_pyfunction!(qubits, m)?)?;
     m.add_function(wrap_pyfunction!(default_seed, m)?)?;
-    m.add_function(wrap_pyfunction!(noise_folder, m)?)?;
     m.add_function(wrap_pyfunction!(qasm_to_cliq, m)?)?;
     m.add_function(wrap_pyfunction!(cliq_to_qasm, m)?)?;
     m.add_function(wrap_pyfunction!(run_json, m)?)?;
     m.add_function(wrap_pyfunction!(mapping_json, m)?)?;
     m.add_function(wrap_pyfunction!(mapped_qasm, m)?)?;
+    m.add_function(wrap_pyfunction!(routed_json, m)?)?;
     m.add_function(wrap_pyfunction!(chips, m)?)?;
     m.add_function(wrap_pyfunction!(vqe, m)?)?;
     m.add_function(wrap_pyfunction!(uccsd, m)?)?;

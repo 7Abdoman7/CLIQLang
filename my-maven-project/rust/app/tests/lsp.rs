@@ -187,7 +187,10 @@ fn diagnostics_agree_with_the_cli_on_every_example() {
         let d = c.open(&format!("file://{root}{path}"), &src);
         let has_error = d.contains(r#""severity":1"#);
         // (Windows paths use backslashes)
-        if f.to_string_lossy().replace('\\', "/").contains("/errors/") {
+        // wider than the simulator, but a circuit that draws and maps: not an error in an editor
+        if f.ends_with("too-many-qubits.cliq") {
+            assert!(!has_error, "{}: {d}", f.display());
+        } else if f.to_string_lossy().replace('\\', "/").contains("/errors/") {
             bad += 1;
             // the known-bad examples are bad (except the ones that only warn)
             assert!(

@@ -10,7 +10,7 @@ const fs = require("fs"), path = require("path");
 const dir = "../../docs/examples";
 const ex = fs.readdirSync(dir).filter(f => f.endsWith(".cliq")).sort()
   .map(f => [f.replace(/\.cliq$/, ""), fs.readFileSync(path.join(dir, f), "utf8")])
-  .filter(([, src]) => !src.includes("@"));   // VQE knobs need the command line
+  .filter(([, src]) => !src.includes("@") && !/^\s*CHIP\s+file\s/m.test(src));   // VQE knobs and chip files need the command line
 fs.writeFileSync("web/examples.json", JSON.stringify(ex));
 console.log(ex.length + " examples");
 '

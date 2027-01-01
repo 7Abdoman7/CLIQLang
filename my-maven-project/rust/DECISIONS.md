@@ -647,6 +647,21 @@ A step says what damping did when it changed the state: `Applied amplitude dampi
 - A closed output pipe (`| head`) ends the command with status 141 and no panic report.
 
 
+## ADR-073: design mode above 24 qubits, chip files, imported mappings
+
+**Decision.**
+- The prompt and the new `cliq draw FILE [width]` take up to 1024 qubits. Above 24 the session holds no amplitudes, and only commands that never read the state get through (an allow list, so a command added later is refused there until someone lets it in). `--json`, `--expect` and `--shots` refuse as before. The circuit is read narrow first and read again wide only if that fails, so nothing changes at 24 qubits or fewer. `draw` was not a command before (any other word was ignored and the last one was the file).
+- pytket nodes of one register with one index keep their number; others are numbered in sorted order, as the Python package does.
+- The api's parse-only calls (`qubits`, `diagnose`, the diagram calls, `cliq_to_qasm`) read up to 1024 qubits; the builder takes edits on qubits past 23 only in a circuit already that wide. `in_folder_of` gives a call the circuit's folder, rather than a field on `Program`, which would change how every caller builds one.
+- A chip file keeps the device's qubit numbers. Unpinned circuit qubits are moved off numbers with no link onto joined ones; only when those run out do they go to qubits the file names without a link (`n_qubits`, pytket `nodes`), and never to a number that is no qubit. The same chip as text is `device 0-1, 1-2, 3` (a number alone is a qubit without a link), a new shape so that `links` circuits route as before.
+- A `CHIP file NAME` line comes with the circuit, which may be someone else's: relative path only, no `..`, no drive or root, regular files up to 16 MB, and no message repeats anything read from a file. `--chip` and `--map` paths are typed by the user and not restricted. A symbolic link is followed and refused when it ends outside the folder.
+- A text with no file behind it (the api, WebAssembly) keeps the reason a chip file was not read and says it only when a chip is needed, so such a circuit still simulates and draws.
+- `cliq map --routed` moves nothing. An OpenQASM program is counted as it is written, not through its CLIQ translation: a call on one or two qubits is one gate under the program's name, defined or not (as Qiskit counts `ecr` or `rzz`), a wider defined gate is opened up with the call's line, and the translation's `I` for unused qubits does not exist there. A one-qubit gate or measurement is listed when its number is no qubit of the chip.
+- A picture holds at most 1.5 million gate-by-wire-row cells, and above 24 qubits at most 2000 gates. Below that size nothing changes at 24 qubits or fewer.
+
+**Not done.** Error rates in chip files are ignored.
+
+
 ## ADR-074: noise rates by gate and qubit, noise files, and the seed of a noisy run
 
 **Decision.**
@@ -656,7 +671,7 @@ A step says what damping did when it changed the state: `Applied amplitude dampi
 - A known kind without `=` is an error, so a circuit never runs without noise it asked for. `NOISE FROM` refuses `\\host\share` and `//host/share`: on Windows, opening one signs in to that server. `--noise` is the user's own and takes any path. A noise file is counted while it is read, not by its reported size, and no message quotes its words.
 - A circuit line naming a qubit or gate the circuit lacks warns; a file may, so that one file serves many circuits.
 - A noisy run with a seed mixes it (`splitmix`) before seeding the generators. `java.util.Random` starts near 0.73 for every small seed, so nothing rarer than about 27% happened at `--seed 1`, and `xorshift` took seeds 2 and 3 for one (`seed | 1`). `--legacy-seed` keeps the old streams. Without noise the streams are unchanged, and so is the prompt, whose noise generator stays fixed (ADR-011). Noisy shot counts already used a mixed seed.
-- Python keeps a circuit as text, unchanged, and remembers its folder (`api::set_noise_folder`, `Placement::dir`).
+- Python keeps a circuit as text, unchanged, and remembers its file (`api::in_folder_of`, `Placement::dir`). One folder serves `CHIP file` (ADR-073) and `NOISE FROM`; only the chip line is confined to it.
 
 **Not changed.** Noiseless seeded runs still share the weakness above (`--seed 2` and `3` measure alike): fixing it changes results of circuits with no new lines. `cliq check` still grades with a fixed noise generator.
 

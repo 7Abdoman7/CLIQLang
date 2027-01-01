@@ -248,7 +248,8 @@ cliq <file.cliq> [--vqe]
 
 CLIQ can also open OpenQASM files (`cliq bell.qasm`), convert between CLIQ and OpenQASM
 (`--to-qasm`, `--to-qasm2`, `--to-cliq`) and print results as JSON for other programs
-(`--json`). Chapter 17 explains these, and `cliq --help` lists every option.
+(`--json`). Chapter 17 explains these, `cliq draw <file>` (chapter 6) prints the picture of a
+circuit and stops, and `cliq --help` lists every option.
 
 If you forget the file, CLIQ tells you how to use it:
 
@@ -402,7 +403,9 @@ And this line:
 * `P = 0.500000`: a 50% chance of getting this answer when measuring.
 
 **How many qubits?** CLIQ counts them for you: it is the highest qubit number used in the file,
-plus one. A file that uses qubits 0 and 3 has 4 qubits. CLIQ can simulate **up to 24 qubits**.
+plus one. A file that uses qubits 0 and 3 has 4 qubits. CLIQ can simulate **up to 24 qubits** (the `stabilizer` and `mps` backends of 17.5 go further).
+A wider circuit, up to 1024 qubits, can still be drawn and put on a chip: see "Wider than 24
+qubits" in chapter 6.
 
 ---
 
@@ -846,6 +849,54 @@ Legend: ● control   ⊕ NOT target   ┄ not applied yet
 cliq> exit
 Exiting.
 ```
+
+**Without the prompt.** `cliq draw FILE` prints the same picture, every step solid, and stops.
+A width can follow (`cliq draw FILE 60`), and `--chip` and `--map` (19.9) draw the routing SWAPs:
+
+```text
+$ cliq draw 02-bell.cliq
+Circuit: 2 qubits, 2 steps (all applied)
+
+       1    2
+q0 ───┤H├───●────
+            │
+q1 ─────────⊕────
+
+Legend: ● control   ⊕ NOT target
+```
+
+### Wider than 24 qubits
+
+A circuit with more than 24 qubits has too many amplitudes to hold, but you can still look at
+it and place it on a chip. This one has 31 qubits:
+
+```cliq stabilizer
+H [0]
+for q [range(30)]:
+    X [q] [q+1]
+endfor
+```
+
+Save it as `ghz31.cliq`. CLIQ opens the prompt and says once that there is no state:
+
+```text
+$ cliq ghz31.cliq
+This circuit uses 31 qubits: above 24 the state is not simulated. draw, f, b, map and the hardware commands work; for results run cliq FILE --backend stabilizer --json (Clifford gates) or --backend mps --json.
+
+cliq> f
+--> Step 1/61: L1: H C[] T[0]
+
+cliq> state
+'state' needs the state, which is not simulated above 24 qubits: use cliq FILE --backend stabilizer --json or --backend mps --json.
+
+cliq> exit
+Exiting.
+```
+
+`draw`, `f`, `b`, `reset`, `map`, `help`, `exit` and the hardware commands work, and so do
+`cliq draw` and `cliq map`, up to 1024 qubits (a picture of more than 24 qubits takes at most
+2000 gates). `--json`, `--expect` and `--shots` still stop at 24 qubits unless you choose
+`--backend stabilizer` or `--backend mps` (17.5).
 
 ### `recompile`: edit and try again without leaving
 
@@ -3054,10 +3105,11 @@ An error occurred: Invalid measurement syntax '! [0]' on line 1. Use 'MEASURE [0
 (exit code 1)
 ```
 
-**Too many qubits** (`H [30]`):
+**Too many qubits to simulate** (`H [30]`). Opened on its own the file gives the prompt without a
+state (chapter 6); asking for results is the error:
 
 ```text
-$ cliq errors/too-many-qubits.cliq
+$ cliq errors/too-many-qubits.cliq --json
 Error: The circuit uses 31 qubits; at most 24 are supported
 ```
 
@@ -3832,7 +3884,7 @@ qubits are counted.
   `tan`, `exp`, `ln`, `sqrt`, `asin`, `acos`, `atan`
 
 A program can have up to 100,000 qubits and 100,000 classical bits in all; more is an error that
-names the line. (More than 24 qubits need one of the backends of 17.5. At the prompt, the bits
+names the line. (Results for more than 24 qubits need one of the backends of 17.5. At the prompt, the bits
 count towards the 1 GB of states that `b` can go back to, see chapter 6.)
 
 Anything else stops with an error that names the line and the part CLIQ does not support:
@@ -4159,8 +4211,10 @@ each editor, and VS Code has `CLIQ: Open Circuit Builder`. Pick a gate and click
 it there. You can move, copy and delete gates, change an angle, make your own gate from a matrix,
 undo, and step through the circuit with a slider. The CLIQ text is still your circuit: each
 click edits only the lines it needs, so your comments stay. Gates made by loops, `if`, `while`,
-`WITH`, `ORACLE` or macros are shown locked; change those in the text. It takes CLIQ circuits of
-up to 24 qubits, not OpenQASM.
+`WITH`, `ORACLE` or macros are shown locked; change those in the text. It takes CLIQ circuits,
+not OpenQASM, up to 1024 qubits. The playground simulates up to 22 qubits: a wider circuit is
+still drawn, and with a `CHIP` line still mapped, but has no results there. A browser cannot
+open chip files (19.9), so write the pairs as `CHIP links 0-1, 1-2`.
 
 ### 18.4 The guide book and `cliq check`
 
@@ -4238,6 +4292,31 @@ hardware.run(src, "ionq:simulator", confirm=True).result.counts
 ```
 
 `cliq.mapping(circuit, chip=None, map=None, minimize="swaps", compare=False)` places a circuit on a chip and counts the SWAPs, and `cliq.chips()` lists the chips. `to_qasm(..., mapped=True)` and `hardware.run` / `hardware.preflight` take `minimize=` too.
+
+`chip=` also takes what you already have: pairs of qubits (a list, set or numpy array), a Qiskit
+`CouplingMap` or backend, a pytket `Architecture`, or the path of a chip file (19.9). `map=` also
+takes a list, such as Qiskit's `initial_index_layout()`, or the path of a `.json` layout, and
+`mapping(...).mapping` is a list you can give Qiskit as `initial_layout`.
+`cliq.check_routed(circuit, chip)` checks a circuit that is already on chip qubits, for example
+one that Qiskit transpiled:
+
+```python
+from qiskit import QuantumCircuit, transpile
+from qiskit.transpiler import CouplingMap
+import cliq
+
+qc = QuantumCircuit(3)
+qc.h(0)
+qc.cx(0, 2)
+line = CouplingMap.from_line(5)
+done = transpile(qc, coupling_map=line, basis_gates=["rz", "sx", "x", "cx"], seed_transpiler=1)
+report = cliq.check_routed(done, line)
+report.ok, report.two_qubit_gates, report.off_link       # (True, 1, [])
+cliq.mapping(qc, chip=line, map=done.layout.initial_index_layout()).swaps
+```
+
+A circuit given as a path, or read with `cliq.load`, finds the chip file its `CHIP file` line
+names; source text on its own has no folder to look in.
 
 ---
 
@@ -4647,6 +4726,77 @@ cx q[2], q[3];
 There is no `swap` line: the SWAP is three CNOTs, one of which cancels the CNOT before it on the
 same pair.
 
+**Chip files.** A chip can come from a file. In a circuit write `CHIP file NAME`, where `NAME` is
+looked up beside the circuit (a relative path, without `..`); on the command line give the path
+to `--chip` (a value ending in `.json` or `.txt`, or with a `/` in it, is a file). CLIQ reads:
+
+* plain text pairs, `0-1, 1-2`, separated by commas or new lines, with `#` comments;
+* JSON: a list of pairs, a Qiskit backend configuration (`coupling_map`, `n_qubits`), a pytket
+  `Architecture.to_dict()` with one index per node, or Amazon Braket device properties.
+
+The device's qubit numbers are kept, a link works in both directions, error rates in the file are
+ignored, and a file may be up to 16 MB and 1024 qubits. `docs/examples/33-lab.txt` is a line of
+five qubits, and `docs/examples/33-chip-file.cliq` uses it:
+
+```text
+$ cliq map 33-chip-file.cliq
+Chip: file 33-lab.txt (5 qubits, 4 links)
+Mapping (suggested): q0 on 1, q1 on 0, q2 on 2
+
+  0:q1     joined to 1:q0
+  1:q0     joined to 0:q1, 2:q2
+  2:q2     joined to 1:q0, 3:·
+  3:·      joined to 2:q2, 4:·
+  4:·      joined to 3:·
+
+SWAPs: 0   Gates on 2+ qubits: 2   Depth: 3 -> 3
+
+MAP 0->1, 1->0, 2->2
+```
+
+The same chip can be typed as `--chip "links 0-1, 1-2"`, or as `--chip "device 10-11, 11-12, 3"`
+for a device with its own numbers: `a-b` is a link, a number alone is a qubit with no link, and
+a number that is not written is no qubit.
+
+**Layouts from other tools.** `--map` also takes a `.json` file holding a list, as Qiskit's
+`initial_index_layout()` gives it (entry i is the chip qubit of circuit qubit i), or an object
+`{"0": 3}`. `--save-layout out.json` writes the start mapping CLIQ used as such a list, ready to
+be Qiskit's `initial_layout`; it never overwrites the circuit or the chip file.
+
+```text
+$ cliq map 33-chip-file.cliq --save-layout layout.json
+```
+
+**A circuit that is already routed.** `cliq map FILE --routed --chip CHIP` takes the file's qubit
+numbers as the chip's (for example OpenQASM that Qiskit transpiled), moves nothing, and reports
+its gates on two or more qubits, `SWAP` gates and depth, and every gate on qubits the chip does
+not join. It ends with exit code 1 if there is any, so a script can check it. Save this as
+`routed.qasm`:
+
+```qasm
+OPENQASM 3.0;
+include "stdgates.inc";
+bit[2] c;
+h $0;
+cx $0, $1;
+cx $0, $2;
+c[0] = measure $0;
+c[1] = measure $2;
+```
+
+```text
+$ cliq map routed.qasm --routed --chip "line 3"
+Chip: line 3 (3 qubits)
+Qubits used: 3
+Gates on 2+ qubits: 2   SWAP gates: 0   Depth: 4
+1 gate on qubits that are not joined:
+  line 6: cx on 0, 2
+(exit code 1)
+```
+
+Add `--json` for the same as data: `chip`, `chip_qubits`, `qubits_used`, `two_qubit_gates`,
+`swaps`, `depth`, `off_link` (`line`, `gate`, `qubits`) and `ok`.
+
 The [guide book's chapter 12](../book/12-chips.md) has four "fewest SWAPs" puzzles.
 
 ---
@@ -4664,7 +4814,8 @@ The [guide book's chapter 12](../book/12-chips.md) has four "fewest SWAPs" puzzl
 * **`draw` shows everything.** Steps that have not run yet are drawn on a dotted wire `┄`.
 * **The amplitudes show about 4 digits.** CLIQ keeps the state in double precision (about 16
   digits) and prints 4 of them. `--json` (chapter 17) prints every digit.
-* **Big circuits.** Up to 24 qubits work in the prompt and with the default simulator. Each extra
+* **Big circuits.** Up to 24 qubits are simulated in the prompt and with the default simulator (wider
+  ones are only drawn and mapped, chapter 6). Each extra
   qubit doubles the memory and time. From 20 qubits up, `backward` cannot undo steps, because
   saving the states would use too much memory. Below that it goes back as many steps as fit in
   1 GB: 128 at 19 qubits, 1,024 at 16. Special circuits can be far bigger: Clifford
@@ -4764,8 +4915,8 @@ ORACLE [range(0,3)] [3] [5]   # inputs as a range
 ```
 
 ```cliq
-# ---------- chip and placement (change results only with NOISE SWAP, LINK, T1, T2 or IDLE) ----------
-# CHIP line 5        # or ring 6, grid 2x3, star 5, full 4, links 0-1, 1-2, ibm_torino
+# ---------- chip and placement (change a result only with NOISE SWAP, LINK, T1, T2 or IDLE) ----------
+# CHIP line 5        # or ring 6, grid 2x3, star 5, full 4, links 0-1, 1-2, ibm_torino, file lab.txt
 # MAP 0->2, 1->0     # circuit qubit 0 sits on chip qubit 2
 
 # ---------- noise (put at the top of a circuit) ----------
@@ -4810,8 +4961,10 @@ results for other programs; `--expect "Z0 Z1 + 0.5*X0"` prints expectation value
 `--vqe [--optimizer bfgs|lbfgs|cobyla|spsa] [--init zero]` tunes `@` angles.
 Other commands: `cliq ansatz uccsd|qaoa`, `cliq hamiltonian --openfermion FILE|--maxcut EDGES`,
 `cliq check FILE` (guide book exercises), `cliq lsp` (editor server).
-Chips (19.9): `cliq map FILE [--chip SHAPE] [--map PAIRS] [--minimize swaps|depth] [--compare] [--json]`, `cliq map --chips`,
-`cliq FILE --to-qasm --mapped`.
+Chips (19.9): `cliq map FILE [--chip SHAPE] [--map PAIRS] [--minimize swaps|depth] [--compare] [--save-layout out.json] [--json]`,
+`cliq map FILE --routed --chip CHIP [--json]`, `cliq map --chips`,
+`cliq FILE --to-qasm --mapped`. `--chip` also takes a chip file, `--map` a `.json` layout.
+Pictures: `cliq draw FILE [width]`.
 Hardware (chapter 19): `cliq run FILE --device ibm:ibm_fez|ionq:qpu.forte-1|braket:sv1 [--dry-run]
 [--shots N] [--yes]`, `cliq devices`, `cliq job status|results|wait|cancel ID`, `cliq jobs`,
 `cliq login|logout`, and the helpers `cliq tokens|stats|estimate|explain FILE` and `cliq doctor`.

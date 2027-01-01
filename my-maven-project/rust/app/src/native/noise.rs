@@ -459,21 +459,6 @@ impl Files {
 }
 
 thread_local! {
-    /// [`set_folder`]'s.
-    static FOLDER: RefCell<Option<PathBuf>> = const { RefCell::new(None) };
-}
-
-/// Sets where `NOISE FROM` paths start on this thread when no circuit file says so (a caller
-/// that holds the circuit as text), and returns what held before.
-pub(super) fn set_folder(folder: Option<PathBuf>) -> Option<PathBuf> {
-    FOLDER.with(|f| f.replace(folder))
-}
-
-fn ambient() -> Option<PathBuf> {
-    FOLDER.with(|f| f.borrow().clone())
-}
-
-thread_local! {
     static FILES: RefCell<Files> = RefCell::new(Files::default());
 }
 
@@ -815,7 +800,10 @@ impl Reader {
             });
             return None;
         }
-        let dir = FILES.with(|f| f.borrow().dir.clone()).or_else(ambient);
+        // without a folder of its own, the one a `CHIP file` line starts from
+        let dir = FILES
+            .with(|f| f.borrow().dir.clone())
+            .or_else(super::route::folder);
         let path = dir.map_or_else(|| PathBuf::from(name), |d| d.join(name));
         self.file(&path, name, Some(no), sink)
     }

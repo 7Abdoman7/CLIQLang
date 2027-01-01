@@ -1344,6 +1344,7 @@ pub(super) fn run(args: &[OsString]) -> ExitCode {
         print!("{USAGE}");
         return ExitCode::from(1);
     };
+    let _folder = route::Folder::of(&file);
     let src = match std::fs::read(&file) {
         Ok(b) => String::from_utf8_lossy(&b).into_owned(),
         Err(e) => return super::fail(&format!("Error: cannot read {file}: {e}")),

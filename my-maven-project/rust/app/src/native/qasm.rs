@@ -507,6 +507,15 @@ struct Importer {
     expand: usize,
     /// How deep the expression or condition being read is.
     nesting: usize,
+    /// For [`gates`]: a call on one or two qubits is recorded, not expanded.
+    applied: Option<Vec<Applied>>,
+}
+
+/// A gate or measurement of a program, as it writes it.
+pub(super) struct Applied {
+    pub line: usize,
+    pub name: String,
+    pub qubits: Vec<usize>,
 }
 
 type R<T> = Result<T, String>;
@@ -546,6 +555,7 @@ impl Importer {
             depth: 0,
             expand: 0,
             nesting: 0,
+            applied: None,
         }
     }
 
@@ -1145,6 +1155,13 @@ impl Importer {
                 };
             }
         }
+        if let Some(applied) = &mut self.applied {
+            applied.extend(qs.iter().map(|&q| Applied {
+                line,
+                name: "measure".into(),
+                qubits: vec![q],
+            }));
+        }
         out.push(Line {
             no: line,
             text: format!("MEASURE [{}]", list(&qs)),
@@ -1453,7 +1470,7 @@ impl Importer {
     ) -> R<()> {
         // the text of a built-in definition is not the user's: its gates are the call's
         let line = match frame {
-            Some(f) if c.line == BUILT_IN => f.line,
+            Some(f) if c.line == BUILT_IN || self.applied.is_some() => f.line,
             _ => c.line,
         };
         let empty = HashMap::new();
@@ -1545,6 +1562,23 @@ impl Importer {
                     "line {line}: gate '{}' uses qubit {} more than once",
                     c.name, w[0]
                 ));
+            }
+            // counted as written: one call is one gate, its controls with it
+            let size = ctrls.len() + operands.len();
+            let whole = size <= 2 || !self.defs.contains_key(&c.name);
+            if whole && let Some(applied) = &mut self.applied {
+                if size > 0 {
+                    applied.push(Applied {
+                        line,
+                        name: format!("{}{}", "c".repeat(ctrls.len()), c.name),
+                        qubits: ctrls
+                            .iter()
+                            .map(|c| c.0)
+                            .chain(operands.iter().copied())
+                            .collect(),
+                    });
+                }
+                continue;
             }
             for _ in 0..pow {
                 self.gate(&c.name, &params, &ctrls, operands, inv, line, out)?;
@@ -1930,9 +1964,8 @@ pub(super) fn to_cliq(src: &str) -> Result<String, String> {
     import(src).map(|s| s.text)
 }
 
-/// OpenQASM 2.0 or 3.0 source as CLIQ source that knows the program's own line numbers and the
-/// bits it measures into.
-pub(super) fn import(src: &str) -> Result<Source, String> {
+/// An importer that has read the built-in definitions and is at the start of `src`.
+fn importer(src: &str) -> Result<Importer, String> {
     let wrap = |e: String| format!("OpenQASM {}", super::limits::visible(&e));
     let mut imp = Importer::new(lex(PRELUDE).map_err(wrap)?);
     while imp.pos < imp.toks.len() {
@@ -1943,6 +1976,27 @@ pub(super) fn import(src: &str) -> Result<Source, String> {
     }
     imp.toks = lex(src).map_err(wrap)?;
     imp.pos = 0;
+    Ok(imp)
+}
+
+/// Every gate and measurement of the program as it writes them: nothing expanded that a
+/// device would run as one gate, and no qubit added.
+pub(super) fn gates(src: &str) -> Result<Vec<Applied>, String> {
+    // what is wrong with a program is wrong here too, inside its definitions included
+    import(src)?;
+    let mut imp = importer(src)?;
+    imp.applied = Some(Vec::new());
+    let mut body = Vec::new();
+    imp.program(&mut body)
+        .map_err(|e| format!("OpenQASM {}", super::limits::visible(&e)))?;
+    Ok(imp.applied.unwrap_or_default())
+}
+
+/// OpenQASM 2.0 or 3.0 source as CLIQ source that knows the program's own line numbers and the
+/// bits it measures into.
+pub(super) fn import(src: &str) -> Result<Source, String> {
+    let wrap = |e: String| format!("OpenQASM {}", super::limits::visible(&e));
+    let mut imp = importer(src)?;
     let mut body = Vec::new();
     imp.program(&mut body).map_err(wrap)?;
     if imp.nqubits == 0 {

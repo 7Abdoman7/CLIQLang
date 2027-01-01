@@ -9,7 +9,7 @@ use super::json::Json;
 use super::{
     ALIASES, C, Circuit, Op, PARSE_ERROR, PARSE_WARNINGS, RESERVED, SHADOWED, STATEMENTS, Scope,
     Statement, VQE_MODE, angle_close, api, eval_entry, gates, is_ident, matrix_element,
-    parse_circuit, parse_define, parse_list, parse_macro_header, strip_comment,
+    parse_define, parse_list, parse_macro_header, strip_comment,
 };
 
 /// Longer texts are not drawn (a shared link must stay cheap).
@@ -94,7 +94,12 @@ fn parse(text: &str) -> Result<Parsed, String> {
     PARSE_WARNINGS.with(|w| w.borrow_mut().clear());
     let _ = PARSE_ERROR.with(|e| e.borrow_mut().take());
     VQE_MODE.with(|m| m.set(text.contains('@')));
-    let circuit = parse_circuit(text);
+    // only drawn and edited here, so a wide circuit reads too
+    let source = super::Source {
+        text: text.to_string(),
+        ..Default::default()
+    };
+    let circuit = super::parse_for_design(&source, &super::route::Ask::default());
     VQE_MODE.with(|m| m.set(false));
     let Some(circuit) = circuit else {
         return Err(api::parse_failure());
@@ -205,6 +210,15 @@ impl Model {
             owner,
             defs,
         })
+    }
+
+    /// The qubits an edit may name.
+    fn most_qubits(&self) -> usize {
+        if self.parsed.circuit.qubits > super::MAX_QUBITS {
+            super::DESIGN_MAX_QUBITS
+        } else {
+            super::MAX_QUBITS
+        }
     }
 
     fn ops(&self) -> &[Op] {
@@ -663,19 +677,20 @@ fn opt(edit: &Json, key: &str) -> Result<Option<usize>, String> {
     }
 }
 
-fn qubit_list(edit: &Json, key: &str) -> Result<Option<Vec<usize>>, String> {
+/// `most`: 24, or 1024 for a circuit that is already wider than the simulator takes.
+fn qubit_list(edit: &Json, key: &str, most: usize) -> Result<Option<Vec<usize>>, String> {
     let Some(v) = edit.get(key).filter(|v| **v != Json::Null) else {
         return Ok(None);
     };
     let list = v
         .arr()
-        .filter(|a| a.len() <= 24)
+        .filter(|a| a.len() <= most)
         .and_then(|a| a.iter().map(number).collect::<Option<Vec<_>>>())
         .ok_or_else(|| format!("'{key}' is a list of qubit numbers"))?;
-    if let Some(q) = list.iter().find(|&&q| q >= super::MAX_QUBITS) {
+    if let Some(q) = list.iter().find(|&&q| q >= most) {
         return Err(format!(
             "there is no qubit {q}: CLIQ takes qubits 0 to {}",
-            super::MAX_QUBITS - 1
+            most - 1
         ));
     }
     Ok(Some(list))
@@ -801,8 +816,8 @@ fn place(m: &Model, edit: &Json, copy: bool) -> Result<Change, String> {
         (op.controls.clone(), old_targets.clone())
     } else {
         (
-            qubit_list(edit, "controls")?.unwrap_or_else(|| op.controls.clone()),
-            qubit_list(edit, "targets")?.unwrap_or_else(|| old_targets.clone()),
+            qubit_list(edit, "controls", m.most_qubits())?.unwrap_or_else(|| op.controls.clone()),
+            qubit_list(edit, "targets", m.most_qubits())?.unwrap_or_else(|| old_targets.clone()),
         )
     };
     if controls.len() != op.controls.len() || targets.len() != old_targets.len() {
@@ -963,8 +978,8 @@ fn insert(m: &Model, edit: &Json) -> Result<Change, String> {
     if !is_ident(gate) || gate.len() > 64 {
         return Err("choose a gate".into());
     }
-    let controls = qubit_list(edit, "controls")?.unwrap_or_default();
-    let targets = qubit_list(edit, "targets")?.unwrap_or_default();
+    let controls = qubit_list(edit, "controls", m.most_qubits())?.unwrap_or_default();
+    let targets = qubit_list(edit, "targets", m.most_qubits())?.unwrap_or_default();
     if targets.is_empty() {
         return Err(format!("{gate} needs at least one target qubit"));
     }

@@ -80,7 +80,7 @@ Final State Vector:
 | **Works with other tools** | Reads and writes OpenQASM 2.0 and 3.0, prints JSON, and uses Qiskit's gate matrices, so results can be compared with Qiskit. |
 | **Several backends** | State vector (default), density matrix, stabilizer (Clifford circuits, thousands of qubits) and matrix product state. |
 | **Fast** | Gate fusion and AVX2/FMA kernels, multi-threaded. Numbers against Qiskit Aer, Cirq, qsim and Qulacs are in [benchmarks/RESULTS.md](benchmarks/RESULTS.md). |
-| **Chips and SWAPs** | Give the circuit a chip shape or a bundled IBM coupling map, place the qubits, and see the SWAPs it costs with `cliq map`. Add `NOISE SWAP` and a better placement gives better results. |
+| **Chips and SWAPs** | Give the circuit a chip shape, a bundled IBM coupling map or your device's wiring from a Qiskit, pytket or Braket file, place the qubits, and see the SWAPs it costs with `cliq map`. Add `NOISE SWAP` and a better placement gives better results. |
 | **Real hardware** | Send a circuit to IBM Quantum, IonQ or Amazon Braket. Nothing is submitted without your confirmation. |
 | **Python and Jupyter** | `pip install cliq-lang` runs CLIQ, OpenQASM, Qiskit and Cirq circuits on the same simulator. |
 | **Editor tools** | VS Code extension, a language server (`cliq lsp`) and a [playground](https://cliqlang.org/playground/) that runs in the browser. |
@@ -194,8 +194,9 @@ cliq <file.cliq | file.qasm> [options]
 | `cliq hamiltonian --openfermion FILE` / `--maxcut EDGES` | Print a Hamiltonian for the VQE prompt (`@FILE` also reads one there) |
 | `--qasm` | Read the file as OpenQASM whatever its name |
 | `--to-qasm`, `--to-qasm2` | Print the circuit as OpenQASM 3.0 / 2.0 |
-| `cliq map FILE [--json]` | Show the circuit on its chip: which chip qubit each qubit sits on, and the SWAPs that costs (`cliq map --chips` lists the chips) |
-| `--chip SHAPE`, `--map PAIRS` | The chip (`"line 5"`, `"grid 2x3"`, `ibm_torino`, ...) and placement (`"0->2,1->0"`), instead of the file's `CHIP` and `MAP` lines; for `cliq map`, the prompt, `--to-qasm --mapped` and, with `NOISE SWAP` or `LINK`, `--json` and `--expect` |
+| `cliq map FILE [--json]` | Show the circuit on its chip: which chip qubit each qubit sits on, and the SWAPs that costs (`cliq map --chips` lists the chips). `--save-layout F` writes the start mapping as Qiskit's `initial_layout`; `--routed` checks a circuit that is already on chip qubits and exits with 1 for gates on unjoined ones |
+| `cliq draw FILE [width]` | Print the picture of the circuit (up to 1024 qubits) |
+| `--chip SHAPE`, `--map PAIRS` | The chip (`"line 5"`, `"grid 2x3"`, `ibm_torino`, a chip file, ...) and placement (`"0->2,1->0"` or a `.json` layout), instead of the file's `CHIP` and `MAP` lines; for `cliq map`, the prompt, `--to-qasm --mapped` and, with `NOISE SWAP` or `LINK`, `--json` and `--expect` |
 | `--minimize M` | What the router keeps small on the chip: `swaps` (default) or `depth`; `cliq map FILE --compare` shows the routers side by side |
 | `--mapped` | With `--to-qasm` or `--to-qasm2`: write the circuit on the chip's qubits, routing SWAPs included |
 | `--to-cliq` | Print an OpenQASM file as CLIQ source |
@@ -298,6 +299,13 @@ The router looks ahead, and on small chips finds the fewest SWAPs for your gate 
 
 `CHIP` can be `line N`, `ring N`, `grid RxC`, `star N`, `full N`, your own `links 0-1, 1-2`, or an
 IBM chip such as `ibm_torino` (`cliq map --chips` lists them). Without `MAP`, CLIQ suggests one.
+It can also be a file, `CHIP file lab.txt` or `--chip lab.json`: text pairs, or the JSON of a Qiskit
+backend configuration, a pytket `Architecture` or Amazon Braket device properties. `--map` takes a
+Qiskit layout as a `.json` list, `--save-layout` writes one, and `cliq map FILE --routed` checks a
+circuit another tool already routed.
+
+Above 24 qubits (up to 1024) nothing is simulated, but `cliq FILE` still opens the prompt for
+`draw`, stepping and `map`, and `cliq draw FILE` prints the picture.
 The state and counts are exactly the same with or without these lines, unless you make the SWAPs
 noisy: with `NOISE SWAP = 0.02` (or `NOISE LINK 0-1 = 0.05` for one link) each routing SWAP can go
 wrong, so a better `MAP` gives better results in shots, the prompt and `--density`.
@@ -410,6 +418,8 @@ r.counts                  # {'00': 498, '11': 502}
 r.statevector             # numpy array
 r.expectation("Z0 Z1")    # 1.0
 cliq.run(qiskit_circuit, shots=1000, bit_order="qiskit")
+cliq.mapping("H [0]\nX [0] [1]\n", chip=[(0, 1), (1, 2)])          # or a CouplingMap, backend, Architecture
+cliq.check_routed("H [0]\nX [0] [2]\n", "line 3").ok               # False: 0 and 2 are not joined
 ```
 
 Install it with `pip install cliq-lang` (or build from a checkout with `cd python && pip install .`,

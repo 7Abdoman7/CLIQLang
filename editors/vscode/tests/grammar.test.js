@@ -72,6 +72,13 @@ test('CHIP and MAP', async () => {
   assert.equal(t.find((x) => x.line === 4 && x.text === 'map').scopes.at(-1), 'entity.name.function.gate.user.cliq');
 });
 
+test('CHIP file NAME', async () => {
+  const t = await tokenize('CHIP file chips/ibm_device-2.json  # mine\nH [0]');
+  has(t, 'file', 'support.constant.chip-shape');
+  has(t, 'chips/ibm_device-2.json', 'string.unquoted.chip-file');
+  assert.ok(t.some((x) => x.text.includes('mine') && x.scopes.some((s) => s.startsWith('comment'))));
+});
+
 test('NOISE on SWAPs and links', async () => {
   const t = await tokenize('NOISE SWAP = 0.02\nNOISE LINK 0-1 = 0.05  # one link\nnoise link 1-2 = 0.1');
   has(t, 'SWAP', 'support.constant.noise-kind');

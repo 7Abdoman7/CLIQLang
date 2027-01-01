@@ -345,6 +345,33 @@ pub(super) struct Style {
 }
 
 /// The circuit as text; the first `applied` top-level ops have been applied.
+/// The most gates drawn of a circuit wider than the simulator takes.
+const MAX_WIDE_GATES: usize = 2_000;
+/// The most gates times wire rows of any picture (a few hundred MB of cells).
+const MAX_CELLS: usize = 1_500_000;
+
+/// Why the circuit is not drawn: its picture would not fit in memory.
+pub(super) fn too_big(circuit: &Circuit) -> Option<String> {
+    fn count(ops: &[Op]) -> usize {
+        ops.iter()
+            .map(|op| 1 + op.cond.as_ref().map_or(0, |c| count(&c.body)))
+            .sum()
+    }
+    let gates = count(&circuit.ops);
+    let qubits = circuit.qubits.max(1);
+    let most = MAX_CELLS / (2 * qubits - 1);
+    let most = if qubits > super::MAX_QUBITS {
+        most.min(MAX_WIDE_GATES)
+    } else {
+        most
+    };
+    (gates > most).then(|| {
+        format!(
+            "the picture is too big: {gates} gates on {qubits} qubits, and at most {most} gates are drawn at that width (loops count every pass): shorten a loop to draw a part of it"
+        )
+    })
+}
+
 pub(super) fn render(circuit: &Circuit, applied: usize, style: &Style) -> String {
     let mut out = String::new();
     let paint = |st: St, s: &str| -> String {

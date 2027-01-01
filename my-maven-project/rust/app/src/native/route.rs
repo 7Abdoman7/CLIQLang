@@ -21,10 +21,13 @@ use super::json::Json;
 use super::{Circuit, Cond, Op, Register, ibm_maps};
 
 mod exact;
+mod files;
 mod look;
+mod routed;
 
 use look::{Distances, Layout, Params, Random};
 
+pub(super) use files::{Folder, folder};
 pub use look::Minimize;
 
 /// The most chip qubits a shape may have.
@@ -32,7 +35,7 @@ const MAX_CHIP: usize = 1024;
 /// `full N` has N(N-1)/2 links.
 const MAX_FULL: usize = 128;
 
-const SHAPES: [(&str, &str); 6] = [
+const SHAPES: [(&str, &str); 7] = [
     ("line N", "N qubits in a row"),
     ("ring N", "N qubits in a circle"),
     ("grid RxC", "R rows of C qubits, joined to their neighbours"),
@@ -41,6 +44,10 @@ const SHAPES: [(&str, &str); 6] = [
     (
         "links 0-1, 1-2",
         "your own chip, one a-b pair per joined pair",
+    ),
+    (
+        "device 0-1, 1-2, 3",
+        "a device's own numbers: a number alone has no link, one left out is no qubit",
     ),
 ];
 
@@ -57,6 +64,8 @@ thread_local! {
     /// Set while a circuit is read with a chip or mapping given from outside: the file's own
     /// lines are then not checked against the circuit, [`resolve`] does that.
     static OUTSIDE: Cell<bool> = const { Cell::new(false) };
+    /// Set with it when the chip is the one given from outside.
+    static OUTSIDE_CHIP: Cell<bool> = const { Cell::new(false) };
 }
 
 // ---- Chips ------------------------------------------------------------------------------------
@@ -70,6 +79,8 @@ enum Shape {
     Full,
     Links,
     Ibm,
+    /// From a file: device numbers kept, so some may be unjoined.
+    File,
 }
 
 #[derive(Debug)]
@@ -79,6 +90,10 @@ pub(super) struct Chip {
     /// Each joined pair once, smaller number first, sorted.
     pub links: Vec<(usize, usize)>,
     shape: Shape,
+    /// The file it was read from.
+    pub source: Option<std::path::PathBuf>,
+    /// Of a chip that keeps device numbers: the qubits it names that may have no link.
+    pub lone: Vec<usize>,
 }
 
 fn known() -> String {
@@ -122,6 +137,8 @@ impl Chip {
             n,
             links: tidy(links),
             shape,
+            source: None,
+            lone: Vec::new(),
         };
         Ok(match word.as_str() {
             "line" => {
@@ -197,7 +214,47 @@ impl Chip {
                 let list: Vec<String> = links.iter().map(|(a, b)| format!("{a}-{b}")).collect();
                 make(format!("links {}", list.join(", ")), n, links, Shape::Links)
             }
+            "device" => {
+                let mut links = Vec::new();
+                let mut lone = Vec::new();
+                let qubit = |s: &str| s.trim().parse::<usize>().ok().filter(|&q| q < MAX_CHIP);
+                for item in rest.split(',').map(str::trim).filter(|p| !p.is_empty()) {
+                    match item.split_once('-') {
+                        Some((a, b)) => match qubit(a).zip(qubit(b)) {
+                            Some((a, b)) if a != b => links.push((a, b)),
+                            _ => return Err(files::device_item(item)),
+                        },
+                        None => lone.push(qubit(item).ok_or_else(|| files::device_item(item))?),
+                    }
+                }
+                let highest = links
+                    .iter()
+                    .flat_map(|&(a, b)| [a, b])
+                    .chain(lone.iter().copied());
+                let Some(n) = highest.max().map(|q| q + 1) else {
+                    return Err(
+                        "device needs pairs and qubits, for example device 0-1, 1-2, 3".into(),
+                    );
+                };
+                let links = tidy(links);
+                let mut items: Vec<String> =
+                    links.iter().map(|(a, b)| format!("{a}-{b}")).collect();
+                items.extend(lone.iter().map(usize::to_string));
+                let mut chip = make(
+                    format!("device {}", items.join(", ")),
+                    n,
+                    links,
+                    Shape::File,
+                );
+                chip.lone = lone;
+                chip
+            }
             _ if word.starts_with("ibm") && rest.is_empty() => Chip::ibm(&word)?,
+            _ if files::names_file(text) => {
+                return Err(format!(
+                    "unknown chip '{text}': write 'file {text}' for a chip file"
+                ));
+            }
             _ => return Err(format!("unknown chip '{text}'. {}", known())),
         })
     }
@@ -218,6 +275,8 @@ impl Chip {
             n,
             links: tidy(edges.into_iter().filter(|&(a, b)| a < n && b < n)),
             shape: Shape::Ibm,
+            source: None,
+            lone: Vec::new(),
         })
     }
 
@@ -354,6 +413,10 @@ pub(super) struct Design {
     pub labels: Vec<(usize, String)>,
     /// `NOISE SWAP` and `NOISE LINK`.
     pub noise: SwapNoise,
+    /// Why a `CHIP file` line gave no chip, said when one is needed.
+    pub chip_error: Option<String>,
+    /// The file a `CHIP file` line names, which nothing may write over.
+    pub chip_file: Option<std::path::PathBuf>,
 }
 
 /// The chance of an error after a routing SWAP (ADR-070).
@@ -430,7 +493,7 @@ impl SwapNoise {
                 return Err(format!(
                     "NOISE LINK {}: {a}-{b} is not a link of {}: name two joined chip qubits{example}",
                     written_at(line),
-                    chip.name
+                    files::short(&chip.name)
                 ));
             }
         }
@@ -442,6 +505,8 @@ impl SwapNoise {
 #[derive(Default)]
 pub(super) struct Raw {
     chip: Option<(Chip, usize)>,
+    /// `CHIP file NAME` and its line, read once the file is parsed.
+    file: Option<(String, usize)>,
     map: Option<(String, usize)>,
     noise: SwapNoise,
 }
@@ -463,13 +528,18 @@ pub(super) fn keyword(line: &str) -> Option<(&'static str, &str)> {
 impl Raw {
     pub(super) fn line(&mut self, word: &str, rest: &str, no: usize) -> Result<(), String> {
         if word == "CHIP" {
-            if let Some((_, first)) = self.chip {
+            let first = self.chip.as_ref().map(|c| c.1);
+            if let Some(first) = first.or_else(|| self.file.as_ref().map(|f| f.1)) {
                 return Err(format!(
                     "line {no}: a second CHIP line (the first is line {first})"
                 ));
             }
-            let chip = Chip::parse(rest).map_err(|e| format!("CHIP on line {no}: {e}"))?;
-            self.chip = Some((chip, no));
+            if let Some(name) = files::file_word(rest) {
+                self.file = Some((name.to_string(), no));
+            } else {
+                let chip = Chip::parse(rest).map_err(|e| format!("CHIP on line {no}: {e}"))?;
+                self.chip = Some((chip, no));
+            }
         } else {
             if let Some((_, first)) = self.map {
                 return Err(format!(
@@ -523,17 +593,35 @@ impl Raw {
 
     /// The design, once the whole file is read and the circuit has `qubits` qubits.
     pub(super) fn finish<'a>(
-        self,
+        mut self,
         outside: bool,
         defines: &[(String, String)],
         qubits: usize,
         lines: impl Iterator<Item = &'a str>,
     ) -> Result<Design, String> {
-        if self.chip.is_none() && self.map.is_none() && self.noise.is_empty() {
+        let given = OUTSIDE_CHIP.take();
+        let mut chip_error = None;
+        let mut chip_file = None;
+        if let Some((name, no)) = self.file.take() {
+            chip_file = files::beside(&name);
+            match files::in_circuit(&name) {
+                Ok(chip) => self.chip = Some((chip, no)),
+                Err(e) => {
+                    let e = format!("CHIP on line {no}: {e}");
+                    // a text without a file can still be simulated and drawn
+                    if files::has_folder() && !given {
+                        return Err(e);
+                    }
+                    chip_error = Some(e);
+                }
+            }
+        }
+        let no_chip_line = self.chip.is_none() && chip_error.is_none();
+        if no_chip_line && self.map.is_none() && self.noise.is_empty() {
             return Ok(Design::default());
         }
         if let Some((kind, no)) = self.noise.first_line()
-            && self.chip.is_none()
+            && no_chip_line
             && !outside
         {
             return Err(format!(
@@ -548,6 +636,8 @@ impl Raw {
             .collect();
         let mut design = Design {
             defines,
+            chip_error,
+            chip_file,
             ..Design::default()
         };
         if let Some((text, no)) = &self.map {
@@ -555,7 +645,7 @@ impl Raw {
                 parse_pins(text, &design.defines).map_err(|e| format!("MAP on line {no}: {e}"))?;
             design.pins = Some(pins);
             design.map_line = *no;
-            if self.chip.is_none() && !outside {
+            if no_chip_line && !outside {
                 return Err(format!(
                     "MAP on line {no} needs a CHIP line: add one, for example 'CHIP line {}', or remove the MAP line",
                     qubits.max(2)
@@ -618,7 +708,8 @@ fn check_fits(chip: &Chip, qubits: usize) -> Result<(), String> {
     if qubits > chip.n {
         return Err(format!(
             "the chip is too small: {} has {} qubits and the circuit uses {qubits}",
-            chip.name, chip.n
+            files::short(&chip.name),
+            chip.n
         ));
     }
     Ok(())
@@ -635,7 +726,7 @@ fn check_pins(chip: &Chip, qubits: usize, pins: &[(usize, usize)]) -> Result<(),
         if p >= chip.n {
             return Err(format!(
                 "there is no chip qubit {p}: {} has qubits 0 to {}",
-                chip.name,
+                files::short(&chip.name),
                 chip.n - 1
             ));
         }
@@ -1123,7 +1214,11 @@ impl Router<'_> {
     fn apart(&self, a: usize, b: usize, line: usize) -> String {
         format!(
             "line {line}: {} and {} sit on chip qubits {} and {}, which are not connected on {}",
-            self.names[a], self.names[b], self.at[a], self.at[b], self.chip
+            self.names[a],
+            self.names[b],
+            self.at[a],
+            self.at[b],
+            files::short(self.chip)
         )
     }
 
@@ -1899,9 +1994,12 @@ impl Ask {
 pub(super) fn resolve(circuit: &Circuit, ask: &Ask) -> Result<Option<Resolved>, String> {
     let design = &circuit.design;
     let chip = match &ask.chip {
-        Some(text) => Rc::new(Chip::parse(text).map_err(|e| format!("chip: {e}"))?),
+        Some(text) => Rc::new(Chip::option(text).map_err(|e| format!("chip: {e}"))?),
         None => match &design.chip {
             Some(c) => c.clone(),
+            None if design.chip_error.is_some() => {
+                return Err(design.chip_error.clone().unwrap_or_default());
+            }
             None if ask.map.is_some() || design.pins.is_some() => {
                 return Err(
                     "a mapping needs a chip: add a CHIP line, for example 'CHIP line 5', or give --chip"
@@ -1917,7 +2015,7 @@ pub(super) fn resolve(circuit: &Circuit, ask: &Ask) -> Result<Option<Resolved>, 
     design.noise.check(&chip)?;
     let (pins, from) = match &ask.map {
         Some(Pins::Text(t)) => (
-            parse_pins(t, &design.defines).map_err(|e| format!("map: {e}"))?,
+            files::pins(t, &design.defines, n).map_err(|e| format!("map: {e}"))?,
             "map".to_string(),
         ),
         Some(Pins::All(at)) => (at.iter().copied().enumerate().collect(), "map".to_string()),
@@ -1928,8 +2026,14 @@ pub(super) fn resolve(circuit: &Circuit, ask: &Ask) -> Result<Option<Resolved>, 
         ),
     };
     check_pins(&chip, n, &pins).map_err(|e| format!("{from}: {e}"))?;
-    let base = place(circuit, &chip.graph(), &pins)?;
-    let Choice { at, plan, floor } = choose(circuit, &chip, base, &pins, ask.minimize);
+    let mut base = place(circuit, &chip.graph(), &pins)?;
+    files::off_gaps(&chip, &mut base, &pins)?;
+    let Choice {
+        mut at,
+        plan,
+        floor,
+    } = choose(circuit, &chip, base, &pins, ask.minimize);
+    files::off_gaps(&chip, &mut at, &pins)?;
     let how = if pins.is_empty() {
         "suggested"
     } else if pins.len() == n {
@@ -2101,12 +2205,13 @@ fn compare(
     used: &Mapping,
 ) -> Result<(Vec<CompareRow>, Vec<String>), String> {
     let pins: Vec<(usize, usize)> = match &ask.map {
-        Some(Pins::Text(t)) => parse_pins(t, &circuit.design.defines)?,
+        Some(Pins::Text(t)) => files::pins(t, &circuit.design.defines, circuit.qubits)?,
         Some(Pins::All(at)) => at.iter().copied().enumerate().collect(),
         Some(Pins::Auto) => Vec::new(),
         None => circuit.design.pins.clone().unwrap_or_default(),
     };
-    let base = place(circuit, &on.chip.graph(), &pins)?;
+    let mut base = place(circuit, &on.chip.graph(), &pins)?;
+    files::off_gaps(&on.chip, &mut base, &pins)?;
     let shared = Shared::new(circuit, &on.chip);
     // nothing to search for when every gate already fits, as in `choose`
     let (at_look_ahead, plan) = if fits(&shared.g, &shared.ahead.gates, &base) {
@@ -2227,8 +2332,10 @@ pub(super) fn screen_minimize() -> Minimize {
 /// Runs a parse with `ask`'s chip and mapping standing in for the file's own.
 pub(super) fn outside<T>(ask: &Ask, parse: impl FnOnce() -> T) -> T {
     OUTSIDE.with(|o| o.set(ask.any()));
+    OUTSIDE_CHIP.set(ask.chip.is_some());
     let result = parse();
     OUTSIDE.with(|o| o.set(false));
+    OUTSIDE_CHIP.set(false);
     result
 }
 
@@ -2273,7 +2380,7 @@ pub(super) fn qasm_of(
     let pairs = map_text(&on.at);
     warnings.push(format!(
         "qubits are the chip's ({}, starting from {pairs}); bits stay numbered by circuit qubit",
-        on.chip.name
+        files::short(&on.chip.name)
     ));
     Ok((text, warnings))
 }
@@ -2567,16 +2674,23 @@ impl Board {
             ));
         }
         match &base.design.chip {
+            None if on.chip.source.is_some() => {
+                return Err(
+                    "The file has no CHIP line, so a MAP line would be an error there: copy the chip file next to it and add 'CHIP file NAME'."
+                        .to_string(),
+                );
+            }
             None => {
                 return Err(format!(
                     "The file has no CHIP line, so a MAP line would be an error there: add 'CHIP {}' to it first.",
-                    on.chip.name
+                    files::short(&on.chip.name)
                 ));
             }
             Some(c) if c.name != on.chip.name => {
                 return Err(format!(
                     "The file says CHIP {} but this mapping is for {}: change the CHIP line first.",
-                    c.name, on.chip.name
+                    files::short(&c.name),
+                    files::short(&on.chip.name)
                 ));
             }
             Some(_) => {}
@@ -2663,14 +2777,22 @@ pub(super) fn with_map_line(
 
 const USAGE: &str = "\
 Usage: cliq map <file.cliq | file.qasm> [--chip SHAPE] [--map \"0->2,1->0\"] [--json]
-                [--minimize swaps|depth] [--compare]
+                [--minimize swaps|depth] [--compare] [--save-layout out.json]
+       cliq map <file.qasm | file.cliq> --routed --chip CHIP [--json]
        cliq map --chips
 
 Puts the circuit's qubits on a chip and counts the SWAPs that costs. The file's CHIP and MAP
 lines are used; --chip and --map win over them. Without a MAP, CLIQ suggests one.
 
-  --chip SHAPE   line 5, ring 6, grid 2x3, star 5, full 4, \"links 0-1, 1-2\" or ibm_torino
-  --map PAIRS    circuit qubit -> chip qubit; qubits left out get CLIQ's suggestion
+  --chip SHAPE   line 5, ring 6, grid 2x3, star 5, full 4, \"links 0-1, 1-2\" or ibm_torino,
+                 or a chip file (.json, .txt or a path): a Qiskit backend configuration or
+                 list of pairs, a pytket Architecture, Braket device properties, or text
+                 pairs; in a circuit write CHIP file NAME
+  --map PAIRS    circuit qubit -> chip qubit; qubits left out get CLIQ's suggestion.
+                 Or a .json file: [3, 4, 5] (Qiskit's layout) or {\"0\": 3}
+  --save-layout F  write the start mapping to F as [3, 4, 5], Qiskit's initial_layout
+  --routed       the file is already on the chip's qubits (for example transpiled by
+                 Qiskit): count its gates and list those on unjoined qubits (exit 1)
   --minimize M   keep the SWAPs (swaps, the default) or the depth (depth) small
   --compare      also show the first router (walk), the look-ahead one and, on a small
                  chip, the fewest possible
@@ -2687,6 +2809,7 @@ pub(super) fn run(args: &[std::ffi::OsString]) -> std::process::ExitCode {
     let (mut chip, mut map) = (None, None);
     let (mut json_out, mut qasm, mut list) = (false, false, false);
     let (mut minimize, mut compared) = (Minimize::default(), false);
+    let (mut routed_only, mut save, mut minimized) = (false, None, false);
     let mut it = args.iter().map(|a| a.to_string_lossy().into_owned());
     while let Some(a) = it.next() {
         let (key, inline) = match a.split_once('=') {
@@ -2701,16 +2824,23 @@ pub(super) fn run(args: &[std::ffi::OsString]) -> std::process::ExitCode {
             "--chips" => list = true,
             "--json" => json_out = true,
             "--compare" => compared = true,
+            "--routed" => routed_only = true,
             "--qasm" => qasm = true,
-            "--chip" | "--map" | "--minimize" => {
-                let Some(v) = inline.or_else(|| it.next()) else {
+            "--chip" | "--map" | "--minimize" | "--save-layout" => {
+                // `--save-layout --json` is a forgotten name, not a file called --json
+                let next = || {
+                    it.next()
+                        .filter(|v| key != "--save-layout" || !v.starts_with("--"))
+                };
+                let Some(v) = inline.or_else(next) else {
                     return super::fail(&format!("Error: {key} needs a value (cliq map --help)"));
                 };
                 match key.as_str() {
                     "--chip" => chip = Some(v),
                     "--map" => map = Some(v),
+                    "--save-layout" => save = Some(v),
                     _ => match Minimize::parse(&v) {
-                        Ok(m) => minimize = m,
+                        Ok(m) => (minimize, minimized) = (m, true),
                         Err(e) => return super::fail(&format!("Error: {e}")),
                     },
                 }
@@ -2740,11 +2870,32 @@ pub(super) fn run(args: &[std::ffi::OsString]) -> std::process::ExitCode {
         let _ = write!(std::io::stderr().lock(), "{USAGE}");
         return ExitCode::from(1);
     };
+    if routed_only && (map.is_some() || save.is_some() || compared || minimized) {
+        return super::fail(
+            "Error: --routed only checks the circuit as it is: it takes --chip, --json and --qasm",
+        );
+    }
+    let _folder = Folder::of(&file);
     let text = match std::fs::read(&file) {
         Ok(b) => String::from_utf8_lossy(&b).into_owned(),
         Err(e) => return super::fail(&format!("Error: cannot read {file}: {e}")),
     };
     let qasm = qasm || file.to_ascii_lowercase().ends_with(".qasm");
+    if routed_only {
+        return match routed::check(Program { text: &text, qasm }, chip.as_deref()) {
+            Ok((r, warnings)) => {
+                eprint!("{warnings}");
+                let text = if json_out {
+                    format!("{}\n", routed::json(&r))
+                } else {
+                    routed::text(&r)
+                };
+                let _ = out.write_all(text.as_bytes());
+                ExitCode::from(u8::from(!r.ok))
+            }
+            Err(e) => super::fail(&format!("Error: {e}")),
+        };
+    }
     let ask = ask(chip.as_deref(), map.as_deref(), minimize);
     let _files = super::noise::Files::beside(&file).enter();
     let result = read(Program { text: &text, qasm }, &ask).and_then(|circuit| {
@@ -2753,6 +2904,15 @@ pub(super) fn run(args: &[std::ffi::OsString]) -> std::process::ExitCode {
         }
         let on = placed(&circuit, &ask)?;
         let m = mapped(&circuit, &ask, &on, compared)?;
+        if let Some(to) = &save {
+            let chip_file = routed::chip_file(&circuit, chip.as_deref());
+            let keep: Vec<&std::path::Path> = std::iter::once(std::path::Path::new(&file))
+                .chain(chip_file.as_deref())
+                .chain(circuit.design.chip_file.as_deref())
+                .collect();
+            files::save_layout(to, &m.mapping, &keep)?;
+            eprintln!("Saved the layout to {to}");
+        }
         Ok(if json_out {
             format!("{}\n", json(&m))
         } else {
@@ -2845,6 +3005,7 @@ fn picture(chip: &Chip, at: &[usize]) -> String {
     }
     let shown: Vec<usize> = (0..chip.n)
         .filter(|&p| chip.n <= 36 || who[p].is_some())
+        .filter(|&p| chip.shape != Shape::File || !g.adj[p].is_empty() || who[p].is_some())
         .collect();
     for p in shown {
         let joined: Vec<String> = g.adj[p].iter().map(|&o| node_name(o, &who)).collect();
@@ -2873,7 +3034,7 @@ pub(super) fn report(m: &Mapping, on: &Resolved) -> String {
     let _ = writeln!(
         s,
         "Chip: {} ({}, {})",
-        m.chip,
+        files::short(&m.chip),
         plural(m.chip_qubits, "qubit"),
         plural(m.links.len(), "link")
     );
@@ -2971,6 +3132,14 @@ pub(super) fn report(m: &Mapping, on: &Resolved) -> String {
     }
     let _ = writeln!(s, "\n{}", m.map_line);
     s
+}
+
+pub(super) fn routed_report(src: Program, chip: &str) -> Result<super::api::RoutedReport, String> {
+    routed::check(src, Some(chip)).map(|r| r.0)
+}
+
+pub(super) fn routed_json(r: &super::api::RoutedReport) -> String {
+    routed::json(r)
 }
 
 pub(super) fn json(m: &Mapping) -> String {

@@ -206,6 +206,26 @@ The router looks ahead and, on small chips, finds the fewest SWAPs for your gate
 `m.link_swaps` counts the SWAPs on each of `m.links`. `to_qasm(..., mapped=True)` and
 `hardware.run` / `hardware.preflight` take `minimize=` too.
 
+### Chips and layouts from other tools
+
+```python
+m = cliq.mapping(star, chip=[(0, 1), (1, 2), (2, 3)])    # a list of coupled pairs
+m.mapping                                               # ready to be Qiskit's initial_layout
+cliq.mapping(star, chip="line 5", map=[4, 3, 2, 1])     # Qiskit's initial_index_layout()
+cliq.check_routed("H [0]\nX [0] [2]\n", "line 3").off_link  # gates on uncoupled qubits
+```
+
+`chip=` takes pairs (a list, set or numpy array), a Qiskit `CouplingMap` or backend, a pytket
+`Architecture` (no extra dependency: CLIQ reads only its pairs and qubits) or the path of a chip
+file, and `map=` also a dict or the path of a `.json` layout. Device qubit numbers are kept. A
+circuit given as a path, or read with `cliq.load`, finds the file its `CHIP file` line names. `cliq.check_routed(circuit, chip)` checks a circuit that is already on chip
+qubits, such as a transpiled Qiskit `QuantumCircuit`: nothing is moved, `swaps` counts its SWAP
+gates and `off_link` lists each gate on qubits the chip does not join (for OpenQASM and Qiskit
+circuits under the program's gate names, such as `cx` or `ecr`).
+
+Above 24 qubits a circuit can be made, drawn as OpenQASM and mapped, but `run` refuses it: use
+`cliq.simulate(..., backend="stabilizer")` or `"mps"`.
+
 ## Quantum hardware and the helper commands
 
 `cliq.hardware` runs the same code as `cliq run`, `cliq devices`, `cliq job`, `cliq login` and

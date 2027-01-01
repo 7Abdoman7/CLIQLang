@@ -149,6 +149,11 @@
         "category": "CLIQ"
       },
       {
+        "command": "cliq.noiseReport",
+        "title": "Noise Report (ideal against noisy)",
+        "category": "CLIQ"
+      },
+      {
         "command": "cliq.doctor",
         "title": "Check the CLIQ Installation",
         "category": "CLIQ"
@@ -252,6 +257,10 @@
         },
         {
           "command": "cliq.openBuilder",
+          "when": "resourceLangId == cliq"
+        },
+        {
+          "command": "cliq.noiseReport",
           "when": "resourceLangId == cliq"
         }
       ],

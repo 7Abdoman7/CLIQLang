@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { load, lineOf, languageOf } from '../web/cliq.js';
+import { load, lineOf, languageOf, hasNoise } from '../web/cliq.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const wasmPath = path.join(here, '../web/cliq.wasm');
@@ -157,6 +157,22 @@ if (!fs.existsSync(wasmPath)) {
       n++;
     }
     assert.ok(n >= 20, `compared ${n}`);
+  });
+
+  test('the noise report stops at 14 qubits: it would freeze the page', () => {
+    assert.match(cliq.noiseReport('NOISE MEAS_ERROR = 0.1\nX [] [14]\n').error, /up to 14 qubits.*has 15.*cliq noise FILE/);
+    assert.equal(cliq.noiseReport('NOISE MEAS_ERROR = 0.1\nX [] [13]\n').qubits, 14);
+  });
+
+  test('the noise report: by hand, with a chip, and without noise', () => {
+    // P(1) = 0.9 after the flip
+    const r = cliq.noiseReport('NOISE BITFLIP = 0.1\nX [] [0]\n');
+    assert.ok(Math.abs(r.hellinger_fidelity - 0.9) < 1e-7, JSON.stringify(r));
+    assert.equal(r.sources[0].source, 'NOISE BITFLIP');
+    const chip = cliq.noiseReport('NOISE FROM ibm_fez\nH [] [0]\nX [0] [1]\n');
+    assert.equal(chip.chip.date, '2025-02-26');
+    assert.match(cliq.noiseReport('H [] [0]\n').error, /no noise/);
+    assert.ok(hasNoise('noise dep = 0.1') && hasNoise('NOISE FROM ibm_fez') && !hasNoise('# NOISE DEP = 1\nH [0]'));
   });
 }
 

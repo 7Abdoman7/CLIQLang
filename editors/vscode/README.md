@@ -53,6 +53,7 @@ is reported when you open the panel. OpenQASM files have no builder: convert the
 | `CLIQ: Estimate Memory, Time and Cost` | `cliq estimate`: simulator memory and time per backend, hardware run time and price (estimates) |
 | `CLIQ: Check for a Quantum Device (dry run)` | `cliq preflight`: checks the circuit for an IBM, IonQ or Braket device and shows what would be sent; nothing is submitted |
 | `CLIQ: List Quantum Devices` | `cliq devices` |
+| `CLIQ: Noise Report (ideal against noisy)` | `cliq noise`: ideal and noisy chances side by side, fidelity and what hurts most, for `NOISE` lines or a real chip (`NOISE FROM ibm_fez`) |
 | `CLIQ: Show Tokens`, `CLIQ: Explain Circuit`, `CLIQ: Show Circuit Statistics` | `cliq tokens`, `cliq explain` and `cliq stats` |
 | `CLIQ: Check the CLIQ Installation` | `cliq doctor`: the version, `curl` and which providers have credentials (offline) |
 | `CLIQ: Restart Language Server` | Restart `cliq lsp` |

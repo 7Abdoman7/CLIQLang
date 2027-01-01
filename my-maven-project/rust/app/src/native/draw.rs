@@ -731,7 +731,7 @@ fn noise_parts(circuit: &Circuit) -> Option<Vec<String>> {
     if parts.is_empty() {
         return None; // only SWAP noise, listed on its own line
     }
-    if (0..circuit.qubits).any(|q| circuit.relaxation(q).is_some()) {
+    if !circuit.noise.chip && (0..circuit.qubits).any(|q| circuit.relaxation(q, 0).is_some()) {
         parts.push(circuit.times_used());
     }
     parts.insert(0, head.into());

@@ -23,6 +23,14 @@ The VS Code extension has its own [changelog](editors/vscode/CHANGELOG.md).
   `{"0": 3}`), `cliq map --save-layout` writes one, and `cliq map FILE --routed --chip CHIP` checks a circuit that is
   already on chip qubits (exit 1 when a gate is on unjoined ones). Python: `map=` takes a list or a file, and
   `cliq.check_routed(circuit, chip)` is new. No extension command: use the terminal.
+- **Noise of real chips, and a noise report** (ADR-076). `NOISE FROM ibm_fez` (or `--noise ibm_fez`) puts the
+  circuit on the chip and applies its gate errors, `T1`, `T2` and one-sided readout errors, from a dated snapshot of
+  six IBM chips built in (reduced from qiskit-ibm-runtime, Apache 2.0; `cliq noise --license`). With an account,
+  `cliq devices ibm:ibm_fez` saves the current numbers on your computer. `cliq noise FILE` shows ideal and noisy
+  chances side by side, total variation distance, Hellinger and state fidelity, and which source hurts most; also
+  `noise` at the prompt, `cliq.noise_report` in Python, `CLIQ: Noise Report` in VS Code and a Noise tab in the
+  playground (up to 14 qubits there). Above 14 qubits the report counts fewer shots by default (18 qubits: 125)
+  and says how long it will take; `--shots` sets them. Circuits without `NOISE FROM` a chip give the same results as before.
 - Fixed: when a routing SWAP cut a line such as `X [0] [1,2]` in two, `--density` applied the noise of its control
   twice; sampled shots applied it once. `--density` results of such circuits change.
 - **Noise over time, on two qubits at once, and of your own** (ADR-075). `NOISE T1 = 100us` and `T2 = 80us` relax

@@ -206,6 +206,7 @@ function activate(context) {
   register(context, 'cliq.tokens', () => report('tokens'));
   register(context, 'cliq.explain', () => report('explain'));
   register(context, 'cliq.stats', () => report('stats'));
+  register(context, 'cliq.noiseReport', () => report('noise'));
   register(context, 'cliq.doctor', () => report('doctor'));
   register(context, 'cliq.openWalkthrough', () =>
     vscode.commands.executeCommand('workbench.action.openWalkthrough', '7Abdoman7.cliq-lang#cliq.gettingStarted', false));

@@ -280,6 +280,18 @@ impl Chip {
         })
     }
 
+    /// An IBM chip with the links that noise data says work.
+    pub(super) fn calibrated(name: &str, n: usize, links: Vec<(usize, usize)>) -> Chip {
+        Chip {
+            name: name.to_string(),
+            n: n.min(MAX_CHIP),
+            links: tidy(links),
+            shape: Shape::Ibm,
+            source: None,
+            lone: Vec::new(),
+        }
+    }
+
     pub(super) fn graph(&self) -> Graph {
         Graph::new(self.n, &self.links)
     }
@@ -526,6 +538,11 @@ pub(super) fn keyword(line: &str) -> Option<(&'static str, &str)> {
 }
 
 impl Raw {
+    /// The chip of `NOISE FROM ibm_...`, for a file without a `CHIP` line.
+    pub(super) fn set_chip(&mut self, chip: Chip, line: usize) {
+        self.chip = Some((chip, line));
+    }
+
     /// Whether the file has a `CHIP` line.
     pub(super) fn has_chip(&self) -> bool {
         self.chip.is_some()
@@ -1097,6 +1114,7 @@ fn blank_op(gate: &str, line: usize, targets: Vec<usize>, loops: Vec<(u32, u32)>
         loop_id: None,
         loops,
         params: Vec::new(),
+        chip_step: 0,
     }
 }
 
@@ -1165,6 +1183,13 @@ impl Router<'_> {
         let saved = (!forget).then(|| (self.at.clone(), self.who.clone()));
         for &(x, y) in &back {
             self.emit((x, y), true, line, loops, out);
+            // undone on one way out of the block only: the steps after it do not see it
+            if !forget
+                && !self.quiet
+                && let Some(op) = out.last_mut()
+            {
+                op.split = true;
+            }
             self.exchange(x, y);
         }
         self.swaps += back.len();
@@ -2014,6 +2039,7 @@ pub(super) fn resolve(circuit: &Circuit, ask: &Ask) -> Result<Option<Resolved>, 
             None => return Ok(None),
         },
     };
+    let chip = super::chip_noise::on_chip(circuit, chip)?;
     let n = circuit.qubits;
     check_width(&circuit.ops)?;
     check_fits(&chip, n)?;
@@ -2033,12 +2059,14 @@ pub(super) fn resolve(circuit: &Circuit, ask: &Ask) -> Result<Option<Resolved>, 
     check_pins(&chip, n, &pins).map_err(|e| format!("{from}: {e}"))?;
     let mut base = place(circuit, &chip.graph(), &pins)?;
     files::off_gaps(&chip, &mut base, &pins)?;
+    super::chip_noise::off_bad(circuit, &mut base, &pins);
     let Choice {
         mut at,
         plan,
         floor,
     } = choose(circuit, &chip, base, &pins, ask.minimize);
     files::off_gaps(&chip, &mut at, &pins)?;
+    super::chip_noise::off_bad(circuit, &mut at, &pins);
     let how = if pins.is_empty() {
         "suggested"
     } else if pins.len() == n {
@@ -2062,6 +2090,7 @@ pub(super) fn marked(circuit: &Circuit, on: &Resolved) -> Result<Circuit, String
     let routed = route(circuit, on, false)?;
     let mut out = circuit.with_ops(routed.ops);
     out.design.chip = Some(on.chip.clone());
+    super::chip_noise::annotate(&mut out, on)?;
     Ok(out)
 }
 
@@ -2700,6 +2729,13 @@ impl Board {
                     files::short(&on.chip.name)
                 ));
             }
+            // the chip of `--noise` only: a MAP line would not run without it
+            Some(c) if self.map_line == 0 && !states_chip(loaded, &c.name) => {
+                return Err(format!(
+                    "The file has no CHIP line, so a MAP line would be an error there: add 'CHIP {}' to it first.",
+                    files::short(&c.name)
+                ));
+            }
             Some(_) => {}
         }
         let bytes = std::fs::read(path).map_err(|e| format!("Cannot read {path}: {e}"))?;
@@ -2727,8 +2763,23 @@ impl Board {
     }
 }
 
+/// Whether `line` is `NOISE FROM`, of `name` if one is given: such a line states the chip too.
+fn noise_from(line: &str, name: Option<&str>) -> bool {
+    let mut words = super::strip_comment(line).split_whitespace();
+    let mut next = |want: &str| words.next().is_some_and(|w| w.eq_ignore_ascii_case(want));
+    next("NOISE") && next("FROM") && name.is_none_or(next)
+}
+
+/// Whether `text` itself says which chip it runs on, so that a `MAP` line in it still runs.
+fn states_chip(text: &str, name: &str) -> bool {
+    text.lines().any(|line| {
+        let chip = keyword(super::strip_comment(line)).is_some_and(|k| k.0 == "CHIP");
+        chip || noise_from(line, Some(name))
+    })
+}
+
 /// `text` with its `MAP` line replaced by `map` (indentation and comment kept), or `map` added
-/// under the `CHIP` line; and the number of that line.
+/// under the `CHIP` or `NOISE FROM` line; and the number of that line.
 pub(super) fn with_map_line(
     text: &str,
     map_line: usize,
@@ -2765,7 +2816,7 @@ pub(super) fn with_map_line(
     } else {
         let i = chip_line.checked_sub(1)?;
         let chip = lines.get(i)?;
-        if !starts(chip, "CHIP") {
+        if !starts(chip, "CHIP") && !noise_from(chip, None) {
             return None;
         }
         let end = ending(chip);

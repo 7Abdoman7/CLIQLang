@@ -207,6 +207,44 @@ pub extern "C" fn run(ptr: *const u8, len: usize, seed: u32, shots: u32, depth: 
     ret(o)
 }
 
+/// Above this the report counts shots: a density matrix holds 4^n numbers.
+const EXACT_REPORT_QUBITS: usize = 10;
+const REPORT_SHOTS: usize = 500;
+/// The report reruns the circuit on the page's only thread: wider circuits would freeze it.
+const MAX_REPORT_QUBITS: usize = 14;
+
+/// `cliq noise --json` for a CLIQ circuit with noise, or `{error}`.
+#[unsafe(no_mangle)]
+pub extern "C" fn noise_report(ptr: *const u8, len: usize, seed: u32, depth: u32) -> *mut u8 {
+    let src = input(ptr, len);
+    let on = cliq::api::Placement {
+        minimize: if depth != 0 {
+            cliq::api::Minimize::Depth
+        } else {
+            cliq::api::Minimize::Swaps
+        },
+        ..Default::default()
+    };
+    let report = cliq::api::qubits(src).and_then(|n| {
+        if n > MAX_REPORT_QUBITS {
+            return Err(format!(
+                "The noise report here goes up to {MAX_REPORT_QUBITS} qubits and this circuit has {n}: it reruns the circuit many times, which would freeze the page. On your computer, run: cliq noise FILE"
+            ));
+        }
+        let shots = (n > EXACT_REPORT_QUBITS).then_some(REPORT_SHOTS);
+        cliq::api::noise_report(src, u64::from(seed), shots, false, &on)
+    });
+    match report {
+        Ok((json, _)) => ret(json),
+        Err(e) => {
+            let mut o = String::from("{\"error\":");
+            esc(&e, &mut o);
+            o.push('}');
+            ret(o)
+        }
+    }
+}
+
 /// `{error, warnings}`: what the parser says (no run).
 #[unsafe(no_mangle)]
 pub extern "C" fn diagnose(ptr: *const u8, len: usize) -> *mut u8 {

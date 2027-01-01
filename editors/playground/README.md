@@ -2,7 +2,7 @@
 
 CLIQ in the browser: the real simulator and parser compiled to WebAssembly (about 430 KB), with a
 highlighted editor, live diagnostics from CLIQ's own parser, the state vector, sampled shots and
-the OpenQASM export. OpenQASM 2 or 3 runs too: paste it, and the export tab shows it in CLIQ. Nothing leaves the page.
+the OpenQASM export. OpenQASM 2 or 3 runs too: paste it, and the export tab shows it in CLIQ. A circuit with `NOISE` lines (`NOISE FROM ibm_fez` too) gets a Noise tab: ideal against noisy, and what hurts most (up to 14 qubits; wider ones need `cliq noise`, as the report would freeze the page). The IBM chip data is under the Apache 2.0 licence that `build.sh` copies beside the page. Nothing leaves the page.
 The circuit is kept in the browser between visits, and **Copy link** puts it, with its seed and shots, in the address
 (after the `#`, so no server sees it).
 A circuit with a `CHIP` line also shows the chip: drag a qubit (or tap it and then a place; with

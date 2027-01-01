@@ -170,7 +170,55 @@ sampled run, `cliq noisy-bell.cliq --expect "Z0 Z1"`, only ever shows one histor
 1 or -1 and you would need many runs to see 0.81. `--density` works up to 13 qubits; add `--json`
 to see the `purity` (1 for a clean state, lower as noise mixes it).
 
-## 10.5 The real thing
+## 10.5 Numbers from a real chip
+
+You can borrow the errors of a real IBM chip without an account:
+
+```cliq
+# The Bell pair with the errors of IBM's ibm_fez
+NOISE FROM ibm_fez
+H [0]
+CNOT [0,1]
+```
+
+`cliq noise` shows what they do:
+
+```text
+$ cliq noise bell-fez.cliq
+Noise report: 2 qubit(s), qubit 0 leftmost, exact, by the density matrix
+  noise of ibm_fez: data of 2025-02-26 (a snapshot, not today's machine)
+  layout on ibm_fez, chosen to need few SWAPs and not by error rates: MAP 0->0, 1->1
+  7 of the 176 links of ibm_fez are broken or not measured and are routed around
+
+  result   ideal    noisy
+  00      0.5000   0.4921
+  11      0.5000   0.4776
+  01      0.0000   0.0155
+  10      0.0000   0.0147
+
+Total variation distance  0.0302
+Hellinger fidelity        0.9697
+State fidelity            0.9874  (before the readout)
+
+What hurts most (fidelity gained with it off):
+  readout errors of ibm_fez       +0.0225   state +0.0000
+  gate errors of ibm_fez          +0.0059   state +0.0097
+  relaxation of ibm_fez (T1, T2)  +0.0015   state +0.0028
+The gains need not add up to what all the noise costs: errors overlap.
+```
+
+Read it from the top. A perfect Bell pair only gives `00` and `11`; here about 3 runs in 100 give
+`01` or `10`. The list at the bottom says why: on this chip, **reading** the qubits goes wrong more
+often than the gates do. That is a reason real experiments correct readout errors first.
+
+The report works in the [playground](https://cliqlang.org/playground/) too, in its Noise tab, up
+to 14 qubits. On your computer it takes wider circuits, with fewer shots the wider they are.
+
+The numbers are a snapshot from the day printed, not today's machine. The
+[Walkthrough, chapter 13](../docs/WALKTHROUGH.md#13-a-shaky-computer-noise) says exactly what is
+modelled and what is simplified.
+
+## 10.6 The real thing
 
 A real chip has noise of its own, so the way to see it is to run the Bell pair there and compare
 with your model. `cliq run noisy-bell.cliq --device ionq:simulator` is free but noiseless;
@@ -180,6 +228,8 @@ nothing ([Walkthrough, chapter 19](../docs/WALKTHROUGH.md#19-real-quantum-hardwa
 
 ## Summary
 
+* `cliq noise FILE` compares ideal and noisy results and ranks the sources of noise;
+  `NOISE FROM ibm_fez` brings in a real chip's errors (a dated snapshot).
 * Noise is accidental gates: bit flips, phase flips, damping, readout errors. `NOISE` adds them
   to a CLIQ circuit; `run <shots>` shows the effect.
 * The bit-flip code stores `a|000⟩ + b|111⟩`, finds the error from parities, and fixes it with

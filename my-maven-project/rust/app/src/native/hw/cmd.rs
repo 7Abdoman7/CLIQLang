@@ -9,6 +9,7 @@ use std::io::Write as _;
 use std::process::ExitCode;
 use std::time::{Duration, Instant};
 
+use super::super::calibration;
 use super::super::json::Json;
 use super::super::route::{self, Minimize};
 use super::super::{BOLD, CYAN, GREEN, RED, RESET, WHITE, YELLOW};
@@ -1242,6 +1243,15 @@ fn device_detail(text: &str, json: bool) -> ExitCode {
     };
     let net = config::missing(provider).is_empty();
     let spec = find_spec(provider, &name, net);
+    // the numbers behind `NOISE FROM`, kept on this machine only
+    let noise = (net && provider == Provider::Ibm && calibration::is_chip_name(&spec.name))
+        .then(|| save_noise(&spec.name));
+    if let Some(Err(e)) = &noise {
+        eprint_line(&paint(
+            YELLOW,
+            &format!("Noise data of {} was not saved: {e}", spec.name),
+        ));
+    }
     if !net
         && matches!(
             spec.origin,
@@ -1255,6 +1265,14 @@ fn device_detail(text: &str, json: bool) -> ExitCode {
                 provider.title(),
                 spec.origin_text()
             ),
+        ));
+    }
+    // JSON has no line for it, and writing a file is never silent
+    if json && let Some(Ok((date, path))) = &noise {
+        eprint_line(&format!(
+            "Noise data of {date}, saved for NOISE FROM {} in {}",
+            spec.name,
+            path.display()
         ));
     }
     if json {
@@ -1304,7 +1322,23 @@ fn device_detail(text: &str, json: bool) -> ExitCode {
             config::dir().join("devices").display()
         );
     }
+    if let Some(Ok((date, path))) = &noise {
+        println!(
+            "  noise data: of {date}, saved for NOISE FROM {} in {}",
+            spec.name,
+            path.display()
+        );
+    }
     ExitCode::SUCCESS
+}
+
+/// Saves the device's calibration for `NOISE FROM`: the day it was measured and where it is.
+fn save_noise(name: &str) -> Result<(String, std::path::PathBuf), String> {
+    let json = super::ibm::properties(name)?;
+    let source = "your IBM Quantum account (cliq devices)";
+    let cal = calibration::Calibration::from_ibm(name, &json, source)?;
+    let path = cal.save()?;
+    Ok((cal.date, path))
 }
 
 // ---- login / logout -----------------------------------------------------------------------------------

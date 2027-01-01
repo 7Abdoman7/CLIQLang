@@ -4,6 +4,7 @@
 
 - Highlighting for `CHIP file NAME`, the line that reads a chip's wiring from a file.
 - Circuits of more than 24 qubits (up to 1024) are no longer marked as errors, and `CLIQ: Open Circuit Builder` draws all their wires. Needs a `cliq` of the same release.
+- `CLIQ: Noise Report` runs `cliq noise` on the file. Highlighting and a `noisechip` snippet for `NOISE FROM ibm_fez`. Both need a `cliq` that has them.
 - Highlighting, snippets and completion for `NOISE T1`, `T2`, `TIME`, `IDLE`, `DEP2`, `CHANNEL` and `KRAUS:` lines.
 - Highlighting and completion for noise by gate and qubit (`NOISE DEP CNOT [0] = p`), `NOISE { ... }` blocks and `NOISE FROM "file"`, and a `noisefrom` snippet. Completion and error checking need a `cliq` that reads them. The builder's live results also read `NOISE FROM` files.
 

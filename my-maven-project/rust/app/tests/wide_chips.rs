@@ -698,3 +698,35 @@ fn noise_over_time_goes_with_chip_files() {
     };
     assert_eq!(rho("chip.txt"), rho("device 10-11, 11-12, 12-13"));
 }
+
+#[test]
+fn the_noise_report_and_real_chips_go_with_chip_files_and_wide_circuits() {
+    let d = Dir::new(
+        "report",
+        &[
+            (
+                "in/c.cliq",
+                "CHIP file chip.txt\nH [0]\nCNOT [0,2]\nNOISE LINK 0-1 = 0.2\n",
+            ),
+            ("in/chip.txt", "0-1\n1-2\n"),
+            ("in/wide.cliq", "NOISE FROM ibm_fez\nH [0]\nCNOT [0,29]\n"),
+        ],
+    );
+    // the chip file is found beside the circuit, from another folder too
+    let (code, out, err) = d.cliq(&["noise", "in/c.cliq"], "");
+    assert_eq!(code, 0, "{err}");
+    assert!(out.contains("Total variation distance"), "{out}");
+    // a real chip's noise on a wide circuit: drawn and mapped, no report
+    let (code, out, err) = d.cliq(&["draw", "in/wide.cliq"], "");
+    assert_eq!(code, 0, "{err}");
+    assert!(out.contains("from ibm_fez"), "{out}");
+    let (code, out, err) = d.cliq(&["map", "in/wide.cliq"], "");
+    assert_eq!(code, 0, "{err}");
+    assert!(out.contains("Chip: ibm_fez"), "{out}");
+    let (code, _, err) = d.cliq(&["noise", "in/wide.cliq"], "");
+    assert!(code == 1 && err.contains("at most 24"), "{err}");
+    // and it is not the noise of a chip from a file
+    let args = ["in/c.cliq", "--noise", "ibm_fez", "--json"];
+    let (code, _, err) = d.cliq(&args, "");
+    assert!(code == 1 && err.contains("write 'CHIP ibm_fez'"), "{err}");
+}

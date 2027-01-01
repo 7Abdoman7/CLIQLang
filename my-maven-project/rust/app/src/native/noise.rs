@@ -4,8 +4,11 @@
 use std::cell::RefCell;
 use std::io::Read as _;
 use std::path::{Path, PathBuf};
+use std::rc::Rc;
 
+use super::calibration;
 use super::channels::{self, Channel};
+use super::chip_noise::Chipped;
 use super::{
     ALIASES, CUSTOM, Circuit, Line, Lines, Op, PARSE_WARNINGS, RED, Scope, check_depth, eval_entry,
     gates, java_double, noise_word, paint, parse_list, reading, route, set_fail, strip_comment,
@@ -32,6 +35,8 @@ pub(super) struct Noise {
     pub routing: bool,
     /// Rates for one gate or qubit ([`Rules`]) change something.
     pub narrow: bool,
+    /// `NOISE FROM` a chip: its errors come in addition (`chip_noise.rs`).
+    pub chip: bool,
 }
 
 impl Noise {
@@ -47,6 +52,7 @@ impl Noise {
         joint: false,
         routing: false,
         narrow: false,
+        chip: false,
     };
 
     pub fn any(&self) -> bool {
@@ -61,6 +67,7 @@ impl Noise {
             || self.joint
             || self.routing
             || self.narrow
+            || self.chip
     }
 
     fn slot(&mut self, kind: Kind) -> &mut f64 {
@@ -191,6 +198,8 @@ pub(super) struct Rules {
     list: Vec<Rule>,
     times: Vec<Time>,
     channels: Vec<Channel>,
+    /// The chip of `NOISE FROM ibm_...`.
+    pub chip: Option<Rc<Chipped>>,
 }
 
 /// Past this a file is a mistake, and looking a rate up would slow every gate down.
@@ -227,7 +236,8 @@ impl Rules {
 
     /// Each rate in words, such as `bit flip 1 on CX qubit [0]`.
     pub fn described(&self, number: impl Fn(f64) -> String) -> impl Iterator<Item = String> {
-        self.list.iter().map(move |r| {
+        let chip = self.chip.iter().map(|c| c.listed());
+        chip.chain(self.list.iter().map(move |r| {
             let mut on = String::new();
             if let Some(g) = &r.gate {
                 let alias = ALIASES
@@ -253,11 +263,11 @@ impl Rules {
                 ),
                 _ => format!("{} {}{on}", r.kind.words(), number(r.p)),
             }
-        })
+        }))
     }
 
     pub fn len(&self) -> usize {
-        self.list.len()
+        self.list.len() + usize::from(self.chip.is_some())
     }
 
     /// A rate for one gate or qubit of the kinds every gate has takes effect.
@@ -287,22 +297,30 @@ impl Circuit {
         n
     }
 
-    /// The chances that qubit `q` is read wrong: `[0 read as 1, 1 read as 0]`.
-    pub(super) fn readout(&self, q: usize) -> [f64; 2] {
-        self.rules
-            .rule(Kind::Meas, None, q)
-            .map_or([self.noise.meas, self.noise.meas1], |r| [r.p, r.p1])
+    /// The chances that qubit `q` is read wrong: `[0 read as 1, 1 read as 0]`, at the step
+    /// `step` of a chip (0: at the end). A `MEAS_ERROR` line replaces the chip's values.
+    pub(super) fn readout(&self, q: usize, step: u32) -> [f64; 2] {
+        let own = self.rules.rule(Kind::Meas, None, q).map(|r| [r.p, r.p1]);
+        let all = [self.noise.meas, self.noise.meas1];
+        match &self.rules.chip {
+            Some(chip) if own.is_none() && all == [0.0, 0.0] => chip.readout(q, step),
+            _ => own.unwrap_or(all),
+        }
     }
 
     pub(super) fn has_readout_error(&self) -> bool {
-        (0..self.qubits).any(|q| self.readout(q).iter().any(|&p| p > 0.0))
+        (0..self.qubits).any(|q| self.readout(q, 0).iter().any(|&p| p > 0.0))
     }
 
     /// `T1` and `T2` of qubit `q` in nanoseconds, when it relaxes. Without a `T2` line there
-    /// is no pure dephasing (`T2 = 2 T1`); without a `T1` line no decay.
-    pub(super) fn relaxation(&self, q: usize) -> Option<(f64, f64)> {
+    /// is no pure dephasing (`T2 = 2 T1`); without a `T1` line no decay. With a chip they are
+    /// those of the chip qubit it sits on at `step` (0: at the end).
+    pub(super) fn relaxation(&self, q: usize, step: u32) -> Option<(f64, f64)> {
         if !self.noise.timed {
             return None;
+        }
+        if let Some(chip) = &self.rules.chip {
+            return chip.relaxation(q, step);
         }
         let t1 = self.rules.rate(Kind::T1, None, q);
         let t2 = self.rules.rate(Kind::T2, None, q);
@@ -346,6 +364,14 @@ impl Circuit {
 
     /// How long the step `op` takes, in nanoseconds.
     pub(super) fn duration(&self, op: &Op) -> f64 {
+        if let Some(ns) = self
+            .rules
+            .chip
+            .as_ref()
+            .and_then(|c| c.duration(op.chip_step))
+        {
+            return ns;
+        }
         if channels::is_routing_step(op) {
             // three CNOTs between the chip's two qubits, one of which may hold none of the
             // circuit's
@@ -427,6 +453,194 @@ impl Circuit {
             said = format!("{said} ({own} more NOISE TIME for single gates or qubits)");
         }
         said
+    }
+}
+
+// ---- Noise one source at a time -------------------------------------------------------------------
+
+/// One thing that makes a circuit noisy, as the noise report turns it off.
+#[derive(Clone, Copy, PartialEq)]
+pub(super) enum Source {
+    Dep,
+    Fid,
+    Damp,
+    Phase,
+    Bit,
+    Readout,
+    Dep2,
+    Idle,
+    /// `NOISE T1` and `T2` together: one without the other is another noise.
+    Relaxation,
+    Channel(usize),
+    /// `NOISE SWAP` and `LINK`.
+    Swap,
+    ChipGates,
+    ChipRelaxation,
+    ChipReadout,
+}
+
+/// Clears the SWAP noise of the routing steps.
+fn quiet_swaps(ops: &mut [Op]) {
+    for op in ops {
+        if let Some(c) = &mut op.cond {
+            quiet_swaps(&mut c.body);
+        } else if op.info.is_some() {
+            op.params.clear();
+        }
+    }
+}
+
+fn noisy_swaps(ops: &[Op]) -> bool {
+    ops.iter().any(|op| match &op.cond {
+        Some(c) => noisy_swaps(&c.body),
+        None => op.info.is_some() && op.params.first().is_some_and(|&p| p > 0.0),
+    })
+}
+
+impl Circuit {
+    /// The sources of noise this circuit has, each with the words for it.
+    pub(super) fn noise_sources(&self) -> Vec<(String, Source)> {
+        let mut out = Vec::new();
+        if !self.noise.any() {
+            return out;
+        }
+        let has = |kind: Kind| self.rules.any_of(|k| k == kind);
+        let mut add = |yes: bool, name: &str, source| {
+            if yes {
+                out.push((name.to_string(), source));
+            }
+        };
+        let ruled = |kind: Kind, none: f64| {
+            self.rules
+                .list
+                .iter()
+                .any(|r| r.kind == kind && (r.p != none || r.p1 != none))
+        };
+        let n = &self.noise;
+        add(n.dep > 0.0 || has(Kind::Dep), "NOISE DEP", Source::Dep);
+        add(
+            n.fid != 1.0 || ruled(Kind::Fid, 1.0),
+            "NOISE FID",
+            Source::Fid,
+        );
+        add(n.damp > 0.0 || has(Kind::Damp), "NOISE DAMP", Source::Damp);
+        add(
+            n.phase > 0.0 || has(Kind::Phase),
+            "NOISE PHASEFLIP",
+            Source::Phase,
+        );
+        add(n.bit > 0.0 || has(Kind::Bit), "NOISE BITFLIP", Source::Bit);
+        add(
+            n.meas > 0.0 || n.meas1 > 0.0 || ruled(Kind::Meas, 0.0),
+            "NOISE MEAS_ERROR",
+            Source::Readout,
+        );
+        add(has(Kind::Dep2), "NOISE DEP2", Source::Dep2);
+        add(has(Kind::Idle), "NOISE IDLE", Source::Idle);
+        add(
+            has(Kind::T1) || has(Kind::T2),
+            "NOISE T1 and T2",
+            Source::Relaxation,
+        );
+        for (i, c) in self.rules.channels.iter().enumerate() {
+            add(
+                has(Kind::Channel(i)),
+                &format!("NOISE CHANNEL {}", c.name),
+                Source::Channel(i),
+            );
+        }
+        add(noisy_swaps(&self.ops), "NOISE SWAP and LINK", Source::Swap);
+        if let Some(chip) = &self.rules.chip {
+            let name = chip.name();
+            add(true, &format!("gate errors of {name}"), Source::ChipGates);
+            add(
+                true,
+                &format!("relaxation of {name} (T1, T2)"),
+                Source::ChipRelaxation,
+            );
+            add(
+                true,
+                &format!("readout errors of {name}"),
+                Source::ChipReadout,
+            );
+        }
+        out
+    }
+
+    /// The circuit with one source of noise turned off.
+    pub(super) fn without_noise_of(&self, source: Source) -> Circuit {
+        let mut c = self.clone();
+        let mut drop = |kinds: &[Kind]| c.rules.list.retain(|r| !kinds.contains(&r.kind));
+        match source {
+            Source::Dep => {
+                drop(&[Kind::Dep]);
+                c.noise.dep = 0.0;
+            }
+            Source::Fid => {
+                drop(&[Kind::Fid]);
+                c.noise.fid = 1.0;
+            }
+            Source::Damp => {
+                drop(&[Kind::Damp]);
+                c.noise.damp = 0.0;
+            }
+            Source::Phase => {
+                drop(&[Kind::Phase]);
+                c.noise.phase = 0.0;
+            }
+            Source::Bit => {
+                drop(&[Kind::Bit]);
+                c.noise.bit = 0.0;
+            }
+            Source::Readout => {
+                drop(&[Kind::Meas]);
+                c.noise.meas = 0.0;
+                c.noise.meas1 = 0.0;
+                // a chip would fill the gap with its own values, which are their own source
+                if c.rules.chip.is_some() {
+                    for q in 0..c.qubits {
+                        c.rules.set(Rule {
+                            kind: Kind::Meas,
+                            gate: None,
+                            qubit: Some(q),
+                            p: 0.0,
+                            p1: 0.0,
+                        });
+                    }
+                }
+            }
+            Source::Dep2 => drop(&[Kind::Dep2]),
+            Source::Idle => drop(&[Kind::Idle]),
+            Source::Relaxation => drop(&[Kind::T1, Kind::T2]),
+            Source::Channel(i) => drop(&[Kind::Channel(i)]),
+            Source::Swap => quiet_swaps(&mut c.ops),
+            Source::ChipGates | Source::ChipRelaxation | Source::ChipReadout => {
+                if let Some(chip) = &mut c.rules.chip {
+                    let chip = Rc::make_mut(chip);
+                    match source {
+                        Source::ChipGates => chip.gates_on = false,
+                        Source::ChipRelaxation => chip.relax_on = false,
+                        _ => chip.readout_on = false,
+                    }
+                }
+            }
+        }
+        c.noise.timed = c.noise.chip
+            || c.rules
+                .any_of(|k| matches!(k, Kind::T1 | Kind::T2 | Kind::Idle));
+        c.noise.joint = c
+            .rules
+            .any_of(|k| matches!(k, Kind::Dep2 | Kind::Channel(_)));
+        c
+    }
+
+    /// The circuit as it would run on a perfect machine.
+    pub(super) fn without_noise(&self) -> Circuit {
+        let mut c = self.clone();
+        c.noise = Noise::NONE;
+        c.rules = Rules::default();
+        quiet_swaps(&mut c.ops);
+        c
     }
 }
 
@@ -613,6 +827,10 @@ pub(super) struct Reader {
     timed_line: Option<usize>,
     /// The circuit's `NOISE TIME` lines for a gate or a qubit.
     timed: Vec<(usize, String, Time)>,
+    /// The chip of `NOISE FROM ibm_...`, and its line (`None`: from `--noise`).
+    chip: Option<(Rc<Chipped>, Option<usize>)>,
+    /// Where the first `T1`, `T2` or `TIME` is written, which a chip has its own of.
+    own_time: Option<(String, String)>,
 }
 
 /// What the parser lends the reader for one line.
@@ -685,6 +903,8 @@ impl Reader {
             relaxed: Vec::new(),
             timed_line: None,
             timed: Vec::new(),
+            chip: None,
+            own_time: None,
         }
     }
 
@@ -781,6 +1001,9 @@ impl Reader {
 
     /// `NOISE FROM "file"`.
     fn import(&mut self, quoted: &str, no: usize, sink: &mut Sink) -> Option<()> {
+        if calibration::is_chip_name(&quoted.to_ascii_lowercase()) {
+            return self.chip(&quoted.to_ascii_lowercase(), Some(no));
+        }
         let name = quoted
             .strip_prefix('"')
             .and_then(|q| q.strip_suffix('"'))
@@ -829,9 +1052,50 @@ impl Reader {
     /// The `--noise` file, if one is given: its rates come after the circuit's.
     pub fn extra(&mut self, sink: &mut Sink) -> Option<()> {
         match FILES.with(|f| f.borrow().extra.clone()) {
+            // `--noise ibm_fez` is the chip, unless a file (not a folder) has that name
+            Some(name) if calibration::is_chip_name(&name) && !Path::new(&name).is_file() => {
+                self.chip(&name, None)
+            }
             Some(name) => self.file(Path::new(&name), &name, None, sink),
             None => Some(()),
         }
+    }
+
+    /// `NOISE FROM ibm_fez`.
+    fn chip(&mut self, name: &str, line: Option<usize>) -> Option<()> {
+        let from = line.map_or_else(
+            || "--noise".to_string(),
+            |n| format!("NOISE FROM on line {n}"),
+        );
+        let stop = |why: String| {
+            let msg = format!("Error: {from}: {why}");
+            set_fail(format!("{}\n", paint(RED, &msg)));
+        };
+        match &self.chip {
+            Some((c, _)) if c.name() == name => Some(()),
+            Some((c, _)) => {
+                stop(format!(
+                    "the noise is already that of {}: a circuit runs on one chip",
+                    c.name()
+                ));
+                None
+            }
+            None => match Chipped::load(name) {
+                Ok(c) => {
+                    self.chip = Some((Rc::new(c), line));
+                    Some(())
+                }
+                Err(e) => {
+                    stop(e);
+                    None
+                }
+            },
+        }
+    }
+
+    /// The chip whose noise the circuit has, and its line.
+    pub fn chip_used(&self) -> Option<(&Chipped, Option<usize>)> {
+        self.chip.as_ref().map(|(c, line)| (&**c, *line))
     }
 
     fn file(
@@ -1203,6 +1467,8 @@ impl Reader {
             });
             return None;
         };
+        self.own_time
+            .get_or_insert_with(|| (format!("NOISE {kind}"), at.on()));
         let what = match (kind, rest) {
             ("TIME", [name]) => Some(match name.to_ascii_uppercase().as_str() {
                 "1Q" => Timed::Size(1),
@@ -1469,6 +1735,19 @@ impl Reader {
         self.noise.joint = self
             .rules
             .any_of(|k| matches!(k, Kind::Dep2 | Kind::Channel(_)));
+        if let Some((c, _)) = &self.chip {
+            if let Some((what, on)) = &self.own_time {
+                let msg = format!(
+                    "Error: {what}{on} does not go with the noise of {}, which has its own times for every qubit and gate: remove one of the two",
+                    c.name()
+                );
+                set_fail(format!("{}\n", paint(RED, &msg)));
+                return None;
+            }
+            self.noise.chip = true;
+            self.noise.timed = true;
+            self.rules.chip = Some(c.clone());
+        }
         self.check_relaxation(qubits)?;
         if self.noise.joint {
             self.check_joint(ops)?;

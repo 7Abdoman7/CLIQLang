@@ -109,6 +109,36 @@ fn simulate(
     ))
 }
 
+/// noise_report(src, seed, shots, q0_right, qasm, chip, map, minimize, noise, legacy_seed, path)
+/// -> (the JSON of `cliq noise --json`, warnings)
+#[pyfunction]
+#[pyo3(signature = (src, seed, shots, q0_right, qasm, chip, map, minimize, noise, legacy_seed,
+                    path=None))]
+#[allow(clippy::too_many_arguments)]
+fn noise_report(
+    py: Python<'_>,
+    src: &str,
+    seed: u64,
+    shots: Option<usize>,
+    q0_right: bool,
+    qasm: bool,
+    chip: Option<String>,
+    map: Option<String>,
+    minimize: &str,
+    noise: Option<String>,
+    legacy_seed: bool,
+    path: Option<String>,
+) -> PyResult<(String, Vec<String>)> {
+    let src = src.to_owned();
+    let on = placement(chip, map, minimize, noise, legacy_seed)?;
+    py.detach(move || {
+        beside(path.as_deref(), || {
+            cliq::api::noise_report(program(&src, qasm), seed, shots, q0_right, &on)
+        })
+    })
+    .map_err(err)
+}
+
 /// expectation(observable, statevector, q0_right) -> (value, [(pauli, coeff, value)])
 #[pyfunction]
 #[pyo3(signature = (observable, statevector, q0_right=false))]
@@ -385,6 +415,7 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("__version__", cliq::api::version())?;
     m.add_function(wrap_pyfunction!(simulate, m)?)?;
     m.add_function(wrap_pyfunction!(expectation, m)?)?;
+    m.add_function(wrap_pyfunction!(noise_report, m)?)?;
     m.add_function(wrap_pyfunction!(qubits, m)?)?;
     m.add_function(wrap_pyfunction!(default_seed, m)?)?;
     m.add_function(wrap_pyfunction!(qasm_to_cliq, m)?)?;

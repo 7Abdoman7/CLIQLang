@@ -77,19 +77,19 @@ function simulatorArgs(extra) {
   return kept;
 }
 
-/**
- * `text` with the files of its `NOISE FROM` lines written as full paths from `folder`: the panel runs a copy
- * of the circuit in a temporary folder.
- */
-function besideFile(text, folder) {
-  return text.replace(/^([ \t]*noise[ \t]+from[ \t]+")([^"\n]+)(")/gim, (_, a, name, b) => a + path.resolve(folder, name) + b);
-}
-
 /** The arguments of a run; a `--seed` in `cliq.run.extraArgs` wins. */
 function runArgs(file, extra) {
   const passed = simulatorArgs(extra);
   const own = passed.some((a) => a === '--seed' || a.startsWith('--seed='));
   return [file, '--json', ...(own ? [] : ['--seed', String(SEED)]), ...passed];
+}
+
+/**
+ * The environment of a run. The panel runs a copy of the circuit in a temporary folder, so `cliq` is told
+ * the folder of the circuit itself, where its `NOISE FROM` and `CHIP file` lines are looked up.
+ */
+function runEnv(env, folder) {
+  return { ...env, CLIQ_COLOR: 'never', CLIQ_CIRCUIT_DIR: folder };
 }
 
 /** What the panel lists from the output of `cliq <file> --json`: the likeliest outcomes. */
@@ -104,4 +104,4 @@ function outcomes(run) {
   };
 }
 
-module.exports = { LIVE_QUBITS, pageHtml, tooOld, TOO_OLD, stepOf, outcomes, runArgs, besideFile };
+module.exports = { LIVE_QUBITS, pageHtml, tooOld, TOO_OLD, stepOf, outcomes, runArgs, runEnv };

@@ -1,5 +1,5 @@
 import { useRef, type ReactNode } from 'react'
-import { Boxes, Cpu, GraduationCap, Network, PlugZap, ShieldCheck, SquareTerminal, Waypoints } from 'lucide-react'
+import { Boxes, Cable, Cpu, GraduationCap, Network, PlugZap, ShieldCheck, SquareTerminal, Waves, Waypoints } from 'lucide-react'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useGSAP } from '@gsap/react'
@@ -72,6 +72,18 @@ X [0] [2]
           <Tile className="md:col-span-3" icon={<PlugZap size={20} aria-hidden />} title="Real hardware" foot={<Chip>Run live on IonQ's cloud simulator. IBM and Braket are tested against mock servers only, so far. We are being honest. It is a feature.</Chip>}>
             <p>IBM Quantum, IonQ and Amazon Braket through <code className="font-mono">curl</code>. Nothing is submitted without a confirmation question. Before that, give your circuit a chip shape and <code className="font-mono text-cyan">cliq map</code> shows the SWAPs your qubit placement costs.</p>
           </Tile>
+          <Tile className="md:col-span-6" icon={<Cable size={20} aria-hidden />} title="Big chips, other tools" foot={<Chip tone="cyan">Wiring only: error rates in those files are not read. Mapping needs no state, so no 24-qubit limit there.</Chip>}>
+            <p className="mb-4">Map circuits of up to 1024 qubits. Read chip files from Qiskit, pytket and Amazon Braket with <code className="font-mono text-cyan">CHIP file</code> or <code className="font-mono text-cyan">--chip</code>, trade layouts with <code className="font-mono text-cyan">--map</code> and <code className="font-mono text-cyan">--save-layout</code>, and check what another tool routed.</p>
+            <Terminal title="cliq map">
+<P>cliq map routed.qasm --routed --chip "line 3"</P>{`
+Chip: line 3 (3 qubits)
+Qubits used: 3
+Gates on 2+ qubits: 2   SWAP gates: 0   Depth: 3
+1 gate on qubits that are not joined:
+  line 5: cx on 0, 2
+`}
+            </Terminal>
+          </Tile>
           <Tile className="md:col-span-3" icon={<SquareTerminal size={20} aria-hidden />} title="Python and Jupyter" foot={<Chip tone="cyan">Runs CLIQ, OpenQASM, Qiskit and Cirq circuits on the same simulator. It does not include the cliq command.</Chip>}>
             <Terminal title="python">
 <P>pip install cliq-lang</P>{`
@@ -85,6 +97,28 @@ X [0] [2]
           </Tile>
           <Tile className="md:col-span-3" icon={<ShieldCheck size={20} aria-hidden />} title="Trustworthy" art={<CasesArt />}>
             <p>{facts.cases.toLocaleString('en-US')} recorded end-to-end cases pin the behaviour and are replayed in CI. A <a className="text-ink underline decoration-hairline-strong underline-offset-4 hover:decoration-cyan" href={LINKS.doi}>DOI on Zenodo</a> and a <code className="font-mono">CITATION.cff</code> make it citable.</p>
+          </Tile>
+        </div>
+        {/* outside the pile: on a phone its height would become the height of every card */}
+        <div data-stagger className="mt-4">
+          <Tile icon={<Waves size={20} aria-hidden />} title="Noise, down to the qubit" foot={<Chip tone="cyan">The playground has no files. There, write the rates into the circuit.</Chip>}>
+            <p className="mb-4">Real machines are unfair: one gate is worse, one qubit reads badly. Say which, with <code className="whitespace-nowrap font-mono text-cyan">NOISE DEP CNOT = 0.02</code> or <code className="whitespace-nowrap font-mono text-cyan">NOISE DEP [0] = 0.01</code>. Group rates in a <code className="whitespace-nowrap font-mono text-cyan">{'NOISE { }'}</code> block, or keep them in a file that many circuits share, named in the circuit or with <code className="whitespace-nowrap font-mono text-cyan">--noise FILE</code>.</p>
+            <p className="mb-4">Noise over time too: <code className="whitespace-nowrap font-mono text-cyan">NOISE T1 = 100us</code> and <code className="whitespace-nowrap font-mono text-cyan">T2</code> relax qubits while gates run, <code className="whitespace-nowrap font-mono text-cyan">NOISE IDLE</code> hits the ones that wait, <code className="whitespace-nowrap font-mono text-cyan">DEP2</code> hits a pair together, reading 0 and 1 can fail at different rates, and <code className="whitespace-nowrap font-mono text-cyan">KRAUS</code> takes a channel you write yourself.</p>
+            <div className="grid gap-3 md:grid-cols-2">
+              <Terminal title="device.noise">
+<C># a made-up device</C>{`
+DEP = 0.001
+NOISE {
+  DEP CNOT = 0.02
+  MEAS_ERROR [1] = 0.03
+}`}
+              </Terminal>
+              <Terminal title="bell.cliq">
+<Q>{`NOISE FROM "device.noise"`}</Q>{`
+H [0]
+X [0] [1]`}
+              </Terminal>
+            </div>
           </Tile>
         </div>
       </Section>

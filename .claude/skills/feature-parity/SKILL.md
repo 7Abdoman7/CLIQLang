@@ -53,18 +53,28 @@ methods, not `/` prefixes, and check the Windows CI job even though it is not a 
 
 ## 3. When the change works: documentation, in this order
 
+**The user's rule: every feature is clearly presented in all the docs, on the website and in the
+guide book, in the same pull request as the code.** Not "if it seems affected", and not in a later
+PR. Clear means a reader can find it under its own heading or entry and try it from what is there,
+not one word in a list. Go through all of 1 to 4 for every feature. In the PR description, list
+each place and what was added; a place that truly cannot show the feature gets its reason there.
+A fix or internal change updates whatever described the old behaviour.
+
 1. `CHANGELOG.md`, `## Unreleased`: one bullet naming every surface that changed, with the ADR
    number if there is one (and `editors/vscode/CHANGELOG.md`, also under `## Unreleased`, if the extension changed). Decisions
    go in `my-maven-project/rust/DECISIONS.md`.
 2. `README.md` (usage table, feature list, the Python and extension sections), and
    `python/README.md` for the package.
-3. The guide: `docs/WALKTHROUGH.md` (the chapter for the feature, and 18.5 for a Python function), and `book/` if the change
-   affects what a learner types.
-4. The website, <https://cliqlang.org/>: `web/` (the site sources: feature lists, command reference, install and Python
-   pages, screenshots and examples). If you touched it, build it (`cd web && npm run build && npm run lint`)
-   and look at it in a browser: desktop and phone width, reduced motion, no console errors. Try the
-   commands it tells people to copy. If another branch owns the website, do not edit it here: list in
-   the PR what needs updating. A merge that touches the site deploys it (`pages.yml`).
+3. The walkthrough, `docs/WALKTHROUGH.md` (the chapter for the feature, and 18.5 for a Python
+   function), **and** the guide book, `book/` (a section in the chapter it belongs to, or a new
+   chapter). Rebuild the website so both tabs show it.
+4. The website, <https://cliqlang.org/>: `web/` (a visible entry in the feature section for a new
+   feature, and the command reference, install and Python pages, screenshots and examples). Build
+   it (`cd web && npm run build && npm run lint`) and look at it in a browser: desktop and phone
+   width, reduced motion, no console errors. Try the commands it tells people to copy. The
+   extension's `editors/vscode/README.md` and the playground's README are docs too. A merge that
+   touches the site deploys it (`pages.yml`); if the site will show the feature before a
+   release does, say so in the PR.
 5. `graphify update .` after code changes.
 
 ## 4. Check before saying done

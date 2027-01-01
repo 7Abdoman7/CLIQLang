@@ -60,14 +60,17 @@ two good ones beat six that wait for each other. A job you can finish in a few s
    something they have not agreed to.
 3. **Build in parallel**, by the work split in the spec: `quantum-engineer`, `fullstack-engineer`, and
    `ui-ux-designer` when something is seen. They build against the contract in the spec. `docs-writer` starts
-   when the feature runs, because it runs every example.
+   when the feature runs, because it runs every example. Every feature gets it, and `ui-ux-designer`
+   for the website: all docs, the walkthrough, the guide book and the website show the feature in
+   this same PR (`feature-parity`, section 3). The PR is not ready without them.
 4. **Join.** Read the whole diff yourself. Build once. Regenerate what is generated once, at the end: `npm run
    build` in `web/`, then `graphify update .`.
 5. **Check in parallel**: `tester` and `code-reviewer`; `security-engineer` when the change touches input
    files, network, credentials, hardware, processes or HTML; `supply-chain-auditor` when it touches
    dependencies or workflows. Send each finding to the member who owns the file, with `SendMessage`. Then
    check again only what was fixed. After two rounds, tell the user what is left instead of starting a third.
-6. **Hand over** one pull request for the feature: what it does, how to try it in a minute, what was checked,
+6. **Hand over** one pull request for the feature: what it does, how to try it in a minute, where the docs,
+   guide book and website show it, what was checked,
    what was not, and which surface did not get it and why.
 
 ## Briefs

@@ -1780,6 +1780,11 @@ pub(super) fn run(
             shot_estimate(&terms, &state.a, shots, &mut rng)
         }
     };
+    if let Some((_, e)) = noisy.as_ref().and_then(|x| x.mitigated.as_ref()) {
+        for w in &e.warnings {
+            let _ = writeln!(errors, "{}", warning(&format!("Warning: {w}")));
+        }
+    }
     let final_circuit = ansatz.finalize(&run.theta);
     let elapsed_ms = started.elapsed().as_millis();
 

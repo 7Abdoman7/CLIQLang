@@ -3,12 +3,12 @@
   "mode": "mps",
   "qubits": 1,
   "bit_order": "q0_leftmost",
-  "seed": [..]
+  "seed": 1,
   "bond_dimensions": [],
   "max_bond": 1,
   "truncation_error": 0.0,
   "fidelity_estimate": 1.0,
-  "statevector": [[0.7071067811865476, 0.0], [[..]0.7071067811865476, 0.0]],
+  "statevector": [[0.7071067811865476, 0.0], [0.7071067811865476, 0.0]],
   "probabilities": [0.5000000000000001, 0.5000000000000001],
   "marginals": [[0.5, 0.5]],
   "measured": {}

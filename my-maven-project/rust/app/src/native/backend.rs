@@ -35,6 +35,9 @@ pub(super) trait Backend {
     const DAMPS: bool;
     /// Basis states of the current state (entry `q` of a sample is qubit `q`).
     fn sample(&mut self, shots: usize, rng: &mut Rng) -> Vec<Vec<u8>>;
+    /// Takes over what another history of the same circuit lost to approximation, where that
+    /// is worse than here.
+    fn worst(&mut self, _other: &Self) {}
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -154,6 +157,7 @@ fn drive<B: Backend>(
                 let mut s = mk();
                 let mut m = Outcomes::default();
                 approximated |= noisy::run(&mut s, &mut m, circuit, &mut shot_rng, o.approximate)?;
+                b.worst(&s);
                 for mut bits in s.sample(1, &mut shot_rng) {
                     noisy::misread_all(circuit, &mut bits, &mut shot_rng);
                     all.push(bits);
@@ -183,6 +187,7 @@ fn drive<B: Backend>(
                 let mut s = mk();
                 let mut m = Outcomes::default();
                 run_ops(&mut s, &mut m, &circuit.ops, &mut shot_rng)?;
+                b.worst(&s);
                 all.extend(s.sample(1, &mut shot_rng));
                 if !circuit.registers.is_empty() {
                     records.push(registers_text(&circuit.registers, &m.bits));
@@ -485,6 +490,12 @@ impl Backend for Stabilizer {
 }
 
 impl Backend for MpsBackend {
+    fn worst(&mut self, other: &Self) {
+        let (m, o) = (&mut self.m, &other.m);
+        m.truncation_error = m.truncation_error.max(o.truncation_error);
+        m.fidelity = m.fidelity.min(o.fidelity);
+        m.peak_bond = m.peak_bond.max(o.peak_bond);
+    }
     const DAMPS: bool = true;
     fn apply_one(&mut self, op: &Op, t: usize) -> Result<(), String> {
         MpsBackend::apply_target(self, op, t)

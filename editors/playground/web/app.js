@@ -405,7 +405,8 @@ $('mitigateForm').addEventListener('submit', (event) => {
   const o = r.observables[0];
   const pm = (v, e) => `${v.toFixed(4)} ± ${e.toFixed(4)}`;
   $('mitigated').innerHTML = `<p>&lt;${esc(o.observable)}&gt; ideal <b>${o.ideal.toFixed(4)}</b> · raw <b>${pm(o.raw, o.raw_error)}</b> · mitigated <b>${pm(o.mitigated, o.mitigated_error)}</b></p>`
-    + `<p class="note">${r.shots} shots per Pauli term, seed ${seed}.${o.scales.length ? ` Noise run ${o.scales.map((s) => `${s.scale}×: ${s.value.toFixed(4)}`).join(', ')}.` : ''}${o.clipped.length ? ` Cut back to [-1, 1]: ${esc(o.clipped.join(', '))}.` : ''}</p>`;
+    + `<p class="note">${r.shots} shots per Pauli term, seed ${seed}.${o.scales.length ? ` Noise run ${o.scales.map((s) => `${s.scale}×: ${s.value.toFixed(4)}`).join(', ')}.` : ''}${o.clipped.length ? ` Cut back to [-1, 1]: ${esc(o.clipped.join(', '))} (the edge of the range, not a measurement).` : ''}</p>`
+    + (o.warnings ?? []).map((w) => `<p class="msg err">${esc(w)}</p>`).join('');
 });
 
 function showTab(name) {

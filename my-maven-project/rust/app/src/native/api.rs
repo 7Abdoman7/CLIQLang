@@ -560,6 +560,9 @@ pub struct VqeResult {
     pub ideal_energy: Option<f64>,
     /// With `mitigate`: the corrected energy and its shot error.
     pub mitigated: Option<(f64, f64)>,
+    /// With `shots` or `mitigate`: the energy as the noisy machine measures it (readout errors
+    /// included) and its shot error.
+    pub measured: Option<(f64, f64)>,
 }
 
 /// What `vqe_with` takes besides `vqe`'s arguments.
@@ -638,7 +641,16 @@ pub fn vqe_with(
         seed,
         noise.shots,
     )?;
-    let warnings = lines(&circuit.warnings);
+    let mut warnings = lines(&circuit.warnings);
+    if let Some((_, e)) = s.noisy.as_ref().and_then(|x| x.mitigated.as_ref()) {
+        warnings.extend(e.warnings.iter().cloned());
+        if !e.clipped.is_empty() {
+            warnings.push(format!(
+                "the mitigated energy had terms clipped to [-1, 1] ({}): it means little; use more shots",
+                e.clipped.join(", ")
+            ));
+        }
+    }
     Ok(VqeResult {
         qubits: s.qubits,
         params: s.params,
@@ -651,6 +663,11 @@ pub fn vqe_with(
         circuit: s.circuit,
         warnings,
         ideal_energy: s.noisy.as_ref().map(|x| x.ideal),
+        measured: s
+            .noisy
+            .as_ref()
+            .and_then(|x| x.measured)
+            .map(|m| (m.value, m.error)),
         mitigated: s.noisy.as_ref().and_then(|x| {
             x.mitigated
                 .as_ref()

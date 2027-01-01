@@ -90,7 +90,8 @@ Usage: cliq <file.cliq | file.qasm> [options]
                    relaxation as Pauli errors (an approximation, and labelled so)
   --backend B      statevector (default), stabilizer (Clifford circuits, thousands
                    of qubits) or mps (matrix product state, low entanglement, many
-                   qubits); with --json or --expect, no NOISE
+                   qubits); with --json or --expect. Both take NOISE, except
+                   that stabilizer refuses DAMP and KRAUS channels
   --bond-dim N     with --backend mps: keep at most N singular values per cut
                    (default 1024)
   --cutoff X       with --backend mps: also drop singular values while the
@@ -373,6 +374,11 @@ pub(super) fn run(args: &[OsString], vqe: super::vqe::Options) -> ExitCode {
         && expect
     {
         return error(&format!("--expect and {conv} cannot be used together"));
+    }
+    if o.vqe && o.shots.is_some() {
+        return error(
+            "--vqe asks for the number of shots itself ('Number of shots:'): leave --shots out",
+        );
     }
     if out != Some("--json") {
         for (set, name) in [

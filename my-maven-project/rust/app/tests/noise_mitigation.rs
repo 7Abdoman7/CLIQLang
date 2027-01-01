@@ -551,3 +551,119 @@ fn the_vqe_command_takes_a_noise_file_and_mitigation() {
     let (ok, out) = cliq(&wide, &["--vqe"], "Z0\n50\n1000\nout.json\n");
     assert!(!ok && out.contains("at most 13 qubits"), "{out}");
 }
+
+#[test]
+fn mps_shots_report_the_worst_truncation_of_every_history() {
+    // X [0] happens in half of the histories; only those entangle qubits 1 and 2, which bond
+    // dimension 1 cuts. With seed 2 the first history is not one of them.
+    let src = "NOISE BITFLIP I = 0.5\nI [0]\nCH [0,1]\nCNOT [1,2]\n";
+    let mut r = request(Backend::Mps, 2, None);
+    r.bond_dim = Some(1);
+    let one = api::run_json(src, &r).unwrap().0;
+    assert_eq!(numbers(value(&one, "truncation_error")), [0.0], "{one}");
+    r.shots = Some(2000);
+    let json = api::run_json(src, &r).unwrap().0;
+    let lost = numbers(value(&json, "truncation_error"))[0];
+    let fidelity = numbers(value(&json, "fidelity_estimate"))[0];
+    assert!((lost - 0.5).abs() < 1e-9, "{json}");
+    assert!((fidelity - 0.5).abs() < 1e-9, "{json}");
+    // measurements without noise make every shot its own run too
+    let src = "H [0]\nMEASURE [0]\nCH [0,1]\nCNOT [1,2]\n";
+    let mut r = request(Backend::Mps, 1, Some(200));
+    r.bond_dim = Some(1);
+    for seed in 0..4 {
+        r.seed = seed;
+        let json = api::run_json(src, &r).unwrap().0;
+        let lost = numbers(value(&json, "truncation_error"))[0];
+        assert!((lost - 0.5).abs() < 1e-9, "seed {seed}: {json}");
+    }
+}
+
+#[test]
+fn shots_that_all_agree_still_have_an_error_bar() {
+    // qubit 0 is surely 1: the noise is on qubit 1, so all 1000 shots read -1. One shot in
+    // 1002 reading +1 is the most that is still unremarkable: 2 sqrt(p (1-p) / 1000)
+    let [_, raw, raw_error, fixed, error] =
+        mitigated("NOISE BITFLIP [1] = 0.1\nX [0]\nI [1]\n", "Z0", "zne", 1000);
+    let p: f64 = 1.0 / 1002.0;
+    let floor = 2.0 * (p * (1.0 - p) / 1000.0).sqrt();
+    assert_eq!((raw, fixed), (-1.0, -1.0));
+    assert!((raw_error - floor).abs() < 1e-12, "{raw_error}");
+    // Richardson's weights 15, -10, 3 over 8 of three such errors
+    let want = floor * (15f64 * 15.0 + 100.0 + 9.0).sqrt() / 8.0;
+    assert!((error - want).abs() < 1e-12, "{error}");
+}
+
+#[test]
+fn a_readout_near_half_is_called_meaningless() {
+    let how = |src: &str| {
+        api::mitigate(
+            src,
+            &["Z0".into()],
+            "readout",
+            Some(1000),
+            1,
+            false,
+            &Placement::default(),
+        )
+        .unwrap()
+        .0
+    };
+    let bad = how("NOISE MEAS_ERROR = 0.48\nX [0]\n");
+    assert!(
+        bad.contains("\"warnings\"") && bad.contains("close to 50/50"),
+        "{bad}"
+    );
+    assert!(!how("NOISE MEAS_ERROR = 0.1\nX [0]\n").contains("warnings"));
+    let r = vqe(
+        "NOISE MEAS_ERROR = 0.48\nRy(@) [0]\n",
+        &VqeNoise {
+            mitigate: Some("readout".into()),
+            shots: Some(1000),
+            ..VqeNoise::default()
+        },
+    );
+    assert!(
+        r.warnings.iter().any(|w| w.contains("close to 50/50")),
+        "{:?}",
+        r.warnings
+    );
+}
+
+#[test]
+fn vqe_shots_alone_give_the_measured_energy() {
+    // <Z> = -1 read with 0.1 of errors each way: -0.8
+    let r = vqe(
+        "NOISE MEAS_ERROR = 0.1\nRy(@) [0]\n",
+        &VqeNoise {
+            shots: Some(100_000),
+            ..VqeNoise::default()
+        },
+    );
+    let (value, error) = r.measured.unwrap();
+    assert!((value + 0.8).abs() < 5.0 * error, "{value} +- {error}");
+    // the noisy energy is the state's, without the readout errors
+    assert!((r.energy + 1.0).abs() < 1e-9, "{}", r.energy);
+    assert!(r.mitigated.is_none());
+    assert!(
+        vqe("NOISE DEP = 0.1\nRy(@) [0]\n", &VqeNoise::default())
+            .measured
+            .is_none()
+    );
+}
+
+#[test]
+fn vqe_refuses_shots_on_the_command_line() {
+    let dir = Dir::new("vqe-shots");
+    let f = dir.write("v.cliq", "NOISE DEP = 0.1\nRy(@) [0]\n");
+    for args in [
+        &["--vqe", "--shots", "10"][..],
+        &["--vqe", "--mitigate", "zne", "--shots", "10"],
+    ] {
+        let (ok, text) = cliq(&f, args, "Z0\n10\n100\nout.json\n");
+        assert!(
+            !ok && text.contains("leave --shots out"),
+            "{args:?}: {text}"
+        );
+    }
+}

@@ -37,3 +37,16 @@ def test_noisy_vqe():
     assert math.isclose(r.ideal_energy, -1, abs_tol=1e-6)
     assert abs(r.mitigated_energy + 1) < 0.03 and r.mitigated_error > 0
     assert cliq.vqe("Ry(@) [0]\n", "Z0").ideal_energy is None
+
+
+def test_vqe_shots_give_the_measured_energy():
+    # <Z> = -1 read with 0.1 of errors each way: -0.8, while energy leaves readout out
+    r = cliq.vqe("NOISE MEAS_ERROR = 0.1\nRy(@) [0]\n", "Z0", iterations=50, shots=100_000)
+    assert abs(r.measured_energy + 0.8) < 5 * r.measured_error
+    assert abs(r.energy + 1) < 1e-9 and r.mitigated_energy is None
+    assert cliq.vqe("NOISE DEP = 0.1\nRy(@) [0]\n", "Z0", iterations=50).measured_energy is None
+
+
+def test_a_readout_near_half_warns():
+    m = cliq.mitigate("NOISE MEAS_ERROR = 0.48\nX [0]\n", "Z0", "readout", shots=1000)["Z0"]
+    assert "close to 50/50" in m.warnings[0]

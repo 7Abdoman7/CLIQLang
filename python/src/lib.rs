@@ -369,7 +369,7 @@ fn mitigate(
 
 /// vqe(src, hamiltonian, iterations, optimizer, zero_start, seed, path, noise, mitigate, shots) ->
 /// (qubits, params, energy, exact, theta, iterations, evaluations, history, circuit, warnings,
-/// ideal energy, (mitigated energy, its error))
+/// ideal energy, ((mitigated energy, its error), (measured energy, its error)))
 #[pyfunction]
 #[pyo3(signature = (src, hamiltonian, iterations=300, optimizer="bfgs", zero_start=false, seed=None,
                     path=None, noise=None, mitigate=None, shots=None))]
@@ -398,7 +398,7 @@ fn vqe(
     String,
     Vec<String>,
     Option<f64>,
-    Option<(f64, f64)>,
+    (Option<(f64, f64)>, Option<(f64, f64)>),
 )> {
     let (src, ham, opt) = (src.to_owned(), hamiltonian.to_owned(), optimizer.to_owned());
     let r = py
@@ -428,7 +428,7 @@ fn vqe(
         r.circuit,
         r.warnings,
         r.ideal_energy,
-        r.mitigated,
+        (r.mitigated, r.measured),
     ))
 }
 

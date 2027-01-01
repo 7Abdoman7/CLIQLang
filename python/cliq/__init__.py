@@ -1021,6 +1021,8 @@ class Mitigated:
     """With ``zne``: ``(noise scale, value, error)`` of each run."""
     clipped: List[str]
     """Pauli terms whose corrected value left [-1, 1] and was cut back."""
+    warnings: List[str] = field(default_factory=list)
+    """Why the mitigated value means little, when it does (a readout error close to 50/50)."""
 
 
 def _mitigated(m: Dict) -> Dict[str, Mitigated]:
@@ -1029,6 +1031,7 @@ def _mitigated(m: Dict) -> Dict[str, Mitigated]:
             o["ideal"], o["raw"], o["raw_error"], o["mitigated"], o["mitigated_error"],
             [(int(s["scale"]), s["value"], s["error"]) for s in o["scales"]],
             list(o["clipped"]),
+            list(o.get("warnings", [])),
         )
         for o in m["observables"]
     }
@@ -1190,6 +1193,10 @@ class VqeResult:
     mitigated_energy: Optional[float] = None
     """With ``mitigate``: the corrected energy, and :attr:`mitigated_error` its shot error."""
     mitigated_error: Optional[float] = None
+    measured_energy: Optional[float] = None
+    """With ``shots`` or ``mitigate``: the energy as the noisy machine measures it, readout errors
+    included (``energy`` leaves them out), and :attr:`measured_error` its shot error."""
+    measured_error: Optional[float] = None
 
     @property
     def error(self) -> Optional[float]:
@@ -1218,8 +1225,9 @@ def vqe(
     UCCSD circuit). ``seed`` varies the starts; the default is the one the command line uses.
 
     With ``NOISE`` lines (or ``noise=``, a noise file or a chip) the angles are refined on the
-    energy of the density matrix (up to 13 qubits). ``mitigate`` (see :func:`mitigate`) with
-    ``shots`` per Pauli term also estimates a corrected energy.
+    energy of the density matrix (up to 13 qubits), which leaves readout errors out. ``shots`` per
+    Pauli term also measures the energy as the machine would (``measured_energy``), and
+    ``mitigate`` (see :func:`mitigate`) also estimates a corrected energy.
     """
     if init not in ("random", "zero"):
         raise ValueError("init is 'random' or 'zero'")
@@ -1249,11 +1257,13 @@ def vqe(
         mitigate=mitigate,
         shots=None if shots is None else int(shots),
     )
-    (qubits, params, energy, exact, theta, its, evals, history, circuit, warnings, ideal, fixed) = r
+    (qubits, params, energy, exact, theta, its, evals, history, circuit, warnings, ideal, (fixed, measured)) = r
     return VqeResult(
         ideal_energy=ideal,
         mitigated_energy=None if fixed is None else fixed[0],
         mitigated_error=None if fixed is None else fixed[1],
+        measured_energy=None if measured is None else measured[0],
+        measured_error=None if measured is None else measured[1],
         energy=energy,
         exact_energy=exact,
         theta=np.array(theta, dtype=float),

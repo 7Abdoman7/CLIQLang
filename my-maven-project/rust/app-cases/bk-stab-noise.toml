@@ -1,5 +1,5 @@
 bin.name = "cliq-1.0.0-cli"
-args = ["c.cliq", "--backend", "stabilizer", "--json"]
+args = ["c.cliq", "--backend", "stabilizer", "--json", "--seed", "1"]
 status.code = 0
 fs.sandbox = true
 fs.base = "bk-stab-noise.in"

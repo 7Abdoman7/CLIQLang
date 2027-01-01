@@ -88,6 +88,8 @@ pub(super) struct Estimate {
     pub scales: Vec<(usize, Measured)>,
     /// The Pauli terms whose mitigated value left [-1, 1] and was cut back.
     pub clipped: Vec<String>,
+    /// Why the mitigated value means little, when it does.
+    pub warnings: Vec<String>,
 }
 
 /// The terms of an observable as `--expect` reads it.
@@ -230,7 +232,19 @@ fn sample(
             square += c as f64 * x * x;
         }
         let value = sum / shots as f64;
-        let variance = (square / shots as f64 - value * value).max(0.0);
+        let mut variance = (square / shots as f64 - value * value).max(0.0);
+        let seen = || (0..counts.len()).filter(|&b| counts[b] > 0);
+        let first = seen().next().map_or(value, f);
+        if seen().all(|b| f(b) == first) {
+            // all shots agree, which does not make the value certain: allow for one outcome in
+            // `shots + 2` reading one bit the other way
+            let other = seen()
+                .flat_map(|b| (0..k).map(move |j| b ^ (1 << j)))
+                .map(|b| (f(b) - value).abs())
+                .fold(0.0, f64::max);
+            let rare = 1.0 / (shots as f64 + 2.0);
+            variance = other * other * rare * (1.0 - rare);
+        }
         Measured {
             value,
             error: (variance / shots as f64).sqrt(),
@@ -257,6 +271,29 @@ fn inversion(circuit: &Circuit, ops: &[(char, usize)]) -> Result<Vec<[f64; 2]>, 
                 ));
             }
             Ok([(1.0 - e1 + e0) / d, -(1.0 - e0 + e1) / d])
+        })
+        .collect()
+}
+
+/// Readout errors so close to telling nothing that their inversion blows the shot noise up.
+fn weak_readout(circuit: &Circuit, terms: &[Term]) -> Vec<String> {
+    let mut qubits: Vec<usize> = terms
+        .iter()
+        .flat_map(|(_, ops)| ops.iter().map(|o| o.1))
+        .collect();
+    qubits.sort_unstable();
+    qubits.dedup();
+    qubits
+        .into_iter()
+        .filter_map(|q| {
+            let [e0, e1] = circuit.readout(q, 0);
+            let d = (1.0 - e0 - e1).abs();
+            (d < 0.1).then(|| {
+                format!(
+                    "reading qubit [{q}] is close to 50/50 or stuck (errors {e0:.3} and {e1:.3}): undoing that multiplies the shot noise about {:.0} times, so the mitigated value means little",
+                    1.0 / d
+                )
+            })
         })
         .collect()
 }
@@ -347,7 +384,13 @@ pub(super) fn estimate(
     Ok(observables
         .iter()
         .zip(found)
-        .map(|(terms, runs)| combine(&ideal.amps, n, terms, &runs, scales, method))
+        .map(|(terms, runs)| {
+            let mut e = combine(&ideal.amps, n, terms, &runs, scales, method);
+            if method.readout {
+                e.warnings = weak_readout(circuit, terms);
+            }
+            e
+        })
         .collect())
 }
 
@@ -412,6 +455,7 @@ fn combine(
             Vec::new()
         },
         clipped,
+        warnings: Vec::new(),
     }
 }
 
@@ -451,9 +495,12 @@ pub(super) fn describe(
     if !e.clipped.is_empty() {
         let _ = writeln!(
             out,
-            "  clipped to [-1, 1]: {} (more shots or less noise would help)",
+            "  clipped to [-1, 1]: {} (the edge of the range, not a measurement: more shots or less noise would help)",
             e.clipped.join(", ")
         );
+    }
+    for w in &e.warnings {
+        let _ = writeln!(out, "  warning: {w}");
     }
     out
 }
@@ -472,7 +519,7 @@ pub(super) fn json(
         .map(|(o, e)| {
             let [raw, raw_error] = pair(e.raw);
             let [value, error] = pair(e.mitigated);
-            Json::obj([
+            let mut fields = vec![
                 ("observable", Json::s(o.trim())),
                 ("ideal", Json::Num(e.ideal)),
                 ("raw", raw),
@@ -495,7 +542,19 @@ pub(super) fn json(
                     "clipped",
                     Json::Arr(e.clipped.iter().map(|c| Json::s(c.clone())).collect()),
                 ),
-            ])
+            ];
+            if !e.warnings.is_empty() {
+                fields.push((
+                    "warnings",
+                    Json::Arr(e.warnings.iter().map(|w| Json::s(w.clone())).collect()),
+                ));
+            }
+            Json::Obj(
+                fields
+                    .into_iter()
+                    .map(|(k, v)| (k.to_string(), v))
+                    .collect(),
+            )
         })
         .collect();
     Json::obj([

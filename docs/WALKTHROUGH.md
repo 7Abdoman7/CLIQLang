@@ -2289,7 +2289,7 @@ Some things to know:
   it more likely that the qubit was 0 all along. After `NOISE DAMP = 0.3` and `H [0]`, the step
   says so, and the chance of a 1 has dropped from 50% to 41%:
   `[decoherence] No decay on qubit [0], so |1> is less likely (p=0.30000001192092896)`.
-* VQE mode does not allow noise.
+* VQE mode takes noise too ([chapter 14](#146-noisy-vqe)).
 
 ### Reading mistakes: `NOISE MEAS_ERROR`
 
@@ -2755,7 +2755,8 @@ in single precision, which is why 0.1 shows as 0.10000000149.)
 
 Two things to know: `--density` cannot follow a measurement that later gates depend on, so
 circuits with `if`/`while` on measured bits are refused (`MEASURE` itself is fine and removes
-coherence), and `--backend stabilizer|mps` do not take `NOISE`.
+coherence). `--backend stabilizer|mps` take `NOISE` as sampled histories, not as a density matrix
+([large circuits](#noise-on-large-circuits)).
 
 ### The noise of a real chip: `NOISE FROM ibm_fez`
 
@@ -2908,7 +2909,11 @@ $ cliq bell.cliq --expect "Z0 Z1" --mitigate readout,zne --seed 1
 * **noise run** is the value at 1, 3 and 5 times the noise, already corrected for readout when
   you ask for `readout`.
 * Neither way is exact. `zne` assumes the value changes smoothly with the noise; a value that
-  leaves [-1, 1] is cut back and named.
+  leaves [-1, 1] is cut back and named. Such a value is the edge of the range, not a measurement.
+* When every shot agrees, the `+-` is not 0: CLIQ allows for one outcome in `shots + 2` that did
+  not happen.
+* A qubit that is read almost like a coin toss (`NOISE MEAS_ERROR = 0.48`) cannot really be
+  corrected: CLIQ inverts it, multiplies the shot noise, and warns you.
 
 It needs `NOISE` lines and at most 13 qubits (the chances come from the density matrix), and
 cannot follow `if` or `while`. The change of basis before a measurement is taken to be noiseless.
@@ -3162,7 +3167,8 @@ Clipped to [-1, 1]: Z0 Z1
 ```
 
 * **Noisy Energy** is the lowest the search found with noise. **Ideal Energy (same angles)** is what
-  those angles would give on a perfect machine, and the **Noise Gap** is the difference.
+  those angles would give on a perfect machine, and the **Noise Gap** is the difference. Both
+  describe the state, so the **Noisy Energy** leaves readout errors (`MEAS_ERROR`) out.
 * The **Shot Estimate** now includes the readout errors, as a machine would measure it.
 * **Mitigated Energy** appears with `--mitigate` ([chapter 13](#taking-noise-back-out---mitigate)).
 * The results file gains `ideal_energy`, `noise_gap`, `ideal_optimum` and, with mitigation,
@@ -3170,6 +3176,8 @@ Clipped to [-1, 1]: Z0 Z1
   without your `NOISE` lines.
 
 In Python: `cliq.vqe(ansatz, ham, noise="device.noise", mitigate="zne")`.
+`r.measured_energy` and `r.measured_error` are the Shot Estimate (give `shots=`, or `mitigate=`).
+On the command line `--vqe` asks for the number of shots itself, and refuses `--shots`.
 
 ### 14.7 Other optimisers and starting points
 
@@ -4341,6 +4349,8 @@ cliq chain.cliq --backend mps --bond-dim 16 --json --no-state --shots 100
 
 With 20 qubits or fewer the JSON also has the state vector (to compare with the default
 backend), and with no truncation it equals it to 1e-14. `--expect` uses the chain directly.
+With shots that run the circuit one by one (noise or measurements), `truncation_error`,
+`fidelity_estimate` and `max_bond` are the worst of all those runs.
 
 Things to know: both take `NOISE` ([chapter 13](#noise-on-large-circuits)), but neither takes
 `--density`, `--mitigate` or `--qubits`; with `--seed` both repeat exactly; the OpenQASM import and `--bit-order` work as before.

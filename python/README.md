@@ -205,7 +205,9 @@ round(r.ideal, 3), round(r.raw, 3), round(r.mitigated, 3), round(r.mitigated_err
 ## VQE
 
 With `NOISE` (or `noise=`), `cliq.vqe` refines the angles on the noisy energy (`r.energy`) and
-also gives `r.ideal_energy` at the same angles; `mitigate=` adds `r.mitigated_energy`.
+also gives `r.ideal_energy` at the same angles; `mitigate=` adds `r.mitigated_energy`. The noisy
+energy leaves readout errors out; `shots=` (or `mitigate=`) adds `r.measured_energy` and
+`r.measured_error`, the energy as the machine would measure it.
 
 ```python
 r = cliq.vqe("Ry(@) [0]\n", "Z0 + 0.5*X0", iterations=100)

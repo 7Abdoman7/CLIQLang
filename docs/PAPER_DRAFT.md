@@ -147,8 +147,9 @@ diagonalisation up to 7 qubits and Lanczos up to 16. The shot estimate samples e
 its own eigenbasis and reports the standard error. The JSON file holds the energies, the
 optimised parameters, the optimisation history and the final circuit with angles filled in.
 
-VQE mode refuses circuits with `NOISE` (the energy of a single noisy trajectory is not a
-well-defined objective), `MEASURE`, and `if`/`while` blocks. It has no error mitigation.
+With `NOISE`, VQE mode refines the angles on the energy of the density matrix (up to 13 qubits;
+readout errors are not part of that energy), and `--mitigate` adds a readout-inverted or
+zero-noise-extrapolated estimate. It refuses `MEASURE` and `if`/`while` blocks.
 
 ## 7. Validation
 
@@ -178,14 +179,14 @@ simulators.
 * The default simulator is a dense statevector: memory grows as 2^n, and the limit is 24 qubits.
   Two other backends go further for restricted circuits: a stabilizer tableau (Clifford gates
   only, thousands of qubits) and a matrix product state (little entanglement, tens to hundreds
-  of qubits). Neither takes `NOISE`.
+  of qubits). Both take `NOISE` as sampled histories; the tableau only Pauli errors and resets.
 * Noise is sampled per trajectory by default. `--density` evolves the density matrix for exact
   noise, up to 13 qubits.
 * OpenQASM 2 and 3 import and export exist (`--qasm`, `--to-qasm`, `--to-cliq`); `reset`, `for`,
   classical variables and timing are not read.
 * Hardware: `cliq run ... --device` submits to IBM Quantum, IonQ and Amazon Braket. It is tested
   against mock servers and has been run on IonQ's cloud simulator; `if`/`while` and `NOISE` are not sent to devices.
-* VQE: no noise and no error mitigation. Optimisers are BFGS, L-BFGS, COBYLA and SPSA.
+* VQE with noise: at most 13 qubits. Optimisers are BFGS, L-BFGS, COBYLA and SPSA.
 * The language has no functions with return values and no classical variables beyond measured
   bits and loop indices.
 

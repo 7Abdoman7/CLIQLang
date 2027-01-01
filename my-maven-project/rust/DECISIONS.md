@@ -713,6 +713,9 @@ A step says what damping did when it changed the state: `Applied amplitude dampi
 - VQE with noise: the best angles without noise (the search as before), then one local search from there on `Tr(rho H)` with the chosen optimiser (finite differences of the exact energy). Searching on the noisy energy from eight random starts would cost thousands of density matrix runs. A noisy energy above that of the starting angles is not taken. Up to 13 qubits. A chip charges each gate by its matrix at the ideal angles, and keeps that charge.
 - Mitigation draws `shots` outcomes per Pauli term from the density matrix's chances (basis changes noiseless), then: readout, each bit weighted by the solution of the 2x2 confusion matrix (unbiased, errors from the sample variance); ZNE, every gate as `G (G^-1 G)^k` for scales 1, 3, 5 (the inverse keeps the gate's name, so gate rates follow it; routing SWAPs are repeated) and Richardson `(15 v1 - 10 v3 + 3 v5)/8`. A corrected Pauli value outside [-1, 1] is cut back and named. No probabilistic error cancellation.
 - Mitigation is only on the density matrix: up to 13 qubits, no `if`/`while`. The playground stops at 9.
+- A shot error of 0 is not claimed: when all shots of a term agree, the variance is that of one outcome in `shots + 2` reading one bit the other way. Where `|1 - e0 - e1| < 0.1` the readout inversion still runs but carries a warning.
+- With shots that run one by one, MPS reports the largest truncation error and peak bond and the smallest fidelity estimate of all the runs; the bond dimensions, marginals and expectations are still the first run's.
+- `--vqe` refuses `--shots`: the session asks for them.
 
 **Speed.** The state vector's code is unchanged; `frun` and `--json` of noiseless circuits run as before.
 

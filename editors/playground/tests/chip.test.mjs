@@ -73,13 +73,14 @@ if (!fs.existsSync(wasmPath)) {
     assert.equal(cliq.qubits(setChipLine(withoutSwapNoise(noisy), null)).qubits, 2);
   });
 
-  test('a NOISE SWAP line without = is no noise: the router choice stays out of the run', () => {
+  test('a NOISE SWAP line without = is an error, not SWAP noise', () => {
     for (const line of ['NOISE SWAP 0.1', 'NOISE SWAP 0.1 # p = 0.1']) {
       const src = `CHIP line 2\n${line}\nH [0]\n`;
       assert.equal(hasSwapNoise(src), false, line);
       // what app.js passes with "depth" picked
       const r = cliq.run(src, { minimize: hasSwapNoise(src) ? 'depth' : 'swaps' });
-      assert.equal(r.ok, true, r.error);
+      assert.equal(r.ok, false, line);
+      assert.match(r.error, /has no '='/);
     }
     assert.equal(hasSwapNoise('noise link 0-1=0.2\n'), true);
   });

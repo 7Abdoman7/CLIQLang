@@ -275,15 +275,16 @@ def test_a_hardware_preflight_of_a_loaded_circuit_finds_its_chip_file(tmp_path):
     from cliq.hardware import _File
 
     (tmp_path / "chip.txt").write_text("0-1\n")
-    (tmp_path / "x.cliq").write_text("CHIP file chip.txt\nH [0]\n")
+    (tmp_path / "x.cliq").write_bytes(b"CHIP file chip.txt\r\nH [0]\r\n")
     c = cliq.load(tmp_path / "x.cliq")
     with _File(c) as path:
         assert path == str(tmp_path / "x.cliq")
     # a file changed since it was loaded is not what gets sent
-    (tmp_path / "x.cliq").write_text("X [] [0]\n")
+    (tmp_path / "x.cliq").write_bytes(b"X [] [0]\r\n")
     with _File(c) as path:
         assert path != str(tmp_path / "x.cliq")
-        assert open(path).read() == c.source
+        with open(path, "rb") as f:
+            assert f.read() == c.source.encode()
 
 
 def test_wide_circuits_are_read_but_not_run():

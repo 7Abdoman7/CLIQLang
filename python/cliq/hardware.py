@@ -140,7 +140,8 @@ class _File:
                 name = name.removesuffix(".cliq") + ".qasm"
             self._dir = tempfile.TemporaryDirectory(prefix="cliq-")
             self.path = os.path.join(self._dir.name, name)
-            with open(self.path, "w", encoding="utf-8") as f:
+            # newline="": Windows would otherwise turn a loaded file's CRLF into CR CR LF
+            with open(self.path, "w", encoding="utf-8", newline="") as f:
                 f.write(src)
 
     def __enter__(self) -> str:

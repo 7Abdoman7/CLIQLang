@@ -148,7 +148,11 @@ const KEYWORDS: &[(&str, &str)] = &[
     ),
     (
         "noise",
-        "`NOISE KIND = p`. Sets a noise probability for every gate. Kinds: DEP, FID, DAMP, PHASEFLIP, BITFLIP, MEAS_ERROR. Narrow it with a gate and a qubit (`NOISE DEP CNOT [0] = p`), group rates in `NOISE {` ... `}`, or take them from a file with `NOISE FROM \"name\"`. With a CHIP, `NOISE SWAP = p` and `NOISE LINK a-b = p` put noise on the routing SWAPs.",
+        "`NOISE KIND = p`. Sets a noise probability for every gate. Kinds: DEP, FID, DAMP, PHASEFLIP, BITFLIP, MEAS_ERROR. Narrow it with a gate and a qubit (`NOISE DEP CNOT [0] = p`), group rates in `NOISE {` ... `}`, or take them from a file with `NOISE FROM \"name\"`. Over time: `NOISE T1 = 100us`, `T2`, `TIME` and `IDLE`; on two qubits at once: `DEP2`; your own: `CHANNEL` with a `KRAUS:` line. `NOISE MEAS_ERROR = a b` reads 0 as 1 with chance a and 1 as 0 with chance b. With a CHIP, `NOISE SWAP = p` and `NOISE LINK a-b = p` put noise on the routing SWAPs.",
+    ),
+    (
+        "kraus",
+        "`KRAUS: NAME = [a b c d] [e f g h]`. A noise channel of your own (one or two qubits); use it with `NOISE CHANNEL NAME = p`.",
     ),
     (
         "matrix",
@@ -207,6 +211,27 @@ const NOISE_KINDS: &[(&str, &str)] = &[
         "MEAS_ERROR",
         "readout error: a measurement reports the wrong bit",
     ),
+    ("T1", "NOISE T1 = 100us: how fast |1> decays to |0>"),
+    (
+        "T2",
+        "NOISE T2 = 80us: how fast superpositions lose their phase (at most 2 x T1)",
+    ),
+    (
+        "TIME",
+        "NOISE TIME 2Q = 68ns: how long gates (1Q, 2Q, 3Q, a gate name) and the readout (MEAS) take",
+    ),
+    (
+        "IDLE",
+        "NOISE IDLE = p: X, Y or Z on a qubit for each layer it waits",
+    ),
+    (
+        "DEP2",
+        "NOISE DEP2 CNOT = p: one of the 15 two-qubit Paulis after a two-qubit gate",
+    ),
+    (
+        "CHANNEL",
+        "NOISE CHANNEL NAME = p: the KRAUS: channel NAME after gates",
+    ),
     (
         "SWAP",
         "depolarizing noise on both qubits after each routing SWAP (needs CHIP)",
@@ -243,8 +268,18 @@ const SNIPPETS: &[(&str, &str, &str)] = &[
     ("define", "DEFINE ${1:NAME} = ${2:pi/2}", "named constant"),
     (
         "noise",
-        "NOISE ${1|BITFLIP,PHASEFLIP,DEP,DAMP,FID,MEAS_ERROR,SWAP|} = ${2:0.01}",
+        "NOISE ${1|BITFLIP,PHASEFLIP,DEP,DAMP,FID,MEAS_ERROR,DEP2,IDLE,SWAP|} = ${2:0.01}",
         "noise probability",
+    ),
+    (
+        "noise t1",
+        "NOISE T1 = ${1:100us}\nNOISE T2 = ${2:80us}",
+        "relaxation over time",
+    ),
+    (
+        "kraus",
+        "KRAUS: ${1:DECAY} = [${2:1 0 0 0.9}] [${3:0 0.4358898943540674 0 0}]\nNOISE CHANNEL ${1:DECAY} = ${4:1}",
+        "a noise channel of your own",
     ),
     (
         "noise block",
@@ -329,6 +364,7 @@ fn word_at(line: &str, at: usize) -> Option<(&str, usize, usize)> {
 enum Kind {
     Define,
     Macro,
+    Kraus,
     Matrix,
 }
 
@@ -356,6 +392,7 @@ fn symbols(text: &str) -> Vec<Symbol> {
             "define" => Kind::Define,
             "macro" => Kind::Macro,
             "matrix" => Kind::Matrix,
+            "kraus" => Kind::Kraus,
             _ => continue,
         };
         let name: String = rest.chars().take_while(|&c| is_word(c)).collect();
@@ -374,7 +411,7 @@ fn symbols(text: &str) -> Vec<Symbol> {
                 .trim_end_matches(':')
                 .trim()
                 .to_string(),
-            Kind::Matrix => rest[name.len()..]
+            Kind::Matrix | Kind::Kraus => rest[name.len()..]
                 .trim()
                 .trim_start_matches('=')
                 .trim()
@@ -737,6 +774,10 @@ fn hover(text: &str, line: usize, col: usize) -> Json {
                 "```cliq\nMATRIX: {} = {}\n```\ncustom gate",
                 sym.name, sym.detail
             ),
+            Kind::Kraus => format!(
+                "```cliq\nKRAUS: {} = {}\n```\nnoise channel",
+                sym.name, sym.detail
+            ),
         })
     } else if let Some((_, d)) = NOISE_KINDS
         .iter()
@@ -798,6 +839,14 @@ fn completion(text: &str, line: usize, col: usize) -> Json {
             .next()
             .filter(|_| words.next().is_some() || before.ends_with(char::is_whitespace));
         match kind {
+            // after `CHANNEL`: the channel's name
+            Some(k)
+                if k.eq_ignore_ascii_case("channel") && before.split_whitespace().count() < 3 =>
+            {
+                for s in user.iter().filter(|s| s.kind == Kind::Kraus) {
+                    items.push(item(&s.name, 3, "KRAUS channel", &s.detail));
+                }
+            }
             // after a kind: the gate it is for
             Some(_) => {
                 for (n, _, d) in GATES {
@@ -832,7 +881,8 @@ fn completion(text: &str, line: usize, col: usize) -> Json {
         for (n, sig, d) in GATES {
             items.push(item(n, 3, sig, d));
         }
-        for s in user.iter().filter(|s| s.kind != Kind::Define) {
+        let gates = |s: &&Symbol| !matches!(s.kind, Kind::Define | Kind::Kraus);
+        for s in user.iter().filter(gates) {
             items.push(item(
                 &s.name,
                 3,
@@ -892,7 +942,7 @@ fn document_symbols(text: &str) -> Json {
                 let kind = match s.kind {
                     Kind::Define => 14, // Constant
                     Kind::Macro => 12,  // Function
-                    Kind::Matrix => 12,
+                    Kind::Matrix | Kind::Kraus => 12,
                 };
                 let full = u16len(lines.get(s.line).copied().unwrap_or(""));
                 Json::obj([

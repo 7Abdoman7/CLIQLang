@@ -154,6 +154,17 @@ cliq.simulate(bell, backend="density", noise="device.noise", expect="Z0 Z1").exp
 # {'Z0 Z1': 0.947377778938082}
 ```
 
+The circuit can also let qubits age while they wait (`NOISE T1`, `T2`, `IDLE`), give a joint
+error to two-qubit gates (`NOISE DEP2`) or use a channel of its own (`KRAUS:`). The
+[Walkthrough, chapter 13](https://github.com/7Abdoman7/cliqlang/blob/main/docs/WALKTHROUGH.md#13-a-shaky-computer-noise)
+explains them. Here a 1 waits for as long as T1, so only about 37% are left:
+
+```python
+fade = "NOISE T1 = 100us\nNOISE TIME I = 100us\nX [0]\nI [0]\n"
+cliq.simulate(fade, backend="density", expect="Z0").expectations
+# {'Z0': 0.26447652283262824}
+```
+
 With noise and a `seed`, the state, probabilities and measurements differ from CLIQ 2.6.0 and
 earlier, whose small seeds all gave nearly the same noise; `legacy_seed=True` gives the old
 results. Shot counts are unchanged.
@@ -197,7 +208,7 @@ cliq.mapping(star, minimize="depth").depth_after       # fewer time steps, maybe
 
 `cliq.mapping` returns what `cliq map --json` prints. `chip=` and `map=` override the circuit's
 `CHIP` and `MAP` lines, and are how an OpenQASM circuit gets a chip. Simulation results are the
-same with or without them, unless the circuit has `NOISE SWAP` or `NOISE LINK` lines: then the
+same with or without them, unless the circuit has `NOISE SWAP`, `LINK`, `T1`, `T2` or `IDLE` lines: then the
 routing SWAPs are noisy, `cliq.run` and `cliq.simulate` take `chip=`, `map=` and `minimize=`, and
 `cliq.mapping` also gives `link_noise` and `no_swap_error`.
 

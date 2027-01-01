@@ -429,7 +429,9 @@ def run(
     ``chip``, ``map`` and ``minimize`` (those of :func:`mapping`) change the result; without
     those lines they change nothing and are refused.
 
-    ``noise`` is the path of a noise file, read after the circuit (``cliq --noise``). With
+    ``noise`` is the path of a noise file, read after the circuit (``cliq --noise``). Every
+    ``NOISE`` line works in it and in the circuit, among them ``T1``, ``T2``, ``TIME``, ``IDLE``,
+    ``DEP2``, ``MEAS_ERROR`` with two rates and ``CHANNEL`` with its ``KRAUS:`` line. With
     noise and a seed, ``legacy_seed=True`` draws from the seed as CLIQ 2.6.0 and earlier did.
     """
     placed = chip is not None or map is not None

@@ -72,6 +72,30 @@ Here `⟨Z0 Z1⟩` is 0.81, the same as with noise on every gate: a bit flip on 
 (`NOISE BITFLIP [1] = 0.05`), and keep all the rates of a machine in a file
 ([Walkthrough, chapter 13](../docs/WALKTHROUGH.md#13-a-shaky-computer-noise)).
 
+### Waiting costs too
+
+A qubit goes wrong even when nothing is done to it. **T1** is the time a 1 lasts before it falls
+to 0: after T1, only about 37 out of 100 are left. Here the gate `I`, which does nothing, is made
+to last that long:
+
+```cliq
+# A 1 that fades while it waits
+NOISE T1 = 100us
+NOISE TIME I = 100us
+X [0]
+I [0]
+```
+
+```text
+$ cliq fade.cliq --density --expect Z0
+<Z0> = 0.264476522833
+```
+
+`⟨Z0⟩` is -1 for a sure 1 and +1 for a sure 0. So 0.26 means that most of the qubits have
+already fallen. This is why short circuits do better on real chips. (`NOISE T2`, `IDLE`, errors
+on two qubits at once and channels of your own are in the
+[Walkthrough, chapter 13](../docs/WALKTHROUGH.md#noise-that-takes-time-t1-and-t2).)
+
 ## 10.2 The idea of a code: repetition
 
 The oldest trick against noise is to say things more than once. To send a bit over a noisy

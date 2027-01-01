@@ -23,6 +23,18 @@ The VS Code extension has its own [changelog](editors/vscode/CHANGELOG.md).
   `{"0": 3}`), `cliq map --save-layout` writes one, and `cliq map FILE --routed --chip CHIP` checks a circuit that is
   already on chip qubits (exit 1 when a gate is on unjoined ones). Python: `map=` takes a list or a file, and
   `cliq.check_routed(circuit, chip)` is new. No extension command: use the terminal.
+- Fixed: when a routing SWAP cut a line such as `X [0] [1,2]` in two, `--density` applied the noise of its control
+  twice; sampled shots applied it once. `--density` results of such circuits change.
+- **Noise over time, on two qubits at once, and of your own** (ADR-075). `NOISE T1 = 100us` and `T2 = 80us` relax
+  each qubit for as long as its gates and its waits take (`NOISE TIME` changes the gate times: 32 ns, 68 ns and
+  2.3 us for the readout by default); `NOISE IDLE = p` hits a qubit for each layer it waits; `NOISE DEP2 CNOT = p`
+  is a joint two-qubit error; `NOISE MEAS_ERROR = a b` reads 0 as 1 with chance `a` and 1 as 0 with chance `b`;
+  `KRAUS: NAME = [..] [..]` with `NOISE CHANNEL NAME = p` is a channel of your own. Noisy shot counts with Pauli
+  errors only and no measurement are faster, with the same results.
+  On a chip, `T1`, `T2` or `IDLE` also put the routing SWAPs on the clock, so `--chip` and `--map` change the results.
+  Works in the command line, the prompt, Python and the playground; the VS Code extension highlights, completes and
+  has snippets for the new lines. No new command, option or Python function. Stabilizer, `mps`, VQE and hardware
+  runs do not use these rates, as before.
 - **Noise rates by gate and by qubit, and noise files** (ADR-074). `NOISE DEP CNOT = 0.02`, `NOISE DEP [0] = 0.01`
   and both together (`NOISE DEP CNOT [1] = 0.05`) override the rate for every gate; `NOISE { ... }` groups rates;
   `NOISE FROM "device.noise"` and `--noise FILE` read them from a file. Python: `noise=` on `cliq.run` and

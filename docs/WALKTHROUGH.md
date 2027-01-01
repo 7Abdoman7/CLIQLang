@@ -2215,6 +2215,10 @@ lines at the top of your file:
 | `NOISE DAMP = p` | "Amplitude damping": a 1 can leak down to 0, like a battery running out. |
 | `NOISE MEAS_ERROR = p` | A **reading mistake**: a measurement reports the wrong answer with chance p. |
 
+These are the basic kinds. Further down are noise that builds up with
+[time](#noise-that-takes-time-t1-and-t2), on [two qubits at once](#two-qubits-at-once-noise-dep2), and a kind you
+[write yourself](#a-noise-of-your-own-kraus).
+
 `p` is a chance from 0 to 1: `0.1` means 10%, and `1e-3` or `1/1000` work too. Anything else
 (`2`, `-0.5`, `50%`, a word) is an error:
 
@@ -2433,7 +2437,7 @@ X [0] [1]
 ```
 
 The same lines can live in a file of their own, so that many circuits share one description of a
-machine. A noise file holds only noise lines and `#` comments. Here is
+machine. A noise file holds only noise lines, `KRAUS:` lines and `#` comments. Here is
 [`16d-device.noise`](examples/16d-device.noise):
 
 ```text
@@ -2490,6 +2494,212 @@ circuit's line, but a more exact line in the circuit still wins over a less exac
 
 Two limits: a noise file cannot load another one, and the website's editor has no files, so
 `NOISE FROM` does not work there. Write the lines into the circuit instead.
+
+### Noise that takes time: T1 and T2
+
+So far an accident happens when a gate is used. A real qubit also goes wrong just by **waiting**.
+Two times say how fast:
+
+* **T1**: how long a 1 lasts before it falls back to 0. After a time T1, only about 37 out of
+  100 are still 1.
+* **T2**: how long a superposition keeps its hidden sign, the one `Z` flips. It can be at most
+  twice T1.
+
+Write them with a unit: `ns` (billionths of a second), `us` (millionths) or `ms` (thousandths).
+`NOISE T1 = 100us` is for every qubit, `NOISE T1 [0] = 100us` for one.
+
+Gates take time too. CLIQ assumes 32 ns for a gate on one qubit, 68 ns for two qubits, 408 ns
+for three or more, and 2.3 us for reading. That is much less than T1, so to see the effect, this
+circuit makes `I` (the gate that does nothing) last as long as T1
+([`16e-relaxation.cliq`](examples/16e-relaxation.cliq)):
+
+```cliq
+# A 1 that fades: I does nothing, so make it a 100us wait
+NOISE T1 = 100us
+NOISE TIME I = 100us
+X [0]
+I [0]
+```
+
+```text
+$ cliq 16e-relaxation.cliq
+T1 set to: 100us
+Gate time I set to: 100us
+Gate times: 1Q 32ns, 2Q 68ns, 3Q and more 408ns, readout 2.3us (1 more NOISE TIME for single gates or qubits)
+
+cliq> run 1000
+Shots: 1000
+Qubits: 1
+Results:
+  bitstring  count  probability
+  ---------  ----------  ------------
+  0         646      0.646000
+  1         354      0.354000
+
+cliq> exit
+Exiting.
+```
+
+Without noise the answer is always 1. Here only about a third are left. T2 works the same way on
+a superposition. `H`, a wait, `H` should always give 0, but with this noise it only does so about
+68 times in 100:
+
+```cliq
+# The same wait, for a qubit in superposition
+NOISE T2 = 100us
+NOISE TIME I = 100us
+H [0]
+I [0]
+H [0]
+```
+
+A qubit ages while its own gates run and while it waits for other qubits. Gates on different
+qubits run at the same time, each as early as it can. At the end, every qubit waits until the
+last one is done. CLIQ does not age a qubit during its own reading (that is what `MEAS_ERROR` is
+for).
+
+`NOISE TIME` changes how long things take: `NOISE TIME 1Q = 25ns` (also `2Q`, `3Q`), a gate
+(`NOISE TIME H = 20ns`), a gate on certain qubits (`NOISE TIME CNOT [0,1] = 250ns`) or reading
+(`NOISE TIME MEAS = 1us`).
+
+### Waiting is not free: `NOISE IDLE`
+
+If you do not want to think in seconds, count **layers** instead. A layer is one round of gates
+that happen at the same time. `NOISE IDLE = p` gives a qubit a random `X`, `Y` or `Z` with chance
+p for every layer it sits out.
+
+```cliq
+# Qubit 0 waits while qubit 1 works
+NOISE IDLE = 0.1
+X [0]
+H [1]
+H [1]
+H [1]
+H [1]
+```
+
+```text
+$ cliq idle.cliq --density --expect Z0
+<Z0> = -0.650962958486
+```
+
+Without noise `<Z0>` is -1 (the qubit is surely 1). Qubit 0 sits out three layers, so now it is
+still 1 only about 83 times in 100. (`--density` gives the exact average, see below.) If you give
+both `IDLE` and `T1` or `T2`, a waiting qubit gets both.
+
+### Two qubits at once: `NOISE DEP2`
+
+`DEP` hits each qubit of a gate on its own. `DEP2` is **one** accident on both qubits of a
+two-qubit gate together. There are 15 ways to put nothing, `X`, `Y` or `Z` on two qubits with at
+least one of them not nothing, and `NOISE DEP2 = p` picks one of the 15, each with chance p/15.
+
+```cliq
+# A CNOT that goes wrong on both qubits together
+NOISE DEP2 CNOT = 0.15
+H [0]
+X [0] [1]
+```
+
+```text
+$ cliq dep2.cliq --density --expect "Z0 Z1"
+<Z0 Z1> = 0.839999993642
+```
+
+A perfect Bell pair gives 1. Here 8 of the 15 accidents make the two qubits disagree, each with
+chance 0.01, and `1 - 2 × 8 × 0.01 = 0.84`.
+
+`DEP2` takes a gate, not a qubit. One-qubit gates are not affected by `NOISE DEP2 = p`, and a
+gate on three or more qubits is an error:
+
+```text
+Error: NOISE DEP2 is a two-qubit error, but the gate on line 2 acts on 3 qubit(s): give it to two-qubit gates only, as in 'NOISE DEP2 CNOT = p'
+```
+
+### Reading 0 and 1 wrong differently
+
+On real chips a 1 is often misread more than a 0. Give `MEAS_ERROR` two numbers: first the
+chance of reading a 0 as 1, then of reading a 1 as 0. It takes a qubit too
+(`NOISE MEAS_ERROR [0] = 0.02 0.05`).
+
+```cliq
+# A 1 is read wrong more often than a 0
+NOISE MEAS_ERROR = 0.02 0.10
+X [1]
+```
+
+```text
+$ cliq readout.cliq
+Measurement error set to: 0.019999999552965164 0.10000000149011612
+
+cliq> run 1000
+Shots: 1000
+Qubits: 2
+Results:
+  bitstring  count  probability
+  ---------  ----------  ------------
+  01         907      0.907000
+  00          75      0.075000
+  11          16      0.016000
+  10           2      0.002000
+
+cliq> exit
+Exiting.
+```
+
+The truth is always `01`. Qubit 1 (a 1) is read as 0 about one time in ten, and qubit 0 (a 0) is
+read as 1 about one time in fifty.
+
+### A noise of your own: `KRAUS`
+
+You can describe a kind of noise that CLIQ does not have. It is a list of matrices (the grids of
+numbers of [chapter 11](#11-make-your-own-gates-matrix)), one for each thing that can happen.
+Physicists call such a list a **channel**, and the matrices its **Kraus operators**. Each is
+written row by row: `[a b c d]` for one qubit, 16 numbers for two.
+
+This one lets a 1 fall to 0 with chance 0.19. The first matrix is "nothing fell", the second is
+"it fell" ([`16f-kraus.cliq`](examples/16f-kraus.cliq)):
+
+```cliq
+# My own damping: a 1 falls to 0 with chance 0.19
+KRAUS: MYDECAY = [1 0 0 0.9] [0 0.4358898943540674 0 0]
+NOISE CHANNEL MYDECAY X = 1
+X [0]
+```
+
+```text
+$ cliq 16f-kraus.cliq
+Noise channel MYDECAY for X set to: 1.0
+
+cliq> f
+--> Applying Step 1/1: L4: X C[] T[0]
+  [channel] MYDECAY: operator 1 on qubit [0]
+New State Vector:
+  |1⟩ : 1.000 (P = 1.000000)
+
+cliq> run 1000
+Shots: 1000
+Qubits: 1
+Results:
+  bitstring  count  probability
+  ---------  ----------  ------------
+  1         808      0.808000
+  0         192      0.192000
+
+cliq> exit
+Exiting.
+```
+
+`KRAUS:` only defines the channel. `NOISE CHANNEL NAME = p` puts it on your gates, with chance p
+each time. It can name a gate or a qubit like the other rates (a two-qubit channel takes a gate
+only, as `DEP2` does). The chances of all the things that can happen must add up to 100%, and
+CLIQ checks that:
+
+```text
+Error: KRAUS on line 1 is not a channel: the sum of K^dag K over its operators is off from the identity by 1.900e-1 (at most 1e-8)
+```
+
+All of these lines can go in a noise file or a `NOISE { ... }` block, except `KRAUS:`, which
+may be in a noise file but not in a block.
 
 ### The same seed, the same luck
 
@@ -4404,8 +4614,8 @@ The IBM maps are copies with a date, taken from the fake backends Qiskit publish
 * Without `MAP`, CLIQ suggests one (`Mapping (suggested)`). A `MAP` may name only some qubits; CLIQ
   places the rest. The suggestion is not always the best possible on big chips.
 * `DEFINE` names work in `MAP`, and `draw` shows them beside `q0`, `q1`.
-* `CHIP` and `MAP` change no result (unless you put noise on the SWAPs, below): the state and the
-  counts are numbered by your qubits, as before. A file without `CHIP` behaves as it always did.
+* `CHIP` and `MAP` change no result (unless you add noise on the SWAPs or over time,
+  below): the state and the counts are numbered by your qubits, as before. A file without `CHIP` behaves as it always did.
 * SWAPs made inside an `if` or `while` block are undone at its end, so the mapping after the block
   is known.
 * A wrong line stops with an error that names it, for example a chip too small or a chip qubit
@@ -4445,6 +4655,29 @@ link it uses and the chance that no SWAP goes wrong (here 81.5% and 90.2%); a bl
 
 * Both lines need a `CHIP` line (or `--chip`), and without them nothing changes. With them,
   `--chip`, `--map` and `--minimize` also work with `--json`, `--expect` and `--density`.
+* `NOISE T1`, `T2` and `IDLE` ([chapter 13](#noise-that-takes-time-t1-and-t2)) change results on a
+  chip too, even without the two lines above: a SWAP takes time (three times the `CNOT` time of
+  its two qubits), so the other qubits age while they wait. Then `--chip` and `--map` work with
+  `--json` and `--expect`. Here qubit 0 holds a 1:
+
+  ```cliq
+  # A 1 on qubit 0 waits while a routed CNOT is under way
+  CHIP line 3
+  NOISE T1 = 100us
+  NOISE TIME 2Q = 1us
+  X [0]
+  X [0] [2]
+  ```
+
+  ```text
+  $ cliq wait.cliq --density --expect Z0
+  <Z0> = -0.979466136975
+  $ cliq wait.cliq --density --expect Z0 --map "0->0,1->1,2->2"
+  <Z0> = -0.921578878305
+  ```
+
+  With no `MAP`, CLIQ puts the two qubits side by side and no SWAP is needed. The second run
+  forces them apart, and the one SWAP lets the 1 fade more (`-1` would be a perfect 1).
 * Only the router's SWAPs are hit, not a `SWAP` you wrote. Your other `NOISE` lines act on your
   gates, as before, and not on the router's SWAPs.
 * Shots, the prompt's `f` and `b`, and `--density` include the errors; the stabilizer and MPS
@@ -4683,7 +4916,7 @@ ORACLE [range(0,3)] [3] [5]   # inputs as a range
 ```
 
 ```cliq
-# ---------- chip and placement (change a result only with NOISE SWAP or LINK) ----------
+# ---------- chip and placement (change a result only with NOISE SWAP, LINK, T1, T2 or IDLE) ----------
 # CHIP line 5        # or ring 6, grid 2x3, star 5, full 4, links 0-1, 1-2, ibm_torino, file lab.txt
 # MAP 0->2, 1->0     # circuit qubit 0 sits on chip qubit 2
 
@@ -4701,6 +4934,13 @@ NOISE {                       # the same entries, one per line
     PHASEFLIP [1] = 0.02
 }
 # NOISE FROM "device.noise"   # the rates of a file
+NOISE T1 = 100us              # also T2; ns, us or ms; [0] for one qubit
+NOISE TIME 2Q = 68ns          # gate times: 1Q, 2Q, 3Q, MEAS or a gate
+NOISE IDLE = 0.001            # each layer a qubit waits
+NOISE DEP2 CNOT = 0.01        # one joint error on both qubits
+NOISE MEAS_ERROR [0] = 0.02 0.05   # 0 read as 1, then 1 read as 0
+# KRAUS: NAME = [1 0 0 0.9] [0 0.4358898943540674 0 0]
+# NOISE CHANNEL NAME X = 1    # your own channel, on every X
 # NOISE SWAP = 0.02           # on the router's SWAPs (needs CHIP)
 # NOISE LINK 0-1 = 0.05       # one link of the chip
 

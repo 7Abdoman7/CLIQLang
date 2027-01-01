@@ -668,3 +668,33 @@ fn noise_files_go_with_chip_files_and_wide_circuits() {
     let n = api::in_folder_of(&file, || api::qubits(src.as_str()));
     assert_eq!(n, Ok(30));
 }
+
+#[test]
+fn noise_over_time_goes_with_chip_files() {
+    // device numbers 10 to 13: the SWAPs, and the clock, are those of the same line by hand
+    let d = Dir::new(
+        "time",
+        &[
+            ("c.cliq", "H [0]\nCNOT [0,2]\nX [1]\n"),
+            ("chip.txt", "10-11\n11-12\n12-13\n"),
+            ("t.noise", "T1 = 1us\nIDLE = 0.05\nLINK 10-11 = 0.1\n"),
+        ],
+    );
+    let rho = |chip: &str| {
+        let args = [
+            "c.cliq",
+            "--noise",
+            "t.noise",
+            "--chip",
+            chip,
+            "--density",
+            "--json",
+            "--seed",
+            "1",
+        ];
+        let (code, out, err) = d.cliq(&args, "");
+        assert_eq!(code, 0, "{err}");
+        out
+    };
+    assert_eq!(rho("chip.txt"), rho("device 10-11, 11-12, 12-13"));
+}

@@ -1199,7 +1199,9 @@ fn verified(m: &Model, c: &Change) -> Result<String, String> {
     };
     let noise = |c: &Circuit| {
         let n = c.noise;
-        [n.dep, n.fid, n.damp, n.phase, n.bit, n.meas].map(f64::to_bits)
+        let switches = (n.timed, n.joint);
+        let rates = [n.dep, n.fid, n.damp, n.phase, n.bit, n.meas, n.meas1];
+        (rates.map(f64::to_bits), switches)
     };
     if sigs(&new.circuit) != c.want
         || noise(&new.circuit) != noise(&m.parsed.circuit)

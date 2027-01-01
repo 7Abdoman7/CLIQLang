@@ -103,6 +103,7 @@ Gates on 2+ qubits: 2   SWAP gates: 0   Depth: 3
         <div data-stagger className="mt-4">
           <Tile icon={<Waves size={20} aria-hidden />} title="Noise, down to the qubit" foot={<Chip tone="cyan">The playground has no files. There, write the rates into the circuit.</Chip>}>
             <p className="mb-4">Real machines are unfair: one gate is worse, one qubit reads badly. Say which, with <code className="whitespace-nowrap font-mono text-cyan">NOISE DEP CNOT = 0.02</code> or <code className="whitespace-nowrap font-mono text-cyan">NOISE DEP [0] = 0.01</code>. Group rates in a <code className="whitespace-nowrap font-mono text-cyan">{'NOISE { }'}</code> block, or keep them in a file that many circuits share, named in the circuit or with <code className="whitespace-nowrap font-mono text-cyan">--noise FILE</code>.</p>
+            <p className="mb-4">Noise over time too: <code className="whitespace-nowrap font-mono text-cyan">NOISE T1 = 100us</code> and <code className="whitespace-nowrap font-mono text-cyan">T2</code> relax qubits while gates run, <code className="whitespace-nowrap font-mono text-cyan">NOISE IDLE</code> hits the ones that wait, <code className="whitespace-nowrap font-mono text-cyan">DEP2</code> hits a pair together, reading 0 and 1 can fail at different rates, and <code className="whitespace-nowrap font-mono text-cyan">KRAUS</code> takes a channel you write yourself.</p>
             <div className="grid gap-3 md:grid-cols-2">
               <Terminal title="device.noise">
 <C># a made-up device</C>{`

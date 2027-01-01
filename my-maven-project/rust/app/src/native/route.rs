@@ -526,6 +526,11 @@ pub(super) fn keyword(line: &str) -> Option<(&'static str, &str)> {
 }
 
 impl Raw {
+    /// Whether the file has a `CHIP` line.
+    pub(super) fn has_chip(&self) -> bool {
+        self.chip.is_some()
+    }
+
     pub(super) fn line(&mut self, word: &str, rest: &str, no: usize) -> Result<(), String> {
         if word == "CHIP" {
             let first = self.chip.as_ref().map(|c| c.1);
@@ -2060,10 +2065,12 @@ pub(super) fn marked(circuit: &Circuit, on: &Resolved) -> Result<Circuit, String
     Ok(out)
 }
 
-/// The circuit as the simulators run it: with `NOISE SWAP` or `LINK` lines, routed on its chip
-/// so that the noise sits on the SWAPs; without them, as written.
+/// The circuit as the simulators run it: with `NOISE SWAP` or `LINK` lines, or with noise over
+/// time (`T1`, `T2`, `IDLE`) on a chip, routed on its chip so that the noise sits on the SWAPs;
+/// else as written.
 pub(super) fn with_swap_noise(circuit: Circuit, ask: &Ask) -> Result<Circuit, String> {
-    if circuit.design.noise.is_empty() {
+    let timed = circuit.noise.timed && (ask.any() || circuit.design.chip.is_some());
+    if circuit.design.noise.is_empty() && !timed {
         if ask.any() || ask.minimize != Minimize::default() {
             return Err(NO_EFFECT.into());
         }
@@ -2078,7 +2085,7 @@ pub(super) fn with_swap_noise(circuit: Circuit, ask: &Ask) -> Result<Circuit, St
 }
 
 /// Why `--chip` and friends are refused for a run they would not change.
-pub(super) const NO_EFFECT: &str = "--chip, --map and --minimize change no simulation result without NOISE SWAP or NOISE LINK lines: use them with cliq map, at the prompt, or with --to-qasm --mapped";
+pub(super) const NO_EFFECT: &str = "--chip, --map and --minimize change no simulation result without NOISE SWAP, LINK, T1, T2 or IDLE lines: use them with cliq map, at the prompt, or with --to-qasm --mapped";
 
 /// The depth of `ops`, one layer per gate, a block's body counted once.
 fn depth(ops: &[Op], level: &mut HashMap<usize, usize>) {

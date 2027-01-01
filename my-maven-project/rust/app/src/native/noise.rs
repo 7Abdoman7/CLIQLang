@@ -389,8 +389,8 @@ impl Circuit {
                 Some((2 * u8::from(t.qubits.is_some()) + rank, t.ns))
             })
             .max_by_key(|t| t.0);
-        found.map_or_else(
-            || match (gate, size) {
+        found.map_or(
+            match (gate, size) {
                 (None, _) => channels::TIME_MEAS,
                 (_, 1) => channels::TIME_1Q,
                 (_, 2) => channels::TIME_2Q,

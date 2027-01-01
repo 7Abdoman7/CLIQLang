@@ -2010,9 +2010,9 @@
     "semantic_hash": ""
   },
   "my-maven-project/rust/app/src/native/noise.rs": {
-    "mtime": 1798829316.755684,
-    "seen": 1798829340.6138341,
-    "ast_hash": "7a0319f35971ff258d5a7fc859a17cb2",
+    "mtime": 1798829544.9573023,
+    "seen": 1798829587.8671935,
+    "ast_hash": "84c5c7a31964dc6bbb31999803346e07",
     "semantic_hash": ""
   },
   "my-maven-project/rust/app/tests/noise_rules.rs": {

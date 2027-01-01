@@ -6,6 +6,9 @@ The VS Code extension has its own [changelog](editors/vscode/CHANGELOG.md).
 
 ## Unreleased
 
+- Docs: the guide book (chapter 12), the website's feature list and the extension README now show wide circuits,
+  chip files and mapping import; the team skills require this of every feature in its own pull request.
+
 - **Wide circuits** (ADR-073). Above 24 qubits, up to 1024, `cliq FILE` now opens the prompt without simulating: `draw`,
   `f`, `b`, `map` and the hardware commands work, and `--json`, `--expect` and `--shots` refuse as before. New command
   `cliq draw FILE [width]`. The VS Code extension no longer marks such a circuit as an error and its builder draws it;

@@ -9,8 +9,8 @@ to the user (`feature-interview`), before anything is built. Members started thi
 ## Feature parity
 
 A change is made in the command line, the Python package and the VS Code extension wherever each
-can have it, and when it works the README, the guide book (`docs/WALKTHROUGH.md`, `book/`) and the
-website (`web/`) are updated too. Follow the project skill `feature-parity`
+can have it. Every feature is also clearly presented in all the docs (README files,
+`docs/WALKTHROUGH.md`), the guide book (`book/`) and the website (`web/`), in the same pull request. Follow the project skill `feature-parity`
 (`.claude/skills/feature-parity/SKILL.md`) for the checklist; say in the PR which surface did not
 get a change and why.
 

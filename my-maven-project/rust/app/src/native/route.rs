@@ -221,6 +221,16 @@ impl Chip {
         })
     }
 
+    /// An IBM chip with the links that noise data says work.
+    pub(super) fn calibrated(name: &str, n: usize, links: Vec<(usize, usize)>) -> Chip {
+        Chip {
+            name: name.to_string(),
+            n: n.min(MAX_CHIP),
+            links: tidy(links),
+            shape: Shape::Ibm,
+        }
+    }
+
     pub(super) fn graph(&self) -> Graph {
         Graph::new(self.n, &self.links)
     }
@@ -461,6 +471,11 @@ pub(super) fn keyword(line: &str) -> Option<(&'static str, &str)> {
 }
 
 impl Raw {
+    /// The chip of `NOISE FROM ibm_...`, for a file without a `CHIP` line.
+    pub(super) fn set_chip(&mut self, chip: Chip, line: usize) {
+        self.chip = Some((chip, line));
+    }
+
     /// Whether the file has a `CHIP` line.
     pub(super) fn has_chip(&self) -> bool {
         self.chip.is_some()
@@ -1006,6 +1021,7 @@ fn blank_op(gate: &str, line: usize, targets: Vec<usize>, loops: Vec<(u32, u32)>
         loop_id: None,
         loops,
         params: Vec::new(),
+        chip_step: 0,
     }
 }
 
@@ -1074,6 +1090,13 @@ impl Router<'_> {
         let saved = (!forget).then(|| (self.at.clone(), self.who.clone()));
         for &(x, y) in &back {
             self.emit((x, y), true, line, loops, out);
+            // undone on one way out of the block only: the steps after it do not see it
+            if !forget
+                && !self.quiet
+                && let Some(op) = out.last_mut()
+            {
+                op.split = true;
+            }
             self.exchange(x, y);
         }
         self.swaps += back.len();
@@ -1916,6 +1939,7 @@ pub(super) fn resolve(circuit: &Circuit, ask: &Ask) -> Result<Option<Resolved>, 
             None => return Ok(None),
         },
     };
+    let chip = super::chip_noise::on_chip(circuit, chip)?;
     let n = circuit.qubits;
     check_width(&circuit.ops)?;
     check_fits(&chip, n)?;
@@ -1933,7 +1957,8 @@ pub(super) fn resolve(circuit: &Circuit, ask: &Ask) -> Result<Option<Resolved>, 
         ),
     };
     check_pins(&chip, n, &pins).map_err(|e| format!("{from}: {e}"))?;
-    let base = place(circuit, &chip.graph(), &pins)?;
+    let mut base = place(circuit, &chip.graph(), &pins)?;
+    super::chip_noise::off_bad(circuit, &mut base, &pins);
     let Choice { at, plan, floor } = choose(circuit, &chip, base, &pins, ask.minimize);
     let how = if pins.is_empty() {
         "suggested"
@@ -1958,6 +1983,7 @@ pub(super) fn marked(circuit: &Circuit, on: &Resolved) -> Result<Circuit, String
     let routed = route(circuit, on, false)?;
     let mut out = circuit.with_ops(routed.ops);
     out.design.chip = Some(on.chip.clone());
+    super::chip_noise::annotate(&mut out, on)?;
     Ok(out)
 }
 

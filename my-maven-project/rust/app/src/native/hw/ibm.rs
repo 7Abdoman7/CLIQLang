@@ -194,6 +194,16 @@ pub fn spec(name: &str) -> Result<Spec, String> {
     })
 }
 
+/// The device's calibration, as IBM's properties answer has it.
+pub fn properties(name: &str) -> Result<String, String> {
+    let t = token()?;
+    let resp = call(
+        Request::get(format!("{}/backends/{name}/properties", base())),
+        &t,
+    )?;
+    Ok(resp.body)
+}
+
 /// How many jobs are queued on the device.
 pub fn queue_length(name: &str) -> Result<u64, String> {
     let t = token()?;

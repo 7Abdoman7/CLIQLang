@@ -2705,6 +2705,90 @@ Two things to know: `--density` cannot follow a measurement that later gates dep
 circuits with `if`/`while` on measured bits are refused (`MEASURE` itself is fine and removes
 coherence), and `--backend stabilizer|mps` do not take `NOISE`.
 
+### The noise of a real chip: `NOISE FROM ibm_fez`
+
+CLIQ carries the calibration of six IBM chips (`ibm_fez`, `ibm_marrakesh`, `ibm_kingston`,
+`ibm_pittsburgh`, `ibm_torino`, `ibm_brisbane`), so no account is needed:
+
+```cliq
+# A Bell pair with the errors of IBM's ibm_fez
+NOISE FROM ibm_fez
+H [0]
+CNOT [0,1]
+```
+
+A quoted name (`NOISE FROM "device.noise"`) is a file; a name without quotes is a chip.
+`--noise ibm_fez` does the same from the command line. The numbers are a **dated snapshot, not
+today's machine**, and every run says which day they are from.
+
+What is taken from the data, for each chip qubit and link the circuit uses:
+
+* **Gates.** The circuit is placed on the chip (`CHIP` and `MAP` work as in chapter 19; without
+  them CLIQ picks a layout that needs few SWAPs, not the one with the lowest errors, and prints
+  it). A one-qubit gate costs as many `sx` or `x` pulses as the chip needs (`Z`, `S`, `T`, `Rz`
+  are free), a two-qubit gate as many `cz` or `ecr` gates (`CNOT` 1, `SWAP` 3, `RZZ` 2), `CCX` and
+  `CCZ` 6, `CSWAP` 8. How the pulses around them are counted is a simplification of what a
+  compiler would write. Gates on three or more qubits other than these are refused.
+* **Time.** IBM's reported gate error already includes relaxation, so CLIQ adds only the
+  depolarizing error that `T1` and `T2` do not explain (as Qiskit Aer's `from_backend`), and lets
+  qubits relax for gate and waiting times. `T2` above `2*T1` is cut to `2*T1`, and CLIQ says for
+  how many qubits.
+* **Readout.** The two chances (0 read as 1, 1 read as 0) are kept apart.
+* **Broken links** (error 0.5 or more) and unmeasured qubits are routed around.
+
+Your own `NOISE` lines add to the chip's errors; a `MEAS_ERROR` line replaces the chip's readout
+for its qubit. `T1`, `T2` and `TIME` lines are refused, as the chip has its own. One circuit
+takes one chip, and a `CHIP` line, if there is one, must name it.
+
+With an IBM account, `cliq devices ibm:ibm_fez` also saves today's calibration on your computer
+(under the CLIQ settings folder, in `noise/`), and `NOISE FROM ibm_fez` uses that copy from then
+on ("your saved copy"). Delete the file to go back to the built-in one. The built-in numbers come
+from qiskit-ibm-runtime (Apache 2.0); `cliq noise --license` prints the licence.
+
+### What the noise does: `cliq noise`
+
+`cliq noise FILE` puts the ideal and the noisy chances side by side and says which noise hurts
+most. It works for any `NOISE` lines, not only a chip's:
+
+```text
+$ cliq noise bell-fez.cliq
+Noise report: 2 qubit(s), qubit 0 leftmost, exact, by the density matrix
+  noise of ibm_fez: data of 2025-02-26 (a snapshot, not today's machine)
+  layout on ibm_fez, chosen to need few SWAPs and not by error rates: MAP 0->0, 1->1
+  7 of the 176 links of ibm_fez are broken or not measured and are routed around
+
+  result   ideal    noisy
+  00      0.5000   0.4921
+  11      0.5000   0.4776
+  01      0.0000   0.0155
+  10      0.0000   0.0147
+
+Total variation distance  0.0302
+Hellinger fidelity        0.9697
+State fidelity            0.9874  (before the readout)
+
+What hurts most (fidelity gained with it off):
+  readout errors of ibm_fez       +0.0225   state +0.0000
+  gate errors of ibm_fez          +0.0059   state +0.0097
+  relaxation of ibm_fez (T1, T2)  +0.0015   state +0.0028
+The gains need not add up to what all the noise costs: errors overlap.
+```
+
+* **Total variation distance** is half the sum of the differences between the two columns: 0
+  means the same.
+* **Hellinger fidelity** is `(sum of sqrt(ideal * noisy))^2`, as Qiskit's `hellinger_fidelity`: 1
+  means the same.
+* **State fidelity** compares the quantum states before the readout, so it also sees errors that
+  do not change the chances. It is shown for exact runs of circuits without measurements.
+* **What hurts most** reruns the circuit with one source of noise off and says how much the
+  Hellinger fidelity rises, largest first. Errors overlap, so the gains need not add up.
+
+Up to 13 qubits without `if`/`while` the numbers are exact. Above that, or with `--shots N`, they
+are counted over shots (2000 unless you say), with `+-` standard errors; `--seed` repeats them.
+Noisy shots of large circuits are slow, since each one runs the whole circuit. `--json` prints
+the same report for programs, `noise` at the `cliq>` prompt prints it for the loaded circuit, and
+in Python it is `cliq.noise_report`. The playground has a Noise tab.
+
 ---
 
 ## 14. Finding the lowest energy: VQE mode
@@ -4129,6 +4213,7 @@ the command palette:
 | Estimate Memory, Time and Cost | opens `cliq estimate` (simulator and hardware estimates) beside the editor |
 | Check for a Quantum Device (dry run) | opens `cliq preflight` for an IBM, IonQ or Braket device; nothing is submitted (19.2) |
 | List Quantum Devices, Show Tokens, Explain Circuit, Show Circuit Statistics | open `cliq devices`, `cliq tokens`, `cliq explain` and `cliq stats` |
+| Noise Report (ideal against noisy) | opens `cliq noise` for the file (chapter 13) |
 | Check the CLIQ Installation | opens `cliq doctor` (the version, `curl`, which providers have credentials) |
 | Check Exercise | grades the open file with `cliq check` (see 18.4) |
 | Open Circuit Builder | click and drag gates onto the wires of the open file, in a panel beside it (see 18.3) |
@@ -4313,7 +4398,7 @@ messages from the services are scrubbed of them. `cliq doctor` checks the whole 
 ```bash
 cliq devices                  # every service you are signed in to (the built-in list for the rest)
 cliq devices ionq             # one service
-cliq devices ibm:ibm_fez      # one device: qubits, native gates, limits
+cliq devices ibm:ibm_fez      # one device: qubits, native gates, limits; saves its noise data too
 ```
 
 ### 19.5 Run it
@@ -4782,6 +4867,7 @@ NOISE {                       # the same entries, one per line
     PHASEFLIP [1] = 0.02
 }
 # NOISE FROM "device.noise"   # the rates of a file
+# NOISE FROM ibm_fez          # the errors of a real IBM chip (then: cliq noise FILE)
 NOISE T1 = 100us              # also T2; ns, us or ms; [0] for one qubit
 NOISE TIME 2Q = 68ns          # gate times: 1Q, 2Q, 3Q, MEAS or a gate
 NOISE IDLE = 0.001            # each layer a qubit waits
@@ -4813,7 +4899,7 @@ Other commands: `cliq ansatz uccsd|qaoa`, `cliq hamiltonian --openfermion FILE|-
 Chips (19.9): `cliq map FILE [--chip SHAPE] [--map PAIRS] [--minimize swaps|depth] [--compare] [--json]`, `cliq map --chips`,
 `cliq FILE --to-qasm --mapped`.
 Hardware (chapter 19): `cliq run FILE --device ibm:ibm_fez|ionq:qpu.forte-1|braket:sv1 [--dry-run]
-[--shots N] [--yes]`, `cliq devices`, `cliq job status|results|wait|cancel ID`, `cliq jobs`,
+[--shots N] [--yes]`, `cliq noise FILE [--noise F|ibm_fez] [--shots N] [--seed N] [--json]`, `cliq devices`, `cliq job status|results|wait|cancel ID`, `cliq jobs`,
 `cliq login|logout`, and the helpers `cliq tokens|stats|estimate|explain FILE` and `cliq doctor`.
 Environment: `CLIQ_SEED`, `CLIQ_THREADS`, `CLIQ_FUSION`, `CLIQ_NO_SIMD`, `CLIQ_COLOR`, `CLIQ_DRAW_WIDTH`.
 

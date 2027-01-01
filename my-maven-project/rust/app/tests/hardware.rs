@@ -747,6 +747,8 @@ fn ibm_mock(samples: &'static str, status_seq: &'static [&'static str]) -> Mock 
                 200,
                 "{\"backend_name\":\"ibm_test\",\"n_qubits\":3,\"basis_gates\":[\"cz\",\"id\",\"rz\",\"sx\",\"x\"],\"coupling_map\":[[0,1],[1,0],[1,2],[2,1]],\"max_shots\":4000,\"simulator\":false}".into(),
             ),
+            // a CZ chip of two qubits, as the properties answer has it
+            ("GET", "/api/v1/backends/ibm_test/properties") => (200, TEST_PROPERTIES.into()),
             ("GET", "/api/v1/backends/ibm_test/status") => (200, "{\"length_queue\":7,\"state\":true}".into()),
             ("POST", "/api/v1/jobs") => (200, "{\"id\":\"ibmjob1\"}".into()),
             ("GET", "/api/v1/jobs/ibmjob1") => {
@@ -765,6 +767,17 @@ fn ibm_mock(samples: &'static str, status_seq: &'static [&'static str]) -> Mock 
         }
     }))
 }
+
+const TEST_PROPERTIES: &str = r#"{"last_update_date":"2026-12-01T10:00:00Z",
+"qubits":[
+ [{"name":"T1","value":100,"unit":"us"},{"name":"T2","value":50,"unit":"us"},{"name":"readout_length","value":1.5,"unit":"us"},
+  {"name":"prob_meas1_prep0","value":0.25,"unit":""},{"name":"prob_meas0_prep1","value":0.5,"unit":""}],
+ [{"name":"T1","value":100,"unit":"us"},{"name":"T2","value":50,"unit":"us"},{"name":"readout_length","value":1500,"unit":"ns"},
+  {"name":"readout_error","value":0.02,"unit":""}]],
+"gates":[
+ {"gate":"sx","qubits":[0],"parameters":[{"name":"gate_error","value":0.001,"unit":""},{"name":"gate_length","value":32,"unit":"ns"}]},
+ {"gate":"sx","qubits":[1],"parameters":[{"name":"gate_error","value":0.001,"unit":""},{"name":"gate_length","value":32,"unit":"ns"}]},
+ {"gate":"cz","qubits":[0,1],"parameters":[{"name":"gate_error","value":0.01,"unit":""},{"name":"gate_length","value":68,"unit":"ns"}]}]}"#;
 
 fn ibm_env(tag: &str, mock: &Mock) -> Env {
     Env::new(tag)
@@ -1539,4 +1552,44 @@ fn login_at_the_prompt_needs_a_terminal_and_never_echoes_a_key() {
     let file = env.file("bell.cliq", BELL);
     let o = prompt(&env, &file, &["login ionq", "exit"], None);
     assert!(err(&o).contains("run it in a terminal"), "{}", err(&o));
+}
+
+#[test]
+fn ibm_devices_detail_saves_the_noise_data_that_noise_from_then_uses() {
+    let mock = ibm_mock("[]", &["Completed"]);
+    let env = ibm_env("ibm-noise", &mock);
+    let d = env.run(&["devices", "ibm:ibm_test"]);
+    assert!(d.status.success(), "{}\n{}", out(&d), err(&d));
+    assert!(
+        out(&d).contains("noise data: of 2026-12-01"),
+        "{}\n{}",
+        out(&d),
+        err(&d)
+    );
+    // no account needed from here: the copy is on this machine
+    let off = env.again();
+    let file = off.file("n.cliq", "NOISE FROM ibm_test\nI [0]\nI [1]\n");
+    let o = off.run(&[&file, "--json", "--density"]);
+    assert!(o.status.success(), "{}\n{}", out(&o), err(&o));
+    assert!(
+        err(&o).contains("data of 2026-12-01, your saved copy"),
+        "{}",
+        err(&o)
+    );
+    // qubit 0 is |0>, read as 1 with chance 0.25; qubit 1 with 0.02: P(00) = 0.75 * 0.98
+    assert!(
+        out(&o).contains("\"readout_probabilities\": [0.735, "),
+        "{}",
+        out(&o)
+    );
+    // a saved copy that was tampered with is a plain error
+    let copy = off.dir.join("cfg").join("noise").join("ibm_test.txt");
+    std::fs::write(&copy, "cliq calibration 1\nchip ibm_test\n").unwrap();
+    let o = off.run(&[&file, "--json"]);
+    assert!(!o.status.success());
+    assert!(
+        err(&o).contains("the saved copy of ibm_test cannot be used"),
+        "{}",
+        err(&o)
+    );
 }

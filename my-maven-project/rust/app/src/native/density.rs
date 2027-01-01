@@ -21,7 +21,7 @@
 //! The readout error (`NOISE MEAS_ERROR`) acts on the final probabilities.
 
 use super::{
-    C, Circuit, Mat2, Noise, Op, Register, State, channels, fusion, gate_matrix,
+    C, Circuit, Mat2, Noise, Op, Register, State, channels, chip_noise, fusion, gate_matrix,
     is_loop_control_gate, op_signal, resume_at,
 };
 
@@ -110,9 +110,9 @@ struct Timing<'a> {
 }
 
 impl Timing<'_> {
-    fn relax(&self, f: &mut fusion::Fuser, rho: &mut State, q: usize, dt: f64) {
+    fn relax(&self, f: &mut fusion::Fuser, rho: &mut State, q: usize, dt: f64, step: u32) {
         let n = self.circuit.qubits;
-        let Some((t1, t2)) = self.circuit.relaxation(q) else {
+        let Some((t1, t2)) = self.circuit.relaxation(q, step) else {
             return;
         };
         let (gamma, pz) = channels::relaxation(dt, t1, t2);
@@ -127,12 +127,19 @@ impl Timing<'_> {
         }
     }
 
-    fn idle_until(&mut self, f: &mut fusion::Fuser, rho: &mut State, q: usize, to: (f64, u64)) {
+    fn idle_until(
+        &mut self,
+        f: &mut fusion::Fuser,
+        rho: &mut State,
+        q: usize,
+        to: (f64, u64),
+        step: u32,
+    ) {
         let Some(clock) = &mut self.clock else {
             return;
         };
         let (dt, layers) = clock.wait(q, to);
-        self.relax(f, rho, q, dt);
+        self.relax(f, rho, q, dt, step);
         let p = self.circuit.idle(q);
         if p > 0.0 && layers > 0 {
             let p = channels::idle_chance(p, layers);
@@ -147,13 +154,14 @@ impl Timing<'_> {
         f: &mut fusion::Fuser,
         rho: &mut State,
         qubits: &[usize],
+        step: u32,
     ) -> Option<(f64, u64)> {
         if qubits.is_empty() {
             return None;
         }
         let start = self.clock.as_ref()?.start(qubits);
         for &q in qubits {
-            self.idle_until(f, rho, q, start);
+            self.idle_until(f, rho, q, start, step);
         }
         Some(start)
     }
@@ -172,7 +180,7 @@ impl Timing<'_> {
         let qubits = channels::qubits_of(op);
         if !op.measure {
             for &q in &qubits {
-                self.relax(f, rho, q, dt);
+                self.relax(f, rho, q, dt, op.chip_step);
             }
         }
         if let Some(c) = &mut self.clock {
@@ -185,7 +193,7 @@ impl Timing<'_> {
             return;
         };
         for q in waiting {
-            self.idle_until(f, rho, q, end);
+            self.idle_until(f, rho, q, end, 0);
         }
     }
 }
@@ -218,6 +226,24 @@ fn joint(f: &mut fusion::Fuser, rho: &mut State, circuit: &Circuit, op: &Op, mut
     }
 }
 
+/// The errors of the chip's own gates that a step is made of.
+fn chip_errors(f: &mut fusion::Fuser, rho: &mut State, circuit: &Circuit, op: &Op) {
+    let chip = circuit.rules.chip.as_ref();
+    let Some(step) = chip.and_then(|c| c.errors(op.chip_step)) else {
+        return;
+    };
+    let n = circuit.qubits;
+    for &(q, p) in &step.dep1 {
+        let s = pauli_channel(p / 3.0, p / 3.0, p / 3.0);
+        f.push(rho, fusion::Gate::new(vec![q, n + q], s));
+    }
+    for &(a, b, p) in &step.dep2 {
+        let s = channels::superoperator(&channels::two_qubit_paulis(p), 4);
+        let (a, b) = (a.min(b), a.max(b));
+        f.push(rho, fusion::Gate::new(vec![a, b, n + a, n + b], s));
+    }
+}
+
 /// Evolves |0...0><0...0| through the circuit: the density matrix as a `2n`-qubit state.
 pub(super) fn run(circuit: &Circuit) -> Result<State, String> {
     let n = circuit.qubits;
@@ -231,6 +257,9 @@ pub(super) fn run(circuit: &Circuit) -> Result<State, String> {
             "--density averages over every measurement outcome, so it cannot follow 'if' or 'while' blocks that read one; run this circuit without --density"
                 .into(),
         );
+    }
+    if chip_noise::unplaced(circuit) {
+        return Err("chip noise needs the circuit placed on its chip".into());
     }
     let mut rho = State::zero(2 * n);
     // without rates for one gate or qubit every gate has the same channels
@@ -257,7 +286,7 @@ pub(super) fn run(circuit: &Circuit) -> Result<State, String> {
             // a routing SWAP under `NOISE SWAP`/`LINK`
             let timed = circuit.noise.routing && channels::is_routing_step(op);
             let start = timed
-                .then(|| timing.begin(&mut f, &mut rho, &op.targets))
+                .then(|| timing.begin(&mut f, &mut rho, &op.targets, op.chip_step))
                 .flatten();
             if let Some(&p) = op.params.first() {
                 for &t in &op.targets {
@@ -269,6 +298,7 @@ pub(super) fn run(circuit: &Circuit) -> Result<State, String> {
                     );
                 }
             }
+            chip_errors(&mut f, &mut rho, circuit, op);
             timing.end_step(&mut f, &mut rho, op, start);
             i += 1;
             continue;
@@ -281,7 +311,7 @@ pub(super) fn run(circuit: &Circuit) -> Result<State, String> {
             continue;
         }
         if op.measure {
-            let start = timing.begin(&mut f, &mut rho, &op.targets);
+            let start = timing.begin(&mut f, &mut rho, &op.targets, op.chip_step);
             for &t in &op.targets {
                 channel(&mut f, &mut rho, t, &dephase);
             }
@@ -314,7 +344,7 @@ pub(super) fn run(circuit: &Circuit) -> Result<State, String> {
                 }
             }
         };
-        let start = timing.begin(&mut f, &mut rho, &channels::qubits_of(op));
+        let start = timing.begin(&mut f, &mut rho, &channels::qubits_of(op), op.chip_step);
         let mut across = false;
         if op.gate == "SWAP" || op.big.is_some() || gates.len() != op.targets.len() {
             // one gate across the targets (or none), then the noise
@@ -350,6 +380,7 @@ pub(super) fn run(circuit: &Circuit) -> Result<State, String> {
                 }
             }
         }
+        chip_errors(&mut f, &mut rho, circuit, op);
         timing.end_step(&mut f, &mut rho, op, start);
         i += 1;
     }

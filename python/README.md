@@ -169,6 +169,20 @@ With noise and a `seed`, the state, probabilities and measurements differ from C
 earlier, whose small seeds all gave nearly the same noise; `legacy_seed=True` gives the old
 results. Shot counts are unchanged.
 
+`NOISE FROM ibm_fez` (or `noise="ibm_fez"`) takes the errors of a real IBM chip from a dated
+snapshot built into the package; no account is needed. `cliq.noise_report` compares the ideal and
+the noisy results and ranks what causes the difference:
+
+```python
+r = cliq.noise_report("H [0]\nX [0] [1]\nNOISE FROM ibm_fez\n")
+r.chip, r.chip_date, round(r.hellinger_fidelity, 4)
+# ('ibm_fez', '2025-02-26', 0.9697)
+{bits: round(p, 3) for bits, p in r.noisy.items()}
+# {'00': 0.492, '11': 0.478, '01': 0.016, '10': 0.015}
+[s["source"] for s in r.sources]
+# ['readout errors of ibm_fez', 'gate errors of ibm_fez', 'relaxation of ibm_fez (T1, T2)']
+```
+
 ## VQE
 
 ```python

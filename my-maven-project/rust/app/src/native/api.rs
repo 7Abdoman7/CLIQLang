@@ -193,8 +193,10 @@ fn parse_placed<'a>(
 ) -> Result<(super::Circuit, Vec<String>), String> {
     let ask = super::route::ask(on.chip.as_deref(), on.map.as_deref(), on.minimize);
     let _files = on.files();
-    let (circuit, warnings) = super::route::outside(&ask, || parse(src))?;
-    Ok((super::route::with_swap_noise(circuit, &ask)?, warnings))
+    let (circuit, mut warnings) = super::route::outside(&ask, || parse(src))?;
+    let circuit = super::route::with_swap_noise(circuit, &ask)?;
+    warnings.extend(super::chip_noise::notes(&circuit).iter().cloned());
+    Ok((circuit, warnings))
 }
 
 /// Runs `src` once from |0...0> with every random choice seeded from `seed`, then samples
@@ -252,6 +254,27 @@ pub fn simulate_on<'a>(
         expectations,
         warnings,
     })
+}
+
+/// The report `cliq noise FILE --json` prints for `src`, and the parser's warnings. `shots` of
+/// `None` is exact where the density matrix can be.
+pub fn noise_report<'a>(
+    src: impl Into<Program<'a>>,
+    seed: u64,
+    shots: Option<usize>,
+    q0_right: bool,
+    on: &Placement,
+) -> Result<(String, Vec<String>), String> {
+    narrow();
+    let (circuit, warnings) = parse_placed(src, on)?;
+    let options = super::noise_report::Options {
+        seed,
+        shots,
+        legacy_seed: on.legacy_seed,
+        q0_right,
+    };
+    let report = super::noise_report::report(&circuit, options)?;
+    Ok((report.json(), warnings))
 }
 
 /// The expectation value of `observable` in the state `amps` (CLIQ's order) of `n` qubits.

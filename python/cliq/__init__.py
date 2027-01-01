@@ -38,6 +38,8 @@ __all__ = [
     "statevector",
     "probabilities",
     "expectation",
+    "noise_report",
+    "NoiseReport",
     "load",
     "from_qasm",
     "to_qasm",
@@ -831,6 +833,84 @@ def simulate(
             bool(legacy_seed),
         )
     return SimResult(json.loads(text), warnings)
+
+
+@dataclass
+class NoiseReport:
+    """What :func:`noise_report` found. The bitstrings are in ``bit_order``."""
+
+    qubits: int
+    method: str
+    """``"density"`` (exact) or ``"shots"``."""
+    shots: Optional[int]
+    seed: int
+    chip: Optional[str]
+    """The chip of ``NOISE FROM``, such as ``"ibm_fez"``."""
+    chip_date: Optional[str]
+    """The day its noise data was measured: a snapshot, not today's machine."""
+    notes: List[str]
+    ideal: Dict[str, float]
+    noisy: Dict[str, float]
+    total_variation: float
+    hellinger_fidelity: float
+    state_fidelity: Optional[float]
+    """``<ideal|rho|ideal>`` before the readout; exact runs of circuits without measurements."""
+    sources: List[Dict[str, object]]
+    """One dict for each source of noise, the most harmful first: ``source``, ``gain`` (of
+    Hellinger fidelity with it off), ``fidelity_without``, ``state_fidelity_without``."""
+    warnings: List[str]
+
+
+def noise_report(
+    circuit: CircuitLike,
+    shots: Optional[int] = None,
+    seed: Optional[int] = None,
+    bit_order: str = "q0-left",
+    chip: Optional[str] = None,
+    map: MapLike = None,
+    minimize: str = "swaps",
+    noise: Union[str, os.PathLike, None] = None,
+    legacy_seed: bool = False,
+) -> NoiseReport:
+    """What the noise of ``circuit`` does to it (``cliq noise FILE``): ideal and noisy chances
+    side by side, how far apart they are, and what each source of noise costs.
+
+    Up to 13 qubits without ``if``/``while`` blocks the noisy chances are exact; else, or with
+    ``shots``, they are counted. ``noise`` is a noise file, or a chip such as ``"ibm_fez"``.
+    The other arguments are those of :func:`run`.
+    """
+    if shots is not None:
+        shots = int(shots)
+        if shots <= 0:
+            raise ValueError("shots is a positive whole number")
+    seed = _native.default_seed() if seed is None else int(seed)
+    if seed < 0:
+        raise ValueError("seed is a whole number >= 0")
+    placed = chip is not None or map is not None
+    program, qasm = _source(circuit) if placed else _program(circuit)
+    with _inside(_folder(circuit)):
+        text, warnings = _call(
+            _native.noise_report, program, seed, shots, _qiskit_order(bit_order), qasm, chip,
+            _map_text(map), minimize, None if noise is None else os.fspath(noise), bool(legacy_seed),
+        )
+    r = json.loads(text)
+    on = r["chip"] or {}
+    return NoiseReport(
+        qubits=r["qubits"],
+        method=r["method"],
+        shots=r["shots"],
+        seed=int(r["seed"]),
+        chip=on.get("name"),
+        chip_date=on.get("date"),
+        notes=r["notes"],
+        ideal={o["bits"]: o["ideal"] for o in r["outcomes"]},
+        noisy={o["bits"]: o["noisy"] for o in r["outcomes"]},
+        total_variation=r["total_variation"],
+        hellinger_fidelity=r["hellinger_fidelity"],
+        state_fidelity=r["state_fidelity"],
+        sources=r["sources"],
+        warnings=warnings,
+    )
 
 
 # ---- VQE and the circuits and Hamiltonians that go with it ----

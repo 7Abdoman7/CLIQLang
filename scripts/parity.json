@@ -5,6 +5,7 @@
     "ansatz": {"python": "uccsd", "vscode": "none: prints source to redirect into a file; run it in the terminal"},
     "hamiltonian": {"python": "hamiltonian", "vscode": "none: prints text to redirect into a file; run it in the terminal"},
     "map": {"python": "mapping", "vscode": "none: type map at the cliq> prompt of the terminal the play button opens"},
+    "noise": {"python": "noise_report", "vscode": "cliq.noiseReport"},
     "lsp": {"python": "none: a server for editors", "vscode": "cliq.restartServer"},
     "run": {"python": "hardware.run", "vscode": "none: the extension never submits a job; use the terminal, which asks first"},
     "preflight": {"python": "hardware.preflight", "vscode": "cliq.preflight"},

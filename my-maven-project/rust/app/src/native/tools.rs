@@ -97,6 +97,7 @@ Without --seed, CLIQ_SEED is used, and without that a fresh seed.
 
 Other commands:
   cliq map FILE           the circuit on its chip: mapping and SWAPs (cliq map --help)
+  cliq noise FILE         ideal against noisy, and what hurts most (cliq noise --help)
   cliq check FILE         grade a guide-book exercise (cliq check --list)
   cliq ansatz uccsd|qaoa  print a UCCSD or QAOA circuit to run with --vqe
   cliq hamiltonian --openfermion FILE | --maxcut EDGES
@@ -487,7 +488,12 @@ pub(super) fn run(args: &[OsString]) -> ExitCode {
         return error(route::NO_EFFECT);
     } else {
         match route::with_swap_noise(circuit, &ask) {
-            Ok(c) => c,
+            Ok(c) => {
+                for note in super::chip_noise::notes(&c) {
+                    let _ = writeln!(std::io::stderr().lock(), "{note}");
+                }
+                c
+            }
             Err(e) => return error(&e),
         }
     };
@@ -961,7 +967,7 @@ pub(super) fn density_json(
         if qiskit { b.chars().rev().collect() } else { b }
     };
     let probs = density::probabilities(rho, n);
-    let readout = density::with_readout_error(&probs, n, |q| circuit.readout(q));
+    let readout = density::with_readout_error(&probs, n, |q| circuit.readout(q, 0));
     let expectations = o
         .expect
         .iter()

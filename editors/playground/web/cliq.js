@@ -56,6 +56,9 @@ export async function load(source) {
     /** Runs once, then samples `shots` more runs. */
     run: (src, { seed = 1, shots = 0, minimize = 'swaps' } = {}) =>
       take(withText(src, (p, n) => x.run(p, n, seed >>> 0, shots >>> 0, minimize === 'depth' ? 1 : 0))),
+    /** What the noise does (`cliq noise --json`), or `{ error }`. */
+    noiseReport: (src, { seed = 1, minimize = 'swaps' } = {}) =>
+      take(withText(src, (p, n) => x.noise_report(p, n, seed >>> 0, minimize === 'depth' ? 1 : 0))),
     /** `{ error, warnings }` from CLIQ's own parser. */
     diagnose: (src) => take(withText(src, (p, n) => x.diagnose(p, n))),
     /** `{ qasm }` or `{ error }`. */
@@ -83,6 +86,11 @@ export async function load(source) {
   };
   return Object.fromEntries(Object.entries(api).map(([name, fn]) => [name, (...a) => safely(() => fn(...a))]));
 }
+
+// only lines CLIQ reads as settings: `NOISE ... =`, `NOISE FROM` or a block
+const NOISY = /^[ \t]*noise\b[^#\n]*(=|\{|\bfrom\b)/im;
+/** Whether the circuit asks for noise, so that there is a noise report to show. */
+export const hasNoise = (src) => NOISY.test(src);
 
 /** The 1-based line number in a parser message, or null. */
 export function lineOf(message) {

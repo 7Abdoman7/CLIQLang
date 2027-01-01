@@ -148,7 +148,7 @@ const KEYWORDS: &[(&str, &str)] = &[
     ),
     (
         "noise",
-        "`NOISE KIND = p`. Sets a noise probability for every gate. Kinds: DEP, FID, DAMP, PHASEFLIP, BITFLIP, MEAS_ERROR. Narrow it with a gate and a qubit (`NOISE DEP CNOT [0] = p`), group rates in `NOISE {` ... `}`, or take them from a file with `NOISE FROM \"name\"`. Over time: `NOISE T1 = 100us`, `T2`, `TIME` and `IDLE`; on two qubits at once: `DEP2`; your own: `CHANNEL` with a `KRAUS:` line. `NOISE MEAS_ERROR = a b` reads 0 as 1 with chance a and 1 as 0 with chance b. With a CHIP, `NOISE SWAP = p` and `NOISE LINK a-b = p` put noise on the routing SWAPs.",
+        "`NOISE KIND = p`. Sets a noise probability for every gate. Kinds: DEP, FID, DAMP, PHASEFLIP, BITFLIP, MEAS_ERROR. Narrow it with a gate and a qubit (`NOISE DEP CNOT [0] = p`), group rates in `NOISE {` ... `}`, or take them from a file with `NOISE FROM \"name\"`, or from a real chip with `NOISE FROM ibm_fez` (a dated snapshot). Over time: `NOISE T1 = 100us`, `T2`, `TIME` and `IDLE`; on two qubits at once: `DEP2`; your own: `CHANNEL` with a `KRAUS:` line. `NOISE MEAS_ERROR = a b` reads 0 as 1 with chance a and 1 as 0 with chance b. With a CHIP, `NOISE SWAP = p` and `NOISE LINK a-b = p` put noise on the routing SWAPs.",
     ),
     (
         "kraus",

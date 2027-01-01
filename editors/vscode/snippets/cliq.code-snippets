@@ -82,6 +82,11 @@
     "body": "NOISE FROM \"${1:device.noise}\"",
     "description": "The noise rates of a file"
   },
+  "noise-chip": {
+    "prefix": "noisechip",
+    "body": "NOISE FROM ibm_${1|fez,marrakesh,kingston,pittsburgh,torino,brisbane|}",
+    "description": "The errors of a real IBM chip (a dated snapshot)"
+  },
   "noise-link": {
     "prefix": "noiselink",
     "body": "NOISE LINK ${1:0}-${2:1} = ${3:0.02}",

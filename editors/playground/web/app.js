@@ -1,4 +1,4 @@
-import { load, lineOf, languageOf, chipOf, hasMap, setMapLine, setChipLine, moveQubit, mapArg, neighbourInDirection, closest, shapesFor, stepText, labelAt, busyLinks, hasSwapNoise, withoutSwapNoise } from './cliq.js';
+import { load, lineOf, languageOf, chipOf, hasMap, setMapLine, setChipLine, moveQubit, mapArg, neighbourInDirection, closest, shapesFor, stepText, labelAt, busyLinks, hasSwapNoise, withoutSwapNoise, hasNoise } from './cliq.js';
 import { encodeShare, decodeShare } from './share.js';
 import { createBuilder } from './builder.js';
 
@@ -377,6 +377,32 @@ function bars(rows) {
 
 const fmt = (x) => (Math.abs(x) < 5e-10 ? '0' : x.toFixed(4).replace(/\.?0+$/, ''));
 
+// The noise report reruns the circuit once for each source of noise: only when its tab is open
+let reportOf = null;
+function showNoise() {
+  if ($('noise').hidden || !reportOf) return;
+  const { code, seed, minimize: mode } = reportOf;
+  reportOf = null;
+  const r = cliq.noiseReport(code, { seed, minimize: mode });
+  if (r.error) { $('noise').innerHTML = `<p class="msg err">${esc(r.error)}</p>`; return; }
+  const pct = (p) => `${(p * 100).toFixed(1)}%`;
+  const top = r.outcomes.slice(0, 32);
+  $('noise').innerHTML = `<p class="note">${r.method === 'density' ? 'Exact' : `${r.shots} shots, seed ${r.seed}`}${r.outcomes_total > top.length ? ` (top ${top.length} of ${r.outcomes_total})` : ''}</p>`
+    + r.notes.map((n) => `<p class="note">${esc(n)}</p>`).join('')
+    + `<p>Hellinger fidelity <b>${r.hellinger_fidelity.toFixed(4)}</b> · total variation distance ${r.total_variation.toFixed(4)}${r.state_fidelity === null ? '' : ` · state fidelity ${r.state_fidelity.toFixed(4)}`}</p>`
+    + top.map((o) => `<div class="row"><span>|${o.bits}⟩</span><span class="bar"><i style="width:${(o.noisy * 100).toFixed(2)}%"></i></span><span>${pct(o.noisy)}<br><small>ideal ${pct(o.ideal)}</small></span></div>`).join('')
+    + (r.sources.length ? `<h3>What hurts most</h3><ul>${r.sources.map((s) => `<li>${esc(s.source)}: ${s.gain >= 0 ? '+' : ''}${s.gain.toFixed(4)} fidelity with it off</li>`).join('')}</ul><p class="note">The gains need not add up to what all the noise costs: errors overlap.</p>` : '');
+}
+
+function showTab(name) {
+  document.querySelectorAll('.tabs button').forEach((x) => x.classList.toggle('on', x.dataset.tab === name));
+  $('states').hidden = name !== 'states';
+  $('shotsTab').hidden = name !== 'shots';
+  $('qasm').hidden = name !== 'qasm';
+  $('noise').hidden = name !== 'noise';
+  showNoise();
+}
+
 function run() {
   const { seed, shots } = input();
   const { error, code, lang } = showDiagnostics();
@@ -416,18 +442,17 @@ function run() {
     states.innerHTML = '<p class="note">Fix the error above to run the circuit.</p>';
     shotsTab.innerHTML = states.innerHTML; $('qasm').textContent = '';
   }
+  const noisy = !error && lang === 'cliq' && hasNoise(code);
+  $('noiseTab').hidden = !noisy;
+  reportOf = noisy ? { code, seed, minimize: hasSwapNoise(code) ? minimize() : 'swaps' } : null;
+  $('noise').textContent = '';
+  if (!noisy && !$('noise').hidden) showTab('states');
+  else showNoise();
   ranWith = depends();
   showStale();
 }
 
-for (const b of document.querySelectorAll('.tabs button')) {
-  b.onclick = () => {
-    document.querySelectorAll('.tabs button').forEach((x) => x.classList.toggle('on', x === b));
-    $('states').hidden = b.dataset.tab !== 'states';
-    $('shotsTab').hidden = b.dataset.tab !== 'shots';
-    $('qasm').hidden = b.dataset.tab !== 'qasm';
-  };
-}
+for (const b of document.querySelectorAll('.tabs button')) b.onclick = () => showTab(b.dataset.tab);
 
 (async () => {
   cliq = await load(new URL('./cliq.wasm', import.meta.url));
@@ -439,7 +464,8 @@ for (const b of document.querySelectorAll('.tabs button')) {
   // Someone's own circuit waits for Run: if it is one that hangs the tab, a reload must not run it again
   // another circuit altogether: the builder forgets its history
   const another = () => { stepAt = selLine = null; builder?.reset(); };
-  const open = (circuit) => { fill(circuit); mine(); ranWith = null; for (const id of ['states', 'shotsTab', 'qasm']) $(id).textContent = ''; another(); showDiagnostics(); showStale(); };
+  const open = (circuit) => { fill(circuit); mine(); ranWith = null; for (const id of ['states', 'shotsTab', 'qasm', 'noise']) $(id).textContent = '';
+    reportOf = null; another(); showDiagnostics(); showStale(); };
   const pick = (name) => { sel.value = name; src.value = examples.find(([n]) => n === name)?.[1] ?? ''; another(); run(); };
   const fromHash = () => {
     const shared = decodeShare(location.hash);

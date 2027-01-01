@@ -12,9 +12,11 @@ use noise::Noise;
 pub mod api;
 mod backend;
 mod banner;
+mod calibration;
 mod channels;
 mod check;
 mod chem;
+mod chip_noise;
 mod density;
 mod diagram;
 mod draw;
@@ -28,6 +30,7 @@ mod limits;
 mod lsp;
 mod mps;
 mod noise;
+mod noise_report;
 mod observe;
 mod optim;
 mod par;
@@ -395,6 +398,8 @@ struct Op {
     /// The angles of a parametric gate, in radians. For a routing SWAP (`route::ROUTE`): the
     /// chance of an error on each qubit it moves, when `NOISE SWAP` or `LINK` gives one.
     params: Vec<f64>,
+    /// With chip noise (`chip_noise.rs`), 1 + this step's place in its table; else 0.
+    chip_step: u32,
 }
 
 /// Measurement outcomes seen so far.
@@ -655,6 +660,7 @@ fn java_double(x: f64) -> String {
     format!("{mant}E{exp}")
 }
 
+#[derive(Clone)]
 struct Circuit {
     noise: Noise,
     /// The rates for one gate or qubit (`noise.rs`).
@@ -1148,6 +1154,7 @@ fn parse_gate_line(line: &str, line_no: usize) -> Option<Op> {
             loop_id: None,
             loops: Vec::new(),
             params: Vec::new(),
+            chip_step: 0,
         });
     }
     // `Name(expr) [c] [t]`: the expression may hold spaces, as the original's pattern allows.
@@ -1291,6 +1298,7 @@ fn parse_gate_line(line: &str, line_no: usize) -> Option<Op> {
         loop_id: None,
         loops: Vec::new(),
         params,
+        chip_step: 0,
     })
 }
 
@@ -1907,6 +1915,7 @@ fn oracle_x(controls: &[usize], target: usize, line: usize) -> Option<Op> {
         loop_id: None,
         loops: Vec::new(),
         params: Vec::new(),
+        chip_step: 0,
     })
 }
 
@@ -2690,6 +2699,7 @@ fn expand_iterations(
             loop_id: None,
             loops: Vec::new(),
             params: Vec::new(),
+            chip_step: 0,
         });
         let mut scoped = locals.to_vec();
         if let Some(v) = var {
@@ -3078,6 +3088,7 @@ fn loop_control_op(name: &str, line: usize) -> Op {
         loop_id: None,
         loops: Vec::new(),
         params: Vec::new(),
+        chip_step: 0,
     }
 }
 
@@ -3593,6 +3604,7 @@ fn cond_op(
         loop_id: None,
         loops: Vec::new(),
         params: Vec::new(),
+        chip_step: 0,
     }
 }
 
@@ -4163,6 +4175,11 @@ fn parse_inner(src: &str, origin: &[usize], prelude: &mut String) -> Option<Circ
     })?;
     // routing SWAPs of a chip are steps the times of `CNOT` lines are also for
     noise.check(&ops, qubits, design.has_chip() || outside)?;
+    if let Some((chip, line)) = noise.chip_used()
+        && !design.has_chip()
+    {
+        design.set_chip(chip.chip(), line.unwrap_or(0));
+    }
     let written: Vec<Line> = Lines::new(&src, origin).collect();
     let design = match design.finish(
         outside,
@@ -4189,7 +4206,7 @@ fn parse_inner(src: &str, origin: &[usize], prelude: &mut String) -> Option<Circ
         warnings,
         design,
     };
-    if (0..circuit.qubits).any(|q| circuit.relaxation(q).is_some()) {
+    if (0..circuit.qubits).any(|q| circuit.relaxation(q, 0).is_some()) {
         let times = circuit.times_used();
         let _ = writeln!(circuit.prelude, "{times}");
     }
@@ -4377,6 +4394,24 @@ enum Damped {
 // ---- draw --------------------------------------------------------------------------------------
 
 impl Session<'_> {
+    /// `noise`: the report of `cliq noise` for the circuit shown. The session is untouched.
+    fn noise_report(&mut self) {
+        let options = noise_report::Options {
+            seed: tools::default_seed(),
+            ..noise_report::Options::default()
+        };
+        match noise_report::report(self.circuit, options) {
+            Ok(r) => {
+                for l in r.text().lines() {
+                    self.println(l);
+                }
+            }
+            Err(e) => {
+                let _ = writeln!(self.err, "{}", paint(RED, &format!("Error: {e}")));
+            }
+        }
+    }
+
     /// `draw [width]`: the whole circuit (applied steps solid, the rest dotted), wrapped to the
     /// width and coloured when the output is a terminal (see `draw.rs`).
     fn draw(&mut self, width: Option<usize>) {
@@ -4608,6 +4643,7 @@ fn tally<T: Copy + Eq + std::hash::Hash>(values: impl Iterator<Item = T>) -> Vec
 /// without an error then keep a table of 2^n numbers.
 fn pauli_only(circuit: &Circuit) -> bool {
     circuit.qubits <= 24
+        && !circuit.noise.chip
         && !has_measure(&circuit.ops)
         && circuit.ops.iter().all(|o| {
             o.cond.is_none()
@@ -4617,7 +4653,11 @@ fn pauli_only(circuit: &Circuit) -> bool {
                             && circuit.channels(o, 1, q).next().is_none()
                     }) && circuit.channels(o, 2, usize::MAX).next().is_none())
         })
-        && (0..circuit.qubits).all(|q| circuit.relaxation(q).is_none_or(|(t1, _)| t1.is_infinite()))
+        && (0..circuit.qubits).all(|q| {
+            circuit
+                .relaxation(q, 0)
+                .is_none_or(|(t1, _)| t1.is_infinite())
+        })
 }
 
 /// Smallest circuit `frun` fuses (smaller ones take microseconds either way).
@@ -4765,12 +4805,15 @@ impl Session<'_> {
             // a routing SWAP under `NOISE SWAP`/`LINK`: the qubits it moved may be hit, and
             // it takes time
             let timed = self.circuit.noise.routing && channels::is_routing_step(op);
-            let start = timed.then(|| self.begin(&op.targets, verbose)).flatten();
+            let start = timed
+                .then(|| self.begin(&op.targets, op.chip_step, verbose))
+                .flatten();
             if let Some(&p) = op.params.first() {
                 for &t in &op.targets {
                     self.swap_error(p, t, verbose);
                 }
             }
+            self.chip_errors(op, verbose);
             self.end_step(op, start, verbose);
             return None;
         }
@@ -4829,10 +4872,10 @@ impl Session<'_> {
             return None;
         }
         if op.measure {
-            let start = self.begin(&op.targets, verbose);
+            let start = self.begin(&op.targets, op.chip_step, verbose);
             for (k, &t) in op.targets.iter().enumerate() {
                 let v = self.state.measure(t, &mut self.rng);
-                let v = self.misread(t, v, verbose);
+                let v = self.misread(t, op.chip_step, v, verbose);
                 if verbose {
                     self.println(&format!("  Measured qubit [{t}] = {v}"));
                 }
@@ -4844,7 +4887,7 @@ impl Session<'_> {
         // A gate's noise hits each of its qubits once: the targets as written, then the
         // controls (`density.rs` keeps the same order).
         let start = if self.circuit.noise.timed {
-            self.begin(&channels::qubits_of(op), verbose)
+            self.begin(&channels::qubits_of(op), op.chip_step, verbose)
         } else {
             None
         };
@@ -4872,6 +4915,7 @@ impl Session<'_> {
         if across && let Some(&t) = op.targets.first() {
             self.joint_noise(op, t, verbose);
         }
+        self.chip_errors(op, verbose);
         self.end_step(op, start, verbose);
         None
     }
@@ -4885,7 +4929,7 @@ impl Session<'_> {
 
     /// Before a step on `qubits`: the noise of the time they waited for it. Returns when the
     /// step starts, when the circuit is on a clock.
-    fn begin(&mut self, qubits: &[usize], verbose: bool) -> Option<(f64, u64)> {
+    fn begin(&mut self, qubits: &[usize], step: u32, verbose: bool) -> Option<(f64, u64)> {
         if !self.circuit.noise.timed || qubits.is_empty() {
             return None;
         }
@@ -4895,7 +4939,7 @@ impl Session<'_> {
             .get_or_insert_with(|| Box::new(channels::Clock::new(n)));
         let start = clock.start(qubits);
         for &q in qubits {
-            self.idle_until(q, start, verbose);
+            self.idle_until(q, start, step, verbose);
         }
         Some(start)
     }
@@ -4910,7 +4954,7 @@ impl Session<'_> {
         // a readout reports the qubit as it was when it collapsed
         if !op.measure {
             for &q in &qubits {
-                self.relax(q, dt, verbose);
+                self.relax(q, dt, op.chip_step, verbose);
             }
         }
         if let Some(c) = &mut self.clock {
@@ -4919,12 +4963,12 @@ impl Session<'_> {
     }
 
     /// Qubit `q` waits until `to`: it relaxes for that time, and each idle layer may hit it.
-    fn idle_until(&mut self, q: usize, to: (f64, u64), verbose: bool) {
+    fn idle_until(&mut self, q: usize, to: (f64, u64), step: u32, verbose: bool) {
         let Some(clock) = &mut self.clock else {
             return;
         };
         let (dt, layers) = clock.wait(q, to);
-        self.relax(q, dt, verbose);
+        self.relax(q, dt, step, verbose);
         let p = self.circuit.idle(q);
         if p <= 0.0 || layers == 0 {
             return;
@@ -4938,8 +4982,8 @@ impl Session<'_> {
     }
 
     /// `NOISE T1`/`T2` over `dt` nanoseconds.
-    fn relax(&mut self, q: usize, dt: f64, verbose: bool) {
-        let Some((t1, t2)) = self.circuit.relaxation(q) else {
+    fn relax(&mut self, q: usize, dt: f64, step: u32, verbose: bool) {
+        let Some((t1, t2)) = self.circuit.relaxation(q, step) else {
             return;
         };
         let (gamma, pz) = channels::relaxation(dt, t1, t2);
@@ -4954,6 +4998,48 @@ impl Session<'_> {
             self.pauli("Z", q);
             self.println_if(verbose, &format!("  [relax] Applied Z on qubit [{q}] (T2)"));
         }
+    }
+
+    /// The errors of the chip's own gates that this step is made of.
+    fn chip_errors(&mut self, op: &Op, verbose: bool) {
+        let circuit = self.circuit;
+        let chip = circuit.rules.chip.as_ref();
+        let Some(step) = chip.and_then(|c| c.errors(op.chip_step)) else {
+            return;
+        };
+        for &(q, p) in &step.dep1 {
+            if self.noise_rng.next_double() >= p {
+                continue;
+            }
+            let c = ["X", "Y", "Z"][self.noise_rng.next_int(3) as usize];
+            self.pauli(c, q);
+            self.println_if(verbose, &format!("  [chip] Applied {c} on qubit [{q}]"));
+        }
+        for &(a, b, p) in &step.dep2 {
+            self.pauli_pair(p, [a, b], "chip", verbose);
+        }
+    }
+
+    /// With chance `p`, one of the 15 two-qubit Paulis on `pair`.
+    fn pauli_pair(&mut self, p: f64, pair: [usize; 2], tag: &str, verbose: bool) {
+        if self.noise_rng.next_double() >= p {
+            return;
+        }
+        let k = self.noise_rng.next_int(15) as usize + 1;
+        let names = ["I", "X", "Y", "Z"];
+        let (a, b) = (names[k >> 2], names[k & 3]);
+        for (name, q) in [(a, pair[0]), (b, pair[1])] {
+            if name != "I" {
+                self.pauli(name, q);
+            }
+        }
+        self.println_if(
+            verbose,
+            &format!(
+                "  [{tag}] Applied {a}{b} on qubits [{},{}]",
+                pair[0], pair[1]
+            ),
+        );
     }
 
     /// `NOISE DEP2` and two-qubit channels, after the gate on target `t`.
@@ -4971,22 +5057,9 @@ impl Session<'_> {
         }
         pair.sort_unstable();
         let p = circuit.dep2(op);
-        if p > 0.0 && self.noise_rng.next_double() < p {
-            let k = self.noise_rng.next_int(15) as usize + 1;
-            let names = ["I", "X", "Y", "Z"];
-            let (a, b) = (names[k >> 2], names[k & 3]);
-            for (name, q) in [(a, pair[0]), (b, pair[1])] {
-                if name != "I" {
-                    self.pauli(name, q);
-                }
-            }
-            self.println_if(
-                verbose,
-                &format!(
-                    "  [noise] Applied {a}{b} on qubits [{},{}]",
-                    pair[0], pair[1]
-                ),
-            );
+        // no number is drawn without a rate, as before
+        if p > 0.0 {
+            self.pauli_pair(p, [pair[0], pair[1]], "noise", verbose);
         }
         for (ch, p) in circuit.channels(op, 2, usize::MAX) {
             self.kraus(ch, p, &pair, verbose);
@@ -5029,14 +5102,14 @@ impl Session<'_> {
         };
         let (end, waiting) = clock.end();
         for q in waiting {
-            self.idle_until(q, end, verbose);
+            self.idle_until(q, end, 0, verbose);
         }
     }
 
     /// `NOISE MEAS_ERROR = p`: a readout error. The qubit has collapsed to `v`, but with
     /// chance p the result reported (and seen by `if`/`while`) is the other value.
-    fn misread(&mut self, t: usize, v: u8, verbose: bool) -> u8 {
-        let p = self.circuit.readout(t)[usize::from(v)];
+    fn misread(&mut self, t: usize, step: u32, v: u8, verbose: bool) -> u8 {
+        let p = self.circuit.readout(t, step)[usize::from(v)];
         if p <= 0.0 || self.noise_rng.next_double() >= p {
             return v;
         }
@@ -5605,7 +5678,7 @@ impl Session<'_> {
                 // readout errors on the final measurement of every qubit
                 for q in 0..n {
                     let bit = 1 << (n - 1 - q);
-                    let p = circuit.readout(q)[usize::from(idx & bit != 0)];
+                    let p = circuit.readout(q, 0)[usize::from(idx & bit != 0)];
                     if p > 0.0 && self.noise_rng.next_double() < p {
                         idx ^= bit;
                     }
@@ -5869,6 +5942,14 @@ impl Session<'_> {
             let l = format!("{}{}", info(cmd), text);
             self.println(&l);
         }
+        if self.circuit.noise.any() {
+            let l = format!(
+                "{}{}",
+                info("  noise"),
+                "         - What the noise does: ideal against noisy, and what hurts most."
+            );
+            self.println(&l);
+        }
         if self.circuit.design.chip.is_some() {
             for (cmd, text) in [
                 (
@@ -6099,6 +6180,10 @@ pub fn run(args: &[OsString]) -> ExitCode {
     if args.first().is_some_and(|a| a == "map") && args.len() > 1 {
         return route::run(&args[1..]);
     }
+    // `cliq noise FILE`, as `map`
+    if args.first().is_some_and(|a| a == "noise") && args.len() > 1 {
+        return noise_report::command(&args[1..]);
+    }
     if hw::cmd::wanted(args) {
         return hw::cmd::run(args);
     }
@@ -6255,6 +6340,9 @@ fn session(src: Source, abs_path: &str, qasm: bool, ask: route::Ask) -> ExitCode
         if loading {
             out.push_str(&base.prelude);
             err.push_str(&base.warnings);
+            for note in shown.as_ref().map_or(&[][..], chip_noise::notes) {
+                let _ = writeln!(err, "{note}");
+            }
             if let Some(e) = problem.take() {
                 let _ = writeln!(err, "{}", paint(RED, &format!("Error: {e}")));
             }
@@ -6376,6 +6464,7 @@ fn session(src: Source, abs_path: &str, qasm: bool, ask: route::Ask) -> ExitCode
                     }
                     "run" => s.run_all(),
                     "frun" => s.frun_all(),
+                    "noise" => s.noise_report(),
                     "rrun" => {
                         s.reset();
                         s.run_all();
@@ -6786,6 +6875,7 @@ mod tests {
             loop_id: None,
             loops: Vec::new(),
             params: Vec::new(),
+            chip_step: 0,
         });
         let mut rng = Rng(12345);
         let v = st.measure(0, &mut rng);

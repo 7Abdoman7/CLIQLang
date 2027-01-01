@@ -677,10 +677,24 @@ fn noise_parts(circuit: &Circuit) -> Option<Vec<String>> {
             parts.push(format!("{what} {}", short_number(v)));
         }
     }
+    if n.meas1 != n.meas {
+        if n.meas != 0.0 {
+            parts.pop();
+        }
+        parts.push(format!(
+            "readout error {} (0 read as 1), {} (1 read as 0)",
+            short_number(n.meas),
+            short_number(n.meas1)
+        ));
+    }
     let mut head = "Noise after every gate:";
-    if n.narrow {
+    if n.narrow || n.timed || n.joint {
         // a narrower rate replaces the one for every gate, so that one does not hold everywhere
-        head = "Noise (the narrowest rate holds):";
+        head = if n.narrow {
+            "Noise (the narrowest rate holds):"
+        } else {
+            "Noise:"
+        };
         parts.extend(circuit.rules.described(short_number).take(SHOWN_RATES));
         let more = circuit.rules.len().saturating_sub(SHOWN_RATES);
         if more > 0 {
@@ -689,6 +703,9 @@ fn noise_parts(circuit: &Circuit) -> Option<Vec<String>> {
     }
     if parts.is_empty() {
         return None; // only SWAP noise, listed on its own line
+    }
+    if (0..circuit.qubits).any(|q| circuit.relaxation(q).is_some()) {
+        parts.push(circuit.times_used());
     }
     parts.insert(0, head.into());
     Some(parts)

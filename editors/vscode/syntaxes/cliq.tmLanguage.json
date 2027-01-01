@@ -146,7 +146,7 @@
       }
     },
     "noise": {
-      "match": "^\\s*(?:((?i:noise))\\s+)?((?i:dep|fid|damp|phaseflip|bitflip|meas_error|swap))(?:\\s+[A-Za-z_][A-Za-z0-9_]*)?\\s*(?:\\[[^\\]]*\\])?\\s*(=)",
+      "match": "^\\s*(?:((?i:noise))\\s+)?((?i:dep2|dep|fid|damp|phaseflip|bitflip|meas_error|swap|t1|t2|time|idle|channel))(?![A-Za-z0-9_])(?:\\s+[A-Za-z0-9_]+){0,2}\\s*(?:\\[[^\\]]*\\])?\\s*(=)",
       "captures": {
         "1": {
           "name": "keyword.other.noise.cliq"
@@ -177,7 +177,7 @@
       }
     },
     "matrix": {
-      "match": "^\\s*((?i:matrix))\\s*(:)\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*(=)",
+      "match": "^\\s*((?i:matrix|kraus))\\s*(:)\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*(=)",
       "captures": {
         "1": {
           "name": "keyword.other.matrix.cliq"

@@ -664,6 +664,9 @@ pub(super) fn final_run(circuit: &Circuit, seed: u64, legacy_seed: bool) -> Sess
         shot_seed: splitmix(seed) | 1,
         quiet: true,
         replay: None,
+        clock: None,
+        dry: false,
+        hit: false,
     };
     // from 14 qubits (where Qiskit Aer starts fusing too) the gates run fused
     s.fused_run(FUSE_FROM);

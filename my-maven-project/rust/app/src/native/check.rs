@@ -836,6 +836,9 @@ fn simulate(circuit: &Circuit, init: State, seed: u64) -> State {
         shot_seed: super::NOISY_SHOTS_SEED,
         quiet: true,
         replay: None,
+        clock: None,
+        dry: false,
+        hit: false,
     };
     while s.step < s.total() {
         s.step_forward();

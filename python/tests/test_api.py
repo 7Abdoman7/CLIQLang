@@ -228,3 +228,15 @@ def _ansatz(folder):
     path = folder / "v.cliq"
     path.write_text('NOISE FROM "dev.noise"\nRy(@) [0]\n')
     return path
+
+
+def test_relaxation_joint_errors_and_channels():
+    decay = "KRAUS: D = [1 0 0 0.9] [0 0.4358898943540674 0 0]\nNOISE CHANNEL D = 1\nX [0]\n"
+    sim = cliq.simulate(decay, backend="density")
+    assert np.allclose(sim.probabilities, [0.19, 0.81])
+    t1 = cliq.simulate("NOISE T1 = 100us\nNOISE TIME 1Q = 10us\nX [0]\n", backend="density")
+    assert np.allclose(t1.probabilities, [1 - np.exp(-0.1), np.exp(-0.1)])
+    shots = cliq.run("NOISE DEP2 CNOT = 0.9\nCNOT [0,1]\n", seed=1, shots=2000)
+    assert set(shots.counts) == {"00", "01", "10", "11"}
+    with pytest.raises(cliq.CliqError):
+        cliq.run("NOISE T1 = 1us\nNOISE T2 = 3us\nH [0]\n")

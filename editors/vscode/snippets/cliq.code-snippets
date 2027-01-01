@@ -64,8 +64,18 @@
   },
   "noise": {
     "prefix": "noise",
-    "body": "NOISE ${1|BITFLIP,PHASEFLIP,DEP,DAMP,FID,MEAS_ERROR,SWAP|} = ${2:0.01}",
+    "body": "NOISE ${1|BITFLIP,PHASEFLIP,DEP,DAMP,FID,MEAS_ERROR,DEP2,IDLE,SWAP|} = ${2:0.01}",
     "description": "Set a noise probability"
+  },
+  "noise-t1": {
+    "prefix": "noiset1",
+    "body": ["NOISE T1 = ${1:100us}", "NOISE T2 = ${2:80us}"],
+    "description": "Relaxation over time"
+  },
+  "kraus": {
+    "prefix": "kraus",
+    "body": ["KRAUS: ${1:DECAY} = [${2:1 0 0 0.9}] [${3:0 0.4358898943540674 0 0}]", "NOISE CHANNEL ${1:DECAY} = ${4:1}"],
+    "description": "A noise channel of your own"
   },
   "noise-from": {
     "prefix": "noisefrom",

@@ -387,6 +387,7 @@ endfor
 
 ORACLE [0,1] [2] b[01,10] # flip qubit 2 when the inputs are 01 or 10
 NOISE BITFLIP = 0.1       # noise models, including readout error
+NOISE DEP CNOT [1] = 0.02 # ...for one gate or qubit; NOISE FROM "file" loads them
 Ry(@) [0]                 # @ marks an angle for VQE mode to tune
 ```
 

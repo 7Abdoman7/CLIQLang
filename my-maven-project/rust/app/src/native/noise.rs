@@ -1,4 +1,4 @@
-//! `NOISE` lines (ADR-073): rates for every gate, by gate, by qubit or both, in a line, a
+//! `NOISE` lines (ADR-074): rates for every gate, by gate, by qubit or both, in a line, a
 //! `NOISE { ... }` block or a noise file, and the rate that holds for one qubit of one gate.
 
 use std::cell::RefCell;

@@ -1,0 +1,5 @@
+# Only the two-qubit gate is noisy, and qubit 1 is read badly
+NOISE BITFLIP CNOT = 0.1
+NOISE MEAS_ERROR [1] = 0.05
+H [0]
+X [0] [1]

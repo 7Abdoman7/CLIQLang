@@ -647,7 +647,7 @@ A step says what damping did when it changed the state: `Applied amplitude dampi
 - A closed output pipe (`| head`) ends the command with status 141 and no panic report.
 
 
-## ADR-073: noise rates by gate and qubit, noise files, and the seed of a noisy run
+## ADR-074: noise rates by gate and qubit, noise files, and the seed of a noisy run
 
 **Decision.**
 - `NOISE KIND [GATE] [qubits] = p`. For each kind and each qubit of each gate the most specific rate replaces the others: gate and qubit, then qubit, then gate, then the rate for everything (a local error over an all-qubit one, as in Qiskit Aer). Nothing adds up. For one key the later line wins.

@@ -1,0 +1,6 @@
+# noise rates for a made-up two-qubit device
+DEP = 0.001              # every gate
+NOISE {
+    DEP CNOT = 0.02      # the two-qubit gate is worse
+    MEAS_ERROR [1] = 0.03
+}

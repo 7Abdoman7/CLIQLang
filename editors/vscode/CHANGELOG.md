@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.0
 
 - `CLIQ: Run with Backend` offers error mitigation (an average value, or a VQE energy), and the stabilizer, matrix product state and VQE entries run circuits with `NOISE`. All need a `cliq` of the same release.
 - Highlighting for `CHIP file NAME`, the line that reads a chip's wiring from a file.

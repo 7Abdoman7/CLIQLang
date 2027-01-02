@@ -152,6 +152,13 @@ The error is the line marked `# <- cliq check swaps this line`, between your enc
 decoder. The checker tries five messages on qubit 0, each with no error and with an error on
 each of the three qubits: 20 tests.
 
+## Going further: repeatable noise
+
+The prompt gives the same noisy table every time you open a file. To try other accidents, and to
+be able to get them back, set `CLIQ_SEED`: `CLIQ_SEED=7 cliq noisy-bell.cliq`. Then `run 1000`
+prints the same counts as `cliq noisy-bell.cliq --json --shots 1000 --seed 7`, and seed 8 gives
+another table.
+
 ## Going further: exact noise
 
 `run <shots>` samples noise: each run is one lucky or unlucky history. To get the exact average

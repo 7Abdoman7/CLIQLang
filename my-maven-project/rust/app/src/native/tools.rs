@@ -671,18 +671,25 @@ pub(super) fn run(args: &[OsString], vqe: super::vqe::Options) -> ExitCode {
     }
 }
 
+/// The seed in `CLIQ_SEED`, if it is set to a whole number.
+pub(super) fn env_seed() -> Option<u64> {
+    std::env::var("CLIQ_SEED").ok()?.parse().ok()
+}
+
+/// The generators of a noisy run with `seed`: measurements and noise (ADR-074).
+pub(super) fn noisy_generators(seed: u64) -> (Rng, JavaRandom) {
+    (Rng(splitmix(!seed) | 1), JavaRandom::new(splitmix(seed)))
+}
+
 /// `CLIQ_SEED` when set, or else a fresh seed (kept below 2^48 so every JSON reader keeps it
 /// exact).
 pub(super) fn default_seed() -> u64 {
-    std::env::var("CLIQ_SEED")
-        .ok()
-        .and_then(|v| v.parse::<u64>().ok())
-        .unwrap_or_else(|| {
-            let t = std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .map_or(1, |d| d.as_nanos() as u64);
-            splitmix(t ^ (u64::from(std::process::id()) << 32)) & ((1 << 48) - 1)
-        })
+    env_seed().unwrap_or_else(|| {
+        let t = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(1, |d| d.as_nanos() as u64);
+        splitmix(t ^ (u64::from(std::process::id()) << 32)) & ((1 << 48) - 1)
+    })
 }
 
 pub(super) fn splitmix(x: u64) -> u64 {
@@ -762,7 +769,7 @@ pub(super) fn final_run(circuit: &Circuit, seed: u64, legacy_seed: bool) -> Sess
     // and 3 for the same seed): a noisy run mixes the seed first (ADR-074). Without noise the
     // seed means what it always has.
     let (rng, noise_rng) = if circuit.noise.any() && !legacy_seed {
-        (Rng(splitmix(!seed) | 1), JavaRandom::new(splitmix(seed)))
+        noisy_generators(seed)
     } else {
         (Rng(seed | 1), JavaRandom::new(seed))
     };

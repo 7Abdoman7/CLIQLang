@@ -666,7 +666,8 @@ is a quantum random number generator.
 * **It has no `MEASURE` at all**, like the Bell pair. From 11 to 999 shots, you get the same
   table each time you open the file and ask for the same number of shots. With fewer or more
   shots the table changes, unless `CLIQ_SEED` is set.
-* **It has `NOISE` lines.** Chapter 13 explains what happens then.
+* **It has `NOISE` lines.** You get the same table every time, and `CLIQ_SEED` chooses which
+  one ([chapter 13](#13-a-shaky-computer-noise)).
 
 If you type something that is not a positive whole number, CLIQ complains politely:
 
@@ -1354,7 +1355,8 @@ Exiting.
 
 Measurements are random, so **your result may be different**. To get the same luck as this
 guide, start CLIQ with the `CLIQ_SEED` setting (see [chapter 20](#20-tips-tricks-and-things-to-know)):
-every example in this guide was run with `CLIQ_SEED=42`, unless it says otherwise.
+every example in this guide was run with `CLIQ_SEED=42`, unless it says otherwise. The noise
+examples of chapter 13 were run without it.
 
 ```bash
 CLIQ_SEED=42 cliq 07-measure.cliq
@@ -2285,6 +2287,10 @@ Some things to know:
   `[bit-flip] Applied X on qubit [0] (p=0.5)`.
 * `run <shots>` on a noisy circuit is also repeatable: the same file gives the same table every
   time.
+* Set `CLIQ_SEED` to get **other** accidents that you can still repeat. With `CLIQ_SEED=7` the
+  prompt draws its noise as `--seed 7` does ([below](#the-same-seed-the-same-luck)): `run 1000`
+  prints the counts of `--json --shots 1000 --seed 7`, and `frun` right after starting CLIQ
+  ends in the state of `--json --seed 7`. Another seed gives other accidents and another table.
 * With `NOISE DAMP`, a qubit that does **not** leak changes a little too. Not seeing a leak makes
   it more likely that the qubit was 0 all along. After `NOISE DAMP = 0.3` and `H [0]`, the step
   says so, and the chance of a 1 has dropped from 50% to 41%:
@@ -5022,10 +5028,11 @@ The [guide book's chapter 12](../book/12-chips.md) has four "fewest SWAPs" puzzl
 
 ## 20. Tips, tricks and things to know
 
-* **Same luck every time: `CLIQ_SEED`.** Measurements use a random number generator. Set the
+* **Same luck every time: `CLIQ_SEED`.** Measurements and noise use random number generators. Set the
   environment variable `CLIQ_SEED` to any whole number to make the luck repeatable:
   `CLIQ_SEED=42 cliq file.cliq`. Without it, each run gets fresh luck. A few tables of
-  `run <shots>` stay the same even then (chapter 6).
+  `run <shots>` stay the same even then (chapter 6), and so does the noise of the prompt
+  (chapter 13).
 * **Drawing width.** `draw` wraps long circuits to the width of your terminal (100 characters
   when it cannot tell). `draw 60`, `CLIQ_DRAW_WIDTH=60` or `COLUMNS=60` choose another width.
 * **Plain or coloured drawings.** `draw` uses colour only in a terminal. `NO_COLOR=1` or

@@ -596,3 +596,77 @@ fn a_copied_circuit_reads_beside_the_original() {
         String::from_utf8_lossy(&out.stderr)
     );
 }
+
+/// The prompt with `CLIQ_SEED` draws noise as `--seed` does (ADR-078): the table of `run <shots>`
+/// and the history of `frun`. Without it the noise of the prompt stays fixed (ADR-011).
+#[test]
+fn the_prompt_takes_its_noise_from_the_seed() {
+    use std::io::Write;
+
+    let dir = Dir::new("prompt-seed");
+    let file = dir.write("c.cliq", "NOISE BITFLIP = 0.3\nH [0]\nX [0] [1]\n");
+    let prompt = |seed: Option<&str>, command: &str| {
+        let mut cmd = Command::new(env!("CARGO_BIN_EXE_cliq"));
+        cmd.arg(&file)
+            .env_remove("CLIQ_SEED")
+            .env("CLIQ_COLOR", "never")
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::piped())
+            .stderr(std::process::Stdio::null());
+        if let Some(seed) = seed {
+            cmd.env("CLIQ_SEED", seed);
+        }
+        let mut child = cmd.spawn().unwrap();
+        writeln!(child.stdin.take().unwrap(), "{command}\nexit").unwrap();
+        // the prompt colours its output whatever it writes to: take the codes out
+        let text = String::from_utf8_lossy(&child.wait_with_output().unwrap().stdout).into_owned();
+        let mut parts = text.split('\u{1b}');
+        let mut plain = parts.next().unwrap_or_default().to_string();
+        for part in parts {
+            plain.push_str(part.split_once('m').map_or(part, |(_, rest)| rest));
+        }
+        plain
+    };
+    // the rows of the table, as (bitstring, count) in the order of the bitstrings
+    let table = |out: &str| {
+        let mut rows: Vec<(String, u64)> = out
+            .lines()
+            .filter_map(|line| {
+                let mut words = line.split_whitespace();
+                let bits = words.next()?;
+                let count = words.next()?.parse().ok()?;
+                (bits.len() == 2 && bits.bytes().all(|b| b == b'0' || b == b'1'))
+                    .then(|| (bits.to_string(), count))
+            })
+            .collect();
+        rows.sort();
+        rows
+    };
+    let one = table(&prompt(Some("1"), "run 1000"));
+    assert_eq!(one.len(), 4, "{one:?}");
+    assert_eq!(one, table(&prompt(Some("1"), "run 1000")));
+    assert_ne!(one, table(&prompt(Some("2"), "run 1000")));
+    assert_eq!(
+        table(&prompt(None, "run 1000")),
+        table(&prompt(None, "run 1000"))
+    );
+    // the same counts as the command line
+    let (ok, json, err) = cliq(&file, &["--json", "--shots", "1000", "--seed", "1"]);
+    assert!(ok, "{err}");
+    for (bits, count) in &one {
+        assert!(json.contains(&format!("\"{bits}\": {count}")), "{json}");
+    }
+    // `frun` flips what `--seed` flips: one of the two Bell states' places, by the seed
+    let shown = |out: &str| ["|00⟩", "|01⟩"].map(|ket| out.contains(ket));
+    let mut seen = std::collections::BTreeSet::new();
+    for seed in 1..=12 {
+        let seed = seed.to_string();
+        let (ok, json, err) = cliq(&file, &["--json", "--seed", &seed]);
+        assert!(ok, "{err}");
+        let p = list(&json, "probabilities");
+        let state = shown(&prompt(Some(&seed), "frun\nstate"));
+        assert_eq!(state, [p[0] > 0.25, p[1] > 0.25], "seed {seed}");
+        seen.insert(state);
+    }
+    assert_eq!(seen.len(), 2);
+}

@@ -4437,24 +4437,21 @@ impl Session<'_> {
 
 // ---- Randomness and shots ---------------------------------------------------------------------
 
-/// xorshift64*; seeded from the clock, or from `CLIQ_SEED` when set (tests).
-/// Seed of the noisy `run <shots>` sampler.
+/// Seed of the noisy `run <shots>` sampler at the prompt without `CLIQ_SEED`.
 const NOISY_SHOTS_SEED: u64 = 0x00c0_ffee_5eed_0042;
 
+/// xorshift64*; seeded from the clock, or from `CLIQ_SEED` when set.
 #[derive(Clone)]
 struct Rng(u64);
 
 impl Rng {
     fn new() -> Self {
-        let seed = std::env::var("CLIQ_SEED")
-            .ok()
-            .and_then(|v| v.parse::<u64>().ok())
-            .unwrap_or_else(|| {
-                let t = std::time::SystemTime::now()
-                    .duration_since(std::time::UNIX_EPOCH)
-                    .map_or(1, |d| d.as_nanos() as u64);
-                t ^ (u64::from(std::process::id()) << 32)
-            });
+        let seed = tools::env_seed().unwrap_or_else(|| {
+            let t = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_or(1, |d| d.as_nanos() as u64);
+            t ^ (u64::from(std::process::id()) << 32)
+        });
         Rng(seed | 1)
     }
 
@@ -4562,7 +4559,8 @@ struct Session<'a> {
     /// Nobody reads the output any more (`cliq FILE | head`): the session prints nothing more
     /// and ends.
     closed: bool,
-    /// Seed of the noisy-shot sampler (`NOISY_SHOTS_SEED` at the prompt, `--seed` with `--json`).
+    /// Seed of the noisy-shot sampler (from `--seed` or `CLIQ_SEED`; else `NOISY_SHOTS_SEED`
+    /// at the prompt).
     shot_seed: u64,
     /// A run nobody watches (`--json`, `--expect`, `cliq check`, the Python API): stepping
     /// keeps no undo history and writes no text, so a gate costs only its own work instead of
@@ -6405,9 +6403,16 @@ fn session(src: Source, abs_path: &str, qasm: bool, ask: route::Ask) -> ExitCode
         let mut moved: Option<(route::Board, Circuit)> = None;
         {
             let circuit = shown.as_ref().unwrap_or(&base);
-            let (rng, java_rng, noise_rng) = generators
-                .take()
-                .unwrap_or_else(|| (Rng::new(), JavaRandom::new(42), JavaRandom::new(42)));
+            // with CLIQ_SEED, noise and noisy shots draw as on the command line with
+            // `--seed` (ADR-078); without it the noise of the prompt stays fixed (ADR-011)
+            let seed = tools::env_seed();
+            let (rng, java_rng, noise_rng) = generators.take().unwrap_or_else(|| {
+                let (rng, noise_rng) = match seed {
+                    Some(seed) if circuit.noise.any() => tools::noisy_generators(seed),
+                    _ => (Rng::new(), JavaRandom::new(42)),
+                };
+                (rng, JavaRandom::new(42), noise_rng)
+            });
             // above the simulator's size no state is ever made
             let design = circuit.qubits > MAX_QUBITS;
             let mut s = Session {
@@ -6430,7 +6435,7 @@ fn session(src: Source, abs_path: &str, qasm: bool, ask: route::Ask) -> ExitCode
                 passes: 0,
                 err: std::mem::take(&mut err),
                 closed: false,
-                shot_seed: NOISY_SHOTS_SEED,
+                shot_seed: seed.map_or(NOISY_SHOTS_SEED, |s| tools::splitmix(s) | 1),
                 quiet: false,
                 replay: None,
                 clock: None,

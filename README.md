@@ -258,7 +258,8 @@ Inside the `cliq>` prompt:
 </details>
 
 
-Useful environment variables: `CLIQ_SEED` makes measurements repeatable, `CLIQ_THREADS`
+Useful environment variables: `CLIQ_SEED` makes measurements repeatable and chooses the noise
+(at the prompt and on the command line, the same results as `--seed`), `CLIQ_THREADS`
 sets how many threads the simulator and VQE use (default: all logical CPUs),
 `CLIQ_COLOR=always|never` (or `NO_COLOR`) controls colour, `CLIQ_DRAW_WIDTH` sets the drawing
 width.

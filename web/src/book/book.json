@@ -649,6 +649,12 @@
     ]
    },
    {
+    "slug": "going-further-repeatable-noise",
+    "title": "Going further: repeatable noise",
+    "body": "The prompt gives the same noisy table every time you open a file. To try other accidents, and to\nbe able to get them back, set `CLIQ_SEED`: `CLIQ_SEED=7 cliq noisy-bell.cliq`. Then `run 1000`\nprints the same counts as `cliq noisy-bell.cliq --json --shots 1000 --seed 7`, and seed 8 gives\nanother table.",
+    "exercises": []
+   },
+   {
     "slug": "going-further-exact-noise",
     "title": "Going further: exact noise",
     "body": "`run <shots>` samples noise: each run is one lucky or unlucky history. To get the exact average\nwith no sampling, give CLIQ `--density`: it follows the mixture of all histories (a *density\nmatrix*) at once. For the noisy Bell pair from the start of this chapter:\n\n```text\n$ cliq noisy-bell.cliq --density --expect \"Z0 Z1\"\n<Z0 Z1> = 0.809999997318\n```\n\nA perfect Bell pair gives `⟨Z0 Z1⟩ = 1` (the qubits always agree). The 5% bit flips after each\ngate drag it down to 0.81, because now and then they leave the two qubits disagreeing. (After the\nCNOT either qubit can flip, and each of the two chances multiplies the 1 by 0.9.) A single\nsampled run, `cliq noisy-bell.cliq --expect \"Z0 Z1\"`, only ever shows one history, so it prints\n1 or -1 and you would need many runs to see 0.81. `--density` works up to 13 qubits; add `--json`\nto see the `purity` (1 for a clean state, lower as noise mixes it).",

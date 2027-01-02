@@ -720,3 +720,11 @@ A step says what damping did when it changed the state: `Applied amplitude dampi
 **Speed.** The state vector's code is unchanged; `frun` and `--json` of noiseless circuits run as before.
 
 **Not done.** Averaged expectation values over histories on the large backends; Pauli frames (each stabilizer shot reruns the tableau); mitigation above 13 qubits or on hardware results.
+
+## ADR-078: the noise of the prompt follows CLIQ_SEED
+
+**Decision.** With `CLIQ_SEED` set, a noisy circuit at the prompt is seeded as `--seed` seeds it (`tools::noisy_generators`), and `run <shots>` samples with `splitmix(seed) | 1`. So `run N` counts what `--json --shots N --seed SEED` counts, and a first `frun` ends where `--json --seed SEED` ends.
+
+**Why.** ADR-011 and ADR-074 kept the noise of the prompt fixed for its recorded output. That also ignored a seed the user set on purpose, so a noisy result could not be varied and then repeated.
+
+**Not changed.** Without `CLIQ_SEED` the prompt draws as before (ADR-011), and circuits without noise are untouched. Seeded noisy sessions at the prompt differ from 2.6.0. Noiseless seeds 2k and 2k+1 still measure alike (ADR-074).

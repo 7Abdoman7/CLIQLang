@@ -6,6 +6,12 @@ The VS Code extension has its own [changelog](editors/vscode/CHANGELOG.md).
 
 ## Unreleased
 
+- Fix: at the `cliq>` prompt, noise ignored `CLIQ_SEED`: `run <shots>` printed the same table for every seed, and
+  `f`, `run` and `frun` had the same accidents. With the variable set, the prompt now draws noise as `--seed` does
+  (ADR-078), so `run N` gives the counts of `--json --shots N --seed SEED`. Noisy results at the prompt with
+  `CLIQ_SEED` set therefore differ from 2.6.0. Without it, and for circuits without noise, nothing changes. The
+  VS Code extension gets this through the `cliq` it runs; Python and the playground have no prompt and already used
+  their seed.
 - Fix: with `NOISE FROM` an IBM chip, `cliq map` and the playground drew the chip as one large circle instead of
   its rows: the broken links that the noise data removes no longer move the qubits.
 

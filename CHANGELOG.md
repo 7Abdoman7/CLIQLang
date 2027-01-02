@@ -4,7 +4,7 @@ Notable changes to CLIQ, newest first. Design decisions and their reasons are in
 [`my-maven-project/rust/DECISIONS.md`](my-maven-project/rust/DECISIONS.md) (the ADR numbers below).
 The VS Code extension has its own [changelog](editors/vscode/CHANGELOG.md).
 
-## Unreleased
+## 2.7.0 (2027-01-02)
 
 - Fix: at the `cliq>` prompt, noise ignored `CLIQ_SEED`: `run <shots>` printed the same table for every seed, and
   `f`, `run` and `frun` had the same accidents. With the variable set, the prompt now draws noise as `--seed` does
